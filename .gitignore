@@ -6,3 +6,4 @@ graphify-out/
 session-report-*.html
 build/
 dist/
+.godot/
