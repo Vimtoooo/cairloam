@@ -7,3 +7,5 @@ Shortlist for the shared trip: Godot with GDScript uses [ArrayMesh](https://docs
 **Failure to anticipate.** A candidate can look fast in an empty scene and still stall when uploading edited sections. Measure the same route and workload in a release build and verify headless replay and save recovery before recommending adoption.
 
 **Target confirmed by the owner, 2026-11-28 (R-0001.1).** First release targets Windows desktop with Intel Iris Xe as minimum graphics and the RTX 3050 Laptop GPU for comparison. Proposed benchmark goal: 60 FPS at 1280 × 720. Record the active adapter and driver for every run. Team language preferences and distribution constraints have not been specified. Pin candidate versions for the spikes; the production stack decision awaits release-build evidence.
+
+**Qualification scope revised by the owner, 2026-11-28 (R-0001.2).** Continue Windows client testing on the dedicated GPU. Use the verified RTX 3050 Laptop GPU as the current test adapter and set aside Iris Xe qualification and analysis. This supersedes the Iris Xe gate in R-0001.1 for this evaluation. Production stack selection and any broader minimum-hardware claim remain open.

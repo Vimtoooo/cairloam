@@ -10,7 +10,7 @@ Open [project.godot](project.godot) in Godot 4.5.1 and press F6 with [trip.tscn]
 
 From the repository root, run `python prototypes/godot/check_replay.py <godot-console-executable>`. Add `--rendered` to exercise the graphics driver. Each replay uses a disposable save, walks the five fixture stops under gravity, aims at the two resources, places the crafted block, and verifies the committed state in a new process.
 
-Godot 4.5.1 passed six coordinate cases and eight inventory checkpoints in headless and rendered runs. The rendered run used OpenGL Compatibility on the RTX 3050 Laptop GPU (driver 621.01). Both modes ended at the same player position. Mesh generation is synchronous. The [packaged RTX 3050 measurements](../../docs/benchmarks/first-trip-comparison.md) cover frame intervals. Iris Xe performance remains open.
+Godot 4.5.1 passed six coordinate cases and eight inventory checkpoints in headless and rendered runs. The rendered run used OpenGL Compatibility on the RTX 3050 Laptop GPU (driver 621.01). Both modes ended at the same player position. Mesh generation is synchronous. The [packaged RTX 3050 measurements](../../docs/benchmarks/first-trip-comparison.md) cover frame intervals. Dedicated graphics is the current [qualification scope](../../docs/adr/0001-stack.md).
 
 ## Interrupted-save recovery
 
