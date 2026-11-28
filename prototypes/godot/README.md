@@ -10,7 +10,13 @@ Open [project.godot](project.godot) in Godot 4.5.1 and press F6 with [trip.tscn]
 
 From the repository root, run `python prototypes/godot/check_replay.py <godot-console-executable>`. Add `--rendered` to exercise the graphics driver. Each replay uses a disposable save, walks the five fixture stops under gravity, aims at the two resources, places the crafted block, and verifies the committed state in a new process.
 
-Godot 4.5.1 passed six coordinate cases and eight inventory checkpoints in headless and rendered runs. The rendered run used OpenGL Compatibility on the RTX 3050 Laptop GPU (driver 621.01). Both modes ended at the same player position. Mesh generation is synchronous. The [packaged RTX 3050 measurements](../../docs/benchmarks/first-trip-comparison.md) cover frame intervals. Iris Xe performance and process interruption during a save remain open.
+Godot 4.5.1 passed six coordinate cases and eight inventory checkpoints in headless and rendered runs. The rendered run used OpenGL Compatibility on the RTX 3050 Laptop GPU (driver 621.01). Both modes ended at the same player position. Mesh generation is synchronous. The [packaged RTX 3050 measurements](../../docs/benchmarks/first-trip-comparison.md) cover frame intervals. Iris Xe performance remains open.
+
+## Interrupted-save recovery
+
+On Windows with Godot 4.5.1, the replay command above also passed M1.6-AC2 in a disposable directory. The first process commits a positioned player with an intact resource and empty inventory. A second loads that save, mines the resource, runs the ordinary save writer and terminates itself after closing the flushed temporary file, immediately before rename.
+
+A fresh process reads both files. The committed save must retain the intact resource, zero ore and the original intent counter. The temporary file must contain the empty cell, one ore and the mining intent. Both must restore the saved player position. The checker retries the mine from the committed baseline and saves again. One more restart must restore the mined cell and exactly one ore. As a counterexample, copying the pending file over the committed baseline before recovery caused the checker to exit with status 2. This test covers process termination at this boundary on the local filesystem. Power-loss durability is unverified.
 
 ## Measure the packaged first trip
 

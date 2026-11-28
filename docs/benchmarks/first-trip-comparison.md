@@ -23,4 +23,4 @@ Both candidates matched all six coordinate cases and eight inventory checkpoints
 
 Windows enumerated Iris Xe driver 32.0.101.6790 but reported an active display mode only on NVIDIA. Each candidate was launched with a temporary Windows power-saving GPU preference scoped to a disposable executable. Both OpenGL device logs still identified NVIDIA. Both runners rejected the warm-up and the preferences were removed.
 
-**Decision status.** The RTX result favors the Java prototype for frame pacing on this trip. Keep [ADR 0001](../adr/0001-stack.md) proposed. Repeat on a display configuration or machine where the OpenGL log identifies Iris Xe. Simulation tick cost, peak memory, edit-to-visible latency and Godot interrupted-save recovery remain open.
+**Decision status.** The RTX result favors the Java prototype for frame pacing on this trip. Keep [ADR 0001](../adr/0001-stack.md) proposed. Repeat on a display configuration or machine where the OpenGL log identifies Iris Xe. Simulation tick cost, peak memory and edit-to-visible latency remain open. The subsequent [Godot interrupted-save check](../../prototypes/godot/README.md#interrupted-save-recovery) passed.

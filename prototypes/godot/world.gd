@@ -74,6 +74,9 @@ func save_to(path: String) -> Error:
 	file.close()
 	if result != OK:
 		return result
+	return _commit_save(path)
+
+func _commit_save(path: String) -> Error:
 	return DirAccess.rename_absolute(path + ".tmp", path)
 
 func load_from(path: String) -> Error:

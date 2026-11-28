@@ -21,7 +21,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cairloam-trip-") as directory:
         temp = Path(directory)
         report = temp / "report.json"
-        engine = [args.godot, "--path", str(PROJECT), "--fixed-fps", "60"]
+        engine = [args.godot, "--path", str(PROJECT), "--log-file", str(temp / "trip.log"),
+                  "--fixed-fps", "60"]
         if not args.rendered:
             engine.append("--headless")
         for mode in ("run", "reopen"):
@@ -36,6 +37,20 @@ def main():
         report.write_text(json.dumps(observed), encoding="utf-8")
         print(json.dumps(observed, sort_keys=True))
         subprocess.run([sys.executable, ROOT / "scripts/check_trip.py", report], check=True)
+        recovery = [args.godot, "--headless", "--path", str(PROJECT), "--log-file", str(temp / "recovery.log"),
+                    "--script", "res://check_recovery.gd", "--"]
+        save = str(temp / "recovery.save")
+        subprocess.run([*recovery, "baseline", save], check=True, timeout=30)
+        interrupted = subprocess.run([*recovery, "interrupt", save], timeout=30,
+                                     stdout=subprocess.PIPE, text=True)
+        # Godot terminates its Windows process with status 0. A normal return
+        # from the attempted save takes the script's explicit failure exit (2).
+        if (interrupted.returncode not in (0, -9)
+                or "InterruptedWorld reached pre-rename boundary" not in interrupted.stdout):
+            raise RuntimeError(f"Missing pre-rename termination (status {interrupted.returncode})")
+        for mode in ("recover", "verify_retry"):
+            subprocess.run([*recovery, mode, save], check=True, timeout=30)
+        print("Pre-commit interruption restored the baseline. Retried mine and save survived restart.")
 
 
 if __name__ == "__main__":
