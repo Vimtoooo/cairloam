@@ -32,3 +32,5 @@ python prototypes/godot/benchmark_frames.py $release "$build/trip.pck" "$build/f
 ```
 
 Choose a fresh capture directory each time. The runner discards a warm-up from the comparison, verifies each trip after restart, and retains raw microsecond intervals in each trip report. The adapter argument checks the OpenGL device reported by the driver. Select the desired adapter before launching.
+
+On Windows, add `--memory` to the benchmark command to write the client process's peak working set in bytes to each run directory. The trip and reopen each have their own memory report.

@@ -41,3 +41,5 @@ python prototypes/libgdx/benchmark_frames.py prototypes/libgdx/build/frame-captu
 ```
 
 The runner starts a fresh JVM for each trip, measures successive render callback starts with a monotonic clock, and verifies each save in another JVM. It retains nanosecond samples in frame order and writes the renderer and driver to each run log. Check those across all runs before comparing results. The first trip warms filesystem and driver caches. JVM startup and the final save and restart are outside the interval series. The first interval includes initial chunk construction. Replay advances one fixed simulation step per route frame with VSync enabled. See the [RTX 3050 measurements](../../docs/benchmarks/libgdx-rtx3050.md).
+
+On Windows, add `--memory` to the benchmark command to write the client process's peak working set in bytes to each run directory. The trip and reopen each have their own memory report.

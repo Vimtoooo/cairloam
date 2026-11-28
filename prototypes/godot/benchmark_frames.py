@@ -17,6 +17,7 @@ def main():
     parser.add_argument("pack", type=Path, help="exported Windows Desktop PCK")
     parser.add_argument("output", type=Path, help="new directory for reports and saves")
     parser.add_argument("--adapter", required=True, help="expected substring in the OpenGL device line")
+    parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -27,7 +28,10 @@ def main():
         report = folder / "trip.json"
         for mode in ("benchmark", "reopen"):
             log = folder / f"{mode}.log"
+            prefix = [sys.executable, ROOT / "scripts/measure_windows_memory.py",
+                      (folder / f"{mode}-memory.json").resolve()] if args.memory else []
             subprocess.run([
+                *prefix,
                 args.engine.resolve(), "--main-pack", args.pack.resolve(), "--fixed-fps", "60",
                 "--audio-driver", "Dummy", "--log-file", log, "--script", "res://replay.gd",
                 "--", mode, ROOT / "tests/fixtures/m1-trip.json", folder / "trip.save", report,
