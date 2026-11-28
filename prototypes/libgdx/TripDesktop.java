@@ -1,0 +1,169 @@
+import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.backends.lwjgl3.*;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.*;
+import com.badlogic.gdx.graphics.g3d.ModelBatch;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.*;
+import java.io.*;
+import java.nio.channels.*;
+import java.nio.file.*;
+
+public final class TripDesktop extends ApplicationAdapter {
+    TripWorld world;
+    TripTerrain terrain;
+    PerspectiveCamera camera;
+    ModelBatch models;
+    SpriteBatch hud;
+    BitmapFont font;
+    final Path save;
+    final String[] args;
+    DesktopReplay replay;
+    FileChannel lockChannel;
+    FileLock lock;
+    String message = "";
+    boolean ready;
+    double yaw, pitch = -0.12, accumulator;
+
+    TripDesktop(String[] args, Path save) { this.args = args; this.save = save; }
+
+    public static void main(String[] args) {
+        boolean interactive = args.length == 0;
+        if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen"))))
+            throw new IllegalArgumentException("Expected no arguments or run|reopen SAVE REPORT");
+        String local = System.getenv("LOCALAPPDATA");
+        Path save = interactive ? Path.of(local == null ? System.getProperty("user.home") : local,
+            "Cairloam", "first-trip.save") : Path.of(args[1]).toAbsolutePath();
+        var config = new Lwjgl3ApplicationConfiguration();
+        config.setTitle("Cairloam");
+        config.setWindowedMode(1280,720);
+        config.disableAudio(true);
+        config.useVsync(true);
+        new Lwjgl3Application(new TripDesktop(args, save), config);
+    }
+
+    public void create() {
+        try (var source = TripDesktop.class.getResourceAsStream("/m1-trip.json")) {
+            var fixture = new JsonReader().parse(source);
+            world = new TripWorld(fixture);
+            Files.createDirectories(save.getParent());
+            lockChannel = FileChannel.open(save.resolveSibling(save.getFileName()+".lock"),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            lock = lockChannel.tryLock();
+            if (lock == null) throw new IOException("Another Cairloam window has this world open.");
+            if (Files.exists(save)) world.load(save);
+            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
+            models = new ModelBatch();
+            hud = new SpriteBatch();
+            font = new BitmapFont();
+            camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            camera.near = .05f;
+            camera.far = 180;
+            if (args.length == 0) Gdx.input.setCursorCatched(true);
+            else replay = new DesktopReplay(fixture, args[0], Path.of(args[2]));
+            ready = true;
+            System.out.println("Graphics: " + Gdx.gl.glGetString(GL20.GL_RENDERER) + " / " + Gdx.gl.glGetString(GL20.GL_VERSION));
+        } catch (IOException ex) { throw new UncheckedIOException(ex); }
+    }
+
+    void updateCamera() {
+        camera.position.set((float)world.x,(float)world.y+1.6f,(float)world.z);
+        camera.direction.set((float)(Math.cos(yaw)*Math.cos(pitch)),(float)Math.sin(pitch),
+            (float)(Math.sin(yaw)*Math.cos(pitch))).nor();
+        camera.up.set(Vector3.Y);
+        camera.normalizeUp();
+        camera.update();
+    }
+
+    TripWorld.Cell edit(boolean place, int intent) {
+        // Traverse crossed grid planes in order. The preceding voxel shares the hit face.
+        Vector3 p = camera.position, dir = camera.direction;
+        int[] cell = {TripWorld.floor(p.x), TripWorld.floor(p.y), TripWorld.floor(p.z)};
+        float[] origin = {p.x,p.y,p.z}, direction = {dir.x,dir.y,dir.z};
+        double[] next = new double[3], stride = new double[3];
+        for (int i=0;i<3;i++) {
+            stride[i] = direction[i] == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction[i]);
+            next[i] = direction[i] == 0 ? Double.POSITIVE_INFINITY :
+                (cell[i] + (direction[i] > 0 ? 1 : 0) - origin[i]) / direction[i];
+        }
+        while (true) {
+            int axis = next[0] < next[1] ? 0 : 1;
+            if (next[2] < next[axis]) axis = 2;
+            if (next[axis] > 5) return null;
+            var previous = new TripWorld.Cell(cell[0],cell[1],cell[2]);
+            cell[axis] += direction[axis] > 0 ? 1 : -1;
+            next[axis] += stride[axis];
+            var hit = new TripWorld.Cell(cell[0],cell[1],cell[2]);
+            if (world.tile(hit) == 0) continue;
+            var target = place ? previous : hit;
+            int before = world.tile(target);
+            world.act(intent, place ? "place" : "mine", target);
+            if (world.tile(target) != before) terrain.refresh(target);
+            return target;
+        }
+    }
+
+    private boolean key(int k) { return Gdx.input.isKeyPressed(k); }
+    void play() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
+        boolean captured = Gdx.input.isCursorCatched();
+        if (captured) {
+            yaw += Gdx.input.getDeltaX() * .002;
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * .002, -1.52, 1.52);
+        }
+        int forward = (key(Input.Keys.W)?1:0) - (key(Input.Keys.S)?1:0);
+        int right = (key(Input.Keys.D)?1:0) - (key(Input.Keys.A)?1:0);
+        double speed = 5.0 / (60 * Math.max(1, Math.hypot(forward,right)));
+        accumulator += Math.min(.1, Gdx.graphics.getDeltaTime());
+        while (accumulator >= 1.0/60) {
+            world.move(speed*(forward*Math.cos(yaw)-right*Math.sin(yaw)),
+                       speed*(forward*Math.sin(yaw)+right*Math.cos(yaw)),key(Input.Keys.SPACE));
+            accumulator -= 1.0/60;
+        }
+        updateCamera();
+        if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
+        else if (captured) {
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) edit(false,world.lastIntent+1);
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) edit(true,world.lastIntent+1);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.C)) world.act(world.lastIntent+1,"craft",null);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) persist();
+    }
+
+    void persist() {
+        try { world.save(save, () -> {}); message = "Saved."; }
+        catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); }
+    }
+    public void render() {
+        updateCamera();
+        if (replay == null) play();
+        else replay.tick(this);
+        terrain.stream();
+        Gdx.gl.glClearColor(.57f,.76f,.87f,1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        models.begin(camera);
+        for (var model : terrain.loaded.values()) models.render(model);
+        models.end();
+        if (replay != null) replay.verifyTerrainPixel();
+        hud.begin();
+        font.draw(hud,"Mine the two amber blocks near x = 0, craft once, then place the block.",14,Gdx.graphics.getHeight()-12);
+        font.draw(hud,"Ore " + world.raw + "   Blocks " + world.crafted + "   Milestone " + world.milestone
+            + "     x " + TripWorld.floor(world.x) + "     " + message,14,Gdx.graphics.getHeight()-35);
+        font.draw(hud,"WASD walk   Mouse look   Space jump   Left mine   C craft   Right place   F5 save   Esc release",14,28);
+        font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
+        hud.end();
+    }
+    public void resize(int width,int height) {
+        if (height < 1 || width < 1) return;
+        camera.viewportWidth=width; camera.viewportHeight=height;
+        hud.getProjectionMatrix().setToOrtho2D(0,0,width,height);
+    }
+    public void dispose() {
+        if (ready && replay == null) persist();
+        terrain.dispose(); models.dispose(); hud.dispose(); font.dispose();
+        try { lock.release(); lockChannel.close(); }
+        catch (IOException ex) { throw new UncheckedIOException(ex); }
+    }
+}

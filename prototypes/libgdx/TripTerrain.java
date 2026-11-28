@@ -1,0 +1,92 @@
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.graphics.g3d.utils.*;
+import com.badlogic.gdx.math.Vector3;
+import java.util.*;
+
+final class TripTerrain {
+    record Column(int x, int z) {}
+    static final int[][] NORMALS = {{0,1,0},{0,-1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
+    final TripWorld world;
+    final int radius;
+    final Map<Column, ModelInstance> loaded = new HashMap<>();
+    Column center;
+
+    TripTerrain(TripWorld world, int radius) {
+        this.world = world;
+        this.radius = radius;
+    }
+
+    Column column(int x, int z) {
+        return new Column(Math.floorDiv(x, world.edge), Math.floorDiv(z, world.edge));
+    }
+
+    void stream() {
+        var current = column(TripWorld.floor(world.x), TripWorld.floor(world.z));
+        if (current.equals(center)) return;
+        center = current;
+        loaded.entrySet().removeIf(entry -> {
+            var key = entry.getKey();
+            if (Math.abs(key.x - center.x) <= radius && Math.abs(key.z - center.z) <= radius) return false;
+            entry.getValue().model.dispose();
+            return true;
+        });
+        for (int x = current.x - radius; x <= current.x + radius; x++)
+            for (int z = current.z - radius; z <= current.z + radius; z++)
+                if (world.inside(new TripWorld.Cell(x * world.edge, world.minY, z * world.edge)))
+                    loaded.computeIfAbsent(new Column(x,z), this::build);
+    }
+
+    void refresh(TripWorld.Cell cell) {
+        Set<Column> dirty = new HashSet<>();
+        for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
+        for (var key : dirty) {
+            var old = loaded.get(key);
+            if (old != null) {
+                loaded.put(key, build(key));
+                old.model.dispose();
+            }
+        }
+    }
+
+    ModelInstance build(Column key) {
+        var builder = new ModelBuilder();
+        builder.begin();
+        var part = builder.part("terrain", GL20.GL_TRIANGLES,
+            VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked, new Material());
+        for (int x = key.x * world.edge; x < (key.x+1) * world.edge; x++)
+            for (int z = key.z * world.edge; z < (key.z+1) * world.edge; z++)
+                for (int y = world.minY; y <= world.maxY; y++) {
+                    int kind = world.tile(new TripWorld.Cell(x,y,z));
+                    if (kind == 0) continue;
+                    for (var n : NORMALS)
+                        if (world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2])) == 0)
+                            face(part, x, y, z, kind, n);
+                }
+        return new ModelInstance(builder.end());
+    }
+
+    private void face(MeshPartBuilder part, int x, int y, int z, int kind, int[] n) {
+        var normal = new Vector3(n[0], n[1], n[2]);
+        var u = new Vector3(n[0] == 0 ? Vector3.X : Vector3.Y);
+        var v = new Vector3(normal).crs(u);
+        var a = new Vector3(x+.5f,y+.5f,z+.5f).mulAdd(normal,.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
+        var b = new Vector3(a).add(u);
+        var c = new Vector3(b).add(v);
+        var d = new Vector3(a).add(v);
+        float light = n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
+        var color = switch (kind) {
+            case 2 -> 0xdc9644ff;
+            case 3 -> 0x679eabff;
+            default -> n[1] == 1 ? 0x75945cff : 0x926f53ff;
+        };
+        var tint = new Color(color);
+        part.setColor(tint.r*light, tint.g*light, tint.b*light, 1);
+        part.rect(a,b,c,d,normal);
+    }
+
+    void dispose() {
+        for (var instance : loaded.values()) instance.model.dispose();
+        loaded.clear();
+    }
+}
