@@ -1,0 +1,32 @@
+# Play the Java/libGDX first trip
+
+On Windows, double-click [play.cmd](play.cmd), or run this command in PowerShell from the Cairloam repository root.
+
+```powershell
+.\prototypes\libgdx\play.cmd
+```
+
+The launcher builds and opens a 1280 × 720 window. It requires Maven on PATH and a JDK 21 or newer. Set `JAVA_HOME` to your JDK if needed. The first build needs internet access for Maven Central.
+
+You spawn facing east. Walk forward to the two amber tiles beside the level strip near x = 0. Aim at each tile and left-click to mine it. Press C to turn the two ore into one block. Aim at the floor of either mined hole and right-click to place the block.
+
+| Action | Control |
+|---|---|
+| Walk, look, jump | WASD, mouse, Space |
+| Mine, craft, place | Left click, C, right click |
+| Save, release mouse | F5, Esc |
+| Capture the mouse again | Click the window |
+
+Closing the window saves the world at `%LOCALAPPDATA%\Cairloam\first-trip.save`. Run the launcher again to resume.
+
+## Verify the trip
+
+From the repository root, run `python prototypes/libgdx/check_replay.py` with a JDK 21 or newer on PATH. Use `--jdk "path/to/jdk"` to select a JDK. The first run downloads libGDX core 1.13.1 from Maven Central into the ignored build directory and checks its pinned SHA-256. Each run compiles the two Java sources and creates temporary saves.
+
+The simulation reads the [shared fixture](../../tests/fixtures/m1-trip.json), walks its level strip at a fixed 60 updates per simulated second, and applies mining, crafting and placement intents directly to the world. The replay records observed coordinates and inventory. A second JVM opens the save, checks both edited cells and the player position, and records the final inventory for the [shared checker](../../scripts/check_trip.py).
+
+A separate JVM commits a baseline, mines one resource, flushes the replacement file and halts before the atomic move. The recovery JVM must see the original resource and empty inventory. This exercises process interruption on the local filesystem.
+
+Add `--rendered` to run the Windows launcher twice with a disposable save. The client streams a radius of four chunk columns, builds exposed unit faces synchronously, and picks cells along the camera ray. The checker compares both replay reports after restart.
+
+On Windows with JDK 25.0.5.1 and an RTX 3050 Laptop GPU (driver 621.01), both replays reached five stops and agreed on six coordinates, eight inventory checkpoints and the final position. Both restored the placed block and empty second cell. The ordinary launcher also created a save on window close. Release-build performance measurements remain open.
