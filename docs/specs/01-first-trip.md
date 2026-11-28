@@ -2,6 +2,8 @@
 
 Use the [shared fixture](../../tests/fixtures/m1-trip.json) for both candidates. Surface targets refer to their original heights when the scenario starts. Save those heights before mining so replaying an intent cannot silently retarget the block below. The fixture uses synthetic terrain resources. Its ingredient and result names describe roles and leave room for original art.
 
+For both spikes, use the fixture's inclusive world bounds. Center a square of visible chunks on the player's chunk at each route position. With radius four, each stop requests 81 columns; crossing one chunk edge brings nine columns into view. Emit a unit quad for each exposed block face, including at section boundaries where the adjacent cell is air. These settings define the comparison workload only.
+
 | Criterion | Setup and action | Observable result |
 |---|---|---|
 | M1.2-AC1 | Load the same fixture in each candidate. Replay the route and intents both in the client and without a renderer. | The world edits, player state, inventory and earned milestone agree at every checkpoint. Record actual timings separately. |

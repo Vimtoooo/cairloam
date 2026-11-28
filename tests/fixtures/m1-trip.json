@@ -3,6 +3,15 @@
   "seed": 41027,
   "generator_version": 1,
   "section_size": 16,
+  "benchmark_world": {
+    "min_chunk_xz": [-8, -8],
+    "max_chunk_xz_inclusive": [8, 8],
+    "min_y": 0,
+    "max_y_inclusive": 63,
+    "visible_radius_chunks": 4,
+    "route_z": 0,
+    "mesh": "exposed_unit_faces"
+  },
   "coordinates": [
     {"position": -16.1, "block": -17, "section": -2, "local": 15},
     {"position": -16, "block": -16, "section": -1, "local": 0},
