@@ -1,0 +1,19 @@
+# Milestone 1 · A persistent trip across a chunk edge
+
+Use the [shared fixture](../../tests/fixtures/m1-trip.json) for both candidates. Surface targets refer to their original heights when the scenario starts. Save those heights before mining so replaying an intent cannot silently retarget the block below. The fixture uses synthetic terrain resources. Its ingredient and result names describe roles and leave room for original art.
+
+| Criterion | Setup and action | Observable result |
+|---|---|---|
+| M1.2-AC1 | Load the same fixture in each candidate. Replay the route and intents both in the client and without a renderer. | The world edits, player state, inventory and earned milestone agree at every checkpoint. Record actual timings separately. |
+| M1.3-AC1 | Generate the route in forward and reverse chunk order using the fixture seed. Walk it under gravity. | Sampled blocks agree across generation orders. The player stays supported and crosses both zero and the positive section edge. |
+| M1.4-AC1 | Mine the first resource, then resend its original intent ID. Place a block at the boundary after crafting. | A single resource is awarded. The placed block has collision and both sections display the shared boundary correctly after unload and reload. |
+| M1.4-AC2 | Start two mesh builds of the same section. Finish the newer build first. | The older completion cannot replace the new geometry. Repeat after unloading and reloading that section. |
+| M1.5-AC1 | Attempt crafting with one ingredient, then two. Attempt to place the result inside the player. | Each inventory checkpoint matches the fixture. Rejected actions preserve items and the first craft earns one milestone. |
+| M1.6-AC1 | Save, exit the process, relaunch, and load. | The first mined cell contains the crafted block, the second remains empty, position and inventory match, and one milestone is stored. |
+| M1.6-AC2 | Commit a baseline immediately before the first mine. Attempt a second save after mining and interrupt it at the storage commit boundary. Reopen. | Either the baseline block exists with zero resources or the cell is empty with one resource. A mixed state fails. |
+
+Each candidate exports its observed coordinate triples under `coordinates` and its inventory triples under `inventory_checkpoints`, in fixture order. Run `python scripts/check_trip.py <report.json>` on each export. The checker covers those two fields. Process restart, collision, geometry and interrupted writes require direct integration checks.
+
+## Research informing the rendering test
+
+In the installed Java 26.3 client, bytecode for `SectionRenderDispatcher$RenderSection.createCompileTask` calls `cancelTasks` before registering its next compile task. The dispatcher queues work on an executor and separately stages vertex and index uploads in `uploadTerrainBuffersToGpu`. For Cairloam, M1.4-AC2 checks the visible result regardless of whether an engine uses cancellation, revision numbers or another mechanism. These bytecode observations alone do not establish every possible completion order.
