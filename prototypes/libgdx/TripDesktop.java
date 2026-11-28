@@ -137,6 +137,7 @@ public final class TripDesktop extends ApplicationAdapter {
         catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); }
     }
     public void render() {
+        if (replay != null) replay.recordFrameStart();
         updateCamera();
         if (replay == null) play();
         else replay.tick(this);

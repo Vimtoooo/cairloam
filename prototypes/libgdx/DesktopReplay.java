@@ -1,5 +1,7 @@
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.*;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
 import java.io.*;
 import java.nio.file.*;
 import java.util.Arrays;
@@ -12,6 +14,17 @@ final class DesktopReplay {
     TripWorld.Cell previous;
     boolean checkedAmber;
     int expectedPixel;
+    // Optional benchmark output. Keep file I/O outside the measured route.
+    final String timingPath = System.getProperty("cairloam.frameTimes");
+    final StringBuilder timings = new StringBuilder();
+    long previousFrame;
+
+    void recordFrameStart() {
+        if (timingPath == null || !mode.equals("run")) return;
+        long now = System.nanoTime();
+        if (previousFrame != 0) timings.append(now - previousFrame).append('\n');
+        previousFrame = now;
+    }
 
     void verifyTerrainPixel() {
         if (expectedPixel == 0) return;
@@ -118,6 +131,8 @@ final class DesktopReplay {
     }
 
     void finish() throws IOException {
+        if (timingPath != null && mode.equals("run"))
+            Files.writeString(Path.of(timingPath), timings);
         Files.writeString(output,report.toJson(JsonWriter.OutputType.json));
         Gdx.app.exit();
     }

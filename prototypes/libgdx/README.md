@@ -29,4 +29,15 @@ A separate JVM commits a baseline, mines one resource, flushes the replacement f
 
 Add `--rendered` to run the Windows launcher twice with a disposable save. The client streams a radius of four chunk columns, builds exposed unit faces synchronously, and picks cells along the camera ray. The checker compares both replay reports after restart.
 
-On Windows with JDK 25.0.5.1 and an RTX 3050 Laptop GPU (driver 621.01), both replays reached five stops and agreed on six coordinates, eight inventory checkpoints and the final position. Both restored the placed block and empty second cell. The ordinary launcher also created a save on window close. Release-build performance measurements remain open.
+On Windows with JDK 25.0.5.1 and an RTX 3050 Laptop GPU (driver 621.01), both replays reached five stops and agreed on six coordinates, eight inventory checkpoints and the final position. Both restored the placed block and empty second cell. The ordinary launcher also created a save on window close.
+
+## Measure frame intervals
+
+From the repository root, package the current sources and choose a fresh output directory.
+
+```powershell
+mvn -q -ntp -f prototypes/libgdx/pom.xml package
+python prototypes/libgdx/benchmark_frames.py prototypes/libgdx/build/frame-capture
+```
+
+The runner starts a fresh JVM for each trip, measures successive render callback starts with a monotonic clock, and verifies each save in another JVM. It retains nanosecond samples in frame order and writes the renderer and driver to each run log. Check those across all runs before comparing results. The first trip warms filesystem and driver caches. JVM startup and the final save and restart are outside the interval series. The first interval includes initial chunk construction. Replay advances one fixed simulation step per route frame with VSync enabled. See the [RTX 3050 measurements](../../docs/benchmarks/libgdx-rtx3050.md).
