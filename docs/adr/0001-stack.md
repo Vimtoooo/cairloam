@@ -2,8 +2,8 @@
 
 **Proposed, 2026-11-28.** The owner wants performance, feature coverage and consistent game logic. The selection remains open.
 
-Compare two credible stacks using the [M1.2 protocol](../milestone-one-research.md#language-and-framework-decision). Consider an integrated engine and a framework with a custom simulation loop when forming the shortlist. The former may reduce tooling work. The latter may offer more control over scheduling and mesh uploads at the cost of additional integration.
+Shortlist for the shared trip: Godot with GDScript uses [ArrayMesh](https://docs.godotengine.org/en/stable/tutorials/3d/procedural_geometry/arraymesh.html) to turn section geometry into engine-managed meshes. Java with libGDX uses its [Mesh API](https://libgdx.com/wiki/graphics/opengl-utils/meshes) with application-controlled upload and draw scheduling. Compare implementation effort and measured stalls using the [M1.2 protocol](../milestone-one-research.md#language-and-framework-decision).
 
 **Failure to anticipate.** A candidate can look fast in an empty scene and still stall when uploading edited sections. Measure the same route and workload in a release build and verify headless replay and save recovery before recommending adoption.
 
-**Open decision R-0001.1.** The owner sets first-release platforms and minimum hardware before benchmarking. Windows desktop is the provisional benchmark environment. Record the dated response here, followed by candidate versions, measurements, trade-offs and the eventual owner decision. Revisit if a required platform changes or the selected stack fails the agreed workload.
+**Target confirmed by the owner, 2026-11-28 (R-0001.1).** First release targets Windows desktop with Intel Iris Xe as minimum graphics and the RTX 3050 Laptop GPU for comparison. Proposed benchmark goal: 60 FPS at 1280 × 720. Record the active adapter and driver for every run. Team language preferences and distribution constraints have not been specified. Pin candidate versions for the spikes; the production stack decision awaits release-build evidence.
