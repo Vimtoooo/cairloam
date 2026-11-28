@@ -3,6 +3,13 @@ extends SceneTree
 const Trip := preload("res://trip.gd")
 var trip := Trip.new()
 var failed := false
+var frame_us := PackedInt64Array()
+var previous_us := 0
+
+func sample_frame() -> void:
+	var now := Time.get_ticks_usec()
+	frame_us.append(now - previous_us)
+	previous_us = now
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -19,8 +26,18 @@ func run() -> void:
 		quit(2)
 		return
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	var benchmark := args[0] == "benchmark"
+	if benchmark:
+		check(not OS.is_debug_build(), "Benchmark requires a release template")
+		check(DisplayServer.window_get_size() == Vector2i(1280, 720), "Unexpected window size")
+		check(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED, "VSync disabled")
+		# Begin at the callback that constructs and streams the initial 81 columns.
+		await process_frame
+		process_frame.connect(sample_frame)
+		previous_us = Time.get_ticks_usec()
 	trip.save_path = args[2]
 	root.add_child(trip)
+	trip.set_process_unhandled_input(false)
 	trip.set_physics_process(false)
 	var world := trip.world
 	var first := Vector3i(-1, world.height(-1, 1), 1)
@@ -30,7 +47,7 @@ func run() -> void:
 		check(trip.can_save and world.tile(first) == 3 and world.tile(second) == 0, "Reloaded blocks differ")
 		check(world.player.is_equal_approx(Vector3(report.position[0], report.position[1], report.position[2])), "Reloaded position differs")
 		write_report(args[3] + ".reopen", {"inventory": world.inventory()})
-	elif args[0] == "run":
+	elif args[0] == "run" or benchmark:
 		var report := {"coordinates": [], "inventory_checkpoints": []}
 		for row in fixture.coordinates:
 			report.coordinates.append(world.address(row.position))
@@ -48,14 +65,18 @@ func run() -> void:
 			if not arrived:
 				quit(1)
 				return
-		check(trip.persist(), "Could not commit the pre-mining baseline")
+		if not benchmark:
+			check(trip.persist(), "Could not commit the pre-mining baseline")
 		for step in fixture.steps:
+			if benchmark:
+				await physics_frame
 			match step.action:
 				"mine":
 					var cell := first if int(step.column[0]) == first.x else second
 					trip.eye.look_at(Vector3(cell) + Vector3(0.5, 1, 0.5))
 					trip.edit(false)
-					await physics_frame
+					if not benchmark:
+						await physics_frame
 				"retry_previous":
 					world.act(int(step.intent), "mine", first)
 				"craft":
@@ -65,8 +86,12 @@ func run() -> void:
 				"place_in_first_mined_cell":
 					trip.eye.look_at(Vector3(first) + Vector3(0.5, 0, 0.5))
 					trip.edit(true)
-					await physics_frame
+					if not benchmark:
+						await physics_frame
 				"save_exit_and_reopen":
+					if benchmark:
+						process_frame.disconnect(sample_frame)
+						report.frame_us = Array(frame_us)
 					check(trip.persist(), "Saving failed")
 					break
 			report.inventory_checkpoints.append(world.inventory())

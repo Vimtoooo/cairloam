@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory for disposable saves and raw timings")
     parser.add_argument("--jdk", type=Path, help="JDK home (21 or newer)")
+    parser.add_argument("--adapter", default="", help="expected substring in the reported OpenGL renderer")
     args = parser.parse_args()
     jar = PACKAGE / "first-trip-1.0.jar"
     if not jar.is_file():
@@ -38,7 +39,8 @@ def main():
             if result.returncode:
                 sys.exit(f"{name} {mode} failed. See {folder / (mode + '.log')}")
             renderer = next((line for line in result.stdout.splitlines() if line.startswith("Graphics: ")), None)
-            if renderer is None or (graphics is not None and renderer != graphics):
+            if (renderer is None or args.adapter.lower() not in renderer.lower()
+                    or (graphics is not None and renderer != graphics)):
                 sys.exit(f"{name} {mode} has missing or inconsistent graphics metadata")
             graphics = renderer
         subprocess.run([sys.executable, HERE.parents[1] / "scripts/check_trip.py", report], check=True)
