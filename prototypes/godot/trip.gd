@@ -60,7 +60,8 @@ func _physics_process(delta: float) -> void:
 	var input := Vector3(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), 0, float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	move_player(input, Input.is_key_pressed(KEY_SPACE), delta)
 
-func move_player(input: Vector3, jump: bool, delta: float) -> void:
+func move_player(input: Vector3, jump: bool, delta: float, timed := false) -> int:
+	var started := Time.get_ticks_usec() if timed else 0
 	var walk := input.normalized().rotated(Vector3.UP, eye.rotation.y) * 5
 	body.velocity.x = walk.x
 	body.velocity.z = walk.z
@@ -72,7 +73,9 @@ func move_player(input: Vector3, jump: bool, delta: float) -> void:
 		body.position = Vector3(-16.5, 10, 0.5)
 		body.velocity = Vector3.ZERO
 	world.player = body.position
+	var elapsed := Time.get_ticks_usec() - started if timed else 0
 	stream()
+	return elapsed
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -93,18 +96,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			edit(event.button_index == MOUSE_BUTTON_RIGHT)
 
-func edit(place: bool) -> void:
+func edit(place: bool, timed := false) -> int:
+	var accepted := 0
 	var start := eye.global_position
 	var ray := PhysicsRayQueryParameters3D.create(start, start - eye.global_basis.z * 5)
 	ray.exclude = [body.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty():
-		return
+		return 0
 	var point: Vector3 = hit.position + hit.normal * (0.01 if place else -0.01)
 	var cell := Vector3i(point.floor())
 	if world.act(world.last_intent + 1, "place" if place else "mine", cell):
+		if timed:
+			accepted = Time.get_ticks_usec()
 		terrain.refresh(cell)
 	update_hud()
+	return accepted
 
 func update_hud() -> void:
 	hud.text = "Mine the two amber blocks near x = 0. Craft a block and place it.\nWASD walk · Space jump · Left mine · C craft · Right place · F5 save · Esc release mouse\nOre %d   Blocks %d   Milestone %d" % world.inventory()

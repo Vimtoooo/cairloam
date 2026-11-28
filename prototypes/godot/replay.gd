@@ -5,6 +5,23 @@ var trip := Trip.new()
 var failed := false
 var frame_us := PackedInt64Array()
 var previous_us := 0
+var tick_us := PackedInt64Array()
+
+func terrain_pixel() -> Color:
+	var image := root.get_texture().get_image()
+	return image.get_pixel(image.get_width() / 2 + 8, image.get_height() / 2)
+
+func measure_edit(place: bool) -> Dictionary:
+	await RenderingServer.frame_post_draw
+	var before := terrain_pixel()
+	await physics_frame
+	var accepted := trip.edit(place, true)
+	await RenderingServer.frame_post_draw
+	var after := terrain_pixel()
+	var elapsed := Time.get_ticks_usec() - accepted
+	check(accepted > 0 and before != after, "Expected a visible accepted terrain edit")
+	check(after.b > after.r if place else before.r > before.b, "Unexpected terrain color")
+	return {"us": elapsed, "before": before.to_html(false), "after": after.to_html(false)}
 
 func sample_frame() -> void:
 	var now := Time.get_ticks_usec()
@@ -26,7 +43,8 @@ func run() -> void:
 		quit(2)
 		return
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
-	var benchmark := args[0] == "benchmark"
+	var profile := args[0] == "profile"
+	var benchmark := args[0] == "benchmark" or profile
 	if benchmark:
 		check(not OS.is_debug_build(), "Benchmark requires a release template")
 		check(DisplayServer.window_get_size() == Vector2i(1280, 720), "Unexpected window size")
@@ -49,6 +67,8 @@ func run() -> void:
 		write_report(args[3] + ".reopen", {"inventory": world.inventory()})
 	elif args[0] == "run" or benchmark:
 		var report := {"coordinates": [], "inventory_checkpoints": []}
+		if profile:
+			report.edits = []
 		for row in fixture.coordinates:
 			report.coordinates.append(world.address(row.position))
 		for target in fixture.route_x:
@@ -57,7 +77,9 @@ func run() -> void:
 				await physics_frame
 				var dx := float(target) + 0.5 - trip.body.position.x
 				var walk := Vector3.ZERO if absf(dx) < 0.08 else Vector3(0, 0, -signf(dx))
-				trip.move_player(walk, false, 1.0 / 60.0)
+				var elapsed := trip.move_player(walk, false, 1.0 / 60.0, profile)
+				if profile:
+					tick_us.append(elapsed)
 				if absf(dx) < 0.08 and trip.body.is_on_floor():
 					arrived = true
 					break
@@ -74,7 +96,10 @@ func run() -> void:
 				"mine":
 					var cell := first if int(step.column[0]) == first.x else second
 					trip.eye.look_at(Vector3(cell) + Vector3(0.5, 1, 0.5))
-					trip.edit(false)
+					if profile:
+						report.edits.append(await measure_edit(false))
+					else:
+						trip.edit(false)
 					if not benchmark:
 						await physics_frame
 				"retry_previous":
@@ -85,13 +110,18 @@ func run() -> void:
 					world.act(int(step.intent), "place", Vector3i(world.player.floor()))
 				"place_in_first_mined_cell":
 					trip.eye.look_at(Vector3(first) + Vector3(0.5, 0, 0.5))
-					trip.edit(true)
+					if profile:
+						report.edits.append(await measure_edit(true))
+					else:
+						trip.edit(true)
 					if not benchmark:
 						await physics_frame
 				"save_exit_and_reopen":
 					if benchmark:
 						process_frame.disconnect(sample_frame)
 						report.frame_us = Array(frame_us)
+						if profile:
+							report.tick_us = Array(tick_us)
 					check(trip.persist(), "Saving failed")
 					break
 			report.inventory_checkpoints.append(world.inventory())

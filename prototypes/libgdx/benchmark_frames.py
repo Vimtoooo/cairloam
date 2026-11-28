@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--jdk", type=Path, help="JDK home (21 or newer)")
     parser.add_argument("--adapter", default="", help="expected substring in the reported OpenGL renderer")
     parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
+    parser.add_argument("--profile", action="store_true", help="measure movement ticks and visible edits")
     args = parser.parse_args()
     jar = PACKAGE / "first-trip-1.0.jar"
     if not jar.is_file():
@@ -37,7 +38,8 @@ def main():
             result = subprocess.run([
                 *prefix,
                 java, "--enable-native-access=ALL-UNNAMED", f"-Dcairloam.frameTimes={frames}",
-                "-cp", classpath, "TripDesktop", mode, folder / "trip.save", report,
+                f"-Dcairloam.profile={str(args.profile).lower()}", "-cp", classpath,
+                "TripDesktop", mode, folder / "trip.save", report,
             ], capture_output=True, text=True, timeout=180)
             (folder / f"{mode}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
             if result.returncode:

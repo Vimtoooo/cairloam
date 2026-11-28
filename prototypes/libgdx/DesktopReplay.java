@@ -18,12 +18,47 @@ final class DesktopReplay {
     final String timingPath = System.getProperty("cairloam.frameTimes");
     final StringBuilder timings = new StringBuilder();
     long previousFrame;
+    final boolean profile = Boolean.getBoolean("cairloam.profile");
+    final JsonValue tickNs = TripReplay.array(), editSamples = TripReplay.array();
+    long acceptedNs;
+    boolean captureBefore, primed;
+    int beforeRgb;
+    java.nio.ByteBuffer profilePixels;
 
     void recordFrameStart() {
         if (timingPath == null || !mode.equals("run")) return;
         long now = System.nanoTime();
         if (previousFrame != 0) timings.append(now - previousFrame).append('\n');
         previousFrame = now;
+    }
+
+    int profilePixel() {
+        int width = Gdx.graphics.getBackBufferWidth(), height = Gdx.graphics.getBackBufferHeight();
+        if (profilePixels == null || profilePixels.capacity() != width * height * 4)
+            profilePixels = com.badlogic.gdx.utils.BufferUtils.newByteBuffer(width * height * 4);
+        Gdx.gl.glReadPixels(0, 0, width, height, com.badlogic.gdx.graphics.GL20.GL_RGBA,
+            com.badlogic.gdx.graphics.GL20.GL_UNSIGNED_BYTE, profilePixels);
+        int offset = ((height / 2 - 1) * width + width / 2 + 8) * 4;
+        return (Byte.toUnsignedInt(profilePixels.get(offset)) << 16)
+            | (Byte.toUnsignedInt(profilePixels.get(offset + 1)) << 8)
+            | Byte.toUnsignedInt(profilePixels.get(offset + 2));
+    }
+
+    void measureVisibleEdit() {
+        if (captureBefore) {
+            beforeRgb = profilePixel();
+            captureBefore = false;
+        } else if (acceptedNs != 0) {
+            int after = profilePixel();
+            long elapsed = System.nanoTime() - acceptedNs;
+            TripReplay.check(beforeRgb != after, "Accepted edit left the terrain pixel unchanged");
+            var sample = new JsonValue(JsonValue.ValueType.object);
+            sample.addChild("ns", new JsonValue(elapsed));
+            sample.addChild("before", new JsonValue(String.format("%06x", beforeRgb)));
+            sample.addChild("after", new JsonValue(String.format("%06x", after)));
+            editSamples.addChild(sample);
+            acceptedNs = 0;
+        }
     }
 
     void verifyTerrainPixel() {
@@ -70,7 +105,10 @@ final class DesktopReplay {
             var route = fixture.require("route_x");
             if (stop < route.size) {
                 if (++ticks > 600) throw new IllegalStateException("Failed route stop " + stop);
-                boolean arrived = world.approach(route.getInt(stop));
+                int target = route.getInt(stop);
+                long start = profile ? System.nanoTime() : 0;
+                boolean arrived = world.approach(target);
+                if (profile) tickNs.addChild(new JsonValue(System.nanoTime() - start));
                 game.updateCamera();
                 game.terrain.stream();
                 if (arrived) {
@@ -86,7 +124,7 @@ final class DesktopReplay {
                 checkedAmber = true;
                 return;
             }
-            if (step == 0) {
+            if (step == 0 && report.get("coordinates") == null) {
                 var coords = TripReplay.array();
                 for (var row : fixture.require("coordinates"))
                     coords.addChild(TripReplay.numbers(world.address(row.getDouble("position"))));
@@ -95,6 +133,17 @@ final class DesktopReplay {
             }
             var instruction = fixture.require("steps").get(step++);
             int id = instruction.getInt("intent",0);
+            String action = instruction.getString("action");
+            if (profile && (action.equals("mine") || action.equals("place_in_first_mined_cell"))) {
+                if (!primed) {
+                    boolean mine = action.equals("mine");
+                    aim(game, mine ? world.surface(instruction.require("column")) : first, mine ? 1 : 0);
+                    step--;
+                    primed = captureBefore = true;
+                    return;
+                }
+                primed = false;
+            }
             switch (instruction.getString("action")) {
                 case "mine" -> {
                     var target = world.surface(instruction.require("column"));
@@ -111,6 +160,11 @@ final class DesktopReplay {
                     TripReplay.check(first.equals(game.edit(true,id)),"Placement ray missed mined cell");
                 }
                 case "save_exit_and_reopen" -> {
+                    if (profile) {
+                        TripReplay.check(editSamples.size == 3, "Expected three visible edits");
+                        report.addChild("tick_ns", tickNs);
+                        report.addChild("edits", editSamples);
+                    }
                     world.save(game.save, () -> {});
                     var position = TripReplay.array();
                     for (double n : new double[]{world.x,world.y,world.z}) position.addChild(new JsonValue(n));

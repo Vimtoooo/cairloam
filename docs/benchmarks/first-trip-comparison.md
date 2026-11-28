@@ -36,8 +36,27 @@ To reproduce, add `--memory` to each candidate's documented benchmark command, c
 
 As a collector check, a Python child allocating and releasing 64 MiB before exit raised the recorded peak by 64.07 MiB relative to an empty child. A child exiting with status 7 propagated that status and produced no memory report.
 
+## Movement ticks and visible edits
+
+On 2026-11-28, each packaged client completed a warm-up and three measured RTX 3050 trips with the same route, controls, resolution and adapter checks. All six measured trips restored the expected edits, inventory and position after restart. The table reports nearest-rank percentiles within each run and the slowest of its three confirmed edits.
+
+| Candidate and run | Movement ticks | p50 (microseconds) | p95 (microseconds) | p99 (microseconds) | Max tick (microseconds) | Max edit to readback (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Godot 1 | 627 | 116 | 140 | 171 | 273 | 20.491 |
+| Godot 2 | 627 | 116 | 138 | 160 | 209 | 21.839 |
+| Godot 3 | 627 | 115 | 136 | 156 | 229 | 20.521 |
+| Java 1 | 624 | 4.9 | 11.0 | 40.8 | 80.2 | 11.594 |
+| Java 2 | 624 | 4.5 | 12.8 | 52.2 | 114.1 | 13.404 |
+| Java 3 | 624 | 4.7 | 11.5 | 35.6 | 69.0 | 10.715 |
+
+**Tick boundary.** The timers cover the synchronous player update on the five-stop route, including movement, gravity and collision. Godot times its move-and-slide call and surrounding state update. Java times its approach call, including block-grid collision and arrival detection. Both stop before chunk streaming or drawing. Engine-wide physics and scheduling outside these calls are unmeasured. The clients use different arrival tests and take slightly different numbers of ticks. The [ordered tick samples](first-trip-movement-rtx3050.csv) use nanoseconds, with microsecond clock resolution in Godot.
+
+**Visible edit boundary.** The replay holds the camera still and reads a terrain pixel eight pixels right of center before each accepted mine or placement. The timer starts after the world accepts the edit and before mesh refresh. It stops after reading the updated full framebuffer and sampling the same pixel. All 18 measured edits changed the pixel. The slowest was the first mine in run 2 for both clients. This gives a software upper bound that includes readback overhead. Display scanout and input latency are unmeasured. In a disposable control build, suppressing mesh refresh made the pixel check fail. The [edit samples](first-trip-visible-edits-rtx3050.csv) include the observed before and after RGB values.
+
+To reproduce, rebuild the clients and add `--profile` and `--adapter "RTX 3050"` to each documented benchmark command, using a fresh output directory. The extra readbacks change frame pacing, so the ordinary frame results above come from separate captures.
+
 ## Minimum-hardware qualification
 
-Windows enumerated Iris Xe driver 32.0.101.6790 but reported an active display mode only on NVIDIA. Each candidate was launched with a temporary Windows power-saving GPU preference scoped to a disposable executable. Both OpenGL device logs still identified NVIDIA. Both runners rejected the warm-up and the preferences were removed.
+Windows enumerated Iris Xe driver 32.0.101.6790 but reported an active display mode only on NVIDIA. Each candidate was launched with a temporary Windows power-saving GPU preference scoped to a disposable executable. Both OpenGL device logs still identified NVIDIA. Both runners rejected the warm-up and the preferences were removed. A repeat qualification attempt on 2026-11-28 produced the same NVIDIA device logs for both clients. Iris Xe remains unverified.
 
-**Decision status.** Java had shorter frame stalls and Godot had lower peak resident memory on this trip. Keep [ADR 0001](../adr/0001-stack.md) proposed. Repeat on a display configuration or machine where the OpenGL log identifies Iris Xe. Simulation tick cost and edit-to-visible latency remain open. The [Godot interrupted-save check](../../prototypes/godot/README.md#interrupted-save-recovery) passed.
+**Decision status.** Java had shorter frame stalls and Godot had lower peak resident memory on this trip. Keep [ADR 0001](../adr/0001-stack.md) proposed. Repeat on a display configuration or machine where the OpenGL log identifies Iris Xe. Java also had lower measured movement-tick cost and shorter acceptance-to-readback times on RTX 3050. The [Godot interrupted-save check](../../prototypes/godot/README.md#interrupted-save-recovery) passed.

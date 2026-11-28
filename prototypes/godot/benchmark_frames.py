@@ -18,6 +18,7 @@ def main():
     parser.add_argument("output", type=Path, help="new directory for reports and saves")
     parser.add_argument("--adapter", required=True, help="expected substring in the OpenGL device line")
     parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
+    parser.add_argument("--profile", action="store_true", help="measure movement ticks and visible edits")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -26,7 +27,7 @@ def main():
         folder = output / name
         folder.mkdir()
         report = folder / "trip.json"
-        for mode in ("benchmark", "reopen"):
+        for mode in ("profile" if args.profile else "benchmark", "reopen"):
             log = folder / f"{mode}.log"
             prefix = [sys.executable, ROOT / "scripts/measure_windows_memory.py",
                       (folder / f"{mode}-memory.json").resolve()] if args.memory else []
