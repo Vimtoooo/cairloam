@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** establish one coordinate convention and gather the evidence needed to choose the stack. The coordinate investigation is complete. The language, framework and engine decision is open. The Godot and Java/libGDX trips run. Both packaged candidates have RTX 3050 frame captures. Dedicated-GPU performance measurements are complete on the RTX 3050.
+**Current iteration goal:** ratify the M1.2 stack decision. The coordinate investigation and dedicated-GPU evaluation are complete. The full review recommends Java/libGDX for the first playable milestone.
 
 ## Milestone 1 backlog
 
@@ -11,7 +11,7 @@ Work in the order below where dependencies require it. Each row describes a revi
 | Story | Depends on | Outcome and acceptance check | Status |
 |---|---|---|---|
 | M1.1 · Address a block | — | Record how continuous positions map to blocks and sections on both sides of zero. Supply examples an implementation can test. | Research done. [Evidence and test vectors](milestone-one-research.md#coordinate-convention) |
-| M1.2 · Choose the stack | M1.1 | Run the same small playable workload on two shortlisted language/framework combinations. Record versions, results, costs and decision. | In progress. [Shared acceptance scenario](specs/01-first-trip.md) prepared. Windows and GPU targets confirmed. [Godot replay](../prototypes/godot/README.md) verified headlessly and on RTX 3050. [Godot pre-commit recovery and retry](../prototypes/godot/README.md#interrupted-save-recovery) passed. [Java/libGDX desktop and headless replays](../prototypes/libgdx/README.md) verified on Windows, including RTX 3050 rendering and pre-commit recovery. [RTX 3050 comparison](benchmarks/first-trip-comparison.md) complete for frame intervals, peak process memory, movement ticks and framebuffer-confirmed edit latency. [Clean-build and cross-build save tests](benchmarks/first-trip-clean-builds.md) recorded. Both prototypes passed the [delayed mesh and unload/reload check](specs/01-first-trip.md#research-informing-the-rendering-test) on RTX 3050. The owner scoped testing to dedicated graphics in [R-0001.2](adr/0001-stack.md). [Evaluation protocol](milestone-one-research.md#language-and-framework-decision) |
+| M1.2 · Choose the stack | M1.1 | Run the same small playable workload on two shortlisted language/framework combinations. Record versions, results, costs and decision. | In review. [Full evaluation, raw samples and scorecard](benchmarks/m12-stack-review.md) complete. [ADR 0001](adr/0001-stack.md) recommends Java/libGDX and awaits owner ratification. |
 | M1.3 · Explore a generated world | M1.2 | Spawn on solid terrain, move under gravity across positive and negative chunk edges and return. The same seed and generator version reproduce sampled blocks, regardless of chunk load order. | Queued |
 | M1.4 · Change the world | M1.3 | Mine and place at a border. Both neighbors display the correct faces and collision. Replaying a mining intent gives at most one drop. Reject placement inside the player. | Queued |
 | M1.5 · Make something useful | M1.4 | Collect two resource units and craft one placeable item. A failed craft consumes nothing. A successful craft updates inventory and awards the first milestone once. | Queued |

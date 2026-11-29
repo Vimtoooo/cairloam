@@ -21,6 +21,8 @@ For both spikes, use the fixture's inclusive world bounds. Center a square of vi
 
 Each candidate exports its observed coordinate triples under `coordinates` and its inventory triples under `inventory_checkpoints`, in fixture order. Run `python scripts/check_trip.py <report.json>` on each export. The checker covers those two fields. Process restart, collision, geometry and interrupted writes require direct integration checks.
 
+The [full M1.2 review](../benchmarks/m12-stack-review.md) records the AC1–AC6 rerun and the proposed [stack decision](../adr/0001-stack.md).
+
 ## Research informing the rendering test
 
 **M1.4-AC2 prototype evidence, 2026-11-29.** Both Windows candidates passed on the RTX 3050 Laptop GPU (driver 621.01). The replay holds an amber-block mesh, mines the block and publishes the updated mesh, then delivers the held result. For the second mine it streams the target column out, applies the edit while unloaded and streams it back before delivering the old result. In both cases the current mesh stays installed, a framebuffer pixel shows the mine, and another pending rebuild can still publish. The packaged clients restored the edits after restart and passed all six coordinate and eight inventory checkpoints.
