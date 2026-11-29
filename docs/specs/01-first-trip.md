@@ -39,6 +39,30 @@ On 2026-11-29, `python prototypes/libgdx/check_replay.py --mesh-order` passed on
 - **M1.4-AC2.** The rendered replay rejected the delayed pre-mine mesh both within a loaded column and across unload and reload. The mine stayed visible in the framebuffer, and a subsequent valid build could still publish. The replay controls completion order on the render thread.
 - **Counterexample.** In a disposable build, limiting mesh refresh to the edited column caused the first mine to fail with “Wrong face count at Cell[x=0, y=6, z=1]”. The neighboring column had kept its old geometry.
 
+## M1.5 crafting
+
+On 2026-11-29 the packaged Java trip passed M1.5-AC1. Mining and retrying the first resource left one ore. Attempting to craft preserved it. Mining the second resource brought the total to two. Crafting produced one placeable block and one milestone award. Placement inside the player preserved the item, and valid placement consumed it.
+
+The [repeat-craft check](../../tests/CraftingCheck.java) also starts with enough ore to exercise a second successful craft after a save and load. A failed craft preserved the existing block and ore. Reusing the last processed intent ID preserved both ingredients. A fresh intent produced the second block and the award count stayed at one.
+
+## M1.6 restart and recovery
+
+Run `python prototypes/libgdx/check_replay.py --mesh-order` with JDK 21 or newer. The 2026-11-29 milestone demo used seed 41027, generator version 1 and client revision `e0209dc`. On restart the player stood at (0.5, 7, 0.5), the crafted block occupied (−1, 6, 1), and (0, 6, 1) remained empty. Initial inventory was zero ore, zero blocks and zero awards. Final inventory was zero ore, zero blocks and one award. The rendered and headless reports agreed. A separate inventory case restored two ore and one crafted block together.
+
+For M1.6-AC2 a JVM committed the baseline, mined one resource, flushed the replacement save and halted before the atomic move. A fresh JVM recovered the original resource, zero ore and the original intent ID. This tests process interruption at the commit boundary on the local Windows filesystem.
+
+### Packaged milestone demo
+
+After the acceptance run packaged the client, `python prototypes/libgdx/benchmark_frames.py build/m1-complete-e0209dc --adapter "RTX 3050"` ran a warm-up and three fresh trips. Use a new output directory for a repeat. All eight processes, including restarts, reported the RTX 3050 Laptop GPU, driver 621.01. Each trip passed the six coordinate and eight inventory checkpoints.
+
+| Measured trip | Frame intervals | p50 (ms) | p95 (ms) | p99 (ms) | Maximum (ms) |
+|---|---:|---:|---:|---:|---:|
+| 1 | 598 | 6.943 | 7.134 | 11.023 | 184.375 |
+| 2 | 598 | 6.944 | 7.176 | 13.748 | 201.494 |
+| 3 | 598 | 6.942 | 7.149 | 12.688 | 174.017 |
+
+The slowest interval in every trip was the first, which includes synchronous construction of the initial terrain. Five of the 1,794 measured intervals exceeded 16.67 ms. See the [raw intervals](../benchmarks/m1-complete-frames.csv) and the [earlier first-trip capture](../benchmarks/libgdx-rtx3050.md).
+
 ## Research informing the rendering test
 
 **M1.4-AC2 prototype evidence, 2026-11-29.** Both Windows candidates passed on the RTX 3050 Laptop GPU (driver 621.01). The replay holds an amber-block mesh, mines the block and publishes the updated mesh, then delivers the held result. For the second mine it streams the target column out, applies the edit while unloaded and streams it back before delivering the old result. In both cases the current mesh stays installed, a framebuffer pixel shows the mine, and another pending rebuild can still publish. The packaged clients restored the edits after restart and passed all six coordinate and eight inventory checkpoints.

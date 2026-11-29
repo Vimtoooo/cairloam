@@ -40,9 +40,11 @@ def main():
         temp = Path(directory)
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
                         HERE / "TripWorld.java", HERE / "TripReplay.java",
-                        ROOT / "tests/ExplorationCheck.java"], check=True)
+                        ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
                         "ExplorationCheck", fixture], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "CraftingCheck", fixture, temp / "crafting.save"], check=True)
         replay = [java, "-cp", os.pathsep.join(map(str, [temp, jar])), "TripReplay"]
         report = temp / "report.json"
         for mode in ("run", "reopen"):
