@@ -39,7 +39,10 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
-                        HERE / "TripWorld.java", HERE / "TripReplay.java"], check=True)
+                        HERE / "TripWorld.java", HERE / "TripReplay.java",
+                        ROOT / "tests/ExplorationCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "ExplorationCheck", fixture], check=True)
         replay = [java, "-cp", os.pathsep.join(map(str, [temp, jar])), "TripReplay"]
         report = temp / "report.json"
         for mode in ("run", "reopen"):

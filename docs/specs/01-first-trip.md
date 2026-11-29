@@ -23,6 +23,14 @@ Each candidate exports its observed coordinate triples under `coordinates` and i
 
 The [full M1.2 review](../benchmarks/m12-stack-review.md) records the AC1–AC6 rerun and the proposed [stack decision](../adr/0001-stack.md).
 
+## M1.3 exploration verification
+
+On 2026-11-29 the Java client and headless simulation passed the fixture trip on Windows. New worlds spawn with the player's feet at the top of the solid surface. The [exploration check](../../tests/ExplorationCheck.java) verifies initial support and clearance, jumps and lands, then checks support every tick from X = −17 through −1, 0 and 16 and back to 0.
+
+With generator version 1 and seed 41027, all 131,072 block values across eight chunk columns agreed between fresh worlds queried in opposite chunk orders. The sample includes uneven terrain outside the level route. Changing only the seed to 41028 changed the sampled terrain. This checks the block generator used by collision and rendering.
+
+Run `python prototypes/libgdx/check_replay.py --rendered` with JDK 21 or newer (or select the JDK with `--jdk`). The rendered trip and reopen used the RTX 3050 Laptop GPU, driver 621.01. All five stops passed, the restored player position and inventory agreed with the headless replay, and the interrupted-save check recovered the baseline. The desktop replay drives movement automatically.
+
 ## Research informing the rendering test
 
 **M1.4-AC2 prototype evidence, 2026-11-29.** Both Windows candidates passed on the RTX 3050 Laptop GPU (driver 621.01). The replay holds an amber-block mesh, mines the block and publishes the updated mesh, then delivers the held result. For the second mine it streams the target column out, applies the edit while unloaded and streams it back before delivering the old result. In both cases the current mesh stays installed, a framebuffer pixel shows the mine, and another pending rebuild can still publish. The packaged clients restored the edits after restart and passed all six coordinate and eight inventory checkpoints.

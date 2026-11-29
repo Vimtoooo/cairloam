@@ -32,7 +32,7 @@ final class TripWorld {
         crafted = setup.getInt("crafted_blocks");
         x = fixture.require("route_x").getInt(0) + 0.5;
         z = bounds.getInt("route_z") + 0.5;
-        y = height(floor(x), floor(z)) + 4;
+        y = height(floor(x), floor(z)) + 1;
     }
 
     static int floor(double n) { return (int)Math.floor(n); }
