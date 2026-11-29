@@ -17,15 +17,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("godot", help="path to the Godot 4.5.1 console executable")
     parser.add_argument("--rendered", action="store_true", help="show the replay window")
+    parser.add_argument("--mesh-order", action="store_true", help="exercise delayed mesh publication in the rendered replay")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="cairloam-trip-") as directory:
         temp = Path(directory)
         report = temp / "report.json"
         engine = [args.godot, "--path", str(PROJECT), "--log-file", str(temp / "trip.log"),
                   "--fixed-fps", "60"]
-        if not args.rendered:
+        if not (args.rendered or args.mesh_order):
             engine.append("--headless")
-        for mode in ("run", "reopen"):
+        for mode in ("mesh-order" if args.mesh_order else "run", "reopen"):
             command = [
                 *engine, "--script", "res://replay.gd", "--", mode,
                 str(FIXTURE), str(temp / "trip.save"), str(report),

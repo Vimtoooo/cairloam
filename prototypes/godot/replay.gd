@@ -23,6 +23,28 @@ func measure_edit(place: bool) -> Dictionary:
 	check(after.b > after.r if place else before.r > before.b, "Unexpected terrain color")
 	return {"us": elapsed, "before": before.to_html(false), "after": after.to_html(false)}
 
+func check_delayed_mine(cell: Vector3i, reload_column: bool) -> void:
+	var terrain := trip.terrain
+	var key := Vector2i(floori(float(cell.x) / trip.world.EDGE), floori(float(cell.z) / trip.world.EDGE))
+	await RenderingServer.frame_post_draw
+	var before := terrain_pixel()
+	await physics_frame
+	var delayed := terrain.prepare(key)
+	if reload_column:
+		terrain.stream(Vector3(112, 0, 0))
+		check(not terrain.chunks.has(key), "Target column stayed loaded")
+		check(trip.world.act(trip.world.last_intent + 1, "mine", cell), "Unloaded mine failed")
+		terrain.stream(trip.body.position)
+	else:
+		trip.edit(false)
+	var current: MeshInstance3D = terrain.chunks[key]
+	var followup := terrain.prepare(key)
+	check(not terrain.publish(delayed), "Accepted an obsolete mesh")
+	check(terrain.chunks[key] == current, "Replaced current terrain or collision")
+	await RenderingServer.frame_post_draw
+	check(before != terrain_pixel() and trip.world.tile(cell) == 0, "Mine failed to stay visible")
+	check(terrain.publish(followup), "Late completion invalidated the current request")
+
 func sample_frame() -> void:
 	var now := Time.get_ticks_usec()
 	frame_us.append(now - previous_us)
@@ -65,7 +87,7 @@ func run() -> void:
 		check(trip.can_save and world.tile(first) == 3 and world.tile(second) == 0, "Reloaded blocks differ")
 		check(world.player.is_equal_approx(Vector3(report.position[0], report.position[1], report.position[2])), "Reloaded position differs")
 		write_report(args[3] + ".reopen", {"inventory": world.inventory()})
-	elif args[0] == "run" or benchmark:
+	elif args[0] == "run" or args[0] == "mesh-order" or benchmark:
 		var report := {"coordinates": [], "inventory_checkpoints": []}
 		if profile:
 			report.edits = []
@@ -96,7 +118,9 @@ func run() -> void:
 				"mine":
 					var cell := first if int(step.column[0]) == first.x else second
 					trip.eye.look_at(Vector3(cell) + Vector3(0.5, 1, 0.5))
-					if profile:
+					if args[0] == "mesh-order":
+						await check_delayed_mine(cell, cell == second)
+					elif profile:
 						report.edits.append(await measure_edit(false))
 					else:
 						trip.edit(false)

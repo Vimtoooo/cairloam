@@ -23,4 +23,10 @@ Each candidate exports its observed coordinate triples under `coordinates` and i
 
 ## Research informing the rendering test
 
+**M1.4-AC2 prototype evidence, 2026-11-29.** Both Windows candidates passed on the RTX 3050 Laptop GPU (driver 621.01). The replay holds an amber-block mesh, mines the block and publishes the updated mesh, then delivers the held result. For the second mine it streams the target column out, applies the edit while unloaded and streams it back before delivering the old result. In both cases the current mesh stays installed, a framebuffer pixel shows the mine, and another pending rebuild can still publish. The packaged clients restored the edits after restart and passed all six coordinate and eight inventory checkpoints.
+
+Each renderer assigns a revision when it prepares a column and checks that revision when installing the result. Unloading cancels the column's pending revision. Godot installs collision geometry along with the accepted mesh. Java disposes the rejected model and reads collision from the block grid. The test controls delivery order on the render thread. Worker scheduling and concurrent world access remain untested.
+
+To repeat, add `--mesh-order` to the [Godot replay](../../prototypes/godot/README.md) or [Java replay](../../prototypes/libgdx/README.md) command. Both runners use disposable saves. As a counterexample, disabling the revision check in disposable copies made both replays fail with “Accepted an obsolete mesh.” Godot also detected the stale terrain pixel.
+
 In the installed Java 26.3 client, bytecode for `SectionRenderDispatcher$RenderSection.createCompileTask` calls `cancelTasks` before registering its next compile task. The dispatcher queues work on an executor and separately stages vertex and index uploads in `uploadTerrainBuffersToGpu`. For Cairloam, M1.4-AC2 checks the visible result regardless of whether an engine uses cancellation, revision numbers or another mechanism. These bytecode observations alone do not establish every possible completion order.

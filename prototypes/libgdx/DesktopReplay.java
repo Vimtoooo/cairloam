@@ -19,9 +19,11 @@ final class DesktopReplay {
     final StringBuilder timings = new StringBuilder();
     long previousFrame;
     final boolean profile = Boolean.getBoolean("cairloam.profile");
+    final boolean meshOrder;
     final JsonValue tickNs = TripReplay.array(), editSamples = TripReplay.array();
     long acceptedNs;
     boolean captureBefore, primed;
+    TripTerrain.Build followup;
     int beforeRgb;
     java.nio.ByteBuffer profilePixels;
 
@@ -44,10 +46,14 @@ final class DesktopReplay {
             | Byte.toUnsignedInt(profilePixels.get(offset + 2));
     }
 
-    void measureVisibleEdit() {
+    void measureVisibleEdit(TripTerrain terrain) {
         if (captureBefore) {
             beforeRgb = profilePixel();
             captureBefore = false;
+        } else if (followup != null) {
+            TripReplay.check(beforeRgb != profilePixel(), "Mine failed to stay visible");
+            TripReplay.check(terrain.publish(followup), "Late completion invalidated the current request");
+            followup = null;
         } else if (acceptedNs != 0) {
             int after = profilePixel();
             long elapsed = System.nanoTime() - acceptedNs;
@@ -78,6 +84,7 @@ final class DesktopReplay {
     DesktopReplay(JsonValue fixture, String mode, Path output) throws IOException {
         this.fixture = fixture;
         this.mode = mode;
+        meshOrder = mode.equals("mesh-order");
         this.output = output;
         report = mode.equals("reopen") ? new JsonReader().parse(Files.readString(output)) :
             new JsonValue(JsonValue.ValueType.object);
@@ -134,7 +141,8 @@ final class DesktopReplay {
             var instruction = fixture.require("steps").get(step++);
             int id = instruction.getInt("intent",0);
             String action = instruction.getString("action");
-            if (profile && (action.equals("mine") || action.equals("place_in_first_mined_cell"))) {
+            if ((profile && (action.equals("mine") || action.equals("place_in_first_mined_cell")))
+                    || (meshOrder && action.equals("mine"))) {
                 if (!primed) {
                     boolean mine = action.equals("mine");
                     aim(game, mine ? world.surface(instruction.require("column")) : first, mine ? 1 : 0);
@@ -148,7 +156,7 @@ final class DesktopReplay {
                 case "mine" -> {
                     var target = world.surface(instruction.require("column"));
                     aim(game,target,1);
-                    previous = game.edit(false,id);
+                    previous = meshOrder ? checkDelayedMine(game, target, id) : game.edit(false,id);
                     TripReplay.check(target.equals(previous),"Mining ray missed resource");
                 }
                 case "retry_previous" -> world.act(id,"mine",previous);
@@ -182,6 +190,30 @@ final class DesktopReplay {
         var camera = game.camera;
         camera.lookAt(cell.x()+.5f,cell.y()+faceHeight,cell.z()+.5f);
         camera.update();
+    }
+
+    TripWorld.Cell checkDelayedMine(TripDesktop game, TripWorld.Cell target, int id) {
+        var terrain = game.terrain;
+        var world = game.world;
+        var key = terrain.column(target.x(), target.z());
+        var delayed = terrain.prepare(key);
+        if (target.equals(world.resources.get(1))) {
+            double savedX = world.x;
+            world.x = 112;
+            terrain.stream();
+            TripReplay.check(!terrain.loaded.containsKey(key), "Target column stayed loaded");
+            world.act(id, "mine", target);
+            world.x = savedX;
+            terrain.stream();
+        } else {
+            TripReplay.check(target.equals(game.edit(false, id)), "Mining ray missed resource");
+        }
+        var current = terrain.loaded.get(key);
+        followup = terrain.prepare(key);
+        TripReplay.check(!terrain.publish(delayed), "Accepted an obsolete mesh");
+        TripReplay.check(current != null && terrain.loaded.get(key) == current && world.tile(target) == 0,
+            "Replaced current terrain or lost edit");
+        return target;
     }
 
     void finish() throws IOException {
