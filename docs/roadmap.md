@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** verify mining and placement across chunk boundaries in M1.4.
+**Current iteration goal:** verify the first crafting milestone in M1.5.
 
 ## Milestone 1 backlog
 
@@ -13,8 +13,8 @@ Work in the order below where dependencies require it. Each row describes a revi
 | M1.1 · Address a block | — | Record how continuous positions map to blocks and sections on both sides of zero. Supply examples an implementation can test. | Research done. [Evidence and test vectors](milestone-one-research.md#coordinate-convention) |
 | M1.2 · Choose the stack | M1.1 | Run the same small playable workload on two shortlisted language/framework combinations. Record versions, results, costs and decision. | Complete. The owner accepted Java/libGDX on 2026-11-29. See the [evaluation and scorecard](benchmarks/m12-stack-review.md) and [ADR 0001](adr/0001-stack.md). |
 | M1.3 · Explore a generated world | M1.2 | Spawn on solid terrain, move under gravity across positive and negative chunk edges and return. The same seed and generator version reproduce sampled blocks, regardless of chunk load order. | Complete. [Exploration checks](specs/01-first-trip.md#m13-exploration-verification)  |
-| M1.4 · Change the world | M1.3 | Mine and place at a border. Both neighbors display the correct faces and collision. Replaying a mining intent gives at most one drop. Reject placement inside the player. | Ready |
-| M1.5 · Make something useful | M1.4 | Collect two resource units and craft one placeable item. A failed craft consumes nothing. A successful craft updates inventory and awards the first milestone once. | Queued |
+| M1.4 · Change the world | M1.3 | Mine and place at a border. Both neighbors display the correct faces and collision. Replaying a mining intent gives at most one drop. Reject placement inside the player. | Complete. [Boundary edit checks](specs/01-first-trip.md#m14-boundary-edit-verification) |
+| M1.5 · Make something useful | M1.4 | Collect two resource units and craft one placeable item. A failed craft consumes nothing. A successful craft updates inventory and awards the first milestone once. | Ready |
 | M1.6 · Return to the same world | M1.4, M1.5 | Close and reopen. Position, inventory, earned milestone and the edited block agree. Interrupt a save and recover either complete committed state. | Queued |
 
 **Milestone demo.** Start with an empty save directory. Run the trip across the negative-to-zero chunk edge. Record the seed, build, before/after inventory and edited coordinates. Restart the process, revisit the edit, and run the repeat-action and interrupted-save checks. Keep the demo and the first performance capture together so later changes can be compared on the same workload.

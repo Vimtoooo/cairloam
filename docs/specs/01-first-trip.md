@@ -31,6 +31,14 @@ With generator version 1 and seed 41027, all 131,072 block values across eight c
 
 Run `python prototypes/libgdx/check_replay.py --rendered` with JDK 21 or newer (or select the JDK with `--jdk`). The rendered trip and reopen used the RTX 3050 Laptop GPU, driver 621.01. All five stops passed, the restored player position and inventory agreed with the headless replay, and the interrupted-save check recovered the baseline. The desktop replay drives movement automatically.
 
+## M1.4 boundary edit verification
+
+On 2026-11-29, `python prototypes/libgdx/check_replay.py --mesh-order` passed on Windows with JDK 25.0.5.1 and the RTX 3050 Laptop GPU (driver 621.01). Use `--jdk` to select the JDK. The command runs a headless trip, the rendered edit sequence and a fresh desktop process that reopens the disposable save.
+
+- **M1.4-AC1.** The [boundary check](../../prototypes/libgdx/BoundaryReplay.java) inspected the installed triangles on each side of X = 0 and probed player collision in both edited cells. The two solid resources initially hid the shared face. Mining the west resource exposed the east face. Mining the east resource cleared it. Placing the crafted block exposed the west block's outward face. After unloading and reloading both columns, the same face and collision checks passed. Each exposed face had two triangles wound toward the empty cell. The repeated mining intent yielded one resource in total. Placement inside the player left that cell empty and preserved the crafted item.
+- **M1.4-AC2.** The rendered replay rejected the delayed pre-mine mesh both within a loaded column and across unload and reload. The mine stayed visible in the framebuffer, and a subsequent valid build could still publish. The replay controls completion order on the render thread.
+- **Counterexample.** In a disposable build, limiting mesh refresh to the edited column caused the first mine to fail with “Wrong face count at Cell[x=0, y=6, z=1]”. The neighboring column had kept its old geometry.
+
 ## Research informing the rendering test
 
 **M1.4-AC2 prototype evidence, 2026-11-29.** Both Windows candidates passed on the RTX 3050 Laptop GPU (driver 621.01). The replay holds an amber-block mesh, mines the block and publishes the updated mesh, then delivers the held result. For the second mine it streams the target column out, applies the edit while unloaded and streams it back before delivering the old result. In both cases the current mesh stays installed, a framebuffer pixel shows the mine, and another pending rebuild can still publish. The packaged clients restored the edits after restart and passed all six coordinate and eight inventory checkpoints.

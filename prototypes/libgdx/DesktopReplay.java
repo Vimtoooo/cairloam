@@ -126,6 +126,7 @@ final class DesktopReplay {
                 return;
             }
             if (!checkedAmber) {
+                if (meshOrder) BoundaryReplay.verify(game, true, true);
                 aim(game,first,1);
                 expectedPixel = 2;
                 checkedAmber = true;
@@ -158,14 +159,26 @@ final class DesktopReplay {
                     aim(game,target,1);
                     previous = meshOrder ? checkDelayedMine(game, target, id) : game.edit(false,id);
                     TripReplay.check(target.equals(previous),"Mining ray missed resource");
+                    if (meshOrder) BoundaryReplay.verify(game, false, target.equals(first));
                 }
                 case "retry_previous" -> world.act(id,"mine",previous);
                 case "craft" -> world.act(id,"craft",null);
-                case "place_inside_player" -> world.act(id,"place",new TripWorld.Cell(
-                    TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z)));
+                case "place_inside_player" -> {
+                    var occupied = new TripWorld.Cell(TripWorld.floor(world.x), TripWorld.floor(world.y),
+                            TripWorld.floor(world.z));
+                    world.act(id,"place",occupied);
+                    TripReplay.check(world.tile(occupied) == 0 && world.crafted == 1,
+                            "Placement inside player changed the world or inventory");
+                }
                 case "place_in_first_mined_cell" -> {
                     aim(game,first,0);
                     TripReplay.check(first.equals(game.edit(true,id)),"Placement ray missed mined cell");
+                    if (meshOrder) {
+                        BoundaryReplay.verify(game, true, false);
+                        BoundaryReplay.reload(game);
+                        BoundaryReplay.verify(game, true, false);
+                        System.out.println("M1.4 boundary geometry and collision passed after placement and reload.");
+                    }
                 }
                 case "save_exit_and_reopen" -> {
                     if (profile) {
