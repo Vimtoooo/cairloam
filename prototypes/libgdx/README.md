@@ -13,6 +13,9 @@ You spawn facing east. Walk forward to the two amber tiles beside the level stri
 | Action | Control |
 |---|---|
 | Walk, look, jump | WASD, mouse, Space |
+| Sprint forward, crouch | Left Ctrl + forward, Left Shift |
+| Open or close inventory | E, or Esc to close. Click a stack to equip it or a recipe to craft. |
+| Cycle material, pick matching owned block | Mouse wheel, middle click |
 | Select building material | 1 soil, 2 amber, 3 masonry, 4 shale, 5 flint, 6 ridgeglass |
 | Mine, craft, place | Left click, C, right click |
 | Save, release mouse | F5, Esc |

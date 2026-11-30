@@ -41,7 +41,10 @@ def main():
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
                         HERE / "TripWorld.java", HERE / "TripReplay.java",
                         ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
-                        ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java"], check=True)
+                        ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java",
+                        ROOT / "tests/PlayerMovementCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "PlayerMovementCheck", fixture, temp / "movement.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
                         "BlockInteractionCheck", fixture, temp / "building.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
@@ -72,6 +75,11 @@ def main():
             if json.loads(report.read_text()) != json.loads(desktop_report.read_text()):
                 raise RuntimeError("Desktop and headless reports differ")
             print("Desktop and headless coordinates, inventory checkpoints and position agree.")
+            runtime = os.pathsep.join(map(str, [HERE / "build/desktop/classes", HERE / "build/desktop/dependency/*", temp]))
+            subprocess.run([javac, "--release", "21", "-cp", runtime, "-d", temp,
+                            ROOT / "tests/PackDesktopCheck.java"], check=True)
+            subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,
+                            "PackDesktopCheck", temp], check=True, timeout=90)
 
 
 if __name__ == "__main__":
