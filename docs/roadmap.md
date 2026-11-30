@@ -2,15 +2,17 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** observe a first-time player bringing ridgeglass home in M3. M2 merged and the owner opened M3 on 2026-11-29.
+**Current iteration goal:** review general block breaking and building in single player. After the M3 merge, the owner prioritized core game interactions on 2026-11-29.
+
+**B1 · Build with the terrain.** In review. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
 
 ## Milestone 3 · Ridge survival
 
 | Story | Status | Observable outcome |
 |---|---|---|
-| M3.1 · Make the pick | In review | Find pale flint and craft a permanent pick. |
-| M3.2 · Harvest ridgeglass | In review | Harvest the gated deposit and return with progress saved. |
-| M3.3 · Survive the grazer | In review | Avoid the patrol or recover in the meadow after three hits. |
+| M3.1 · Make the pick | Merged | Find pale flint and craft a permanent pick. |
+| M3.2 · Harvest ridgeglass | Merged | Harvest the gated deposit and return with progress saved. |
+| M3.3 · Survive the grazer | Merged | Avoid the patrol or recover in the meadow after three hits. |
 | M3.4 · First-time playtest | Awaiting playtest | A new player earns the pick and harvests ridgeglass using in-game cues. |
 
 See the [acceptance checks and reproduction steps](specs/03-ridge-survival.md).

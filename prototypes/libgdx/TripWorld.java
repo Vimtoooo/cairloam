@@ -8,9 +8,13 @@ final class TripWorld {
     final int seed, version, edge, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits = new HashMap<>();
-    int raw, crafted, milestone, lastIntent;
+    static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass"};
+    final int[] stacks = new int[BLOCK_NAMES.length];
+    int selected = MASONRY;
+    int milestone, lastIntent;
     static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
-    int health = MAX_HEALTH, graceTicks, grazerPhase, flint, glass;
+    int health = MAX_HEALTH, graceTicks, grazerPhase;
     boolean pick;
     final Cell flintCell, glassCell;
     double x, y, z, verticalSpeed;
@@ -36,8 +40,8 @@ final class TripWorld {
         var setup = fixture.require("setup");
         for (var column : setup.require("surface_resource_columns_xz"))
             resources.add(surface(column));
-        raw = setup.getInt("raw_units");
-        crafted = setup.getInt("crafted_blocks");
+        stacks[AMBER] = setup.getInt("raw_units");
+        stacks[MASONRY] = setup.getInt("crafted_blocks");
         x = fixture.require("route_x").getInt(0) + 0.5;
         z = bounds.getInt("route_z") + 0.5;
         y = height(floor(x), floor(z)) + 1;
@@ -74,12 +78,21 @@ final class TripWorld {
         if (!inside(c)) return 0;
         Integer edited = edits.get(c);
         if (edited != null) return edited;
+        return generatedTile(c);
+    }
+
+    private int generatedTile(Cell c) {
         int surface = height(c.x, c.z);
         if (c.y > surface) return 0;
         if (resources.contains(c)) return 2;
         if (version == 2 && c.equals(flintCell)) return FLINT;
         if (version == 2 && c.equals(glassCell)) return RIDGEGLASS;
         return version == 2 && surface >= 11 ? 4 : 1;
+    }
+
+    private void setTile(Cell c, int kind) {
+        if (kind == generatedTile(c)) edits.remove(c);
+        else edits.put(c, kind);
     }
     boolean overlaps(Cell c) {
         return x + 0.3 > c.x && x - 0.3 < c.x + 1 && z + 0.3 > c.z &&
@@ -148,39 +161,45 @@ final class TripWorld {
         throw new IllegalStateException("Could not reach route stop " + block);
     }
 
+    boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS; }
+
+    private boolean grazerOccupies(Cell c) {
+        if (version != 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
+            || c.z + 1 <= GRAZER_Z - .31 || c.z >= GRAZER_Z + .31) return false;
+        return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
+    }
+
     void act(int id, String action, Cell cell) {
         if (id <= lastIntent) return;
         lastIntent = id;
         switch (action) {
             case "mine" -> {
                 int kind = tile(cell);
-                if (kind == 2) raw++;
-                else if (kind == FLINT) flint++;
-                else if (kind == RIDGEGLASS && pick) glass++;
-                else return;
-                edits.put(cell, 0);
+                if (kind == 0 || cell.y == minY || (needsPick(kind) && !pick)) return;
+                stacks[kind]++;
+                setTile(cell, 0);
             }
             case "upgrade" -> {
-                if (version == 2 && flint > 0 && !pick) { flint--; pick = true; }
+                if (version == 2 && stacks[FLINT] > 0 && !pick) { stacks[FLINT]--; pick = true; }
             }
             case "craft" -> {
-                if (raw >= 2) { raw -= 2; crafted++; milestone = 1; }
+                if (stacks[AMBER] >= 2) { stacks[AMBER] -= 2; stacks[MASONRY]++; milestone = 1; }
             }
             case "place" -> {
-                if (crafted > 0 && inside(cell) && tile(cell) == 0 && !overlaps(cell)) {
-                    edits.put(cell, 3);
-                    crafted--;
+                if (stacks[selected] > 0 && inside(cell) && tile(cell) == 0 && !overlaps(cell) && !grazerOccupies(cell)) {
+                    setTile(cell, selected);
+                    stacks[selected]--;
                 }
             }
             default -> throw new IllegalArgumentException(action);
         }
     }
-    int[] inventory() { return new int[]{raw, crafted, milestone}; }
+    int[] inventory() { return new int[]{stacks[AMBER], stacks[MASONRY], milestone}; }
 
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(version == 2 ? 2 : 1); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(3); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -191,8 +210,9 @@ final class TripWorld {
             }
             if (version == 2) {
                 out.writeInt(health); out.writeInt(graceTicks); out.writeInt(grazerPhase);
-                out.writeInt(flint); out.writeBoolean(pick); out.writeInt(glass);
+                out.writeInt(stacks[FLINT]); out.writeBoolean(pick); out.writeInt(stacks[RIDGEGLASS]);
             }
+            out.writeInt(stacks[SOIL]); out.writeInt(stacks[SHALE]); out.writeInt(selected);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -201,25 +221,36 @@ final class TripWorld {
     void load(Path path) throws IOException {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int format = in.readInt();
-            if ((format != 1 && !(format == 2 && version == 2)) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 3 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
-            raw = in.readInt(); crafted = in.readInt(); milestone = in.readInt();
+            stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
             edits.clear();
             int count = in.readInt();
             if (count < 0) throw new IOException("Invalid edit count");
-            for (int i = 0; i < count; i++)
-                edits.put(new Cell(in.readInt(), in.readInt(), in.readInt()), in.readInt());
+            for (int i = 0; i < count; i++) {
+                var cell = new Cell(in.readInt(), in.readInt(), in.readInt());
+                int kind = in.readInt();
+                if (!inside(cell) || kind < 0 || kind >= stacks.length) throw new IOException("Invalid saved block");
+                edits.put(cell, kind);
+            }
             health = MAX_HEALTH;
-            grazerPhase = graceTicks = flint = glass = 0;
+            grazerPhase = graceTicks = stacks[FLINT] = stacks[RIDGEGLASS] = 0;
             pick = false;
-            if (format == 2) {
+            if (format >= 2 && version == 2) {
                 health = in.readInt(); graceTicks = in.readInt(); grazerPhase = in.readInt();
-                flint = in.readInt(); pick = in.readBoolean(); glass = in.readInt();
+                stacks[FLINT] = in.readInt(); pick = in.readBoolean(); stacks[RIDGEGLASS] = in.readInt();
                 if (health < 1 || health > MAX_HEALTH || graceTicks < 0 || graceTicks > 90
-                    || grazerPhase < 0 || grazerPhase >= 480 || flint < 0 || glass < 0)
+                    || grazerPhase < 0 || grazerPhase >= 480 || stacks[FLINT] < 0 || stacks[RIDGEGLASS] < 0)
                     throw new IOException("Invalid survival state");
+            }
+            stacks[SOIL] = stacks[SHALE] = 0;
+            selected = MASONRY;
+            if (format == 3) {
+                stacks[SOIL] = in.readInt(); stacks[SHALE] = in.readInt(); selected = in.readInt();
+                if (selected < SOIL || selected > RIDGEGLASS || stacks[SOIL] < 0 || stacks[SHALE] < 0)
+                    throw new IOException("Invalid building inventory");
             }
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
         }

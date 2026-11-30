@@ -66,16 +66,23 @@ final class TripTerrain {
         pending.put(key, requested);
         var builder = new ModelBuilder();
         builder.begin();
-        var part = builder.part("terrain", GL20.GL_TRIANGLES,
-            VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked, new Material());
+        int attributes = VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked;
+        var material = new Material();
+        var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
+        int faces = 0;
         for (int x = key.x * world.edge; x < (key.x+1) * world.edge; x++)
             for (int z = key.z * world.edge; z < (key.z+1) * world.edge; z++)
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = world.tile(new TripWorld.Cell(x,y,z));
                     if (kind == 0) continue;
                     for (var n : NORMALS)
-                        if (world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2])) == 0)
+                        if (world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2])) == 0) {
+                            // Dense player-built columns can exceed a mesh's 16-bit vertex range.
+                            if (faces > 0 && faces % 8192 == 0)
+                                part = builder.part("terrain-" + faces, GL20.GL_TRIANGLES, attributes, material);
                             face(part, x, y, z, kind, n);
+                            faces++;
+                        }
                 }
         return new Build(key, requested, new ModelInstance(builder.end()));
     }

@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.*;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.*;
+import com.badlogic.gdx.utils.JsonReader;
 import java.io.*;
 import java.nio.channels.*;
 import java.nio.file.*;
@@ -115,11 +115,13 @@ public final class TripDesktop extends ApplicationAdapter {
             var target = place ? previous : hit;
             int before = world.tile(target);
             world.act(intent, place ? "place" : "mine", target);
-            if (!place && before == TripWorld.RIDGEGLASS && !world.pick) message = "Ridgeglass needs a flint pick.";
-                if (world.tile(target) != before) {
-                    if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
-                    terrain.refresh(target);
-                }
+            if (world.tile(target) != before) {
+                message = "";
+                if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
+                terrain.refresh(target);
+            } else if (!place && target.y() == world.minY) message = "Solid foundation.";
+            else if (!place && world.needsPick(before) && !world.pick) message = "A flint pick is required.";
+            else if (place) message = world.stacks[world.selected] == 0 ? "Selected stack is empty." : "No room to place here.";
             return target;
         }
     }
@@ -145,6 +147,8 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.health < previousHealth) message = "Grazer hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
+        for (int slot = 1; slot < world.stacks.length; slot++)
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selected = slot;
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
             if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) edit(false,world.lastIntent+1);
@@ -184,11 +188,17 @@ public final class TripDesktop extends ApplicationAdapter {
         String objective = exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
-        font.draw(hud,"Ore " + world.raw + "   Blocks " + world.crafted + "   Milestone " + world.milestone
+        font.draw(hud,"Ore " + world.stacks[TripWorld.AMBER] + "   Blocks " + world.stacks[TripWorld.MASONRY] + "   Milestone " + world.milestone
             + "     x " + TripWorld.floor(world.x) + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"WASD walk   Mouse look   Space jump   Left mine   C craft   Right place   F5 save   Esc release",14,28);
-        if (exploration) font.draw(hud,"Health " + world.health + "/3   Flint " + world.flint
-            + "   Pick " + (world.pick ? "equipped" : "none") + "   Ridgeglass " + world.glass
+        var bar = new StringBuilder();
+        for (int slot = 1; slot < world.stacks.length; slot++) {
+            String label = slot + " " + TripWorld.BLOCK_NAMES[slot] + " " + world.stacks[slot];
+            bar.append(slot == world.selected ? "[" + label + "]" : label).append("    ");
+        }
+        font.draw(hud,bar,14,52);
+        if (exploration) font.draw(hud,"Health " + world.health + "/3   Flint " + world.stacks[TripWorld.FLINT]
+            + "   Pick " + (world.pick ? "equipped" : "none") + "   Ridgeglass " + world.stacks[TripWorld.RIDGEGLASS]
             + "   z " + TripWorld.floor(world.z) + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
@@ -196,10 +206,14 @@ public final class TripDesktop extends ApplicationAdapter {
         if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
     }
     String survivalHint() {
-        if (world.glass > 0) return world.x < 0 ? "Ridgeglass brought home." : "Bring your ridgeglass home to the meadow, west of x = 0.";
-        if (world.pick) return "East ridge: mine blue ridgeglass at x = 102, z = 2. Give the grazer room.";
-        if (world.flint > 0) return "Press U to knap your flint into a pick.";
-        return "A pale flint seam lies east at x = 14, z = 1. Left-click it to gather flint.";
+        if (world.stacks[TripWorld.RIDGEGLASS] > 0) return world.x < 0 ? "Ridgeglass brought home." : "Bring your ridgeglass home to the meadow, west of x = 0.";
+        if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
+            ? "East ridge: mine blue ridgeglass at x = 102, z = 2. Give the grazer room."
+            : "Build with ridgeglass, or mine it again with your pick.";
+        if (world.stacks[TripWorld.FLINT] > 0) return "Press U to knap your flint into a pick.";
+        return world.tile(world.flintCell) == TripWorld.FLINT
+            ? "A pale flint seam lies east at x = 14, z = 1. Left-click it to gather flint."
+            : "Mine your placed flint, then press U to make a pick.";
     }
     public void resize(int width,int height) {
         if (height < 1 || width < 1) return;

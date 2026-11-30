@@ -41,7 +41,9 @@ def main():
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
                         HERE / "TripWorld.java", HERE / "TripReplay.java",
                         ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
-                        ROOT / "tests/SurvivalCheck.java"], check=True)
+                        ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "BlockInteractionCheck", fixture, temp / "building.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
                         "SurvivalCheck", fixture, temp / "survival.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
