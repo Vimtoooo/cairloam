@@ -77,7 +77,7 @@ final class PlayerPack {
             if (x >= 18 && x < 131) world.act(world.lastIntent+1, "craft", null);
             if (x >= 135 && x < 248) world.act(world.lastIntent+1, "craftBox", null);
             if (x >= 252 && x < 365 && world.version == 2) world.act(world.lastIntent+1, "upgrade", null);
-            if (x >= 369 && x < 482 && world.version == 2) world.act(world.lastIntent+1, "craftBench", null);
+            if (x >= 369 && x < 482) world.act(world.lastIntent+1, "craftBench", null);
         }
     }
 
@@ -109,7 +109,8 @@ final class PlayerPack {
                 text(b,f,reason.isEmpty() ? "Click to craft" : reason,x+30,row+20,reason.isEmpty() ? GOLD : MUTED);
             }
             text(b,f,"Flint pick: shale and ridgeglass. Chisel: purple veinstone.",x+18,y+55,MUTED);
-            text(b,f,"Look along the ridge at x = 104-107, z = 2.",x+18,y+30,MUTED);
+            text(b,f,w.version == 2 ? "Look along the ridge at x = 104-107, z = 2."
+                : "Shale and veinstone occur in seeded ridge worlds.",x+18,y+30,MUTED);
         } else if (open && container != null) {
             box(b,0,0,width,height,0x101916bf);
             float x = left(), y = bottom();
@@ -149,8 +150,8 @@ final class PlayerPack {
             recipeButton(b,f,x+135,y+20,"Box","1 masonry",w.stacks[TripWorld.MASONRY]>0);
             if (w.version == 2) {
                 recipeButton(b,f,x+252,y+20,"Flint pick",w.pick ? "Crafted" : "1 flint",!w.pick && w.stacks[TripWorld.FLINT]>0);
-                recipeButton(b,f,x+369,y+20,"Workbench","4 soil",w.stacks[TripWorld.SOIL]>=4);
             }
+            recipeButton(b,f,x+369,y+20,"Workbench","4 soil",w.stacks[TripWorld.SOIL]>=4);
         } else {
             float x = (width-52*(w.stacks.length-1))/2;
             for (int i = 1; i < w.stacks.length; i++) {

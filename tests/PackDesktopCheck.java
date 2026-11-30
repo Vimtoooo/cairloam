@@ -12,14 +12,15 @@ public class PackDesktopCheck extends ApplicationAdapter {
     private TripDesktop game;
     private int frame, key, button, mouseX, mouseY, pausedPhase;
     private boolean captured;
+    private final boolean firstTrip;
 
-    PackDesktopCheck(Path folder) { this.folder = folder; }
+    PackDesktopCheck(Path folder, boolean firstTrip) { this.folder = folder; this.firstTrip = firstTrip; }
 
     public static void main(String[] args) throws Exception {
         Path folder = Files.createTempDirectory(Path.of(args[0]), "pack-check-");
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(1280,720); config.disableAudio(true);
-        new Lwjgl3Application(new PackDesktopCheck(folder),config);
+        new Lwjgl3Application(new PackDesktopCheck(folder,args.length > 1 && args[1].equals("first-trip")),config);
         System.out.println("Inventory input, crafting, pause and placement passed. Captures in " + folder);
     }
 
@@ -38,11 +39,11 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 default -> method.invoke(original,args);
             });
         game = new TripDesktop(new String[0],folder.resolve("trip.save"));
-        game.exploration = true;
+        game.exploration = !firstTrip;
         game.create();
         game.pitch = -1;
         game.world.stacks[TripWorld.AMBER] = 2;
-        game.world.stacks[TripWorld.SOIL] = 4;
+        game.world.stacks[TripWorld.SOIL] = firstTrip ? 3 : 4;
         game.world.stacks[TripWorld.FLINT] = 1;
         do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
     }
@@ -63,6 +64,26 @@ public class PackDesktopCheck extends ApplicationAdapter {
     public void render() {
         var w = game.world;
         key = button = -1;
+        if (firstTrip) {
+            switch (frame) {
+                case 0,2,4 -> key = Input.Keys.E;
+                case 1,5 -> click(425,40);
+                case 3 -> button = Input.Buttons.LEFT;
+            }
+            game.render();
+            switch (frame++) {
+                case 1 -> TripReplay.check(w.stacks[TripWorld.SOIL]==3 && w.stacks[TripWorld.BENCH]==0,"Three soil spent on bench");
+                case 4 -> {
+                    TripReplay.check(w.stacks[TripWorld.SOIL]==4 && game.pack.open,"Fourth mined soil missing");
+                    capture("first-trip-four-soil.png");
+                }
+                case 5 -> {
+                    TripReplay.check(w.stacks[TripWorld.SOIL]==0 && w.stacks[TripWorld.BENCH]==1,"Four soil failed to craft first-trip bench");
+                    Gdx.app.exit();
+                }
+            }
+            return;
+        }
         switch (frame) {
             case 1 -> { key = Input.Keys.E; pausedPhase = w.grazerPhase; }
             case 2 -> click(50,40);

@@ -237,7 +237,7 @@ final class TripWorld {
                 if (stacks[MASONRY] > 0) { stacks[MASONRY]--; stacks[BOX]++; }
             }
             case "craftBench" -> {
-                if (version == 2 && stacks[SOIL] >= 4) { stacks[SOIL] -= 4; stacks[BENCH]++; }
+                if (stacks[SOIL] >= 4) { stacks[SOIL] -= 4; stacks[BENCH]++; }
             }
             case "switchTool" -> {
                 if (chiselUses >= 0) chiselEquipped = !chiselEquipped;
