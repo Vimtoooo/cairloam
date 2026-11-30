@@ -1,0 +1,62 @@
+"""Measure render callback intervals for four independent runs of the packaged first trip."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+HERE = Path(__file__).resolve().parent
+PACKAGE = HERE / "build/desktop"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="new directory for disposable saves and raw timings")
+    parser.add_argument("--jdk", type=Path, help="JDK home (21 or newer)")
+    parser.add_argument("--adapter", default="", help="expected substring in the reported OpenGL renderer")
+    parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
+    parser.add_argument("--profile", action="store_true", help="measure movement ticks and visible edits")
+    args = parser.parse_args()
+    jar = PACKAGE / "first-trip-1.0.jar"
+    if not jar.is_file():
+        parser.error("Build the desktop package with Maven first.")
+    java = args.jdk / "bin/java" if args.jdk else "java"
+    classpath = os.pathsep.join(map(str, [jar, PACKAGE / "dependency/*"]))
+    args.output.mkdir(parents=True, exist_ok=False)
+    graphics = None
+    for name in ("warmup", "run1", "run2", "run3"):
+        folder = args.output / name
+        folder.mkdir()
+        frames = folder / "frames-ns.txt"
+        report = folder / "trip.json"
+        for mode in ("run", "reopen"):
+            prefix = [sys.executable, HERE.parents[1] / "scripts/measure_windows_memory.py",
+                      (folder / f"{mode}-memory.json").resolve()] if args.memory else []
+            result = subprocess.run([
+                *prefix,
+                java, "--enable-native-access=ALL-UNNAMED", f"-Dcairloam.frameTimes={frames}",
+                f"-Dcairloam.profile={str(args.profile).lower()}", "-cp", classpath,
+                "TripDesktop", mode, folder / "trip.save", report,
+            ], capture_output=True, text=True, timeout=180)
+            (folder / f"{mode}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
+            if result.returncode:
+                sys.exit(f"{name} {mode} failed. See {folder / (mode + '.log')}")
+            renderer = next((line for line in result.stdout.splitlines() if line.startswith("Graphics: ")), None)
+            if (renderer is None or args.adapter.lower() not in renderer.lower()
+                    or (graphics is not None and renderer != graphics)):
+                sys.exit(f"{name} {mode} has missing or inconsistent graphics metadata")
+            graphics = renderer
+        subprocess.run([sys.executable, HERE.parents[1] / "scripts/check_trip.py", report], check=True)
+        samples = sorted(int(line) for line in frames.read_text().splitlines())
+        if not samples or samples[0] <= 0:
+            raise ValueError(f"Invalid frame interval in {frames}")
+        summary = {f"p{p}_ms": round(samples[math.ceil(len(samples)*p/100)-1]/1e6, 3)
+                   for p in (50, 95, 99, 100)}
+        print(name, len(samples), json.dumps(summary), flush=True)
+
+
+if __name__ == "__main__":
+    main()

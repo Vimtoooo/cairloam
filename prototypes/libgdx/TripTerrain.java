@@ -10,6 +10,9 @@ final class TripTerrain {
     final TripWorld world;
     final int radius;
     final Map<Column, ModelInstance> loaded = new HashMap<>();
+    record Build(Column key, long revision, ModelInstance mesh) {}
+    final Map<Column, Long> pending = new HashMap<>();
+    long revision;
     Column center;
 
     TripTerrain(TripWorld world, int radius) {
@@ -29,27 +32,28 @@ final class TripTerrain {
             var key = entry.getKey();
             if (Math.abs(key.x - center.x) <= radius && Math.abs(key.z - center.z) <= radius) return false;
             entry.getValue().model.dispose();
+            pending.remove(key);
             return true;
         });
         for (int x = current.x - radius; x <= current.x + radius; x++)
             for (int z = current.z - radius; z <= current.z + radius; z++)
-                if (world.inside(new TripWorld.Cell(x * world.edge, world.minY, z * world.edge)))
-                    loaded.computeIfAbsent(new Column(x,z), this::build);
+                if (world.inside(new TripWorld.Cell(x * world.edge, world.minY, z * world.edge))) {
+                    var key = new Column(x,z);
+                    if (!loaded.containsKey(key)) publish(prepare(key));
+                }
     }
 
     void refresh(TripWorld.Cell cell) {
         Set<Column> dirty = new HashSet<>();
         for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
         for (var key : dirty) {
-            var old = loaded.get(key);
-            if (old != null) {
-                loaded.put(key, build(key));
-                old.model.dispose();
-            }
+            if (loaded.containsKey(key)) publish(prepare(key));
         }
     }
 
-    ModelInstance build(Column key) {
+    Build prepare(Column key) {
+        long requested = ++revision;
+        pending.put(key, requested);
         var builder = new ModelBuilder();
         builder.begin();
         var part = builder.part("terrain", GL20.GL_TRIANGLES,
@@ -63,7 +67,17 @@ final class TripTerrain {
                         if (world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2])) == 0)
                             face(part, x, y, z, kind, n);
                 }
-        return new ModelInstance(builder.end());
+        return new Build(key, requested, new ModelInstance(builder.end()));
+    }
+
+    boolean publish(Build build) {
+        if (!pending.remove(build.key(), build.revision())) {
+            build.mesh().model.dispose();
+            return false;
+        }
+        var old = loaded.put(build.key(), build.mesh());
+        if (old != null) old.model.dispose();
+        return true;
     }
 
     private void face(MeshPartBuilder part, int x, int y, int z, int kind, int[] n) {
@@ -88,5 +102,6 @@ final class TripTerrain {
     void dispose() {
         for (var instance : loaded.values()) instance.model.dispose();
         loaded.clear();
+        pending.clear();
     }
 }

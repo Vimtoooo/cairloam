@@ -31,8 +31,9 @@ public final class TripDesktop extends ApplicationAdapter {
 
     public static void main(String[] args) {
         boolean interactive = args.length == 0;
-        if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen"))))
-            throw new IllegalArgumentException("Expected no arguments or run|reopen SAVE REPORT");
+        if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen")
+                || args[0].equals("mesh-order"))))
+            throw new IllegalArgumentException("Expected no arguments or run|mesh-order|reopen SAVE REPORT");
         String local = System.getenv("LOCALAPPDATA");
         Path save = interactive ? Path.of(local == null ? System.getProperty("user.home") : local,
             "Cairloam", "first-trip.save") : Path.of(args[1]).toAbsolutePath();
@@ -100,7 +101,10 @@ public final class TripDesktop extends ApplicationAdapter {
             var target = place ? previous : hit;
             int before = world.tile(target);
             world.act(intent, place ? "place" : "mine", target);
-            if (world.tile(target) != before) terrain.refresh(target);
+                if (world.tile(target) != before) {
+                    if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
+                    terrain.refresh(target);
+                }
             return target;
         }
     }
@@ -137,6 +141,7 @@ public final class TripDesktop extends ApplicationAdapter {
         catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); }
     }
     public void render() {
+        if (replay != null) replay.recordFrameStart();
         updateCamera();
         if (replay == null) play();
         else replay.tick(this);
@@ -154,6 +159,7 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,"WASD walk   Mouse look   Space jump   Left mine   C craft   Right place   F5 save   Esc release",14,28);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
+        if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
     }
     public void resize(int width,int height) {
         if (height < 1 || width < 1) return;

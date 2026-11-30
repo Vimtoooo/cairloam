@@ -19,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jdk", type=Path, help="JDK home (21 or newer)")
     parser.add_argument("--rendered", action="store_true", help="also replay with the Windows desktop launcher")
+    parser.add_argument("--mesh-order", action="store_true", help="exercise delayed mesh publication in the desktop replay")
     args = parser.parse_args()
     build = HERE / "build"
     build.mkdir(exist_ok=True)
@@ -38,7 +39,12 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
-                        HERE / "TripWorld.java", HERE / "TripReplay.java"], check=True)
+                        HERE / "TripWorld.java", HERE / "TripReplay.java",
+                        ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "ExplorationCheck", fixture], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "CraftingCheck", fixture, temp / "crafting.save"], check=True)
         replay = [java, "-cp", os.pathsep.join(map(str, [temp, jar])), "TripReplay"]
         report = temp / "report.json"
         for mode in ("run", "reopen"):
@@ -50,12 +56,12 @@ def main():
             raise RuntimeError(f"Commit interruption returned {interrupted.returncode}")
         subprocess.run([*replay, "recover", *recovery], check=True)
         print("Five route stops, restored edits and position, and pre-commit recovery passed.")
-        if args.rendered:
+        if args.rendered or args.mesh_order:
             env = os.environ.copy()
             if args.jdk:
                 env["JAVA_HOME"] = str(args.jdk.resolve())
             desktop_report = temp / "desktop.json"
-            for mode in ("run", "reopen"):
+            for mode in ("mesh-order" if args.mesh_order else "run", "reopen"):
                 subprocess.run([HERE / "play.cmd", mode, temp / "desktop.save", desktop_report],
                                env=env, check=True, timeout=180)
             if json.loads(report.read_text()) != json.loads(desktop_report.read_text()):

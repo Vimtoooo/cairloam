@@ -5,6 +5,13 @@ const COLORS := [Color.BLACK, Color("#75945c"), Color("#dc9644"), Color("#679eab
 const World := preload("res://world.gd")
 var world: World
 var chunks := {}
+var pending := {}
+var revision := 0
+
+class Build:
+	var key: Vector2i
+	var revision: int
+	var mesh: ArrayMesh
 var material := StandardMaterial3D.new()
 
 func _init() -> void:
@@ -18,12 +25,13 @@ func stream(position: Vector3) -> void:
 			var key := Vector2i(x, z)
 			needed[key] = true
 			if not chunks.has(key):
-				build(key)
+				publish(prepare(key))
 	for key in chunks.keys():
 		if not needed.has(key):
 			discard(key)
 
 func discard(key: Vector2i) -> void:
+	pending.erase(key)
 	var node: Node = chunks[key]
 	remove_child(node)
 	node.queue_free()
@@ -36,10 +44,14 @@ func refresh(cell: Vector3i) -> void:
 		dirty[Vector2i(floori(float(neighbor.x) / World.EDGE), floori(float(neighbor.z) / World.EDGE))] = true
 	for key in dirty:
 		if chunks.has(key):
-			discard(key)
-			build(key)
+			publish(prepare(key))
 
-func build(key: Vector2i) -> void:
+func prepare(key: Vector2i) -> Build:
+	var result := Build.new()
+	revision += 1
+	result.key = key
+	result.revision = revision
+	pending[key] = revision
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var edited_tops := {}
@@ -59,12 +71,23 @@ func build(key: Vector2i) -> void:
 				for normal in NORMALS:
 					if world.tile(cell + normal) == 0:
 						face(surface, cell, normal, kind)
+	result.mesh = surface.commit()
+	return result
+
+func publish(result: Build) -> bool:
+	var key := result.key
+	if pending.get(key) != result.revision:
+		return false
+	pending.erase(key)
+	if chunks.has(key):
+		discard(key)
 	var node := MeshInstance3D.new()
-	node.mesh = surface.commit()
+	node.mesh = result.mesh
 	node.material_override = material
 	add_child(node)
 	node.create_trimesh_collision()
 	chunks[key] = node
+	return true
 
 func face(surface: SurfaceTool, cell: Vector3i, direction: Vector3i, kind: int) -> void:
 	var n := Vector3(direction)

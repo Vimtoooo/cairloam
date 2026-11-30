@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** establish one coordinate convention and gather the evidence needed to choose the stack. The coordinate investigation is complete. The language, framework and engine decision is open. The Godot and Java/libGDX trips run. Comparable release-build benchmarks are pending.
+**Current iteration goal:** review the completed Milestone 1 trip before opening Phase 2.
 
 ## Milestone 1 backlog
 
@@ -11,13 +11,20 @@ Work in the order below where dependencies require it. Each row describes a revi
 | Story | Depends on | Outcome and acceptance check | Status |
 |---|---|---|---|
 | M1.1 · Address a block | — | Record how continuous positions map to blocks and sections on both sides of zero. Supply examples an implementation can test. | Research done. [Evidence and test vectors](milestone-one-research.md#coordinate-convention) |
-| M1.2 · Choose the stack | M1.1 | Run the same small playable workload on two shortlisted language/framework combinations. Record versions, results, costs and decision. | In progress. [Shared acceptance scenario](specs/01-first-trip.md) prepared. Windows and GPU targets confirmed. [Godot replay](../prototypes/godot/README.md) verified headlessly and on RTX 3050. [Java/libGDX desktop and headless replays](../prototypes/libgdx/README.md) verified on Windows, including RTX 3050 rendering and pre-commit recovery. Release measurements pending. [Evaluation protocol](milestone-one-research.md#language-and-framework-decision) |
-| M1.3 · Explore a generated world | M1.2 | Spawn on solid terrain, move under gravity across positive and negative chunk edges and return. The same seed and generator version reproduce sampled blocks, regardless of chunk load order. | Queued |
-| M1.4 · Change the world | M1.3 | Mine and place at a border. Both neighbors display the correct faces and collision. Replaying a mining intent gives at most one drop. Reject placement inside the player. | Queued |
-| M1.5 · Make something useful | M1.4 | Collect two resource units and craft one placeable item. A failed craft consumes nothing. A successful craft updates inventory and awards the first milestone once. | Queued |
-| M1.6 · Return to the same world | M1.4, M1.5 | Close and reopen. Position, inventory, earned milestone and the edited block agree. Interrupt a save and recover either complete committed state. | Queued |
+| M1.2 · Choose the stack | M1.1 | Run the same small playable workload on two shortlisted language/framework combinations. Record versions, results, costs and decision. | Complete. The owner accepted Java/libGDX on 2026-11-29. See the [evaluation and scorecard](benchmarks/m12-stack-review.md) and [ADR 0001](adr/0001-stack.md). |
+| M1.3 · Explore a generated world | M1.2 | Spawn on solid terrain, move under gravity across positive and negative chunk edges and return. The same seed and generator version reproduce sampled blocks, regardless of chunk load order. | Complete. [Exploration checks](specs/01-first-trip.md#m13-exploration-verification)  |
+| M1.4 · Change the world | M1.3 | Mine and place at a border. Both neighbors display the correct faces and collision. Replaying a mining intent gives at most one drop. Reject placement inside the player. | Complete. [Boundary edit checks](specs/01-first-trip.md#m14-boundary-edit-verification) |
+| M1.5 · Make something useful | M1.4 | Collect two resource units and craft one placeable item. A failed craft consumes nothing. A successful craft updates inventory and awards the first milestone once. | Complete. [Crafting checks](specs/01-first-trip.md#m15-crafting) |
+| M1.6 · Return to the same world | M1.4, M1.5 | Close and reopen. Position, inventory, earned milestone and the edited block agree. Interrupt a save and recover either complete committed state. | Complete. [Restart and recovery](specs/01-first-trip.md#m16-restart-and-recovery) |
 
 **Milestone demo.** Start with an empty save directory. Run the trip across the negative-to-zero chunk edge. Record the seed, build, before/after inventory and edited coordinates. Restart the process, revisit the edit, and run the repeat-action and interrupted-save checks. Keep the demo and the first performance capture together so later changes can be compared on the same workload.
+
+## Exploration backlog
+
+The owner requested these features on 2026-11-29. Both are awaiting scheduling.
+
+- **Safe world border.** An invisible barrier stops the player from walking or jumping beyond the edge of generated terrain into the void. Check both actions at the outer edge, then cross a shared edge between two generated chunks in both directions. If generation extends the terrain, the former border must open for exploration.
+- **Player-selected seeds and chunked terrain.** Let players enter a seed when creating a world. With the same generator version, entering the same seed recreates the terrain. Use chunks at least eight blocks across. The [existing benchmark](milestone-one-research.md#coordinate-convention) uses 16-block section edges. Evaluate chunk size and view culling on the same seeded route by measuring frame times and checking that visible terrain stays drawn.
 
 ## From the first trip to release
 

@@ -1,10 +1,11 @@
 # Current state
 
-**Phase:** Milestone 1 started with owner approval, 2026-11-28.
-**Method checked:** Three supplied reference documents. Fingerprints and English summaries are in the [method note](method.md).
+**Phase:** Milestone 1 is complete as of 2026-11-29. Phase 2 awaits owner approval.
 
-- **Completed:** Established the single-agent workflow, product brief, decision record and documentation check. Existing M1.1 coordinate research is complete. The [roadmap](roadmap.md) is the story board.
-- **M1.2:** The [Godot/GDScript prototype](../prototypes/godot/README.md) is on `main` ([PR #2](https://github.com/Vimtoooo/cairloam/pull/2)). Headless and RTX 3050 replays passed six coordinate cases and eight inventory checkpoints and restored the same block edits and player position after restart.
-- **Java progress:** The [playable Java/libGDX candidate](../prototypes/libgdx/README.md) passed headless and RTX 3050 replays with identical coordinates, inventory checkpoints and final position. Restart restored both edits. A pre-commit process interruption recovered the baseline.
-- **Next:** Collect comparable release-build measurements for both candidates on Iris Xe and RTX 3050 using the [evaluation protocol](milestone-one-research.md#language-and-framework-decision). The [stack decision](adr/0001-stack.md) remains open.
-- **Verification:** Run `python scripts/check_docs.py` and the candidates' documented replays. Godot interrupted-save testing and hardware performance measurements remain open.
+- **Scope:** Windows desktop on the dedicated RTX 3050 Laptop GPU. The owner set aside Iris Xe qualification and identified no language preference or additional Windows distribution requirement.
+- **Evidence:** The [full M1.2 check](benchmarks/m12-stack-review.md) on 2026-11-29 covered AC1–AC6, interrupted-save recovery, delayed mesh completion, background snapshot processing, input and HUD feedback, audio, build and debugging workflow. Java had shorter stalls and edits. Godot used less memory and produced byte-identical packs. Java JAR timestamps still varied. The ordinary clients still build terrain synchronously.
+- **Exploration:** The [M1.3 checks](specs/01-first-trip.md#m13-exploration-verification) passed in the Java world model and the rendered trip passed on the RTX 3050.
+- **Boundary edits:** Both [M1.4 checks](specs/01-first-trip.md#m14-boundary-edit-verification) passed on the RTX 3050, including the neighboring face after a mine and collision after both columns reload.
+- **Milestone demo:** [Crafting](specs/01-first-trip.md#m15-crafting), [restart and recovery](specs/01-first-trip.md#m16-restart-and-recovery), and three timed packaged trips passed.
+- **Next step:** Owner review of the playable trip and approval to open Phase 2, beginning with M2 terrain streaming, lighting and distinct terrain. See the [roadmap](roadmap.md).
+- **Reference:** The [method note](method.md) retains the workflow source summaries. Earlier candidate benchmarks and regression evidence are linked from the full review.
