@@ -21,6 +21,9 @@ public final class TripDesktop extends ApplicationAdapter {
     final Path save;
     final String[] args;
     DesktopReplay replay;
+    RidgeReplay ridgeReplay;
+    boolean exploration;
+    int seed = 41027;
     FileChannel lockChannel;
     FileLock lock;
     String message = "";
@@ -30,25 +33,33 @@ public final class TripDesktop extends ApplicationAdapter {
     TripDesktop(String[] args, Path save) { this.args = args; this.save = save; }
 
     public static void main(String[] args) {
-        boolean interactive = args.length == 0;
+        boolean seeded = args.length == 2 && args[0].equals("--seed");
+        boolean interactive = args.length == 0 || seeded;
         if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen")
-                || args[0].equals("mesh-order"))))
-            throw new IllegalArgumentException("Expected no arguments or run|mesh-order|reopen SAVE REPORT");
+                || args[0].equals("ridge") || args[0].equals("mesh-order"))))
+            throw new IllegalArgumentException("Expected [--seed INTEGER] or run|mesh-order|ridge|reopen SAVE REPORT");
         String local = System.getenv("LOCALAPPDATA");
-        Path save = interactive ? Path.of(local == null ? System.getProperty("user.home") : local,
-            "Cairloam", "first-trip.save") : Path.of(args[1]).toAbsolutePath();
+        Path directory = Path.of(local == null ? System.getProperty("user.home") : local, "Cairloam");
+        int seed = seeded ? Integer.parseInt(args[1]) : 41027;
+        Path legacy = directory.resolve("first-trip.save");
+        boolean exploration = interactive ? seeded || !Files.exists(legacy) : args[0].equals("ridge");
+        Path save = interactive ? (exploration ? directory.resolve("ridge-" + seed + ".save") : legacy)
+            : Path.of(args[1]).toAbsolutePath();
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
         config.setWindowedMode(1280,720);
         config.disableAudio(true);
         config.useVsync(true);
-        new Lwjgl3Application(new TripDesktop(args, save), config);
+        var game = new TripDesktop(args, save);
+        game.exploration = exploration;
+        game.seed = seed;
+        new Lwjgl3Application(game, config);
     }
 
     public void create() {
         try (var source = TripDesktop.class.getResourceAsStream("/m1-trip.json")) {
             var fixture = new JsonReader().parse(source);
-            world = new TripWorld(fixture);
+            world = exploration ? new TripWorld(fixture, seed, 2) : new TripWorld(fixture);
             Files.createDirectories(save.getParent());
             lockChannel = FileChannel.open(save.resolveSibling(save.getFileName()+".lock"),
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE);
@@ -62,7 +73,8 @@ public final class TripDesktop extends ApplicationAdapter {
             camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             camera.near = .05f;
             camera.far = 180;
-            if (args.length == 0) Gdx.input.setCursorCatched(true);
+            if (args.length < 3) Gdx.input.setCursorCatched(true);
+            else if (exploration) ridgeReplay = new RidgeReplay(fixture, Path.of(args[2]));
             else replay = new DesktopReplay(fixture, args[0], Path.of(args[2]));
             ready = true;
             System.out.println("Graphics: " + Gdx.gl.glGetString(GL20.GL_RENDERER) + " / " + Gdx.gl.glGetString(GL20.GL_VERSION));
@@ -143,7 +155,8 @@ public final class TripDesktop extends ApplicationAdapter {
     public void render() {
         if (replay != null) replay.recordFrameStart();
         updateCamera();
-        if (replay == null) play();
+        if (ridgeReplay != null) ridgeReplay.move(this);
+        else if (replay == null) play();
         else replay.tick(this);
         terrain.stream();
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
@@ -151,9 +164,12 @@ public final class TripDesktop extends ApplicationAdapter {
         models.begin(camera);
         for (var model : terrain.loaded.values()) models.render(model);
         models.end();
+        if (ridgeReplay != null) ridgeReplay.observe(this);
         if (replay != null) replay.verifyTerrainPixel();
         hud.begin();
-        font.draw(hud,"Mine the two amber blocks near x = 0, craft once, then place the block.",14,Gdx.graphics.getHeight()-12);
+        String objective = exploration ? "Follow the meadow east to the shale ridge near x = 102. Space jumps up ledges."
+            : "Mine the two amber blocks near x = 0, craft once, then place the block.";
+        font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
         font.draw(hud,"Ore " + world.raw + "   Blocks " + world.crafted + "   Milestone " + world.milestone
             + "     x " + TripWorld.floor(world.x) + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"WASD walk   Mouse look   Space jump   Left mine   C craft   Right place   F5 save   Esc release",14,28);
@@ -167,7 +183,7 @@ public final class TripDesktop extends ApplicationAdapter {
         hud.getProjectionMatrix().setToOrtho2D(0,0,width,height);
     }
     public void dispose() {
-        if (ready && replay == null) persist();
+        if (ready && replay == null && ridgeReplay == null) persist();
         terrain.dispose(); models.dispose(); hud.dispose(); font.dispose();
         try { lock.release(); lockChannel.close(); }
         catch (IOException ex) { throw new UncheckedIOException(ex); }

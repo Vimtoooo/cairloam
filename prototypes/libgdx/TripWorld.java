@@ -12,9 +12,13 @@ final class TripWorld {
     double x, y, z, verticalSpeed;
 
     TripWorld(JsonValue fixture) {
-        seed = fixture.getInt("seed");
-        version = fixture.getInt("generator_version");
-        if (version != 1) throw new IllegalArgumentException("Unsupported generator " + version);
+        this(fixture, fixture.getInt("seed"), fixture.getInt("generator_version"));
+    }
+
+    TripWorld(JsonValue fixture, int seed, int version) {
+        this.seed = seed;
+        this.version = version;
+        if (version != 1 && version != 2) throw new IllegalArgumentException("Unsupported generator " + version);
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         var min = bounds.require("min_chunk_xz");
@@ -42,7 +46,16 @@ final class TripWorld {
     }
     int height(int x, int z) {
         if (Math.abs(x) <= 20 && Math.abs(z) <= 2) return 6;
+        if (version == 2) {
+            double ridge = ridge(x, z);
+            return 6 + floor(9 * ridge + (1 - ridge) *
+                (Math.sin(x * .09 + seed * .47) + Math.cos(z * .12 + seed * .21)));
+        }
         return 6 + floor(2 * Math.sin((x + seed % 47) * 0.12) + 2 * Math.cos(z * 0.16));
+    }
+    private double ridge(int x, int z) {
+        double crest = 102 + 6 * Math.sin(z * .06 + seed * .37);
+        return Math.max(0, 1 - Math.abs(x - crest) / 44);
     }
     Cell surface(JsonValue column) {
         int cx = column.getInt(0), cz = column.getInt(1);
@@ -55,8 +68,10 @@ final class TripWorld {
         if (!inside(c)) return 0;
         Integer edited = edits.get(c);
         if (edited != null) return edited;
-        if (c.y > height(c.x, c.z)) return 0;
-        return resources.contains(c) ? 2 : 1;
+        int surface = height(c.x, c.z);
+        if (c.y > surface) return 0;
+        if (resources.contains(c)) return 2;
+        return version == 2 && surface >= 11 ? 4 : 1;
     }
     boolean overlaps(Cell c) {
         return x + 0.3 > c.x && x - 0.3 < c.x + 1 && z + 0.3 > c.z &&
