@@ -94,28 +94,43 @@ final class TripWorld {
         if (kind == generatedTile(c)) edits.remove(c);
         else edits.put(c, kind);
     }
+    boolean crouched;
+    double bodyHeight() { return crouched ? .95 : 1.8; }
+
+    void playerStep(int forward, int right, double yaw, boolean sprint, boolean sneak, boolean jump) {
+        crouched = sneak || blocked(x, y, z, 1.8);
+        double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
+        double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
+        move(step * (forward*Math.cos(yaw) - right*Math.sin(yaw)),
+            step * (forward*Math.sin(yaw) + right*Math.cos(yaw)), jump);
+    }
+
     boolean overlaps(Cell c) {
         return x + 0.3 > c.x && x - 0.3 < c.x + 1 && z + 0.3 > c.z &&
-               z - 0.3 < c.z + 1 && y + 1.8 > c.y && y < c.y + 1;
+               z - 0.3 < c.z + 1 && y + bodyHeight() > c.y && y < c.y + 1;
     }
     boolean blocked(double px, double py, double pz) {
+        return blocked(px, py, pz, bodyHeight());
+    }
+    private boolean blocked(double px, double py, double pz, double height) {
         if (px - 0.3 < minX || px + 0.3 > maxX + 1 || pz - 0.3 < minZ || pz + 0.3 > maxZ + 1)
             return true;
         for (int bx = floor(px - 0.3); bx <= floor(px + 0.3 - 1e-8); bx++)
             for (int bz = floor(pz - 0.3); bz <= floor(pz + 0.3 - 1e-8); bz++)
-                for (int by = floor(py); by <= floor(py + 1.8 - 1e-8); by++)
+                for (int by = floor(py); by <= floor(py + height - 1e-8); by++)
                     if (tile(new Cell(bx, by, bz)) != 0) return true;
         return false;
     }
 
     void move(double dx, double dz, boolean jump) {
-        if (!blocked(x + dx, y, z)) x += dx;
-        if (!blocked(x, y, z + dz)) z += dz;
+        boolean guardEdge = crouched && !jump && blocked(x, y - .001, z);
+        if (!blocked(x + dx, y, z) && (!guardEdge || blocked(x + dx, y - .001, z))) x += dx;
+        if (!blocked(x, y, z + dz) && (!guardEdge || blocked(x, y - .001, z + dz))) z += dz;
         if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
         verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
         double nextY = y + verticalSpeed / 60;
         if (blocked(x, nextY, z)) {
-            y = verticalSpeed < 0 ? Math.floor(y) : Math.ceil(y + 1.8) - 1.8;
+            y = verticalSpeed < 0 ? Math.floor(y) : Math.ceil(y + bodyHeight()) - bodyHeight();
             verticalSpeed = 0;
         } else {
             y = nextY;
@@ -138,7 +153,7 @@ final class TripWorld {
         if (graceTicks > 0) graceTicks--;
         if (graceTicks > 0 || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
         int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
-        if (y >= feet + 1 || y + 1.8 <= feet) return;
+        if (y >= feet + 1 || y + bodyHeight() <= feet) return;
         graceTicks = 90;
         if (--health == 0) {
             x = -16.5;
@@ -253,6 +268,7 @@ final class TripWorld {
                     throw new IOException("Invalid building inventory");
             }
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
+            crouched = blocked(x, y, z, 1.8);
         }
     }
 }

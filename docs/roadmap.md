@@ -2,9 +2,9 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** review general block breaking and building in single player. After the M3 merge, the owner prioritized core game interactions on 2026-11-29.
+**Current iteration goal:** review sprinting, crouching, hotbar selection and the inventory in B2. The [player-action plan](specs/05-player-actions.md) proposes dropped stacks and storage in B3, followed by a workbench, harvesting and tool repair in B4.
 
-**B1 · Build with the terrain.** In review. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
+**B1 · Build with the terrain.** Merged. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
 
 ## Milestone 3 · Ridge survival
 

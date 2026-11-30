@@ -1,0 +1,117 @@
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Matrix4;
+
+/** The pack and quick slots share the world's material counts and active slot. */
+final class PlayerPack {
+    private static final int INK = 0x192320ff, PANEL = 0x26332fff, SLOT = 0x35443fff,
+        CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff;
+    private static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff};
+    private final Texture pixel;
+    private final Texture[] icons = new Texture[MATERIAL.length];
+    private final Matrix4 projection = new Matrix4();
+    private final Color tint = new Color();
+    private float width, height, scale;
+    boolean open;
+
+    PlayerPack() {
+        var dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        dot.setColor(Color.WHITE); dot.fill();
+        pixel = new Texture(dot); dot.dispose();
+        for (int i = 1; i < icons.length; i++) {
+            var p = new Pixmap(32, 32, Pixmap.Format.RGBA8888);
+            Color tint = new Color(MATERIAL[i]);
+            p.setColor(tint);
+            p.fillTriangle(2,9,16,2,30,9); p.fillTriangle(2,9,30,9,16,16);
+            p.setColor(tint.mul(.8f,.8f,.8f,1));
+            p.fillTriangle(2,9,16,16,16,30); p.fillTriangle(2,9,16,30,2,23);
+            p.setColor(tint.mul(.74f,.74f,.74f,1));
+            p.fillTriangle(16,16,30,9,30,23); p.fillTriangle(16,16,30,23,16,30);
+            icons[i] = new Texture(p); p.dispose();
+        }
+    }
+
+    void resize(int w, int h) {
+        scale = Math.min(w / 820f, h / 470f);
+        width = w / scale; height = h / scale;
+        projection.setToOrtho2D(0,0,width,height);
+    }
+
+    private float left() { return (width - 500) / 2; }
+    private float bottom() { return (height - 316) / 2; }
+
+    void click(TripWorld world, int screenX, int screenY) {
+        if (!open) return;
+        float x = screenX / scale - left(), y = height - screenY / scale - bottom();
+        for (int slot = 1; slot < world.stacks.length; slot++) {
+            int sx = 18 + (slot-1)%3 * 156, sy = 171 - (slot-1)/3 * 50;
+            if (x >= sx && x < sx+150 && y >= sy && y < sy+44) world.selected = slot;
+        }
+        if (y >= 20 && y < 61) {
+            if (x >= 18 && x < 246) world.act(world.lastIntent+1, "craft", null);
+            if (x >= 254 && x < 482 && world.version == 2) world.act(world.lastIntent+1, "upgrade", null);
+        }
+    }
+
+    private void box(SpriteBatch b, float x, float y, float w, float h, int color) {
+        b.setColor(tint.set(color)); b.draw(pixel,x,y,w,h);
+    }
+    private void text(SpriteBatch b, BitmapFont f, String value, float x, float y, int color) {
+        f.getColor().set(color); f.draw(b,value,x,y);
+    }
+    private void icon(SpriteBatch b, int slot, float x, float y, float size) {
+        b.setColor(Color.WHITE); b.draw(icons[slot],x,y,size,size);
+    }
+
+    void draw(SpriteBatch b, BitmapFont f, TripWorld w) {
+        b.setProjectionMatrix(projection);
+        b.begin();
+        if (open) {
+            box(b,0,0,width,height,0x101916bf);
+            float x = left(), y = bottom();
+            box(b,x,y,500,316,PANEL);
+            box(b,x,y+312,500,4,GOLD);
+            text(b,f,"Inventory",x+18,y+294,CREAM);
+            text(b,f,"E / Esc   Close",x+368,y+293,MUTED);
+            text(b,f,"Equipped   /   " + (w.pick ? "Flint pick" : "Bare hands"),x+18,y+258,MUTED);
+            for (int i = 1; i < w.stacks.length; i++) {
+                float sx = x+18+(i-1)%3*156, sy = y+171-(i-1)/3*50;
+                box(b,sx,sy,150,44,i == w.selected ? GOLD : SLOT);
+                box(b,sx+2,sy+2,146,40,INK);
+                icon(b,i,sx+5,sy+6,32);
+                text(b,f,TripWorld.BLOCK_NAMES[i],sx+42,sy+34,CREAM);
+                text(b,f,""+w.stacks[i],sx+42,sy+18,MUTED);
+            }
+            text(b,f,"Craft",x+18,y+92,CREAM);
+            box(b,x+18,y+20,228,41,w.stacks[TripWorld.AMBER]>=2 ? SLOT : INK);
+            text(b,f,"Masonry   /   2 amber",x+28,y+46,CREAM);
+            if (w.version == 2) {
+                box(b,x+254,y+20,228,41,!w.pick && w.stacks[TripWorld.FLINT]>0 ? SLOT : INK);
+                text(b,f,w.pick ? "Flint pick equipped" : "Flint pick   /   1 flint",x+264,y+46,CREAM);
+            }
+        } else {
+            float x = (width-312)/2;
+            for (int i = 1; i < w.stacks.length; i++) {
+                float sx = x+(i-1)*52;
+                box(b,sx,9,50,44,i == w.selected ? GOLD : PANEL);
+                box(b,sx+2,11,46,40,INK);
+                icon(b,i,sx+12,17,26);
+                text(b,f,""+i,sx+4,48,MUTED);
+                String count = Integer.toString(w.stacks[i]);
+                text(b,f,count,sx+46-count.length()*8,26,CREAM);
+            }
+            text(b,f,TripWorld.BLOCK_NAMES[w.selected],x,73,CREAM);
+            text(b,f,"E   Inventory",x+218,73,CREAM);
+        }
+        b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
+    }
+
+    void dispose() {
+        pixel.dispose();
+        for (int i=1; i<icons.length; i++) icons[i].dispose();
+    }
+}

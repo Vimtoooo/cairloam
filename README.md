@@ -20,6 +20,8 @@ Left-click to break a block. Select its material with **1-6** in the inventory b
 
 In a seeded exploration world, follow the HUD to make a flint pick and bring ridgeglass home. A grazer patrols the deposit. Contact costs health, and losing your last health point returns you to the meadow with your pack.
 
+Hold **Left Ctrl + W** to sprint or **Left Shift** to crouch and approach a ledge. Press **E** to pause and open your inventory, select a material or craft a recipe. Use the mouse wheel to cycle hotbar slots or middle-click an owned material in the world to select it.
+
 To play the Godot prototype, open [project.godot](prototypes/godot/project.godot) in Godot 4.5.1 and press **F5** in the editor.
 
 ## Verify the trip
