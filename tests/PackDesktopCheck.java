@@ -75,6 +75,17 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 9 -> button = Input.Buttons.MIDDLE;
             case 10 -> { w.stacks[TripWorld.SOIL] = 0; key = Input.Keys.NUM_3; }
             case 11 -> button = Input.Buttons.MIDDLE;
+            case 12 -> button = Input.Buttons.LEFT;
+            case 13 -> key = Input.Keys.E;
+            case 14 -> click(210,40);
+            case 15 -> key = Input.Keys.NUM_7;
+            case 16 -> key = Input.Keys.ESCAPE;
+            case 17,18 -> button = Input.Buttons.RIGHT;
+            case 19 -> { click(60,240); button = Input.Buttons.RIGHT; }
+            case 20 -> click(320,240);
+            case 21 -> key = Input.Keys.E;
+            case 22 -> key = Input.Keys.Q;
+            case 23 -> key = Input.Keys.F;
         }
         game.render();
         switch (frame++) {
@@ -93,6 +104,17 @@ public class PackDesktopCheck extends ApplicationAdapter {
             }
             case 11 -> {
                 TripReplay.check(w.selected==TripWorld.MASONRY && w.stacks[TripWorld.SOIL]==0,"Unowned pick changed stack");
+            }
+            case 18 -> TripReplay.check(game.pack.container != null && game.pack.open,"Storage box failed to open");
+            case 19 -> {
+                TripReplay.check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==1 && w.stacks[TripWorld.SOIL]==0,
+                    "Storage deposit failed");
+                capture("storage.png");
+            }
+            case 20 -> TripReplay.check(w.stacks[TripWorld.SOIL]==1,"Storage withdrawal failed");
+            case 22 -> TripReplay.check(w.stacks[TripWorld.SOIL]==0 && !w.piles.isEmpty(),"Drop control failed");
+            case 23 -> {
+                TripReplay.check(w.stacks[TripWorld.SOIL]==1 && w.piles.isEmpty(),"Pickup control failed");
                 Gdx.app.exit();
             }
         }

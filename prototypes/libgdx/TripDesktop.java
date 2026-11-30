@@ -20,6 +20,7 @@ public final class TripDesktop extends ApplicationAdapter {
     SpriteBatch hud;
     BitmapFont font;
     PlayerPack pack;
+    LooseItems looseItems;
     final com.badlogic.gdx.math.Matrix4 hudProjection = new com.badlogic.gdx.math.Matrix4();
     final Path save;
     final String[] args;
@@ -76,6 +77,7 @@ public final class TripDesktop extends ApplicationAdapter {
             hud = new SpriteBatch();
             font = new BitmapFont();
             pack = new PlayerPack();
+            looseItems = new LooseItems();
             Gdx.input.setInputProcessor(new InputAdapter() {
                 public boolean scrolled(float horizontal, float vertical) {
                     if (!pack.open && Gdx.input.isCursorCatched() && vertical != 0) {
@@ -129,6 +131,13 @@ public final class TripDesktop extends ApplicationAdapter {
             next[axis] += stride[axis];
             var hit = new TripWorld.Cell(cell[0],cell[1],cell[2]);
             if (world.tile(hit) == 0) continue;
+            if (place && world.tile(hit) == TripWorld.BOX && !world.crouched) {
+                pack.container = hit;
+                pack.open = true;
+                Gdx.input.setCursorCatched(false);
+                accumulator = 0;
+                return hit;
+            }
             if (select) {
                 int material = world.tile(hit);
                 if (world.stacks[material] > 0) world.selected = material;
@@ -154,6 +163,7 @@ public final class TripDesktop extends ApplicationAdapter {
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
             pack.open = !pack.open;
+            pack.container = null;
             Gdx.input.setCursorCatched(!pack.open);
             accumulator = 0;
             return;
@@ -161,7 +171,8 @@ public final class TripDesktop extends ApplicationAdapter {
         for (int slot = 1; slot < world.stacks.length; slot++)
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selected = slot;
         if (pack.open) {
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) pack.click(world,Gdx.input.getX(),Gdx.input.getY());
+            boolean half = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+            if (half || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) pack.click(world,Gdx.input.getX(),Gdx.input.getY(),half);
             return;
         }
         if (escape) Gdx.input.setCursorCatched(false);
@@ -183,6 +194,9 @@ public final class TripDesktop extends ApplicationAdapter {
         updateCamera();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
+                key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.F)) world.act(world.lastIntent+1,"collect",null);
             if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) edit(false,world.lastIntent+1);
             if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) edit(true,world.lastIntent+1);
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
@@ -210,6 +224,7 @@ public final class TripDesktop extends ApplicationAdapter {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         models.begin(camera);
         for (var model : terrain.loaded.values()) models.render(model);
+        looseItems.draw(models,world,terrain);
         if (grazer != null && terrain.loaded.containsKey(terrain.column(TripWorld.floor(world.grazerX()), 2))) {
             grazer.position(world);
             models.render(grazer.model);
@@ -230,7 +245,7 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
         font.draw(hud,"x " + TripWorld.floor(world.x) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
-        font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place",14,Gdx.graphics.getHeight()-81);
+        font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
         if (exploration) font.draw(hud,"Health " + world.health + "/3   " + (world.pick ? "Flint pick" : "Bare hands")
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
@@ -257,6 +272,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (ready && replay == null && ridgeReplay == null) persist();
         terrain.dispose(); models.dispose(); hud.dispose(); font.dispose();
         pack.dispose();
+        looseItems.dispose();
         if (grazer != null) grazer.model.model.dispose();
         try { lock.release(); lockChannel.close(); }
         catch (IOException ex) { throw new UncheckedIOException(ex); }

@@ -42,7 +42,9 @@ def main():
                         HERE / "TripWorld.java", HERE / "TripReplay.java",
                         ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
                         ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java",
-                        ROOT / "tests/PlayerMovementCheck.java"], check=True)
+                        ROOT / "tests/PlayerMovementCheck.java", ROOT / "tests/StorageCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "StorageCheck", fixture, temp / "storage.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
                         "PlayerMovementCheck", fixture, temp / "movement.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
