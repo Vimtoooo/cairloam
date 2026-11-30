@@ -23,12 +23,12 @@ public class TripReplay {
             case "interrupt" -> {
                 world.save(save, () -> {});
                 world.act(1, "mine", first);
-                check(world.tile(first) == 0 && world.raw == 1, "Missing staged edit");
+                check(world.tile(first) == 0 && world.stacks[TripWorld.AMBER] == 1, "Missing staged edit");
                 world.save(save, () -> Runtime.getRuntime().halt(73));
             }
             case "recover" -> {
                 world.load(save);
-                check(world.tile(first) == 2 && world.raw == 0 && world.lastIntent == 0,
+                check(world.tile(first) == 2 && world.stacks[TripWorld.AMBER] == 0 && world.lastIntent == 0,
                       "Interrupted commit did not preserve the baseline");
             }
             case "run" -> {

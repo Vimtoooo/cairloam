@@ -1,7 +1,7 @@
 # Current state
 
-**Phase:** Exploration and survival. The owner opened Phase 2 on 2026-11-29 after merging the [M1 first trip](specs/01-first-trip.md).
+**Phase:** Exploration and survival. M3 merged. The owner prioritized general block editing on 2026-11-29.
 
-- **Active milestone:** M3 ridge survival is in review after the M2 merge. The Java client adds player health, the ridge grazer, the flint pick and ridgeglass to seeded exploration worlds.
-- **Verification:** The [M3 specification](specs/03-ridge-survival.md) records save compatibility, contact and recovery checks and the rendered route. The [M2 specification and captures](specs/02-exploration.md) retain the earlier route baseline.
-- **Next step:** Run M3.4-AC1 with a first-time player, record where they needed help, and review Phase 2 with the owner before opening Phase 3. See the [roadmap](roadmap.md).
+- **Active story:** [B1 block interactions](specs/04-block-interactions.md) is ready for review. Both Java world generators use material stacks, tool restrictions and the same placement rules.
+- **Evidence:** The headless suite covers all six materials and save migration. Two packaged ridge trips mined soil on one side of a chunk boundary and built with it on the other. The M1 packaged boundary and restart regressions passed.
+- **Next step:** Playtest digging and building from a fresh or existing world. The [first-time M3 playtest](specs/03-ridge-survival.md) still awaits observation. Phase 3 awaits owner approval.
