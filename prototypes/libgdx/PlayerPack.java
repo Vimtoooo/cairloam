@@ -10,7 +10,7 @@ final class PlayerPack {
     private static final int INK = 0x192320ff, PANEL = 0x26332fff, SLOT = 0x35443fff,
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff};
     private final Texture pixel;
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -48,10 +48,18 @@ final class PlayerPack {
     void click(TripWorld world, int screenX, int screenY, boolean half) {
         if (!open) return;
         float x = screenX / scale - left(), y = height - screenY / scale - bottom();
+        if (container != null && world.tile(container) == TripWorld.BENCH) {
+            for (var recipe : TripWorld.BenchRecipe.values()) {
+                float row = 166 - recipe.ordinal()*64;
+                if (!half && x >= 18 && x < 482 && y >= row && y < row+54)
+                    world.benchCraft(world.lastIntent+1,container,recipe);
+            }
+            return;
+        }
         if (container != null) {
             for (int slot=1; slot<world.stacks.length; slot++) {
-                int row = 227 - (slot-1)*32;
-                if (y < row || y >= row+29) continue;
+                int row = 227 - (slot-1)*25;
+                if (y < row || y >= row+24) continue;
                 boolean deposit = x >= 18 && x < 246;
                 if (!deposit && (x < 254 || x >= 482)) return;
                 world.selected = slot;
@@ -66,9 +74,10 @@ final class PlayerPack {
             if (x >= sx && x < sx+150 && y >= sy && y < sy+44) world.selected = slot;
         }
         if (y >= 20 && y < 61) {
-            if (x >= 18 && x < 168) world.act(world.lastIntent+1, "craft", null);
-            if (x >= 174 && x < 324) world.act(world.lastIntent+1, "craftBox", null);
-            if (x >= 330 && x < 482 && world.version == 2) world.act(world.lastIntent+1, "upgrade", null);
+            if (x >= 18 && x < 131) world.act(world.lastIntent+1, "craft", null);
+            if (x >= 135 && x < 248) world.act(world.lastIntent+1, "craftBox", null);
+            if (x >= 252 && x < 365 && world.version == 2) world.act(world.lastIntent+1, "upgrade", null);
+            if (x >= 369 && x < 482 && world.version == 2) world.act(world.lastIntent+1, "craftBench", null);
         }
     }
 
@@ -85,7 +94,23 @@ final class PlayerPack {
     void draw(SpriteBatch b, BitmapFont f, TripWorld w) {
         b.setProjectionMatrix(projection);
         b.begin();
-        if (open && container != null) {
+        if (open && container != null && w.tile(container) == TripWorld.BENCH) {
+            box(b,0,0,width,height,0x101916bf);
+            float x = left(), y = bottom();
+            box(b,x,y,500,316,PANEL); box(b,x,y+312,500,4,GOLD);
+            text(b,f,"Workbench",x+18,y+294,CREAM);
+            text(b,f,"E / Esc   Close",x+368,y+293,MUTED);
+            text(b,f,"Equipped   /   " + w.toolName(),x+18,y+254,MUTED);
+            for (var recipe : TripWorld.BenchRecipe.values()) {
+                float row = y+166-recipe.ordinal()*64;
+                String reason = recipe.blockedReason(w);
+                box(b,x+18,row,464,54,reason.isEmpty() ? SLOT : INK);
+                text(b,f,recipe.title+"   /   "+recipe.shale+" shale",x+30,row+41,CREAM);
+                text(b,f,reason.isEmpty() ? "Click to craft" : reason,x+30,row+20,reason.isEmpty() ? GOLD : MUTED);
+            }
+            text(b,f,"Flint pick: shale and ridgeglass. Chisel: purple veinstone.",x+18,y+55,MUTED);
+            text(b,f,"Look along the ridge at x = 104-107, z = 2.",x+18,y+30,MUTED);
+        } else if (open && container != null) {
             box(b,0,0,width,height,0x101916bf);
             float x = left(), y = bottom();
             box(b,x,y,500,316,PANEL);
@@ -94,11 +119,11 @@ final class PlayerPack {
             text(b,f,"Storage box",x+254,y+288,CREAM);
             int[] stored = w.boxes.get(container);
             for (int i=1; i<w.stacks.length; i++) {
-                float sy = y+227-(i-1)*32;
+                float sy = y+227-(i-1)*25;
                 for (int side=0; side<2; side++) {
                     float sx = x+18+236*side;
-                    box(b,sx,sy,228,29,INK);
-                    icon(b,i,sx+4,sy+2,24);
+                    box(b,sx,sy,228,24,INK);
+                    icon(b,i,sx+4,sy+1,22);
                     text(b,f,TripWorld.BLOCK_NAMES[i],sx+34,sy+22,CREAM);
                     text(b,f,Integer.toString(side==0 ? w.stacks[i] : stored[i]),sx+155,sy+22,MUTED);
                 }
@@ -111,7 +136,7 @@ final class PlayerPack {
             box(b,x,y+312,500,4,GOLD);
             text(b,f,"Inventory",x+18,y+294,CREAM);
             text(b,f,"E / Esc   Close",x+368,y+293,MUTED);
-            text(b,f,"Equipped   /   " + (w.pick ? "Flint pick" : "Bare hands"),x+18,y+258,MUTED);
+            text(b,f,"Equipped   /   " + w.toolName(),x+18,y+258,MUTED);
             for (int i = 1; i < w.stacks.length; i++) {
                 float sx = x+18+(i-1)%3*156, sy = y+171-(i-1)/3*50;
                 box(b,sx,sy,150,44,i == w.selected ? GOLD : SLOT);
@@ -120,13 +145,11 @@ final class PlayerPack {
                 text(b,f,TripWorld.BLOCK_NAMES[i],sx+42,sy+34,CREAM);
                 text(b,f,""+w.stacks[i],sx+42,sy+18,MUTED);
             }
-            box(b,x+18,y+20,150,41,w.stacks[TripWorld.AMBER]>=2 ? SLOT : INK);
-            text(b,f,"Masonry / 2 amber",x+22,y+46,CREAM);
-            box(b,x+174,y+20,150,41,w.stacks[TripWorld.MASONRY]>0 ? SLOT : INK);
-            text(b,f,"Box / 1 masonry",x+179,y+46,CREAM);
+            recipeButton(b,f,x+18,y+20,"Masonry","2 amber",w.stacks[TripWorld.AMBER]>=2);
+            recipeButton(b,f,x+135,y+20,"Box","1 masonry",w.stacks[TripWorld.MASONRY]>0);
             if (w.version == 2) {
-                box(b,x+330,y+20,152,41,!w.pick && w.stacks[TripWorld.FLINT]>0 ? SLOT : INK);
-                text(b,f,w.pick ? "Pick equipped" : "Pick / 1 flint",x+335,y+46,CREAM);
+                recipeButton(b,f,x+252,y+20,"Flint pick",w.pick ? "Crafted" : "1 flint",!w.pick && w.stacks[TripWorld.FLINT]>0);
+                recipeButton(b,f,x+369,y+20,"Workbench","4 soil",w.stacks[TripWorld.SOIL]>=4);
             }
         } else {
             float x = (width-52*(w.stacks.length-1))/2;
@@ -143,6 +166,11 @@ final class PlayerPack {
             text(b,f,"E   Inventory",x+218,73,CREAM);
         }
         b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
+    }
+
+    private void recipeButton(SpriteBatch b, BitmapFont f, float x, float y, String label, String cost, boolean ready) {
+        box(b,x,y,113,41,ready ? SLOT : INK);
+        text(b,f,label,x+6,y+35,CREAM); text(b,f,cost,x+6,y+17,MUTED);
     }
 
     void dispose() {

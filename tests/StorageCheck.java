@@ -12,10 +12,12 @@ public class StorageCheck {
         var box = new TripWorld.Cell(-15,7,0);
         w.selected = TripWorld.SOIL;
         w.stacks[w.selected] = 7;
-        w.save(save, () -> {});
-        // Format 3 ends immediately after selected. Strip the empty format-4 extension.
+        SurvivalCheck.legacySave(save,w);
         try (var old = new RandomAccessFile(save.toFile(),"rw")) {
-            old.writeInt(3); old.setLength(old.length()-12);
+            old.writeInt(3); old.seek(old.length());
+            old.writeInt(3); old.writeInt(0); old.writeInt(0);
+            old.writeInt(0); old.writeBoolean(false); old.writeInt(0);
+            old.writeInt(7); old.writeInt(0); old.writeInt(TripWorld.SOIL);
         }
         w.load(save);
         TripReplay.check(w.stacks[w.selected]==7 && w.boxes.isEmpty() && w.piles.isEmpty(),"B2 migration failed");

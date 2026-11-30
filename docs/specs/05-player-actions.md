@@ -1,6 +1,6 @@
 # B2 · Move, equip and build
 
-The owner requested a player-action plan and a playable inventory after B1 merged. The following single-player milestones extend the Phase 2 backlog. B3 and B4 are proposals.
+The owner requested a player-action plan and a playable inventory after B1 merged. B2 and [B3](06-gather-and-store.md) have merged. [B4](07-craft-and-harvest.md) is implemented for review.
 
 | Milestone | Player outcome | Acceptance scenario |
 |---|---|---|

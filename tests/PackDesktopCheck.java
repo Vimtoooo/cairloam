@@ -86,6 +86,25 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 21 -> key = Input.Keys.E;
             case 22 -> key = Input.Keys.Q;
             case 23 -> key = Input.Keys.F;
+            case 24 -> button = Input.Buttons.LEFT; // Recover the box so its spot can hold the bench.
+            case 25 -> { w.stacks[TripWorld.SOIL] = 4; key = Input.Keys.E; }
+            case 26 -> click(425,40);
+            case 27 -> key = Input.Keys.NUM_8;
+            case 28 -> key = Input.Keys.E;
+            case 29,30 -> button = Input.Buttons.RIGHT;
+            case 31 -> click(80,190); // Insufficient shale.
+            case 32 -> { w.stacks[TripWorld.SHALE] = 3; click(80,190); }
+            case 33 -> key = Input.Keys.E;
+            case 34 -> {
+                w.x = 104.5; w.z = 2.5; w.y = w.height(104,2)+1;
+                game.pitch = -1.52;
+                button = Input.Buttons.LEFT;
+            }
+            case 35 -> {
+                w.x = -16.5; w.z = .5; w.y = 7; game.pitch = -1;
+                button = Input.Buttons.RIGHT;
+            }
+            case 36 -> click(80,130);
         }
         game.render();
         switch (frame++) {
@@ -115,6 +134,16 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 22 -> TripReplay.check(w.stacks[TripWorld.SOIL]==0 && !w.piles.isEmpty(),"Drop control failed");
             case 23 -> {
                 TripReplay.check(w.stacks[TripWorld.SOIL]==1 && w.piles.isEmpty(),"Pickup control failed");
+            }
+            case 31 -> {
+                TripReplay.check(game.pack.open && w.tile(game.pack.container)==TripWorld.BENCH && w.chiselUses==-1,
+                    "Bench did not open or rejected recipe spent stock");
+                capture("workbench.png");
+            }
+            case 32 -> TripReplay.check(w.chiselEquipped && w.chiselUses==4 && w.stacks[TripWorld.SHALE]==1,"Chisel recipe input");
+            case 34 -> TripReplay.check(w.chiselUses==3 && w.stacks[TripWorld.VEINSTONE]==1,"Camera harvest failed");
+            case 36 -> {
+                TripReplay.check(w.chiselUses==4 && w.stacks[TripWorld.SHALE]==0,"Bench repair input");
                 Gdx.app.exit();
             }
         }

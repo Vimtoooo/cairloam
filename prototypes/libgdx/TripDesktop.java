@@ -131,7 +131,7 @@ public final class TripDesktop extends ApplicationAdapter {
             next[axis] += stride[axis];
             var hit = new TripWorld.Cell(cell[0],cell[1],cell[2]);
             if (world.tile(hit) == 0) continue;
-            if (place && world.tile(hit) == TripWorld.BOX && !world.crouched) {
+            if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit) == TripWorld.BENCH) && !world.crouched) {
                 pack.container = hit;
                 pack.open = true;
                 Gdx.input.setCursorCatched(false);
@@ -152,7 +152,9 @@ public final class TripDesktop extends ApplicationAdapter {
                 if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
                 terrain.refresh(target);
             } else if (!place && target.y() == world.minY) message = "Solid foundation.";
-            else if (!place && world.needsPick(before) && !world.pick) message = "A flint pick is required.";
+            else if (!place && world.needsPick(before)) message = world.pick ? "Press T to equip the flint pick." : "A flint pick is required.";
+            else if (!place && before == TripWorld.VEINSTONE) message = world.chiselUses == 0
+                ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
             else if (place) message = world.stacks[world.selected] == 0 ? "Selected stack is empty." : "No room to place here.";
             return target;
         }
@@ -202,9 +204,10 @@ public final class TripDesktop extends ApplicationAdapter {
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) world.act(world.lastIntent+1,"craft",null);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) world.act(world.lastIntent+1,"switchTool",null);
         if (exploration && Gdx.input.isKeyJustPressed(Input.Keys.U)) {
             world.act(world.lastIntent+1,"upgrade",null);
-            message = world.pick ? "Flint pick equipped." : "Find pale flint in the meadow.";
+            message = world.pick ? "Tool: " + world.toolName() : "Find pale flint in the meadow.";
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) persist();
     }
@@ -246,13 +249,14 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,"x " + TripWorld.floor(world.x) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
-        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + (world.pick ? "Flint pick" : "Bare hands")
+        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName()
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }
     String survivalHint() {
+        if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. T switches tools. Repair at your workbench.";
         if (world.stacks[TripWorld.RIDGEGLASS] > 0) return world.x < 0 ? "Ridgeglass brought home." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
             ? "East ridge: mine blue ridgeglass at x = 102, z = 2. Give the grazer room."
