@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** review sprinting, crouching, hotbar selection and the inventory in B2. The [player-action plan](specs/05-player-actions.md) proposes dropped stacks and storage in B3, followed by a workbench, harvesting and tool repair in B4.
+**Current iteration goal:** review B3 gathering and storage. B2 merged and the owner opened B3 on 2026-11-30. The [B3 specification](specs/06-gather-and-store.md) covers drops, split transfers, saves and box recovery. B4 workbench recipes and tool repair remain proposed in the [player-action plan](specs/05-player-actions.md).
 
 **B1 · Build with the terrain.** Merged. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
 

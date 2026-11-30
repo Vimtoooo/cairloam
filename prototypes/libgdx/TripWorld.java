@@ -9,7 +9,9 @@ final class TripWorld {
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits = new HashMap<>();
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass"};
+    static final int BOX = 7;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box"};
+    final Map<Cell,int[]> boxes = new HashMap<>(), piles = new HashMap<>();
     final int[] stacks = new int[BLOCK_NAMES.length];
     int selected = MASONRY;
     int milestone, lastIntent;
@@ -193,6 +195,33 @@ final class TripWorld {
                 if (kind == 0 || cell.y == minY || (needsPick(kind) && !pick)) return;
                 stacks[kind]++;
                 setTile(cell, 0);
+                spill(cell, boxes.remove(cell));
+                spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
+            }
+            case "craftBox" -> {
+                if (stacks[MASONRY] > 0) { stacks[MASONRY]--; stacks[BOX]++; }
+            }
+            case "drop", "dropStack" -> {
+                Cell feet = new Cell(floor(x),floor(y),floor(z));
+                if (!inside(feet) || tile(feet) != 0 || stacks[selected] == 0) return;
+                int[] items = new int[stacks.length];
+                items[selected] = action.equals("drop") ? 1 : stacks[selected];
+                stacks[selected] -= items[selected];
+                spill(feet, items);
+            }
+            case "collect" -> {
+                int[] items = piles.remove(new Cell(floor(x), floor(y), floor(z)));
+                if (items != null) for (int i=1; i<items.length; i++) stacks[i] += items[i];
+            }
+            case "deposit", "depositHalf", "withdraw", "withdrawHalf" -> {
+                int[] box = boxes.get(cell);
+                if (box == null) return;
+                boolean deposit = action.startsWith("deposit");
+                int[] from = deposit ? stacks : box, to = deposit ? box : stacks;
+                int amount = from[selected];
+                if (action.endsWith("Half")) amount = amount/2 + amount%2;
+                from[selected] -= amount;
+                to[selected] += amount;
             }
             case "upgrade" -> {
                 if (version == 2 && stacks[FLINT] > 0 && !pick) { stacks[FLINT]--; pick = true; }
@@ -201,8 +230,9 @@ final class TripWorld {
                 if (stacks[AMBER] >= 2) { stacks[AMBER] -= 2; stacks[MASONRY]++; milestone = 1; }
             }
             case "place" -> {
-                if (stacks[selected] > 0 && inside(cell) && tile(cell) == 0 && !overlaps(cell) && !grazerOccupies(cell)) {
+                if (stacks[selected] > 0 && inside(cell) && tile(cell) == 0 && !piles.containsKey(cell) && !overlaps(cell) && !grazerOccupies(cell)) {
                     setTile(cell, selected);
+                    if (selected == BOX) boxes.put(cell,new int[stacks.length]);
                     stacks[selected]--;
                 }
             }
@@ -211,10 +241,42 @@ final class TripWorld {
     }
     int[] inventory() { return new int[]{stacks[AMBER], stacks[MASONRY], milestone}; }
 
+    private void spill(Cell at, int[] items) {
+        if (items == null || Arrays.stream(items).allMatch(n -> n == 0)) return;
+        int h = at.y;
+        while (h > minY && tile(new Cell(at.x,h-1,at.z)) == 0) h--;
+        int[] pile = piles.computeIfAbsent(new Cell(at.x,h,at.z), ignored -> new int[stacks.length]);
+        for (int i=1; i<items.length; i++) pile[i] += items[i];
+    }
+
+    private void writeStacks(DataOutputStream out, Map<Cell,int[]> locations) throws IOException {
+        out.writeInt(locations.size());
+        for (var entry : locations.entrySet()) {
+            var c = entry.getKey();
+            out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z);
+            for (int i=1; i<stacks.length; i++) out.writeInt(entry.getValue()[i]);
+        }
+    }
+
+    private void readStacks(DataInputStream in, Map<Cell,int[]> locations, int expectedTile) throws IOException {
+        int count = in.readInt();
+        if (count < 0) throw new IOException("Invalid location count");
+        for (int n=0; n<count; n++) {
+            var c = new Cell(in.readInt(),in.readInt(),in.readInt());
+            if (!inside(c) || tile(c) != expectedTile || locations.containsKey(c)) throw new IOException("Invalid storage location");
+            int[] items = new int[stacks.length];
+            for (int i=1; i<items.length; i++) {
+                items[i] = in.readInt();
+                if (items[i] < 0) throw new IOException("Negative item count");
+            }
+            locations.put(c,items);
+        }
+    }
+
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(3); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(4); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -228,6 +290,8 @@ final class TripWorld {
                 out.writeInt(stacks[FLINT]); out.writeBoolean(pick); out.writeInt(stacks[RIDGEGLASS]);
             }
             out.writeInt(stacks[SOIL]); out.writeInt(stacks[SHALE]); out.writeInt(selected);
+            out.writeInt(stacks[BOX]);
+            writeStacks(out,boxes); writeStacks(out,piles);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -236,7 +300,7 @@ final class TripWorld {
     void load(Path path) throws IOException {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int format = in.readInt();
-            if (format < 1 || format > 3 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 4 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
@@ -247,7 +311,7 @@ final class TripWorld {
             for (int i = 0; i < count; i++) {
                 var cell = new Cell(in.readInt(), in.readInt(), in.readInt());
                 int kind = in.readInt();
-                if (!inside(cell) || kind < 0 || kind >= stacks.length) throw new IOException("Invalid saved block");
+                if (!inside(cell) || kind < 0 || kind > (format == 4 ? BOX : RIDGEGLASS)) throw new IOException("Invalid saved block");
                 edits.put(cell, kind);
             }
             health = MAX_HEALTH;
@@ -262,10 +326,18 @@ final class TripWorld {
             }
             stacks[SOIL] = stacks[SHALE] = 0;
             selected = MASONRY;
-            if (format == 3) {
+            if (format >= 3) {
                 stacks[SOIL] = in.readInt(); stacks[SHALE] = in.readInt(); selected = in.readInt();
-                if (selected < SOIL || selected > RIDGEGLASS || stacks[SOIL] < 0 || stacks[SHALE] < 0)
+                if (selected < SOIL || selected > (format == 4 ? BOX : RIDGEGLASS) || stacks[SOIL] < 0 || stacks[SHALE] < 0)
                     throw new IOException("Invalid building inventory");
+            }
+            boxes.clear(); piles.clear(); stacks[BOX] = 0;
+            if (format == 4) {
+                stacks[BOX] = in.readInt();
+                if (stacks[BOX] < 0) throw new IOException("Negative box count");
+                readStacks(in,boxes,BOX); readStacks(in,piles,0);
+                if (edits.values().stream().filter(k -> k == BOX).count() != boxes.size())
+                    throw new IOException("Missing box inventory");
             }
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);
