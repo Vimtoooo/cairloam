@@ -17,7 +17,9 @@ You spawn facing east. Walk forward to the two amber tiles beside the level stri
 | Save, release mouse | F5, Esc |
 | Capture the mouse again | Click the window |
 
-Closing the window saves the world at `%LOCALAPPDATA%\Cairloam\first-trip.save`. Run the launcher again to resume.
+Closing the window saves the world under `%LOCALAPPDATA%\Cairloam`. With no arguments the launcher resumes an existing `first-trip.save` on the original generator, otherwise it opens `ridge-41027.save`. Launch with `--seed INTEGER` to open a specific exploration world. Repeat that command to resume it. Follow the meadow east to x = 102 and jump up the ledges to the shale ridge.
+
+To verify exploration on Windows, package with the Maven command below and run `python prototypes/libgdx/benchmark_frames.py build/ridge-capture --ridge --memory --adapter "RTX 3050"` from the repository root. Choose a fresh output directory each time. The runner verifies two round trips and records raw frame intervals and peak working set for each process. See the [M2 criteria and results](../../docs/specs/02-exploration.md).
 
 ## Verify the trip
 

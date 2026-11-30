@@ -14,6 +14,7 @@ final class TripTerrain {
     final Map<Column, Long> pending = new HashMap<>();
     long revision;
     Column center;
+    final Deque<Column> incoming = new ArrayDeque<>();
 
     TripTerrain(TripWorld world, int radius) {
         this.world = world;
@@ -26,8 +27,14 @@ final class TripTerrain {
 
     void stream() {
         var current = column(TripWorld.floor(world.x), TripWorld.floor(world.z));
-        if (current.equals(center)) return;
+        if (!current.equals(center)) plan(current);
+        int budget = world.version == 1 ? incoming.size() : 1;
+        for (int i = 0; i < budget && !incoming.isEmpty(); i++) publish(prepare(incoming.removeFirst()));
+    }
+
+    private void plan(Column current) {
         center = current;
+        incoming.clear();
         loaded.entrySet().removeIf(entry -> {
             var key = entry.getKey();
             if (Math.abs(key.x - center.x) <= radius && Math.abs(key.z - center.z) <= radius) return false;
@@ -35,12 +42,15 @@ final class TripTerrain {
             pending.remove(key);
             return true;
         });
+        List<Column> missing = new ArrayList<>();
         for (int x = current.x - radius; x <= current.x + radius; x++)
             for (int z = current.z - radius; z <= current.z + radius; z++)
                 if (world.inside(new TripWorld.Cell(x * world.edge, world.minY, z * world.edge))) {
                     var key = new Column(x,z);
-                    if (!loaded.containsKey(key)) publish(prepare(key));
+                    if (!loaded.containsKey(key)) missing.add(key);
                 }
+        missing.sort(Comparator.comparingInt(k -> (k.x-current.x)*(k.x-current.x) + (k.z-current.z)*(k.z-current.z)));
+        incoming.addAll(missing);
     }
 
     void refresh(TripWorld.Cell cell) {
@@ -88,15 +98,20 @@ final class TripTerrain {
         var b = new Vector3(a).add(u);
         var c = new Vector3(b).add(v);
         var d = new Vector3(a).add(v);
-        float light = n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
+        float light = world.version == 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
         var color = switch (kind) {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
+            case 4 -> 0xa5a1b6ff;
             default -> n[1] == 1 ? 0x75945cff : 0x926f53ff;
         };
         var tint = new Color(color);
         part.setColor(tint.r*light, tint.g*light, tint.b*light, 1);
         part.rect(a,b,c,d,normal);
+    }
+
+    static float daylight(int[] normal) {
+        return .58f + .42f * Math.max(0, normal[0]*.48f + normal[1]*.8f - normal[2]*.36f);
     }
 
     void dispose() {
