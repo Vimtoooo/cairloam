@@ -16,7 +16,7 @@ For the Java/libGDX prototype, install a JDK 21 or newer and put Maven on your P
 
 Use `.\prototypes\libgdx\play.cmd --seed 41027` to select an exploration world. Each signed 32-bit integer seed has its own save. With no arguments the launcher resumes an existing M1 first trip when present, otherwise it opens exploration seed 41027.
 
-Left-click to break a block. Select its material with **1-7** in the inventory bar, then right-click a nearby face to build. Soil, amber, masonry and flint can be gathered by hand. Shale and ridgeglass need the pick. The lowest layer is solid foundation.
+Left-click to break a block. Select its material with **1-9** in the inventory bar, then right-click a nearby face to build. Soil, amber, masonry and flint can be gathered by hand. Shale and ridgeglass need the flint pick. The lowest layer is solid foundation.
 
 In a seeded exploration world, follow the HUD to make a flint pick and bring ridgeglass home. A grazer patrols the deposit. Contact costs health, and losing your last health point returns you to the meadow with your pack.
 
@@ -25,6 +25,8 @@ Hold **Left Ctrl + W** to sprint or **Left Shift** to crouch and approach a ledg
 Craft a storage box from one masonry in the inventory, select **7**, and place it. Right-click the box to open it. Click a stack to move it all or right-click to move half. **Q** drops one selected item, **Left Ctrl + Q** drops the stack, and **F** collects a pile at your feet.
 
 To play the Godot prototype, open [project.godot](prototypes/godot/project.godot) in Godot 4.5.1 and press **F5** in the editor.
+
+In a seeded Java world, craft a workbench from four soil in the pack. Place it from slot **8** and right-click it. Two shale make a chisel for the purple veinstone at **x = 104–107, z = 2**. Press **T** to switch between chisel and pick. One shale restores all four chisel uses at the bench.
 
 ## Verify the trip
 
