@@ -9,6 +9,10 @@ final class TripWorld {
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits = new HashMap<>();
     int raw, crafted, milestone, lastIntent;
+    static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
+    int health = MAX_HEALTH, graceTicks, grazerPhase, flint, glass;
+    boolean pick;
+    final Cell flintCell, glassCell;
     double x, y, z, verticalSpeed;
 
     TripWorld(JsonValue fixture) {
@@ -37,6 +41,8 @@ final class TripWorld {
         x = fixture.require("route_x").getInt(0) + 0.5;
         z = bounds.getInt("route_z") + 0.5;
         y = height(floor(x), floor(z)) + 1;
+        flintCell = new Cell(14, height(14, 1), 1);
+        glassCell = new Cell(102, height(102, 2), 2);
     }
 
     static int floor(double n) { return (int)Math.floor(n); }
@@ -71,6 +77,8 @@ final class TripWorld {
         int surface = height(c.x, c.z);
         if (c.y > surface) return 0;
         if (resources.contains(c)) return 2;
+        if (version == 2 && c.equals(flintCell)) return FLINT;
+        if (version == 2 && c.equals(glassCell)) return RIDGEGLASS;
         return version == 2 && surface >= 11 ? 4 : 1;
     }
     boolean overlaps(Cell c) {
@@ -99,6 +107,34 @@ final class TripWorld {
         } else {
             y = nextY;
         }
+        if (version == 2) tickGrazer();
+    }
+
+    double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
+    static final double GRAZER_Z = 2.5;
+
+    int standingY(int bx, int bz) {
+        int top = height(bx, bz);
+        while (top >= minY && tile(new Cell(bx, top, bz)) == 0) top--;
+        while (top < maxY && tile(new Cell(bx, top + 1, bz)) != 0) top++;
+        return top + 1;
+    }
+
+    private void tickGrazer() {
+        grazerPhase = (grazerPhase + 1) % 480;
+        if (graceTicks > 0) graceTicks--;
+        if (graceTicks > 0 || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
+        int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
+        if (y >= feet + 1 || y + 1.8 <= feet) return;
+        graceTicks = 90;
+        if (--health == 0) {
+            x = -16.5;
+            z = .5;
+            y = standingY(floor(x), floor(z));
+            while (blocked(x, y, z)) y++;
+            verticalSpeed = 0;
+            health = MAX_HEALTH;
+        }
     }
 
     boolean approach(int block) {
@@ -117,7 +153,15 @@ final class TripWorld {
         lastIntent = id;
         switch (action) {
             case "mine" -> {
-                if (tile(cell) == 2) { edits.put(cell, 0); raw++; }
+                int kind = tile(cell);
+                if (kind == 2) raw++;
+                else if (kind == FLINT) flint++;
+                else if (kind == RIDGEGLASS && pick) glass++;
+                else return;
+                edits.put(cell, 0);
+            }
+            case "upgrade" -> {
+                if (version == 2 && flint > 0 && !pick) { flint--; pick = true; }
             }
             case "craft" -> {
                 if (raw >= 2) { raw -= 2; crafted++; milestone = 1; }
@@ -136,7 +180,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(1); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version == 2 ? 2 : 1); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -145,6 +189,10 @@ final class TripWorld {
                 Cell c = edit.getKey();
                 out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z); out.writeInt(edit.getValue());
             }
+            if (version == 2) {
+                out.writeInt(health); out.writeInt(graceTicks); out.writeInt(grazerPhase);
+                out.writeInt(flint); out.writeBoolean(pick); out.writeInt(glass);
+            }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -152,7 +200,8 @@ final class TripWorld {
     }
     void load(Path path) throws IOException {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
-            if (in.readInt() != 1 || in.readInt() != seed || in.readInt() != version)
+            int format = in.readInt();
+            if ((format != 1 && !(format == 2 && version == 2)) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             raw = in.readInt(); crafted = in.readInt(); milestone = in.readInt();
@@ -162,6 +211,16 @@ final class TripWorld {
             if (count < 0) throw new IOException("Invalid edit count");
             for (int i = 0; i < count; i++)
                 edits.put(new Cell(in.readInt(), in.readInt(), in.readInt()), in.readInt());
+            health = MAX_HEALTH;
+            grazerPhase = graceTicks = flint = glass = 0;
+            pick = false;
+            if (format == 2) {
+                health = in.readInt(); graceTicks = in.readInt(); grazerPhase = in.readInt();
+                flint = in.readInt(); pick = in.readBoolean(); glass = in.readInt();
+                if (health < 1 || health > MAX_HEALTH || graceTicks < 0 || graceTicks > 90
+                    || grazerPhase < 0 || grazerPhase >= 480 || flint < 0 || glass < 0)
+                    throw new IOException("Invalid survival state");
+            }
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
         }
     }

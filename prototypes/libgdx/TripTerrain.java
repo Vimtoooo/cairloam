@@ -103,6 +103,8 @@ final class TripTerrain {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
             case 4 -> 0xa5a1b6ff;
+            case TripWorld.FLINT -> 0xf4dfb0ff;
+            case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
             default -> n[1] == 1 ? 0x75945cff : 0x926f53ff;
         };
         var tint = new Color(color);

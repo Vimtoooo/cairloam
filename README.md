@@ -16,6 +16,8 @@ For the Java/libGDX prototype, install a JDK 21 or newer and put Maven on your P
 
 Use `.\prototypes\libgdx\play.cmd --seed 41027` to select an exploration world. Each signed 32-bit integer seed has its own save. With no arguments the launcher resumes an existing M1 first trip when present, otherwise it opens exploration seed 41027.
 
+In a seeded exploration world, follow the HUD to make a flint pick and bring ridgeglass home. A grazer patrols the deposit. Contact costs health, and losing your last health point returns you to the meadow with your pack.
+
 To play the Godot prototype, open [project.godot](prototypes/godot/project.godot) in Godot 4.5.1 and press **F5** in the editor.
 
 ## Verify the trip
