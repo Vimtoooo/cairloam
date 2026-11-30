@@ -14,7 +14,7 @@ final class RidgeReplay {
     final int[] stops = {-17, 102, -17};
     long previousFrame;
     int stop, frames;
-    boolean arrived, spawnEvicted, mined;
+    boolean arrived, spawnEvicted, mined, inspectGrazer;
 
     RidgeReplay(JsonValue fixture, Path report) {
         this.fixture = fixture;
@@ -42,12 +42,36 @@ final class RidgeReplay {
             mined = true;
             game.updateCamera();
         }
+        if (stop == 1 && world.x >= 13 && world.flint == 0 && !world.pick) {
+            mine(game, world.flintCell);
+            TripReplay.check(world.flint == 1, "Flint collection failed");
+        }
+        if (stop == 1 && world.x >= 102 && !world.pick) {
+            mine(game, world.glassCell);
+            TripReplay.check(world.glass == 0 && world.tile(world.glassCell) == TripWorld.RIDGEGLASS,
+                "Bare hands removed the ridgeglass");
+            world.act(world.lastIntent+1, "upgrade", null);
+            mine(game, world.glassCell);
+            TripReplay.check(world.pick && world.glass == 1, "Pick failed to collect ridgeglass");
+        }
         arrived = world.x == target && world.blocked(world.x, world.y - .001, world.z);
         if (arrived) {
             game.camera.direction.set(0,-1,0);
             game.camera.up.set(Vector3.X);
+            if (inspectGrazer) {
+                float gx = (float)world.grazerX();
+                game.camera.up.set(Vector3.Y);
+                game.camera.lookAt(gx, world.standingY(TripWorld.floor(gx), 2) + .64f, (float)TripWorld.GRAZER_Z);
+            }
             game.camera.update();
         }
+    }
+
+    private void mine(TripDesktop game, TripWorld.Cell cell) {
+        game.camera.lookAt(cell.x()+.5f, cell.y()+1, cell.z()+.5f);
+        game.camera.update();
+        TripReplay.check(cell.equals(game.edit(false, game.world.lastIntent+1)), "Mining ray missed " + cell);
+        game.updateCamera();
     }
 
     void observe(TripDesktop game) {
@@ -69,7 +93,16 @@ final class RidgeReplay {
             1, 1, GL20.GL_RGBA, GL20.GL_UNSIGNED_BYTE, pixel);
         int r = Byte.toUnsignedInt(pixel.get(0)), g = Byte.toUnsignedInt(pixel.get(1)), b = Byte.toUnsignedInt(pixel.get(2));
         boolean shale = stop == 1;
-        TripReplay.check(shale ? b > r && r > g : g > r && r > b, "Unexpected terrain pixel " + r + "," + g + "," + b);
+        if (inspectGrazer) {
+            TripReplay.check(r > g * 1.7 && g > b, "Grazer body missing from ridge view: " + r + "," + g + "," + b);
+            inspectGrazer = false;
+        } else {
+            TripReplay.check(shale ? b > r && r > g : g > r && r > b, "Unexpected terrain pixel " + r + "," + g + "," + b);
+            if (shale) {
+                inspectGrazer = true;
+                return;
+            }
+        }
         if (shale) TripReplay.check(spawnEvicted && world.y >= 12, "Ridge failed elevation or eviction check");
         stop++;
         if (stop < stops.length) return;
@@ -79,6 +112,8 @@ final class RidgeReplay {
             restored.load(game.save);
             TripReplay.check(restored.x == world.x && restored.y == world.y && restored.z == world.z
                 && restored.raw == 1 && restored.tile(restored.resources.get(0)) == 0, "Ridge save mismatch");
+            TripReplay.check(restored.pick && restored.glass == 1 && restored.tile(restored.glassCell) == 0
+                && restored.health == world.health && restored.grazerPhase == world.grazerPhase, "Survival save mismatch");
             Files.writeString(report, intervals);
         } catch (IOException e) { throw new UncheckedIOException(e); }
         System.out.println("M2 ridge pixels, eviction, return and save passed in " + frames + " frames.");

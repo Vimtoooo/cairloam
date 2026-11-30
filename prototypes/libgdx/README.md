@@ -23,6 +23,8 @@ To verify exploration on Windows, package with the Maven command below and run `
 
 ## Verify the trip
 
+For the M3 survival playtest, launch with `--seed` and a previously unused integer. Ask a new player to bring home ridgeglass and let them follow the HUD. To check the mechanics separately, run the headless suite below and the packaged ridge runner above. Old M2 worlds acquire survival state when next saved. M1 worlds keep their original generator and save format. See the [M3 acceptance criteria](../../docs/specs/03-ridge-survival.md).
+
 From the repository root, run `python prototypes/libgdx/check_replay.py` with a JDK 21 or newer on PATH. Use `--jdk "path/to/jdk"` to select a JDK. The first run downloads libGDX core 1.13.1 from Maven Central into the ignored build directory and checks its pinned SHA-256. Each run compiles the two Java sources and creates temporary saves.
 
 The simulation reads the [shared fixture](../../tests/fixtures/m1-trip.json), walks its level strip at a fixed 60 updates per simulated second, and applies mining, crafting and placement intents directly to the world. The replay records observed coordinates and inventory. A second JVM opens the save, checks both edited cells and the player position, and records the final inventory for the [shared checker](../../scripts/check_trip.py).

@@ -1,0 +1,21 @@
+# M3 · Bring ridgeglass home
+
+The owner opened M3 on 2026-11-29. This iteration uses a flint pick, ridgeglass and one ridge grazer as original content for the Phase 2 survival loop.
+
+- **M3.1-AC1.** In a seeded ridge world, follow the HUD to the pale flint at x = 14, z = 1. Mine it and press U to make a pick. Trying U early spends nothing. Repeating the craft grants one pick.
+- **M3.2-AC1.** Reach the blue ridgeglass at x = 102, z = 2. Mining by hand leaves the deposit intact. With the pick, mining awards one ridgeglass and empties the cell. Save and return with the same equipment, health, inventory and edits. Prior M2 saves gain full health and can enter the loop.
+- **M3.3-AC1.** A visible ridge grazer patrols near the deposit. Contact costs one of three health points and starts a 90-tick grace period. Move away to avoid further damage. On the third hit return to the meadow with full health and inventory intact.
+- **M3.4-AC1.** Give a first-time player a fresh seed and ask them to bring home ridgeglass. Observe whether they discover the material, make the pick and obtain the mineral using the in-game cues. Record any intervention.
+
+## Verification on 2026-11-29
+
+`python prototypes/libgdx/check_replay.py --mesh-order` passed the survival model checks, M1 interrupted-save recovery and the packaged M1 boundary-edit and restart regressions. The [survival check](../../tests/SurvivalCheck.java) loaded a synthetic pre-M3 ridge save containing an earlier edit and ore, upgraded the player, exercised repeated actions, and reopened a damaged player during the grace period. Retreat prevented further damage. Repeated contact returned the player to solid ground in the meadow with the pick and ridgeglass.
+
+The [packaged route runner](../../prototypes/libgdx/benchmark_frames.py) ran twice with `--ridge --memory --adapter "RTX 3050"` on Windows, JDK 25.0.5.1 and driver 621.01. Both trips collected flint with the camera ray, tried the deposit bare-handed, equipped the pick, mined the same cell and brought ridgeglass home. A framebuffer sample of the grazer's body checked the visible encounter. Reopening the save restored the pick, mineral, edited cell, health and patrol phase.
+
+| Run | Frame intervals | p95 | Maximum | Intervals over 16.67 ms | Peak working set |
+|---|---:|---:|---:|---:|---:|
+| 1 | 753 | 7.078 ms | 50.433 ms | 1 | 279.7 MiB |
+| 2 | 753 | 7.092 ms | 51.393 ms | 1 | 282.0 MiB |
+
+The [raw frame intervals](../benchmarks/m3-survival-frames.csv) cover this route at 1280 × 720 with VSync. M3.4-AC1 awaits a human playtest. Launch with `prototypes\libgdx\play.cmd --seed INTEGER`, choosing an unused seed. Give the player only the goal “Bring ridgeglass home.” Record whether they needed a hint at the flint, the upgrade control or the deposit.
