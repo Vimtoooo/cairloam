@@ -71,7 +71,9 @@ public final class TripDesktop extends ApplicationAdapter {
             lock = lockChannel.tryLock();
             if (lock == null) throw new IOException("Another Cairloam window has this world open.");
             if (Files.exists(save)) world.load(save);
-            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
+            boolean ridgeBenchmark = args.length == 3 && args[0].equals("ridge");
+            int meshEdge = ridgeBenchmark ? Integer.getInteger("cairloam.meshEdge", world.edge) : world.edge;
+            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"), meshEdge);
             models = new ModelBatch();
             if (exploration) grazer = new RidgeGrazer();
             hud = new SpriteBatch();
@@ -226,7 +228,13 @@ public final class TripDesktop extends ApplicationAdapter {
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         models.begin(camera);
-        for (var model : terrain.loaded.values()) models.render(model);
+        for (var entry : terrain.loaded.entrySet()) {
+            if (ridgeReplay != null && ridgeReplay.cull && !terrain.visible(camera, entry.getKey())) {
+                ridgeReplay.skipped++;
+                continue;
+            }
+            models.render(entry.getValue());
+        }
         looseItems.draw(models,world,terrain);
         if (grazer != null && terrain.loaded.containsKey(terrain.column(TripWorld.floor(world.grazerX()), 2))) {
             grazer.position(world);

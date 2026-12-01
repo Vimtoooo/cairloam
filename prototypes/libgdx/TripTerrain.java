@@ -9,6 +9,7 @@ final class TripTerrain {
     static final int[][] NORMALS = {{0,1,0},{0,-1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
     final TripWorld world;
     final int radius;
+    final int meshEdge;
     final Map<Column, ModelInstance> loaded = new HashMap<>();
     record Build(Column key, long revision, ModelInstance mesh) {}
     final Map<Column, Long> pending = new HashMap<>();
@@ -17,12 +18,19 @@ final class TripTerrain {
     final Deque<Column> incoming = new ArrayDeque<>();
 
     TripTerrain(TripWorld world, int radius) {
+        this(world, radius, world.edge);
+    }
+
+    TripTerrain(TripWorld world, int radius, int meshEdge) {
+        if (meshEdge <= 0 || world.edge % meshEdge != 0)
+            throw new IllegalArgumentException("Mesh edge must divide the world column");
+        this.meshEdge = meshEdge;
         this.world = world;
         this.radius = radius;
     }
 
     Column column(int x, int z) {
-        return new Column(Math.floorDiv(x, world.edge), Math.floorDiv(z, world.edge));
+        return new Column(Math.floorDiv(x, meshEdge), Math.floorDiv(z, meshEdge));
     }
 
     void stream() {
@@ -35,22 +43,33 @@ final class TripTerrain {
     private void plan(Column current) {
         center = current;
         incoming.clear();
+        int scale = world.edge / meshEdge;
+        int minX = (Math.floorDiv(current.x, scale) - radius) * scale;
+        int minZ = (Math.floorDiv(current.z, scale) - radius) * scale;
+        int span = (2 * radius + 1) * scale;
         loaded.entrySet().removeIf(entry -> {
             var key = entry.getKey();
-            if (Math.abs(key.x - center.x) <= radius && Math.abs(key.z - center.z) <= radius) return false;
+            if (key.x >= minX && key.x < minX + span && key.z >= minZ && key.z < minZ + span) return false;
             entry.getValue().model.dispose();
             pending.remove(key);
             return true;
         });
         List<Column> missing = new ArrayList<>();
-        for (int x = current.x - radius; x <= current.x + radius; x++)
-            for (int z = current.z - radius; z <= current.z + radius; z++)
-                if (world.inside(new TripWorld.Cell(x * world.edge, world.minY, z * world.edge))) {
+        for (int x = minX; x < minX + span; x++)
+            for (int z = minZ; z < minZ + span; z++)
+                if (world.inside(new TripWorld.Cell(x * meshEdge, world.minY, z * meshEdge))) {
                     var key = new Column(x,z);
                     if (!loaded.containsKey(key)) missing.add(key);
                 }
         missing.sort(Comparator.comparingInt(k -> (k.x-current.x)*(k.x-current.x) + (k.z-current.z)*(k.z-current.z)));
         incoming.addAll(missing);
+    }
+
+    boolean visible(Camera camera, Column key) {
+        float half = meshEdge * .5f;
+        float height = (world.maxY + 1 - world.minY) * .5f;
+        return camera.frustum.boundsInFrustum(key.x * meshEdge + half, world.minY + height,
+            key.z * meshEdge + half, half, height, half);
     }
 
     void refresh(TripWorld.Cell cell) {
@@ -70,8 +89,8 @@ final class TripTerrain {
         var material = new Material();
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
         int faces = 0;
-        for (int x = key.x * world.edge; x < (key.x+1) * world.edge; x++)
-            for (int z = key.z * world.edge; z < (key.z+1) * world.edge; z++)
+        for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
+            for (int z = key.z * meshEdge; z < (key.z+1) * meshEdge; z++)
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = world.tile(new TripWorld.Cell(x,y,z));
                     if (kind == 0) continue;
