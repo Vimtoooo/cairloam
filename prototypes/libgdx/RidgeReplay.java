@@ -12,7 +12,8 @@ final class RidgeReplay {
     final Path report;
     final StringBuilder intervals = new StringBuilder();
     final int[] stops = {-17, 102, -17};
-    long previousFrame;
+    final boolean cull = Boolean.getBoolean("cairloam.cull");
+    long previousFrame, skipped;
     int stop, frames;
     boolean arrived, spawnEvicted, mined, inspectGrazer;
 
@@ -78,7 +79,7 @@ final class RidgeReplay {
         var terrain = game.terrain;
         var world = game.world;
         var occupied = terrain.column(TripWorld.floor(world.x), TripWorld.floor(world.z));
-        TripReplay.check(terrain.loaded.containsKey(occupied) && terrain.loaded.size() <= 81,
+        TripReplay.check(terrain.loaded.containsKey(occupied) && terrain.loaded.size() <= Math.pow((2 * terrain.radius + 1) * world.edge / terrain.meshEdge, 2),
             "Occupied column missing or resident budget exceeded");
         if (frames == 1) {
             TripReplay.check(terrain.loaded.size() == 1, "Initial stream exceeded budget");
@@ -127,6 +128,8 @@ final class RidgeReplay {
                 && restored.health == world.health && restored.grazerPhase == world.grazerPhase, "Survival save mismatch");
             Files.writeString(report, intervals);
         } catch (IOException e) { throw new UncheckedIOException(e); }
+        TripReplay.check(!cull || skipped > 0, "Culling skipped no terrain");
+        System.out.println("Terrain submissions skipped: " + skipped);
         System.out.println("M2 ridge pixels, eviction, return and save passed in " + frames + " frames.");
         Gdx.app.exit();
     }

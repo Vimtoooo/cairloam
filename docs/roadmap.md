@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** review B4 workbench crafting, tool choice and repair. B2 and B3 merged. The owner opened B4 on 2026-11-30. The [workbench trip and checks](specs/07-craft-and-harvest.md) complete the implementation of the [three-milestone player-action plan](specs/05-player-actions.md).
+**Current iteration goal:** observe the [first-time ridgeglass trip](specs/03-ridge-survival.md) and [workbench balance trip](specs/07-craft-and-harvest.md). Both session launchers passed smoke checks. B4 merged, completing the [player-action plan](specs/05-player-actions.md).
 
 **B1 · Build with the terrain.** Merged. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
 
@@ -13,7 +13,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 | M3.1 · Make the pick | Merged | Find pale flint and craft a permanent pick. |
 | M3.2 · Harvest ridgeglass | Merged | Harvest the gated deposit and return with progress saved. |
 | M3.3 · Survive the grazer | Merged | Avoid the patrol or recover in the meadow after three hits. |
-| M3.4 · First-time playtest | Awaiting playtest | A new player earns the pick and harvests ridgeglass using in-game cues. |
+| M3.4 · First-time playtest | Session prepared; awaiting first-time player | A new player earns the pick and harvests ridgeglass using in-game cues. |
 
 See the [acceptance checks and reproduction steps](specs/03-ridge-survival.md).
 
@@ -34,7 +34,7 @@ Work in the order below where dependencies require it. Each row describes a revi
 
 ## Exploration backlog
 
-M2 covers the safe world border and player-selected seeds on 16-block columns. See the [route, checks and measurements](specs/02-exploration.md). The chunk-size and view-culling comparison remains open.
+M2 covers the safe world border and player-selected seeds on 16-block columns. See the [route, checks and measurements](specs/02-exploration.md). The [8- and 16-block mesh and view-culling comparison](specs/02-exploration.md#m22-ac2--compare-terrain-mesh-sizes-and-view-culling) is complete.
 
 - **Safe world border.** An invisible barrier stops the player from walking or jumping beyond the edge of generated terrain into the void. Check both actions at the outer edge, then cross a shared edge between two generated chunks in both directions. If generation extends the terrain, the former border must open for exploration.
 - **Player-selected seeds and chunked terrain.** Let players enter a seed when creating a world. With the same generator version, entering the same seed recreates the terrain. Use chunks at least eight blocks across. The [existing benchmark](milestone-one-research.md#coordinate-convention) uses 16-block section edges. Evaluate chunk size and view culling on the same seeded route by measuring frame times and checking that visible terrain stays drawn.

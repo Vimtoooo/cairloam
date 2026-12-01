@@ -20,7 +20,11 @@ def main():
     parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
     parser.add_argument("--profile", action="store_true", help="measure movement ticks and visible edits")
     parser.add_argument("--ridge", action="store_true", help="repeat the M2 out-and-back route twice")
+    parser.add_argument("--mesh-edge", type=int, choices=(8, 16), help="ridge terrain mesh width in blocks")
+    parser.add_argument("--cull", action="store_true", help="skip ridge columns outside the camera frustum")
     args = parser.parse_args()
+    if (args.mesh_edge or args.cull) and not args.ridge:
+        parser.error("--mesh-edge and --cull require --ridge")
     jar = PACKAGE / "first-trip-1.0.jar"
     if not jar.is_file():
         parser.error("Build the desktop package with Maven first.")
@@ -41,6 +45,7 @@ def main():
             result = subprocess.run([
                 *prefix,
                 java, "--enable-native-access=ALL-UNNAMED", f"-Dcairloam.frameTimes={frames}",
+                f"-Dcairloam.meshEdge={args.mesh_edge or 16}", f"-Dcairloam.cull={str(args.cull).lower()}",
                 f"-Dcairloam.profile={str(args.profile).lower()}", "-cp", classpath,
                 "TripDesktop", mode, folder / "trip.save", frames if args.ridge else report,
             ], capture_output=True, text=True, timeout=180)

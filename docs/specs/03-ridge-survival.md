@@ -19,3 +19,11 @@ The [packaged route runner](../../prototypes/libgdx/benchmark_frames.py) ran twi
 | 2 | 753 | 7.092 ms | 51.393 ms | 1 | 282.0 MiB |
 
 The [raw frame intervals](../benchmarks/m3-survival-frames.csv) cover this route at 1280 × 720 with VSync. M3.4-AC1 awaits a human playtest. Launch with `prototypes\libgdx\play.cmd --seed INTEGER`, choosing an unused seed. Give the player only the goal “Bring ridgeglass home.” Record whether they needed a hint at the flint, the upgrade control or the deposit.
+
+## First-time session
+
+Recruit a player new to Cairloam. Read only the goal printed by the launcher. Observe the first cue followed, flint discovery, pick crafting, mining and the return to the meadow. Record the exact intervention and where it occurred if the player needs help.
+
+Package the desktop client, then run `python prototypes/libgdx/playtest.py m3 prototypes/libgdx/build/m3-session-01` from the repository root. The [launcher](../../prototypes/libgdx/playtest.py) creates a fresh session directory with a disposable seeded world and an observer worksheet. Keep the worksheet out of the player's view. Use a new directory for each participant and record the build revision. Keep individual observations local and summarize outcomes anonymously.
+
+On 2026-11-30 the launcher opened the interactive client, saved the disposable world on close and rejected reuse of the same directory with its save intact. Human observations are pending.

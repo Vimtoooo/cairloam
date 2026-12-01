@@ -18,3 +18,26 @@ The [packaged route runner](../../prototypes/libgdx/benchmark_frames.py) ran twi
 The [raw frame intervals](../benchmarks/m2-ridge-frames.csv) include the first terrain upload. Timing ends before saving. Column builds still run on the render thread, and nearby terrain fills in over the first frames. The finite world retains 16-block columns and a four-column viewing radius. The measurements cover this route and adapter.
 
 To reproduce, use the [Java client guide](../../prototypes/libgdx/README.md). Run `python prototypes/libgdx/check_replay.py --mesh-order` for the seed and border counterexamples and the M1 regression suite. Changing the exploration seed changed sampled heights. Walking and jumping toward each outer edge kept the player's body inside. The M1 replay verified placement on the shared edge, stale mesh rejection, restart in another JVM and recovery after an interrupted save.
+
+## M2.2-AC2 · Compare terrain mesh sizes and view culling
+
+On seed 41027, run the packaged ridge route twice for each combination of 8- or 16-block mesh edges and frustum culling on or off. Hold world bounds, requested viewing area, one mesh build per frame and camera route constant. Reject any trip that loses the occupied mesh, misses a terrain or grazer pixel checkpoint, fails to restore the trip, or enables culling without skipping any submissions.
+
+On 2026-11-30 all eight trips passed on the RTX 3050 Laptop GPU, driver 621.01, JDK 25.0.5.1 at 1280 × 720 with VSync. Each pair below shows the two trips in execution order. [Raw frame intervals](../benchmarks/m2-mesh-comparison.csv) include initial streaming.
+
+| Mesh edge | Culling | p95 (ms) | Maximum (ms) | Peak working set (MiB) | Skipped terrain submissions |
+|---|---|---|---|---|---|
+| 16 | Off | 7.102 / 7.113 | 95.8 / 79.5 | 274.8 / 274.1 | 0 / 0 |
+| 16 | On | 7.114 / 7.122 | 103.5 / 78.8 | 273.9 / 274.1 | 33717 / 33717 |
+| 8 | Off | 7.116 / 7.132 | 72.4 / 69.2 | 265.0 / 263.5 | 0 / 0 |
+| 8 | On | 7.114 / 7.106 | 89.1 / 63.2 | 262.9 / 262.4 | 120261 / 120261 |
+
+Retain the 16-block gameplay mesh on this evidence. Culling removed draw submissions, but the p95 intervals clustered within 0.03 ms. Two VSync-limited trips per configuration on one adapter cannot establish a general frame-time advantage. Smaller meshes progressively fill the requested area in more frames. Pixel checks sample the meadow, ridge, grazer and return view.
+
+Package the client, then run from the repository root:
+
+```sh
+python prototypes/libgdx/benchmark_frames.py prototypes/libgdx/build/compare-16-all --ridge --memory --adapter "RTX 3050" --mesh-edge 16
+```
+
+Repeat with a new output directory per combination, substituting `--mesh-edge 8` and adding `--cull` for the two culled variants.
