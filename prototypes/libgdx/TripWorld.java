@@ -217,22 +217,24 @@ final class TripWorld {
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
+    void mine(Cell cell, int[] inventory) {
+        int kind = tile(cell);
+        if (kind == 0 || cell.y == minY || (needsPick(kind) && (!pick || chiselEquipped))) return;
+        if (kind == VEINSTONE) {
+            if (!chiselEquipped || chiselUses <= 0) return;
+            chiselUses--;
+        }
+        inventory[kind]++;
+        setTile(cell, 0);
+        spill(cell, boxes.remove(cell));
+        spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
+    }
+
     void act(int id, String action, Cell cell) {
         if (id <= lastIntent) return;
         lastIntent = id;
         switch (action) {
-            case "mine" -> {
-                int kind = tile(cell);
-                if (kind == 0 || cell.y == minY || (needsPick(kind) && (!pick || chiselEquipped))) return;
-                if (kind == VEINSTONE) {
-                    if (!chiselEquipped || chiselUses <= 0) return;
-                    chiselUses--;
-                }
-                stacks[kind]++;
-                setTile(cell, 0);
-                spill(cell, boxes.remove(cell));
-                spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
-            }
+            case "mine" -> mine(cell, stacks);
             case "craftBox" -> {
                 if (stacks[MASONRY] > 0) { stacks[MASONRY]--; stacks[BOX]++; }
             }

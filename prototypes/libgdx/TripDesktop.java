@@ -38,6 +38,10 @@ public final class TripDesktop extends ApplicationAdapter {
     TripDesktop(String[] args, Path save) { this.args = args; this.save = save; }
 
     public static void main(String[] args) {
+        if (args.length > 0 && (args[0].equals("--host") || args[0].equals("--join"))) {
+            SharedMining.main(args);
+            return;
+        }
         boolean seeded = args.length == 2 && args[0].equals("--seed");
         boolean interactive = args.length == 0 || seeded;
         if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen")

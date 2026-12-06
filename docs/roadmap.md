@@ -2,7 +2,9 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** observe the [first-time ridgeglass trip](specs/03-ridge-survival.md) and [workbench balance trip](specs/07-craft-and-harvest.md). Both session launchers passed smoke checks. B4 merged, completing the [player-action plan](specs/05-player-actions.md).
+**Current iteration goal:** the owner opened Phase 3 on 2026-12-05. M4 is in progress. The [two-client mining slice](specs/08-shared-worlds.md) passes its contention and retry checks. Next, connect graphical clients to the host. M5 reconnect and recovery follows M4.
+
+**Phase 2 follow-up.** The [ridgeglass discovery](specs/03-ridge-survival.md) and [workbench balance](specs/07-craft-and-harvest.md) sessions still await human observations.
 
 **B1 · Build with the terrain.** Merged. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
 
