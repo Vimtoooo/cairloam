@@ -200,17 +200,30 @@ final class SharedMining {
     }
 
     void host(int port) throws IOException {
+        try (var listener = new ServerSocket(port,2,InetAddress.getLoopbackAddress())) {
+            if (save != null) Runtime.getRuntime().addShutdownHook(new Thread(this::checkpointQuietly));
+            host(listener);
+        }
+    }
+
+    void host(ServerSocket listener) throws IOException {
         var clock = Executors.newSingleThreadScheduledExecutor();
         clock.scheduleAtFixedRate(this::tick, 0, 1_000_000_000L / 60, TimeUnit.NANOSECONDS);
-        try (var workers = Executors.newVirtualThreadPerTaskExecutor();
-             var listener = new ServerSocket(port, 2, InetAddress.getLoopbackAddress())) {
-            if (save != null) Runtime.getRuntime().addShutdownHook(new Thread(this::checkpointQuietly));
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
             System.out.println("Hosting on port " + listener.getLocalPort());
-            while (true) {
-                var socket = listener.accept();
-                workers.submit(() -> serve(socket));
+            try {
+                while (!listener.isClosed()) {
+                    var socket = listener.accept();
+                    workers.submit(() -> serve(socket));
+                }
+            } catch (SocketException ex) {
+                if (!listener.isClosed()) throw ex;
+            } finally {
+                clock.shutdownNow();
+                workers.shutdownNow();
             }
-        } finally { clock.shutdownNow(); }
+        }
+        synchronized (this) { checkpoint(); }
     }
 
     private static void join(int port, int seat) throws IOException {

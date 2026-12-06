@@ -12,6 +12,10 @@ class HomeDesktop extends ApplicationAdapter {
     String page;
     final WorldLibrary library;
     TripDesktop solo;
+    SharedDesktop shared;
+    MenuHost host;
+    int port = 41027;
+    private boolean busy;
     private InputProcessor worldInput;
 
     HomeDesktop(Path directory) {
@@ -33,6 +37,8 @@ class HomeDesktop extends ApplicationAdapter {
     }
 
     boolean closeRequested() {
+        if (busy) return false;
+        if (host != null) { confirmStop(true); return false; }
         if (solo != null && !solo.persist()) {
             pauseSolo();
             menu.note(solo.message);
@@ -53,7 +59,12 @@ class HomeDesktop extends ApplicationAdapter {
         menu.button("Singleplayer",this::soloMenu);
         menu.button("Multiplayer",this::multiMenu);
         menu.button("Settings",this::settings);
-        menu.button("Quit",() -> Gdx.app.exit());
+        if (host != null) {
+            menu.note("Hosting " + host.world.name());
+            menu.button("Rejoin",() -> seats(null));
+            menu.button("Stop hosting",() -> confirmStop(false));
+        }
+        menu.button("Quit",() -> { if (closeRequested()) Gdx.app.exit(); });
     }
 
     void section(String heading) {
@@ -128,10 +139,127 @@ class HomeDesktop extends ApplicationAdapter {
         Gdx.input.setInputProcessor(worldInput);
         Gdx.input.setCursorCatched(true);
     }
-    void multiMenu() { section("Multiplayer"); menu.button("Back",this::title); }
+    void multiMenu() {
+        section("Multiplayer");
+        if (host == null) {
+            menu.button("Host a world",this::hostMenu);
+            menu.button("Join local host",() -> seats(null));
+        } else {
+            menu.note("Hosting " + host.world.name());
+            menu.button("Rejoin",() -> seats(null));
+            menu.button("Stop hosting",() -> confirmStop(false));
+        }
+        menu.button("Back",this::title);
+    }
+
+    void hostMenu() {
+        page = "host";
+        menu.page("Host a world",this::multiMenu);
+        var name = menu.field("New meadow name","");
+        menu.button("Create meadow",() -> {
+            try { seats(library.create(name.getText(),41027,true)); }
+            catch (IOException ex) { menu.note(ex.getMessage()); }
+        });
+        try {
+            for (var entry : library.list(true)) menu.button(entry.name(),() -> seats(entry));
+        } catch (IOException | IllegalArgumentException ex) { menu.note("Cannot list shared worlds: " + ex.getMessage()); }
+        menu.button("Back",this::multiMenu);
+    }
+
+    void seats(WorldLibrary.Entry start) {
+        page = "seats";
+        menu.page("Choose a seat",this::multiMenu);
+        if (start != null) menu.note(start.name());
+        menu.button("Player A",() -> connect(start,1));
+        menu.button("Player B",() -> connect(start,2));
+        menu.button("Back",this::multiMenu);
+    }
+
+    // Only the handshake and filesystem work run off the GL thread.
+    private void connect(WorldLibrary.Entry start,int seat) {
+        busy = true;
+        page = "connecting";
+        menu.page("Connecting",null);
+        final int target = host == null ? port : host.port();
+        Thread.startVirtualThread(() -> {
+            MenuHost started = null;
+            try {
+                if (start != null) started = new MenuHost(start,port);
+                var client = new SharedDesktop(started == null ? target : started.port(),seat);
+                client.prepare();
+                MenuHost owned = started;
+                Gdx.app.postRunnable(() -> {
+                    if (owned != null) host = owned;
+                    busy = false;
+                    shared = client;
+                    shared.create();
+                    shared.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+                    page = "shared";
+                    Gdx.input.setInputProcessor(null);
+                });
+            } catch (IOException | RuntimeException ex) {
+                MenuHost owned = started;
+                Gdx.app.postRunnable(() -> {
+                    if (owned != null) host = owned;
+                    busy = false;
+                    multiMenu();
+                    Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+                    menu.note("Could not connect: " + cause.getMessage());
+                });
+            }
+        });
+    }
+
+    void pauseShared() {
+        page = "shared pause";
+        menu.page("Shared meadow",this::resumeShared);
+        menu.button("Resume",this::resumeShared);
+        menu.button("Leave session",this::leaveShared);
+    }
+
+    private void resumeShared() {
+        page = "shared";
+        Gdx.input.setInputProcessor(null);
+        Gdx.input.setCursorCatched(true);
+    }
+
+    void leaveShared() {
+        shared.dispose();
+        shared = null;
+        title();
+    }
+
+    void confirmStop(boolean quit) {
+        Runnable cancel = () -> {
+            if (solo != null) pauseSolo();
+            else if (shared != null) pauseShared();
+            else title();
+        };
+        page = "confirm";
+        menu.page("Stop hosting?",cancel);
+        menu.note("Both players will disconnect from " + host.world.name() + ".");
+        menu.button("Keep hosting",cancel);
+        menu.button(quit ? "Save and quit" : "Save and stop hosting",() -> {
+            if (solo != null && !solo.persist()) { pauseSolo(); menu.note(solo.message); return; }
+            if (shared != null) leaveShared();
+            try { host.close(); }
+            catch (IOException ex) {
+                host = null; cancel.run(); menu.note(ex.getMessage()); return;
+            }
+            host = null;
+            if (quit) Gdx.app.exit(); else title();
+        });
+    }
     void settings() { section("Settings"); menu.button("Back",this::title); }
 
     public void render() {
+        if (shared != null) {
+            if (page.equals("shared") && !shared.pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseShared();
+            if (page.equals("shared")) shared.render(); else shared.idleFrame();
+            if (shared.disconnected != null) {
+                leaveShared(); menu.note("The host disconnected. Rejoin when the meadow is open.");
+            } else if (page.equals("shared")) return;
+        }
         if (page.equals("playing")) {
             if (!solo.pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseSolo();
             else { solo.render(); return; }
@@ -142,9 +270,12 @@ class HomeDesktop extends ApplicationAdapter {
         if (w > 0 && h > 0) {
             menu.stage.getViewport().update(w,h,true);
             if (solo != null) solo.resize(w,h);
+            if (shared != null) shared.resize(w,h);
         }
     }
     public void dispose() {
+        if (shared != null) shared.dispose();
+        if (host != null) try { host.close(); } catch (IOException ex) { System.err.println(ex.getMessage()); }
         if (solo != null) solo.dispose();
         menu.dispose(); meadow.dispose();
     }

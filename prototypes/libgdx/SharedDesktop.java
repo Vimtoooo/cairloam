@@ -22,7 +22,7 @@ class SharedDesktop extends ApplicationAdapter {
     private boolean peerCrouched;
     private int lastIntent;
     private long nextPoll;
-    private String disconnected;
+    String disconnected;
     TripWorld world;
     private TripTerrain terrain;
     private PerspectiveCamera camera;
@@ -31,7 +31,7 @@ class SharedDesktop extends ApplicationAdapter {
     private RidgeGrazer grazer;
     private SpriteBatch hud;
     private BitmapFont font;
-    private PlayerPack pack;
+    PlayerPack pack;
     private final Matrix4 projection = new Matrix4();
 
     SharedDesktop(int port, int seat) { this.port = port; this.seat = seat; }
@@ -47,7 +47,7 @@ class SharedDesktop extends ApplicationAdapter {
             args.length == 3 ? SharedMining.requestedSeat(args[2]) : 0), config);
     }
 
-    public void create() {
+    void prepare() {
         try (var source = SharedDesktop.class.getResourceAsStream("/m1-trip.json")) {
             var fixture = new JsonReader().parse(source);
             world = new TripWorld(fixture, 41027, 2);
@@ -66,6 +66,10 @@ class SharedDesktop extends ApplicationAdapter {
             closeSocket();
             throw new IllegalStateException("Could not join the shared meadow on port " + port, ex);
         }
+    }
+
+    public void create() {
+        if (world == null) prepare();
         models = new ModelBatch();
         var builder = new ModelBuilder();
         builder.begin();
@@ -85,7 +89,7 @@ class SharedDesktop extends ApplicationAdapter {
         pack=new PlayerPack();
     }
 
-    private void exchange(int keys, boolean mine) throws IOException {
+    void exchange(int keys, boolean mine) throws IOException {
         float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
         float dy = (float)Math.sin(pitch);
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
@@ -206,7 +210,12 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void pause() { Gdx.input.setCursorCatched(false); }
 
-    private void closeSocket() {
+    void idleFrame() {
+        try { exchange(0,false); }
+        catch (IOException ex) { disconnected = "Host disconnected."; closeSocket(); }
+    }
+
+    void closeSocket() {
         try { socket.close(); } catch (IOException ignored) {}
     }
 

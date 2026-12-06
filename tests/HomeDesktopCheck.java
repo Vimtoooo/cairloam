@@ -63,8 +63,10 @@ public class HomeDesktopCheck extends HomeDesktop {
         pauseSolo(); choose("Save and return to title");
     }
 
+    void renderHome() { super.render(); }
+
     public void render() {
-        super.render();
+        renderHome();
         if (++frames == 40) {
             TripReplay.check(page.equals("title") && !Files.exists(directory),"Title created a world");
             menu.stage.keyDown(Input.Keys.DOWN);
