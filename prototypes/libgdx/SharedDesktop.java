@@ -1,0 +1,202 @@
+import com.badlogic.gdx.*;
+import com.badlogic.gdx.backends.lwjgl3.*;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.*;
+import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.utils.JsonReader;
+import java.io.*;
+import java.net.*;
+
+/** Graphical client of the M4 host. All terrain edits and player positions come from host frames. */
+class SharedDesktop extends ApplicationAdapter {
+    private final int port;
+    private final Socket socket = new Socket();
+    private DataInputStream in;
+    private DataOutputStream out;
+    int player, revision, peerAmber;
+    boolean peerPresent;
+    double peerX, peerY, peerZ, yaw, pitch;
+    private boolean peerCrouched;
+    private int lastIntent;
+    private long nextPoll;
+    private String disconnected;
+    TripWorld world;
+    private TripTerrain terrain;
+    private PerspectiveCamera camera;
+    private ModelBatch models;
+    private ModelInstance peer;
+    private RidgeGrazer grazer;
+    private SpriteBatch hud;
+    private BitmapFont font;
+    private final Matrix4 projection = new Matrix4();
+
+    SharedDesktop(int port) { this.port = port; }
+
+    static void launch(String[] args) {
+        if (args.length > 2) throw new IllegalArgumentException("Expected --join-world [port]");
+        var config = new Lwjgl3ApplicationConfiguration();
+        config.setTitle("Cairloam shared meadow");
+        config.setWindowedMode(960, 600);
+        config.setIdleFPS(30);
+        config.disableAudio(true);
+        new Lwjgl3Application(new SharedDesktop(args.length == 2 ? Integer.parseInt(args[1]) : 41027), config);
+    }
+
+    public void create() {
+        try (var source = SharedDesktop.class.getResourceAsStream("/m1-trip.json")) {
+            var fixture = new JsonReader().parse(source);
+            world = new TripWorld(fixture, 41027, 2);
+            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
+            socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 2000);
+            socket.setTcpNoDelay(true);
+            socket.setSoTimeout(2000);
+            in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
+            out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+            player = in.readUnsignedByte();
+            yaw = Math.atan2(2, player == 1 ? 1 : -1);
+            pitch = Math.atan2(-1.61, Math.sqrt(5));
+            exchange(0, false);
+        } catch (IOException ex) {
+            closeSocket();
+            throw new IllegalStateException("Could not join the shared meadow on port " + port, ex);
+        }
+        models = new ModelBatch();
+        var builder = new ModelBuilder();
+        builder.begin();
+        var body = builder.part("miner", GL20.GL_TRIANGLES,
+            VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked, new Material());
+        body.setColor(.22f,.52f,.62f,1);
+        body.box(0,.70f,0,.52f,1.4f,.46f);
+        body.setColor(.83f,.67f,.45f,1);
+        body.box(0,1.6f,0,.40f,.40f,.40f);
+        peer = new ModelInstance(builder.end());
+        grazer = new RidgeGrazer();
+        camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        camera.near = .05f;
+        camera.far = 180;
+        hud = new SpriteBatch();
+        font = new BitmapFont();
+    }
+
+    private void exchange(int keys, boolean mine) throws IOException {
+        float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
+        float dy = (float)Math.sin(pitch);
+        float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
+        var ray = mine ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
+            (float)world.z, dx, dy, dz) : null;
+        out.writeByte(SharedMining.FRAME);
+        out.writeInt(ray != null ? ++lastIntent : 0);
+        out.writeByte(keys);
+        out.writeDouble(yaw); out.writeDouble(pitch);
+        out.writeInt(revision);
+        if (ray != null) {
+            out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
+        }
+        out.flush();
+        for (int i = 1; i <= 2; i++) {
+            boolean present = in.readBoolean();
+            double x = in.readDouble(), y = in.readDouble(), z = in.readDouble();
+            boolean crouched = in.readBoolean();
+            int amber = in.readInt();
+            if (i == player) {
+                world.x = x; world.y = y; world.z = z;
+                world.crouched = crouched;
+            } else {
+                peerPresent = present; peerX = x; peerY = y; peerZ = z;
+                peerCrouched = crouched; peerAmber = amber;
+            }
+        }
+        world.health = in.readInt();
+        world.grazerPhase = in.readInt();
+        for (int i = 0; i < world.stacks.length; i++) world.stacks[i] = in.readInt();
+        int edits = in.readInt();
+        for (int i = 0; i < edits; i++) {
+            var cell = new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt());
+            world.edits.put(cell, 0);
+            terrain.refresh(cell);
+            revision++;
+        }
+    }
+
+    private int pressed(int key, int mask) { return Gdx.input.isKeyPressed(key) ? mask : 0; }
+
+    private void input() {
+        if (disconnected != null) return;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
+        boolean captured = Gdx.input.isCursorCatched();
+        boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        int keys = 0;
+        if (captured) {
+            yaw += Gdx.input.getDeltaX() * .002;
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * .002, -1.52, 1.52);
+            keys = pressed(Input.Keys.W, 1) | pressed(Input.Keys.S, 2)
+                | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
+                | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
+                | pressed(Input.Keys.SPACE, 64);
+        } else if (click) Gdx.input.setCursorCatched(true);
+        if (System.nanoTime() < nextPoll && !click) return;
+        try {
+            exchange(keys, captured && click);
+            nextPoll = System.nanoTime() + 16_666_667L;
+        } catch (IOException ex) {
+            disconnected = "Host disconnected. Close this window to leave.";
+            closeSocket();
+            Gdx.input.setCursorCatched(false);
+        }
+    }
+
+    public void render() {
+        input();
+        terrain.stream();
+        camera.position.set((float)world.x,(float)world.y + (world.crouched ? .78f : 1.6f),(float)world.z);
+        camera.direction.set((float)(Math.cos(yaw)*Math.cos(pitch)),(float)Math.sin(pitch),
+            (float)(Math.sin(yaw)*Math.cos(pitch))).nor();
+        camera.up.set(0,1,0);
+        camera.normalizeUp();
+        camera.update();
+        Gdx.gl.glClearColor(.57f,.76f,.87f,1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        models.begin(camera);
+        for (var mesh : terrain.loaded.values()) models.render(mesh);
+        if (peerPresent) {
+            peer.transform.setToTranslation((float)peerX,(float)peerY,(float)peerZ)
+                .scale(1,peerCrouched ? .53f : 1,1);
+            models.render(peer);
+        }
+        grazer.position(world);
+        models.render(grazer.model);
+        models.end();
+        hud.setProjectionMatrix(projection);
+        hud.begin();
+        int top = Gdx.graphics.getHeight();
+        font.draw(hud,"Shared meadow   |   Player " + player + "   |   Health " + world.health,14,top-14);
+        font.draw(hud,"Your amber " + world.stacks[TripWorld.AMBER] + "    Soil " + world.stacks[TripWorld.SOIL]
+            + "    Flint " + world.stacks[TripWorld.FLINT],14,top-38);
+        font.draw(hud,peerPresent ? "Other miner: " + peerAmber + " amber" : "Other miner offline",14,top-62);
+        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Esc release mouse"
+            : "Click to control this miner";
+        font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
+        font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
+        hud.end();
+    }
+
+    public void resize(int width, int height) {
+        if (height < 1) return;
+        camera.viewportWidth = width; camera.viewportHeight = height;
+        projection.setToOrtho2D(0,0,width,height);
+    }
+
+    public void pause() { Gdx.input.setCursorCatched(false); }
+
+    private void closeSocket() {
+        try { socket.close(); } catch (IOException ignored) {}
+    }
+
+    public void dispose() {
+        closeSocket();
+        terrain.dispose(); models.dispose(); peer.model.dispose(); grazer.model.model.dispose();
+        hud.dispose(); font.dispose();
+    }
+}

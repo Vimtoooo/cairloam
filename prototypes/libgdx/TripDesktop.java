@@ -38,6 +38,14 @@ public final class TripDesktop extends ApplicationAdapter {
     TripDesktop(String[] args, Path save) { this.args = args; this.save = save; }
 
     public static void main(String[] args) {
+        if (args.length > 0 && (args[0].equals("--host") || args[0].equals("--join"))) {
+            SharedMining.main(args);
+            return;
+        }
+        if (args.length > 0 && args[0].equals("--join-world")) {
+            SharedDesktop.launch(args);
+            return;
+        }
         boolean seeded = args.length == 2 && args[0].equals("--seed");
         boolean interactive = args.length == 0 || seeded;
         if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen")
@@ -114,52 +122,38 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     private TripWorld.Cell targetBlock(boolean place, boolean select, int intent) {
-        // Traverse crossed grid planes in order. The preceding voxel shares the hit face.
-        Vector3 p = camera.position, dir = camera.direction;
-        int[] cell = {TripWorld.floor(p.x), TripWorld.floor(p.y), TripWorld.floor(p.z)};
-        float[] origin = {p.x,p.y,p.z}, direction = {dir.x,dir.y,dir.z};
-        double[] next = new double[3], stride = new double[3];
-        for (int i=0;i<3;i++) {
-            stride[i] = direction[i] == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction[i]);
-            next[i] = direction[i] == 0 ? Double.POSITIVE_INFINITY :
-                (cell[i] + (direction[i] > 0 ? 1 : 0) - origin[i]) / direction[i];
+        var p = camera.position;
+        var d = camera.direction;
+        var ray = world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
+        if (ray == null) return null;
+        var hit = ray.cell();
+        var previous = ray.previous();
+        if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit) == TripWorld.BENCH) && !world.crouched) {
+            pack.container = hit;
+            pack.open = true;
+            Gdx.input.setCursorCatched(false);
+            accumulator = 0;
+            return hit;
         }
-        while (true) {
-            int axis = next[0] < next[1] ? 0 : 1;
-            if (next[2] < next[axis]) axis = 2;
-            if (next[axis] > 5) return null;
-            var previous = new TripWorld.Cell(cell[0],cell[1],cell[2]);
-            cell[axis] += direction[axis] > 0 ? 1 : -1;
-            next[axis] += stride[axis];
-            var hit = new TripWorld.Cell(cell[0],cell[1],cell[2]);
-            if (world.tile(hit) == 0) continue;
-            if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit) == TripWorld.BENCH) && !world.crouched) {
-                pack.container = hit;
-                pack.open = true;
-                Gdx.input.setCursorCatched(false);
-                accumulator = 0;
-                return hit;
-            }
-            if (select) {
-                int material = world.tile(hit);
-                if (world.stacks[material] > 0) world.selected = material;
-                else message = "No " + TripWorld.BLOCK_NAMES[material] + " in your pack.";
-                return hit;
-            }
-            var target = place ? previous : hit;
-            int before = world.tile(target);
-            world.act(intent, place ? "place" : "mine", target);
-            if (world.tile(target) != before) {
-                message = "";
-                if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
-                terrain.refresh(target);
-            } else if (!place && target.y() == world.minY) message = "Solid foundation.";
-            else if (!place && world.needsPick(before)) message = world.pick ? "Press T to equip the flint pick." : "A flint pick is required.";
-            else if (!place && before == TripWorld.VEINSTONE) message = world.chiselUses == 0
-                ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
-            else if (place) message = world.stacks[world.selected] == 0 ? "Selected stack is empty." : "No room to place here.";
-            return target;
+        if (select) {
+            int material = world.tile(hit);
+            if (world.stacks[material] > 0) world.selected = material;
+            else message = "No " + TripWorld.BLOCK_NAMES[material] + " in your pack.";
+            return hit;
         }
+        var target = place ? previous : hit;
+        int before = world.tile(target);
+        world.act(intent, place ? "place" : "mine", target);
+        if (world.tile(target) != before) {
+            message = "";
+            if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
+            terrain.refresh(target);
+        } else if (!place && target.y() == world.minY) message = "Solid foundation.";
+        else if (!place && world.needsPick(before)) message = world.pick ? "Press T to equip the flint pick." : "A flint pick is required.";
+        else if (!place && before == TripWorld.VEINSTONE) message = world.chiselUses == 0
+            ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
+        else if (place) message = world.stacks[world.selected] == 0 ? "Selected stack is empty." : "No room to place here.";
+        return target;
     }
 
     private boolean key(int k) { return Gdx.input.isKeyPressed(k); }

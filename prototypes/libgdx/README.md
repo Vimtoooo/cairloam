@@ -56,3 +56,7 @@ The runner starts a fresh JVM for each trip, measures successive render callback
 On Windows, add `--memory` to the benchmark command to write the client process's peak working set in bytes to each run directory. The trip and reopen each have their own memory report.
 
 Add `--profile` to collect route movement and collision timings and the time from each accepted mine or placement to a confirmed terrain pixel change. This run adds framebuffer readbacks. Use a separate capture directory for the ordinary frame-pacing benchmark. See the [comparison method](../../docs/benchmarks/first-trip-comparison.md#movement-ticks-and-visible-edits).
+
+## Two-player shared meadow
+
+Start `play.cmd --host` in one terminal and `play.cmd --join-world` in two other terminals from this directory. Click inside a window to control that miner. Both players can move and mine in the same disposable world. See the [shared-world guide](../../docs/specs/08-shared-worlds.md#m42--play-in-two-graphical-windows) for controls and the two-window acceptance check.
