@@ -68,13 +68,40 @@ final class HomeMenu {
         controls.clear(); rows.clearChildren(); rows.defaults().growX().spaceBottom(8);
         rows.left();
         back = previous;
-        var header = new Label(title,skin);
-        header.setFontScale(title.equals("CAIRLOAM") ? 3.3f : 1.9f);
-        header.setColor(Color.valueOf("f8c578"));
-        rows.add(header).padBottom(18).row();
+        if (title.equals("CAIRLOAM")) {
+            var mark = new Image(wordmark());
+            mark.setScaling(com.badlogic.gdx.utils.Scaling.fit);
+            rows.add(mark).height(55).padBottom(22).row();
+        } else {
+            var header = new Label(title,skin);
+            header.setFontScale(1.9f);
+            header.setColor(Color.valueOf("f8c578"));
+            rows.add(header).padBottom(18).row();
+        }
         scroll.setScrollY(0);
         Gdx.input.setCursorCatched(false);
         Gdx.input.setInputProcessor(stage);
+    }
+
+    private Texture wordmark() {
+        if (skin.has("wordmark",Texture.class)) return skin.get("wordmark",Texture.class);
+        // Hand-cut capitals drawn at native pixel resolution with an amber bevel.
+        int[][] letters = {
+            {15,24,16,16,16,24,15}, {14,27,17,31,17,17,17}, {31,4,4,4,4,4,31},
+            {30,17,17,30,20,18,17}, {16,16,16,16,16,16,31}, {14,27,17,17,17,27,14},
+            {14,27,17,31,17,17,17}, {17,27,31,21,17,17,17}
+        };
+        var pixels = new Pixmap(48,9,Pixmap.Format.RGBA8888);
+        for (int i=0;i<letters.length;i++) for (int row=0;row<7;row++) for (int col=0;col<5;col++) {
+            if ((letters[i][row] & (16 >> col)) == 0) continue;
+            int x=i*6+col;
+            pixels.drawPixel(x,row+1,0x855b36ff);
+            pixels.drawPixel(x,row,row<2 ? 0xffdfa0ff : 0xecba72ff);
+        }
+        var texture = new Texture(pixels);
+        pixels.dispose();
+        skin.add("wordmark",texture);
+        return texture;
     }
 
     void note(String text) {

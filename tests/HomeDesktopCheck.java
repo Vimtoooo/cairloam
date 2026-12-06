@@ -30,6 +30,18 @@ public class HomeDesktopCheck extends HomeDesktop {
         throw new AssertionError("Missing action " + text + " on " + page);
     }
 
+    void clickButton(String text) {
+        for (Actor actor : menu.rows.getChildren()) {
+            if (actor instanceof TextButton b && b.getText().toString().equals(text)) {
+                var point = b.localToScreenCoordinates(new com.badlogic.gdx.math.Vector2(b.getWidth()/2,b.getHeight()/2));
+                menu.stage.touchDown((int)point.x,(int)point.y,0,Input.Buttons.LEFT);
+                menu.stage.touchUp((int)point.x,(int)point.y,0,Input.Buttons.LEFT);
+                return;
+            }
+        }
+        throw new AssertionError("Missing button " + text);
+    }
+
     void soloTrip() throws Exception {
         choose("Singleplayer");
         choose("Create world");
@@ -87,6 +99,9 @@ public class HomeDesktopCheck extends HomeDesktop {
                 pix.dispose();
             }
             TripReplay.check(page.equals("title") && !Files.exists(directory),"Title created a world");
+            clickButton("Singleplayer");
+            TripReplay.check(page.equals("Singleplayer"),"Title mouse navigation");
+            menu.stage.keyDown(Input.Keys.ESCAPE);
             menu.stage.keyDown(Input.Keys.DOWN);
             menu.stage.keyDown(Input.Keys.ENTER);
             TripReplay.check(page.equals("Multiplayer"),"Title keyboard navigation");
