@@ -131,7 +131,9 @@ class HomeDesktop extends ApplicationAdapter {
         } catch (IOException | RuntimeException ex) {
             game.release();
             soloMenu();
-            menu.note("Could not open " + entry.name() + ": " + ex.getMessage());
+            String reason = ex instanceof java.nio.channels.OverlappingFileLockException
+                ? "This world is already open." : ex.getMessage();
+            menu.note("Could not open " + entry.name() + ": " + reason);
         }
     }
 

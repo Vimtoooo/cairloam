@@ -209,18 +209,24 @@ final class SharedMining {
     void host(ServerSocket listener) throws IOException {
         var clock = Executors.newSingleThreadScheduledExecutor();
         clock.scheduleAtFixedRate(this::tick, 0, 1_000_000_000L / 60, TimeUnit.NANOSECONDS);
+        Set<Socket> connections = ConcurrentHashMap.newKeySet();
         try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
             System.out.println("Hosting on port " + listener.getLocalPort());
             try {
                 while (!listener.isClosed()) {
                     var socket = listener.accept();
-                    workers.submit(() -> serve(socket));
+                    connections.add(socket);
+                    workers.submit(() -> {
+                        try { serve(socket); }
+                        finally { connections.remove(socket); }
+                    });
                 }
             } catch (SocketException ex) {
                 if (!listener.isClosed()) throw ex;
             } finally {
                 clock.shutdownNow();
-                workers.shutdownNow();
+                // Wake idle readers and let any in-flight atomic commit finish on its worker.
+                for (var connection : connections) connection.close();
             }
         }
         synchronized (this) { checkpoint(); }
