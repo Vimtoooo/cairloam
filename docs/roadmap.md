@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal:** M4 has merged. Review the owner's requested [field pack and patterned crafting](specs/09-field-pack.md) before returning to M5 reconnect and interruption recovery. The pack update covers both desktop inventory displays and single-player hand and bench crafting.
+**Current iteration goal:** M5 is implemented for owner review. The [shared recovery checks](specs/08-shared-worlds.md#m5--reconnect-and-recover) passed on 2026-12-06 with two graphical clients and disposable saves. M4 and the [field pack](specs/09-field-pack.md) have merged. Inventory usability and ridgeglass discovery still await human playtests.
 
 **Phase 2 follow-up.** The [ridgeglass discovery](specs/03-ridge-survival.md) and [workbench balance](specs/07-craft-and-harvest.md) sessions still await human observations.
 

@@ -14,7 +14,7 @@ prototypes\libgdx\play.cmd --host
 prototypes\libgdx\play.cmd --join
 ```
 
-Both commands default to port 41027 and accept an explicit port as their last argument. Type `west` or `east` to mine and `look` to refresh the view. Each response shows the two cells and the amber count for both players. Type `quit` to leave. The host finishes when both admitted clients leave. Starting a new host creates a fresh world.
+Both commands default to port 41027 and accept an explicit port as their last argument. Type `west` or `east` to mine and `look` to refresh the view. Each response shows the two cells and the amber count for both players. Type `quit` to leave. The original M4 host finished when both clients left. The current host keeps listening until stopped. Without a save path it creates a fresh world.
 
 ## Evidence on 2026-12-05
 
@@ -33,10 +33,40 @@ prototypes\libgdx\play.cmd --join-world
 
 Each miner starts overlooking the same amber seam. Click once to capture the mouse, aim and click again to mine. Use WASD to move, Space to jump, left Ctrl to sprint, left Shift to crouch and Esc to release the mouse. Each window shows its own health and resources, the other miner's avatar and their amber count. A late join receives all edits since the host started. Single-player worlds use their existing launch and save paths.
 
-The host simulates motion and collision at 60 ticks per second. It checks a mining request against the first solid block within five blocks of the player's eyes and the cell the player saw. Both conditions must agree. The host applies bare-hand harvesting rules, credits the initiating player's pack and sends the edit to each graphical client. These sessions support two players on one computer and end when both leave. M5 covers reconnect and recovery.
+The host simulates motion and collision at 60 ticks per second. It checks a mining request against the first solid block within five blocks of the player's eyes and the cell the player saw. Both conditions must agree. The host applies bare-hand harvesting rules, credits the initiating player's pack and sends the edit to each graphical client. These sessions support two players on one computer.
 
 ### Rendered verification
 
 Package the desktop client, then run `python prototypes/libgdx/check_shared.py --rendered`. On 2026-12-05 the [two-window check](../../tests/SharedDesktopCheck.java) rendered the intact amber in both JVMs before delivering either click. It sampled pixels again after the race, checked both pack counts, mined east from the losing client, observed movement from the other window and verified peer departure. The same command passed the console race and reused-intent counterexample. Inputs were scripted.
 
 `python prototypes/libgdx/check_replay.py --mesh-order` also passed the existing rendered boundary, inventory, bench, headless replay and interrupted-save regressions after sharing the ray traversal between the host and desktop.
+
+## M5 · Reconnect and recover
+
+Use one PowerShell terminal per process, starting at the repository root. This example uses a disposable save under the Windows temporary directory. Wait for the port announcement before joining.
+
+```powershell
+.\prototypes\libgdx\play.cmd --host 41027 "$env:TEMP\cairloam-m5-meadow.save"
+```
+
+Open the two graphical players in separate terminals. Press 1 through 9 to select a belt slot.
+
+```powershell
+.\prototypes\libgdx\play.cmd --join-world 41027 A
+.\prototypes\libgdx\play.cmd --join-world 41027 B
+```
+
+To leave as A, focus A's window and press **Alt+F4**. B can keep playing. To rejoin, run the A command again. For the console client use `.\prototypes\libgdx\play.cmd --join 41027 A` and type `quit` to leave. Each seat can have one active connection. A saved host requires an explicit seat.
+
+To reopen the session, close the two client windows and press **Ctrl+C** in the host terminal. If Windows asks whether to terminate the batch job, enter **Y**. Repeat the host command with the same save path, then run the B and A commands in either order. Mining and belt changes commit before the response. Movement checkpoints once per second of active simulation and on departure. Force-stopping the host can rewind movement to its last checkpoint.
+
+| Criterion | Setup, action and observable result |
+|---|---|
+| M5-AC1 | With distinct packs, A leaves after moving. B mines more soil. A returns with the recorded pose, ordered pack and belt. The new client receives the complete edit history, including B's latest cell. |
+| M5-AC2 | Restart with two saved miners. B joins first, followed by A. Compare each client's position, all 18 material and quantity pairs, belt and four edited cells to its recorded state. |
+| M5-AC3 | A sends a mine. B observes the award while A's response is unread. Drop A's connection and retry on return. Both clients see one award. Reusing the sequence against the intact neighboring cell preserves it. |
+| M5-AC4 | Halt the host after flushing a staged mine and before publication. Reopen the committed path and observe intact terrain and empty packs. Commit the mine, kill the process and reopen again. Both seats see the removed block and one award. |
+
+The [packaged check](../../prototypes/libgdx/check_shared.py) drives the socket and crash cases. Its `--rendered` option runs the [two-window scenario](../../tests/SharedDesktopCheck.java). The [proposed host decision](../adr/0002-shared-host.md) describes the identity and commit choices.
+
+On 2026-12-06, `python prototypes/libgdx/check_shared.py --rendered` passed all four M5 criteria on Windows with JDK 25 and disposable saves. The interruption fixture exited with code 73 after flushing the replacement. The previous commit reopened successfully. After publication a forcibly stopped host restored the new commit and rejected a replay against the other block. The graphical check compared all 18 slots and both selected belts against observations recorded before restart. `python prototypes/libgdx/check_replay.py --mesh-order` passed the single-player regressions. These runs used scripted input and process interruption on the local filesystem.

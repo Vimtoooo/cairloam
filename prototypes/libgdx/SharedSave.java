@@ -1,0 +1,89 @@
+import java.io.*;
+import java.nio.channels.FileChannel;
+import java.nio.file.*;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/** One versioned commit contains both fixed seats and their common ordered edit history. */
+final class SharedSave implements AutoCloseable {
+    private static final int MAGIC = 0x434D3501;
+    private final Path path;
+    private final FileChannel lock;
+    private final IntConsumer beforePublish;
+
+    SharedSave(Path path, IntConsumer beforePublish) throws IOException {
+        this.path = path.toAbsolutePath();
+        this.beforePublish = beforePublish;
+        Files.createDirectories(this.path.getParent());
+        lock = FileChannel.open(sibling(".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        if (lock.tryLock() == null) {
+            lock.close();
+            throw new IOException("Another host has this shared session open");
+        }
+    }
+
+    private Path sibling(String suffix) { return path.resolveSibling(path.getFileName() + suffix); }
+
+    void commit(TripWorld[] players, int[] intents, List<TripWorld.Cell> changes) throws IOException {
+        Path stage = sibling(".tmp");
+        try (var file = new FileOutputStream(stage.toFile());
+             var out = new DataOutputStream(new BufferedOutputStream(file))) {
+            out.writeInt(MAGIC);
+            out.writeInt(players[0].seed);
+            out.writeInt(players[0].version);
+            for (int i = 0; i < players.length; i++) {
+                var w = players[i];
+                out.writeInt(intents[i]);
+                out.writeDouble(w.x); out.writeDouble(w.y); out.writeDouble(w.z);
+                out.writeDouble(w.verticalSpeed); out.writeBoolean(w.crouched);
+                out.writeInt(w.health); out.writeInt(w.graceTicks); out.writeInt(w.grazerPhase);
+                out.writeByte(w.hand);
+                w.bag.write(out);
+            }
+            out.writeInt(changes.size());
+            for (var cell : changes) {
+                out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
+            }
+            out.flush();
+            file.getFD().sync();
+        }
+        beforePublish.accept(changes.size());
+        Files.move(stage, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    void open(TripWorld[] players, int[] intents, List<TripWorld.Cell> changes) throws IOException {
+        if (Files.notExists(path)) {
+            commit(players, intents, changes);
+            return;
+        }
+        var world = players[0];
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
+            if (in.readInt() != MAGIC || in.readInt() != world.seed || in.readInt() != world.version)
+                throw new IOException("Incompatible shared session");
+            for (int i = 0; i < players.length; i++) {
+                var w = players[i];
+                intents[i] = in.readInt();
+                w.x = in.readDouble(); w.y = in.readDouble(); w.z = in.readDouble();
+                w.verticalSpeed = in.readDouble(); w.crouched = in.readBoolean();
+                w.health = in.readInt(); w.graceTicks = in.readInt(); w.grazerPhase = in.readInt();
+                int belt = in.readUnsignedByte();
+                if (belt >= FieldBag.QUICK || intents[i] < 0 || !Double.isFinite(w.x)
+                        || !Double.isFinite(w.y) || !Double.isFinite(w.z) || !Double.isFinite(w.verticalSpeed))
+                    throw new IOException("Invalid player in shared session");
+                w.bag.read(in);
+                w.selectSlot(belt);
+            }
+            int count = in.readInt();
+            if (count < 0) throw new IOException("Invalid shared edit count");
+            for (int i = 0; i < count; i++) {
+                var cell = new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt());
+                if (!world.inside(cell) || world.tile(cell) == 0) throw new IOException("Invalid mined cell");
+                world.edits.put(cell, 0);
+                changes.add(cell);
+            }
+            if (in.read() != -1) throw new IOException("Trailing shared session data");
+        }
+    }
+
+    public void close() throws IOException { lock.close(); }
+}

@@ -11,7 +11,8 @@ import java.net.*;
 
 /** Graphical client of the M4 host. All terrain edits and player positions come from host frames. */
 class SharedDesktop extends ApplicationAdapter {
-    private final int port;
+    private final int port, seat;
+    private int pendingBelt = -1;
     private final Socket socket = new Socket();
     private DataInputStream in;
     private DataOutputStream out;
@@ -33,16 +34,17 @@ class SharedDesktop extends ApplicationAdapter {
     private PlayerPack pack;
     private final Matrix4 projection = new Matrix4();
 
-    SharedDesktop(int port) { this.port = port; }
+    SharedDesktop(int port, int seat) { this.port = port; this.seat = seat; }
 
     static void launch(String[] args) {
-        if (args.length > 2) throw new IllegalArgumentException("Expected --join-world [port]");
+        if (args.length > 3) throw new IllegalArgumentException("Expected --join-world [port [A|B]]");
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam shared meadow");
         config.setWindowedMode(960, 600);
         config.setIdleFPS(30);
         config.disableAudio(true);
-        new Lwjgl3Application(new SharedDesktop(args.length == 2 ? Integer.parseInt(args[1]) : 41027), config);
+        new Lwjgl3Application(new SharedDesktop(args.length >= 2 ? Integer.parseInt(args[1]) : 41027,
+            args.length == 3 ? SharedMining.requestedSeat(args[2]) : 0), config);
     }
 
     public void create() {
@@ -55,7 +57,8 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = in.readUnsignedByte();
+            player = SharedMining.connect(in, out, seat);
+            lastIntent = in.readInt();
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));
             exchange(0, false);
@@ -93,6 +96,8 @@ class SharedDesktop extends ApplicationAdapter {
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
+        out.writeByte(pendingBelt);
+        pendingBelt = -1;
         if (ray != null) {
             out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
         }
@@ -112,7 +117,9 @@ class SharedDesktop extends ApplicationAdapter {
         }
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
+        int belt = in.readUnsignedByte();
         world.bag.read(in);
+        world.selectSlot(belt);
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
             var cell = new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt());
@@ -130,7 +137,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             pack.open=!pack.open; Gdx.input.setCursorCatched(!pack.open);
         }
-        for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) world.selectSlot(i);
+        for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) pendingBelt = i;
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);

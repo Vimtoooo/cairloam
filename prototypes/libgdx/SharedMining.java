@@ -1,6 +1,7 @@
 import com.badlogic.gdx.utils.JsonReader;
 import java.io.*;
 import java.net.*;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -15,7 +16,12 @@ final class SharedMining {
     private final long[] lastInput = new long[2];
     private final List<TripWorld.Cell> changes = new ArrayList<>();
 
-    SharedMining() throws IOException {
+    private final SharedSave save;
+    private boolean failed;
+    private int ticks;
+
+    SharedMining(SharedSave save) throws IOException {
+        this.save = save;
         try (var source = SharedMining.class.getResourceAsStream("/m1-trip.json")) {
             if (source == null) throw new IOException("Missing world fixture");
             var fixture = new JsonReader().parse(source);
@@ -28,15 +34,37 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        if (save != null) save.open(players, lastIntent, changes);
+    }
+
+    private void checkpoint() throws IOException {
+        if (failed) throw new IOException("Shared save failed. Restart the host.");
+        if (save == null) return;
+        try { save.commit(players, lastIntent, changes); }
+        catch (IOException ex) {
+            failed = true;
+            System.err.println("Shared save failed. Stop and reopen the session: " + ex.getMessage());
+            throw ex;
+        }
+    }
+
+    private synchronized void checkpointQuietly() {
+        try { checkpoint(); } catch (IOException ignored) { /* checkpoint reports the failure */ }
     }
 
     private synchronized void tick() {
+        if (failed || (!present[0] && !present[1])) return;
         for (int i = 0; i < players.length; i++) {
+            if (!present[i]) continue;
             int keys = System.nanoTime() - lastInput[i] < 300_000_000L ? movement[i] : 0;
             int forward = (keys & 1) - ((keys >> 1) & 1);
             int right = ((keys >> 2) & 1) - ((keys >> 3) & 1);
             players[i].playerStep(forward, right, heading[i], (keys & 16) != 0,
                 (keys & 32) != 0, (keys & 64) != 0);
+        }
+        if (++ticks == 60) {
+            ticks = 0;
+            checkpointQuietly();
         }
     }
 
@@ -53,16 +81,24 @@ final class SharedMining {
     private synchronized int[] apply(int player, int action, int intent) throws IOException {
         var w = players[player];
         if (action != STATUS && action != WEST && action != EAST) throw new IOException("Unknown action");
-        if (action != STATUS) mine(player, intent, w.resources.get(action - 1));
+        if (failed) throw new IOException("Shared session unavailable");
+        if (action != STATUS && intent > lastIntent[player]) {
+            mine(player, intent, w.resources.get(action - 1));
+            checkpoint();
+        }
         return new int[]{w.tile(w.resources.get(0)), w.tile(w.resources.get(1)),
             players[0].bag.count(TripWorld.AMBER), players[1].bag.count(TripWorld.AMBER)};
     }
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
-            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, boolean slots) throws IOException {
+            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, boolean slots, int belt) throws IOException {
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
             throw new IOException("Invalid frame");
         var w = players[player];
+        if (belt < -1 || belt >= FieldBag.QUICK) throw new IOException("Invalid belt slot");
+        if (failed) throw new IOException("Shared session unavailable");
+        boolean commit = intent > lastIntent[player] || (belt >= 0 && belt != w.hand);
+        if (belt >= 0) w.selectSlot(belt);
         movement[player] = keys;
         heading[player] = yaw;
         lastInput[player] = System.nanoTime();
@@ -72,6 +108,7 @@ final class SharedMining {
                 (float)(Math.sin(yaw)*Math.cos(pitch)));
             mine(player, intent, ray != null && ray.cell().equals(expected) ? expected : null);
         }
+        if (commit) checkpoint();
         for (int i = 0; i < players.length; i++) {
             var actor = players[i];
             snapshot.writeBoolean(present[i]);
@@ -81,7 +118,7 @@ final class SharedMining {
         }
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
-        if (slots) w.bag.write(snapshot);
+        if (slots) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
         else for (int count : w.bag.totals()) snapshot.writeInt(count);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) {
@@ -90,14 +127,47 @@ final class SharedMining {
         }
     }
 
-    private void serve(Socket socket, int player) {
+    // Zero requests the first available seat. Explicit seats are stable across connections.
+    private synchronized int admit(int seat) {
+        if (failed || (save != null && seat == 0)) return -1;
+        for (int i = 0; i < players.length; i++) {
+            if (!present[i] && (seat == 0 || seat == i + 1)) {
+                present[i] = true;
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static int requestedSeat(String name) {
+        return switch (name) {
+            case "A" -> 1;
+            case "B" -> 2;
+            default -> throw new IllegalArgumentException("Choose player A or B");
+        };
+    }
+
+    static int connect(DataInputStream in, DataOutputStream out, int seat) throws IOException {
+        out.writeByte(seat);
+        out.flush();
+        int player = in.readUnsignedByte();
+        if (player == 0) throw new IOException("Seat unavailable. Use A or B for a saved session and close its previous client.");
+        return player;
+    }
+
+    private void serve(Socket socket) {
+        int player = -1;
         try (socket) {
             var in = new DataInputStream(socket.getInputStream());
             socket.setTcpNoDelay(true);
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            synchronized (this) { present[player] = true; }
+            socket.setSoTimeout(3000);
+            player = admit(in.readUnsignedByte());
             out.writeByte(player + 1);
+            if (player >= 0) out.writeInt(lastIntent[player]);
             out.flush();
+            if (player < 0) return;
+            socket.setSoTimeout(0);
             var bytes = new ByteArrayOutputStream();
             var snapshotStream = new DataOutputStream(bytes);
             Boolean graphical = null;
@@ -113,8 +183,9 @@ final class SharedMining {
                     int keys = in.readUnsignedByte();
                     double yaw = in.readDouble(), pitch = in.readDouble();
                     int since = in.readInt();
+                    int belt = action == SLOT_FRAME ? in.readByte() : -1;
                     var expected = intent > 0 ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
-                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action==SLOT_FRAME);
+                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action==SLOT_FRAME, belt);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);
@@ -124,31 +195,31 @@ final class SharedMining {
         } catch (IOException ex) {
             System.err.println("Player " + (player + 1) + " disconnected: " + ex.getMessage());
         } finally {
-            synchronized (this) { present[player] = false; movement[player] = 0; }
+            if (player >= 0) synchronized (this) { present[player] = false; movement[player] = 0; checkpointQuietly(); }
         }
     }
 
-    private void host(int port) throws IOException {
+    void host(int port) throws IOException {
         var clock = Executors.newSingleThreadScheduledExecutor();
         clock.scheduleAtFixedRate(this::tick, 0, 1_000_000_000L / 60, TimeUnit.NANOSECONDS);
-        try (var workers = Executors.newFixedThreadPool(2);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor();
              var listener = new ServerSocket(port, 2, InetAddress.getLoopbackAddress())) {
+            if (save != null) Runtime.getRuntime().addShutdownHook(new Thread(this::checkpointQuietly));
             System.out.println("Hosting on port " + listener.getLocalPort());
-            for (int i = 0; i < 2; i++) {
-                int player = i;
+            while (true) {
                 var socket = listener.accept();
-                workers.submit(() -> serve(socket, player));
+                workers.submit(() -> serve(socket));
             }
         } finally { clock.shutdownNow(); }
     }
 
-    private static void join(int port) throws IOException {
+    private static void join(int port, int seat) throws IOException {
         try (var socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
             var in = new DataInputStream(socket.getInputStream());
             var out = new DataOutputStream(socket.getOutputStream());
             var keyboard = new BufferedReader(new InputStreamReader(System.in));
-            System.out.println("Player " + in.readUnsignedByte() + ". Commands: west, east, look, quit");
-            int intent = 0;
+            System.out.println("Player " + connect(in, out, seat) + ". Commands: west, east, look, quit");
+            int intent = in.readInt();
             String command = "look";
             while (command != null && !command.equals("quit")) {
                 int action = switch (command) {
@@ -171,11 +242,15 @@ final class SharedMining {
     }
 
     public static void main(String[] args) {
-        if (args.length > 2) throw new IllegalArgumentException("Expected --host [port] or --join [port]");
-        int port = args.length == 2 ? Integer.parseInt(args[1]) : 41027;
+        if (args.length > 3) throw new IllegalArgumentException("Expected --host [port [save-file]] or --join [port [A|B]]");
+        int port = args.length >= 2 ? Integer.parseInt(args[1]) : 41027;
         try {
-            if (args[0].equals("--host")) new SharedMining().host(port);
-            else join(port);
+            if (args[0].equals("--host")) {
+                try (var save = args.length == 3 ? new SharedSave(Path.of(args[2]), count -> {}) : null) {
+                    new SharedMining(save).host(port);
+                }
+            }
+            else join(port, args.length == 3 ? requestedSeat(args[2]) : 0);
         } catch (IOException ex) { throw new UncheckedIOException(ex); }
     }
 }
