@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3;
+    static final int FRAME = 3, SLOT_FRAME = 4;
     private final TripWorld[] players = new TripWorld[2];
     private final boolean[] present = new boolean[2];
     private final int[] movement = new int[2], lastIntent = new int[2];
@@ -46,7 +46,7 @@ final class SharedMining {
         if (cell == null) return;
         var w = players[player];
         int before = w.tile(cell);
-        w.mine(cell, w.stacks);
+        w.mine(cell);
         if (w.tile(cell) != before) changes.add(cell);
     }
 
@@ -55,11 +55,11 @@ final class SharedMining {
         if (action != STATUS && action != WEST && action != EAST) throw new IOException("Unknown action");
         if (action != STATUS) mine(player, intent, w.resources.get(action - 1));
         return new int[]{w.tile(w.resources.get(0)), w.tile(w.resources.get(1)),
-            players[0].stacks[TripWorld.AMBER], players[1].stacks[TripWorld.AMBER]};
+            players[0].bag.count(TripWorld.AMBER), players[1].bag.count(TripWorld.AMBER)};
     }
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
-            int keys, double yaw, double pitch, int since, TripWorld.Cell expected) throws IOException {
+            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, boolean slots) throws IOException {
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
             throw new IOException("Invalid frame");
         var w = players[player];
@@ -77,11 +77,12 @@ final class SharedMining {
             snapshot.writeBoolean(present[i]);
             snapshot.writeDouble(actor.x); snapshot.writeDouble(actor.y); snapshot.writeDouble(actor.z);
             snapshot.writeBoolean(actor.crouched);
-            snapshot.writeInt(actor.stacks[TripWorld.AMBER]);
+            snapshot.writeInt(actor.bag.count(TripWorld.AMBER));
         }
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
-        for (int count : w.stacks) snapshot.writeInt(count);
+        if (slots) w.bag.write(snapshot);
+        else for (int count : w.bag.totals()) snapshot.writeInt(count);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) {
             var c = changes.get(i);
@@ -104,15 +105,16 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                if (graphical == null) graphical = action == FRAME;
-                if (graphical != (action == FRAME)) throw new IOException("Client mode changed");
+                boolean frameRequest=action==FRAME || action==SLOT_FRAME;
+                if (graphical == null) graphical = frameRequest;
+                if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
                     bytes.reset();
                     int keys = in.readUnsignedByte();
                     double yaw = in.readDouble(), pitch = in.readDouble();
                     int since = in.readInt();
                     var expected = intent > 0 ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
-                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected);
+                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action==SLOT_FRAME);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);

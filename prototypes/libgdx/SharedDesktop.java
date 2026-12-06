@@ -30,6 +30,7 @@ class SharedDesktop extends ApplicationAdapter {
     private RidgeGrazer grazer;
     private SpriteBatch hud;
     private BitmapFont font;
+    private PlayerPack pack;
     private final Matrix4 projection = new Matrix4();
 
     SharedDesktop(int port) { this.port = port; }
@@ -78,6 +79,7 @@ class SharedDesktop extends ApplicationAdapter {
         camera.far = 180;
         hud = new SpriteBatch();
         font = new BitmapFont();
+        pack=new PlayerPack();
     }
 
     private void exchange(int keys, boolean mine) throws IOException {
@@ -86,7 +88,7 @@ class SharedDesktop extends ApplicationAdapter {
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
         var ray = mine ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
-        out.writeByte(SharedMining.FRAME);
+        out.writeByte(SharedMining.SLOT_FRAME);
         out.writeInt(ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
@@ -110,7 +112,7 @@ class SharedDesktop extends ApplicationAdapter {
         }
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
-        for (int i = 0; i < world.stacks.length; i++) world.stacks[i] = in.readInt();
+        world.bag.read(in);
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
             var cell = new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt());
@@ -124,8 +126,13 @@ class SharedDesktop extends ApplicationAdapter {
 
     private void input() {
         if (disconnected != null) return;
+        boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
+        if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
+            pack.open=!pack.open; Gdx.input.setCursorCatched(!pack.open);
+        }
+        for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) world.selectSlot(i);
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
-        boolean captured = Gdx.input.isCursorCatched();
+        boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         int keys = 0;
         if (captured) {
@@ -135,7 +142,7 @@ class SharedDesktop extends ApplicationAdapter {
                 | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
                 | pressed(Input.Keys.SPACE, 64);
-        } else if (click) Gdx.input.setCursorCatched(true);
+        } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
         if (System.nanoTime() < nextPoll && !click) return;
         try {
             exchange(keys, captured && click);
@@ -172,18 +179,20 @@ class SharedDesktop extends ApplicationAdapter {
         hud.begin();
         int top = Gdx.graphics.getHeight();
         font.draw(hud,"Shared meadow   |   Player " + player + "   |   Health " + world.health,14,top-14);
-        font.draw(hud,"Your amber " + world.stacks[TripWorld.AMBER] + "    Soil " + world.stacks[TripWorld.SOIL]
-            + "    Flint " + world.stacks[TripWorld.FLINT],14,top-38);
+        font.draw(hud,"Your amber " + world.bag.count(TripWorld.AMBER) + "    Soil " + world.bag.count(TripWorld.SOIL)
+            + "    Flint " + world.bag.count(TripWorld.FLINT),14,top-38);
         font.draw(hud,peerPresent ? "Other miner: " + peerAmber + " amber" : "Other miner offline",14,top-62);
         String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Esc release mouse"
             : "Click to control this miner";
         font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
+        pack.draw(hud,font,world,true);
     }
 
     public void resize(int width, int height) {
         if (height < 1) return;
+        pack.resize(width,height);
         camera.viewportWidth = width; camera.viewportHeight = height;
         projection.setToOrtho2D(0,0,width,height);
     }
@@ -197,6 +206,6 @@ class SharedDesktop extends ApplicationAdapter {
     public void dispose() {
         closeSocket();
         terrain.dispose(); models.dispose(); peer.model.dispose(); grazer.model.model.dispose();
-        hud.dispose(); font.dispose();
+        hud.dispose(); font.dispose(); pack.dispose();
     }
 }

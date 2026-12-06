@@ -18,7 +18,7 @@ public class BlockInteractionCheck {
         act(world, "mine", floor);
         act(world, "mine", shale);
         TripReplay.check(world.tile(floor) == TripWorld.SOIL && world.tile(shale) == TripWorld.SHALE
-            && world.stacks[TripWorld.SOIL] == 0 && world.stacks[TripWorld.SHALE] == 0, "Protection failed");
+            && world.bag.count(TripWorld.SOIL) == 0 && world.bag.count(TripWorld.SHALE) == 0, "Protection failed");
         act(world, "mine", soil);
         world.act(world.lastIntent, "mine", soil);
         world.selected = TripWorld.SOIL;
@@ -27,7 +27,7 @@ public class BlockInteractionCheck {
                 new TripWorld.Cell(98,world.standingY(98,2),2)}) {
             int before = world.tile(target);
             act(world, "place", target);
-            TripReplay.check(world.tile(target) == before && world.stacks[TripWorld.SOIL] == 1, "Invalid placement spent soil");
+            TripReplay.check(world.tile(target) == before && world.bag.count(TripWorld.SOIL) == 1, "Invalid placement spent soil");
         }
         for (var ore : world.resources) act(world, "mine", ore);
         act(world, "craft", null);
@@ -48,7 +48,7 @@ public class BlockInteractionCheck {
         world.save(save, () -> {});
         var restored = new TripWorld(fixture, 41027, 2);
         restored.load(save);
-        TripReplay.check(Arrays.equals(restored.stacks, world.stacks) && restored.selected == TripWorld.SHALE
+        TripReplay.check(Arrays.equals(restored.bag.totals(), world.bag.totals()) && restored.selected == TripWorld.SHALE
             && restored.tile(soil) == TripWorld.SHALE, "Building inventory or terrain failed to restore");
         SurvivalCheck.legacySave(save, world);
         try (var old = new RandomAccessFile(save.toFile(), "rw")) {
@@ -58,22 +58,22 @@ public class BlockInteractionCheck {
             old.writeInt(0); old.writeBoolean(true); old.writeInt(1);
         }
         restored.load(save);
-        TripReplay.check(restored.health == 2 && restored.pick && restored.stacks[TripWorld.AMBER] == 1
-            && restored.stacks[TripWorld.RIDGEGLASS] == 1 && restored.selected == TripWorld.MASONRY
-            && restored.stacks[TripWorld.SOIL] == 0 && restored.stacks[TripWorld.SHALE] == 0,
+        TripReplay.check(restored.health == 2 && restored.pick && restored.bag.count(TripWorld.AMBER) == 1
+            && restored.bag.count(TripWorld.RIDGEGLASS) == 1 && restored.selected == TripWorld.MASONRY
+            && restored.bag.count(TripWorld.SOIL) == 0 && restored.bag.count(TripWorld.SHALE) == 0,
             "M3 save migration lost progress or retained unrelated slots");
         System.out.println("B1 six block types, tool and placement restrictions, retry and save passed.");
     }
 
     static void cycle(TripWorld world, int kind, TripWorld.Cell target) {
         world.selected = kind;
-        int initial = world.stacks[kind];
+        int initial = world.bag.count(kind);
         TripReplay.check(initial > 0, "Missing material for test");
         act(world, "place", target);
         world.act(world.lastIntent, "place", target);
-        TripReplay.check(world.tile(target) == kind && world.stacks[kind] == initial-1, "Wrong placement");
+        TripReplay.check(world.tile(target) == kind && world.bag.count(kind) == initial-1, "Wrong placement");
         act(world, "mine", target);
         world.act(world.lastIntent, "mine", target);
-        TripReplay.check(world.tile(target) == 0 && world.stacks[kind] == initial, "Wrong recovery");
+        TripReplay.check(world.tile(target) == 0 && world.bag.count(kind) == initial, "Wrong recovery");
     }
 }

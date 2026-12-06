@@ -12,7 +12,8 @@ final class TripWorld {
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, CHISEL_USES = 4;
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone"};
     final Map<Cell,int[]> boxes = new HashMap<>(), piles = new HashMap<>();
-    final int[] stacks = new int[BLOCK_NAMES.length];
+    final FieldBag bag = new FieldBag();
+    int hand;
     int selected = MASONRY;
     int milestone, lastIntent;
     static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
@@ -49,8 +50,8 @@ final class TripWorld {
         var setup = fixture.require("setup");
         for (var column : setup.require("surface_resource_columns_xz"))
             resources.add(surface(column));
-        stacks[AMBER] = setup.getInt("raw_units");
-        stacks[MASONRY] = setup.getInt("crafted_blocks");
+        bag.add(AMBER,setup.getInt("raw_units"));
+        bag.add(MASONRY,setup.getInt("crafted_blocks"));
         x = fixture.require("route_x").getInt(0) + 0.5;
         z = bounds.getInt("route_z") + 0.5;
         y = height(floor(x), floor(z)) + 1;
@@ -218,27 +219,100 @@ final class TripWorld {
         return pick ? "Flint pick" : "Bare hands";
     }
 
-    enum BenchRecipe {
-        CHISEL("Make shale chisel", 2), REPAIR("Repair chisel", 1);
+    enum Recipe {
+        MASON("Amber masonry", MASONRY, false, "22"),
+        TABLE("Field bench", BENCH, false, "11","11"),
+        PICK("Flint pick", 0, false, "5"),
+        CRATE("Storage box", BOX, true, "101","030"),
+        CUT("Shale masonry", MASONRY, true, "444"),
+        CHISEL("Shale chisel", 0, true, "4","4"),
+        REPAIR("Chisel repair", 0, true, "4");
+
         final String title;
-        final int shale;
-        BenchRecipe(String title, int shale) { this.title = title; this.shale = shale; }
+        final int output;
+        final boolean bench;
+        final String[] rows;
+        final int[] cost = new int[BLOCK_NAMES.length];
+        Recipe(String title,int output,boolean bench,String... rows) {
+            this.title=title; this.output=output; this.bench=bench; this.rows=rows;
+            for (String row : rows) for (char digit : row.toCharArray()) if (digit!='0') cost[digit-'0']++;
+        }
+        boolean matches(int[] grid,int edge) {
+            for (int oy=0;oy<=edge-rows.length;oy++) for (int ox=0;ox<=edge-rows[0].length();ox++) {
+                boolean match=true;
+                for (int y=0;y<edge;y++) for (int x=0;x<edge;x++) {
+                    int dx=x-ox, dy=y-oy;
+                    int want=dy>=0 && dy<rows.length && dx>=0 && dx<rows[0].length() ? rows[dy].charAt(dx)-'0' : 0;
+                    if (grid[y*edge+x]!=want) match=false;
+                }
+                if (match) return true;
+            }
+            return false;
+        }
         String blockedReason(TripWorld w) {
-            if (this == CHISEL && w.chiselUses >= 0) return "Already crafted";
-            if (this == REPAIR && w.chiselUses < 0) return "Craft the chisel first";
-            if (this == REPAIR && w.chiselUses == CHISEL_USES) return "Already at full condition";
-            int missing = shale - w.stacks[SHALE];
-            return missing > 0 ? "Need " + missing + " more shale" : "";
+            if (this==PICK && (w.version!=2 || w.pick)) return "Pick unavailable";
+            if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
+            if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
+            if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";
+            for (int k=1;k<cost.length;k++) {
+                int missing=cost[k]-w.bag.count(k);
+                if (missing>0) return "Need "+missing+" more "+BLOCK_NAMES[k].toLowerCase(Locale.ROOT);
+            }
+            return trial(w)==null ? "Pack full" : "";
+        }
+        FieldBag trial(TripWorld w) {
+            var result=new FieldBag();
+            result.copyFrom(w.bag);
+            for (int k=1;k<cost.length;k++) if (cost[k]>0) result.take(k,cost[k],w.hand);
+            return output==0 || result.add(output,1)==1 ? result : null;
         }
     }
 
-    void benchCraft(int id, Cell cell, BenchRecipe recipe) {
-        if (id <= lastIntent) return;
-        lastIntent = id;
-        if (tile(cell) != BENCH || !recipe.blockedReason(this).isEmpty()) return;
-        stacks[SHALE] -= recipe.shale;
-        chiselUses = CHISEL_USES;
-        chiselEquipped = true;
+    void craft(int id,Cell station,Recipe recipe) {
+        if (id<=lastIntent) return;
+        lastIntent=id;
+        applyRecipe(station,recipe);
+    }
+
+    private void applyRecipe(Cell station,Recipe recipe) {
+        if ((recipe.bench && (station==null || tile(station)!=BENCH)) || !recipe.blockedReason(this).isEmpty()) return;
+        bag.copyFrom(recipe.trial(this));
+        if (recipe==Recipe.PICK) pick=true;
+        if (recipe==Recipe.MASON || recipe==Recipe.CUT) milestone=1;
+        if (recipe==Recipe.CHISEL || recipe==Recipe.REPAIR) { chiselUses=CHISEL_USES; chiselEquipped=true; }
+    }
+
+    void selectSlot(int slot) { hand=slot; selected=bag.kind[slot]; }
+
+    void equip(int kind) {
+        int i=bag.first(kind);
+        if (i<0) return;
+        if (i>=FieldBag.QUICK) { bag.swap(i,hand); i=hand; }
+        selectSlot(i);
+    }
+
+    void depositSlot(int id,Cell box,int slot,boolean half) {
+        if (id<=lastIntent) return;
+        lastIntent=id;
+        deposit(box,slot,half);
+    }
+
+    private void deposit(Cell cell,int slot,boolean half) {
+        var box=boxes.get(cell);
+        if (box==null || slot<0 || bag.kind[slot]==0) return;
+        int kind=bag.kind[slot], amount=bag.quantity[slot];
+        if (half) amount=(amount+1)/2;
+        amount=Math.min(amount,Integer.MAX_VALUE-box[kind]);
+        bag.take(kind,amount,slot);
+        box[kind]+=amount;
+    }
+
+    void collectAtFeet() {
+        var feet = new Cell(floor(x),floor(y),floor(z));
+        int[] pile=piles.get(feet);
+        if (pile==null) return;
+        for (int k=1;k<pile.length;k++) pile[k]-=bag.add(k,pile[k]);
+        if (Arrays.stream(pile).allMatch(n->n==0)) piles.remove(feet);
     }
 
     private boolean grazerOccupies(Cell c) {
@@ -247,14 +321,12 @@ final class TripWorld {
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
-    void mine(Cell cell, int[] inventory) {
+    void mine(Cell cell) {
         int kind = tile(cell);
         if (kind == 0 || cell.y == minY || (needsPick(kind) && (!pick || chiselEquipped))) return;
-        if (kind == VEINSTONE) {
-            if (!chiselEquipped || chiselUses <= 0) return;
-            chiselUses--;
-        }
-        inventory[kind]++;
+        if (kind == VEINSTONE && (!chiselEquipped || chiselUses <= 0)) return;
+        if (bag.add(kind,1)==0) return;
+        if (kind==VEINSTONE) chiselUses--;
         setTile(cell, 0);
         spill(cell, boxes.remove(cell));
         spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
@@ -264,61 +336,47 @@ final class TripWorld {
         if (id <= lastIntent) return;
         lastIntent = id;
         switch (action) {
-            case "mine" -> mine(cell, stacks);
-            case "craftBox" -> {
-                if (stacks[MASONRY] > 0) { stacks[MASONRY]--; stacks[BOX]++; }
-            }
-            case "craftBench" -> {
-                if (stacks[SOIL] >= 4) { stacks[SOIL] -= 4; stacks[BENCH]++; }
-            }
+            case "mine" -> mine(cell);
+            case "craftBench" -> applyRecipe(null,Recipe.TABLE);
             case "switchTool" -> {
                 if (chiselUses >= 0) chiselEquipped = !chiselEquipped;
             }
             case "drop", "dropStack" -> {
                 Cell feet = new Cell(floor(x),floor(y),floor(z));
-                if (!inside(feet) || tile(feet) != 0 || stacks[selected] == 0) return;
-                int[] items = new int[stacks.length];
-                items[selected] = action.equals("drop") ? 1 : stacks[selected];
-                stacks[selected] -= items[selected];
+                if (!inside(feet) || tile(feet) != 0 || bag.count(selected) == 0) return;
+                int[] items = new int[BLOCK_NAMES.length];
+                items[selected] = action.equals("drop") ? 1 : bag.quantity[bag.kind[hand]==selected ? hand : bag.first(selected)];
+                bag.take(selected,items[selected],hand);
                 spill(feet, items);
             }
-            case "collect" -> {
-                int[] items = piles.remove(new Cell(floor(x), floor(y), floor(z)));
-                if (items != null) for (int i=1; i<items.length; i++) stacks[i] += items[i];
+            case "collect" -> collectAtFeet();
+            case "deposit", "depositHalf" -> deposit(cell,bag.kind[hand]==selected ? hand : bag.first(selected),action.endsWith("Half"));
+            case "withdraw", "withdrawHalf" -> {
+                int[] box=boxes.get(cell);
+                if (box==null || selected==0) return;
+                int amount=box[selected];
+                if (action.endsWith("Half")) amount=amount/2+amount%2;
+                box[selected]-=bag.add(selected,amount);
             }
-            case "deposit", "depositHalf", "withdraw", "withdrawHalf" -> {
-                int[] box = boxes.get(cell);
-                if (box == null) return;
-                boolean deposit = action.startsWith("deposit");
-                int[] from = deposit ? stacks : box, to = deposit ? box : stacks;
-                int amount = from[selected];
-                if (action.endsWith("Half")) amount = amount/2 + amount%2;
-                from[selected] -= amount;
-                to[selected] += amount;
-            }
-            case "upgrade" -> {
-                if (version == 2 && stacks[FLINT] > 0 && !pick) { stacks[FLINT]--; pick = true; }
-            }
-            case "craft" -> {
-                if (stacks[AMBER] >= 2) { stacks[AMBER] -= 2; stacks[MASONRY]++; milestone = 1; }
-            }
+            case "upgrade" -> applyRecipe(null,Recipe.PICK);
+            case "craft" -> applyRecipe(null,Recipe.MASON);
             case "place" -> {
-                if (stacks[selected] > 0 && inside(cell) && tile(cell) == 0 && !piles.containsKey(cell) && !overlaps(cell) && !grazerOccupies(cell)) {
+                if (bag.count(selected) > 0 && inside(cell) && tile(cell) == 0 && !piles.containsKey(cell) && !overlaps(cell) && !grazerOccupies(cell)) {
                     setTile(cell, selected);
-                    if (selected == BOX) boxes.put(cell,new int[stacks.length]);
-                    stacks[selected]--;
+                    if (selected == BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
+                    bag.take(selected,1,hand);
                 }
             }
             default -> throw new IllegalArgumentException(action);
         }
     }
-    int[] inventory() { return new int[]{stacks[AMBER], stacks[MASONRY], milestone}; }
+    int[] inventory() { return new int[]{bag.count(AMBER), bag.count(MASONRY), milestone}; }
 
     private void spill(Cell at, int[] items) {
         if (items == null || Arrays.stream(items).allMatch(n -> n == 0)) return;
         int h = at.y;
         while (h > minY && tile(new Cell(at.x,h-1,at.z)) == 0) h--;
-        int[] pile = piles.computeIfAbsent(new Cell(at.x,h,at.z), ignored -> new int[stacks.length]);
+        int[] pile = piles.computeIfAbsent(new Cell(at.x,h,at.z), ignored -> new int[BLOCK_NAMES.length]);
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
@@ -327,7 +385,7 @@ final class TripWorld {
         for (var entry : locations.entrySet()) {
             var c = entry.getKey();
             out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z);
-            for (int i=1; i<stacks.length; i++) out.writeInt(entry.getValue()[i]);
+            for (int i=1; i<BLOCK_NAMES.length; i++) out.writeInt(entry.getValue()[i]);
         }
     }
 
@@ -337,7 +395,7 @@ final class TripWorld {
         for (int n=0; n<count; n++) {
             var c = new Cell(in.readInt(),in.readInt(),in.readInt());
             if (!inside(c) || tile(c) != expectedTile || locations.containsKey(c)) throw new IOException("Invalid storage location");
-            int[] items = new int[stacks.length];
+            int[] items = new int[BLOCK_NAMES.length];
             for (int i=1; i<=lastKind; i++) {
                 items[i] = in.readInt();
                 if (items[i] < 0) throw new IOException("Negative item count");
@@ -349,7 +407,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(5); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(6); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -360,13 +418,14 @@ final class TripWorld {
             }
             if (version == 2) {
                 out.writeInt(health); out.writeInt(graceTicks); out.writeInt(grazerPhase);
-                out.writeInt(stacks[FLINT]); out.writeBoolean(pick); out.writeInt(stacks[RIDGEGLASS]);
+                out.writeInt(bag.count(FLINT)); out.writeBoolean(pick); out.writeInt(bag.count(RIDGEGLASS));
             }
-            out.writeInt(stacks[SOIL]); out.writeInt(stacks[SHALE]); out.writeInt(selected);
-            out.writeInt(stacks[BOX]);
+            out.writeInt(bag.count(SOIL)); out.writeInt(bag.count(SHALE)); out.writeInt(selected);
+            out.writeInt(bag.count(BOX));
             writeStacks(out,boxes); writeStacks(out,piles);
-            out.writeInt(stacks[BENCH]); out.writeInt(stacks[VEINSTONE]);
+            out.writeInt(bag.count(BENCH)); out.writeInt(bag.count(VEINSTONE));
             out.writeInt(chiselUses); out.writeBoolean(chiselEquipped);
+            out.writeByte(hand); bag.write(out);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -374,10 +433,11 @@ final class TripWorld {
     }
     void load(Path path) throws IOException {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
+            int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 5 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 6 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            int lastKind = format == 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
+            int lastKind = format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
@@ -404,7 +464,7 @@ final class TripWorld {
             selected = MASONRY;
             if (format >= 3) {
                 stacks[SOIL] = in.readInt(); stacks[SHALE] = in.readInt(); selected = in.readInt();
-                if (selected < SOIL || selected > lastKind || stacks[SOIL] < 0 || stacks[SHALE] < 0)
+                if (selected < (format>=6 ? 0 : SOIL) || selected > lastKind || stacks[SOIL] < 0 || stacks[SHALE] < 0)
                     throw new IOException("Invalid building inventory");
             }
             boxes.clear(); piles.clear(); stacks[BOX] = 0;
@@ -416,12 +476,33 @@ final class TripWorld {
                     throw new IOException("Missing box inventory");
             }
             stacks[BENCH] = stacks[VEINSTONE] = 0; chiselUses = -1; chiselEquipped = false;
-            if (format == 5) {
+            if (format >= 5) {
                 stacks[BENCH] = in.readInt(); stacks[VEINSTONE] = in.readInt();
                 chiselUses = in.readInt(); chiselEquipped = in.readBoolean();
                 if (stacks[BENCH]<0 || stacks[VEINSTONE]<0 || chiselUses < -1 || chiselUses > CHISEL_USES
                     || (chiselEquipped && chiselUses < 0)) throw new IOException("Invalid workbench inventory");
             }
+            if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
+            var loaded=new FieldBag();
+            if (format>=6) {
+                hand=in.readUnsignedByte();
+                loaded.read(in);
+                if (hand>=FieldBag.QUICK || !Arrays.equals(loaded.totals(),stacks)) throw new IOException("Inconsistent pack");
+            } else {
+                int[] overflow=new int[BLOCK_NAMES.length];
+                for (int k=1;k<stacks.length;k++) overflow[k]=stacks[k]-loaded.add(k,stacks[k]);
+                if (Arrays.stream(overflow).anyMatch(n->n>0)) {
+                    var feet=new Cell(floor(x),floor(y),floor(z));
+                    while (inside(feet) && (tile(feet)!=0 || piles.containsKey(feet)))
+                        feet=new Cell(feet.x,feet.y+1,feet.z);
+                    if (!inside(feet)) throw new IOException("No space for legacy overflow");
+                    piles.put(feet,overflow);
+                }
+                int slot=loaded.first(selected);
+                hand=slot<0 ? 0 : Math.min(slot,FieldBag.QUICK-1);
+                if (slot>=FieldBag.QUICK) loaded.swap(hand,slot);
+            }
+            bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);
         }

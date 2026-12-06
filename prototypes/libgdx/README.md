@@ -14,9 +14,9 @@ You spawn facing east. Walk forward to the two amber tiles beside the level stri
 |---|---|
 | Walk, look, jump | WASD, mouse, Space |
 | Sprint forward, crouch | Left Ctrl + forward, Left Shift |
-| Open or close inventory | E, or Esc to close. Click a stack to equip it or a recipe to craft. |
+| Open or close inventory | E, or Esc to close. Click a belt slot to equip it. Select a pattern, then click Take result. |
 | Cycle material, pick matching owned block | Mouse wheel, middle click |
-| Select building material | 1 soil, 2 amber, 3 masonry, 4 shale, 5 flint, 6 ridgeglass, 7 box, 8 workbench, 9 veinstone |
+| Select building material | 1–9 select the corresponding belt slot. Right-click a carry slot in the pack to swap it with the active belt slot. |
 | Mine, craft, place | Left click, C, right click |
 | Drop one, drop stack, collect at feet | Q, Left Ctrl + Q, F |
 | Open box, transfer all or half | Right-click box, then left- or right-click the source stack. Crouch to place against a box. |
@@ -28,11 +28,17 @@ Closing the window saves the world under `%LOCALAPPDATA%\Cairloam`. With no argu
 
 To verify exploration on Windows, package with the Maven command below and run `python prototypes/libgdx/benchmark_frames.py build/ridge-capture --ridge --memory --adapter "RTX 3050"` from the repository root. Choose a fresh output directory each time. The runner verifies two round trips and records raw frame intervals and peak working set for each process. See the [M2 criteria and results](../../docs/specs/02-exploration.md).
 
+## Pack and workbench
+
+The belt and carry grid each hold nine stacks of up to 32 materials. Mining fills matching stacks before empty slots. A full pack can block a harvest. Walk onto a loose pile or press F to collect what fits.
+
+Press E for the 2×2 hand pattern. Place a workbench and right-click its face for the 3×3 bench pattern. Click a material in your pack and then a grid cell to sketch the pattern. Right-click a pattern cell to erase it. You can also click a named pattern to lay it out. Click the result to spend the displayed ingredients. The [recipe table](../../docs/specs/09-field-pack.md) gives the layouts and gathering routes.
+
 ## Verify the trip
 
-For the M3 survival playtest, launch with `--seed` and a previously unused integer. Ask a new player to bring home ridgeglass and let them follow the HUD. To check the mechanics separately, run the headless suite below and the packaged ridge runner above. Old M2 worlds acquire survival state when next saved. Both generators retain their terrain. Format 5 saves inventory, storage, equipped tool and chisel condition. Formats 1 through 4 remain readable. See the [workbench trip](../../docs/specs/07-craft-and-harvest.md). See the [M3 acceptance criteria](../../docs/specs/03-ridge-survival.md).
+For the M3 survival playtest, launch with `--seed` and a previously unused integer. Ask a new player to bring home ridgeglass and let them follow the HUD. To check the mechanics separately, run the headless suite below and the packaged ridge runner above. Old M2 worlds acquire survival state when next saved. Both generators retain their terrain. Format 6 saves the ordered pack and active belt slot. Formats 1 through 5 migrate on load, with excess stock placed in a recoverable pile. See the [workbench trip](../../docs/specs/07-craft-and-harvest.md). See the [M3 acceptance criteria](../../docs/specs/03-ridge-survival.md).
 
-From the repository root, run `python prototypes/libgdx/check_replay.py` with a JDK 21 or newer on PATH. Use `--jdk "path/to/jdk"` to select a JDK. The first run downloads libGDX core 1.13.1 from Maven Central into the ignored build directory and checks its pinned SHA-256. Each run compiles the two Java sources and creates temporary saves.
+From the repository root, run `python prototypes/libgdx/check_replay.py` with a JDK 21 or newer on PATH. Use `--jdk "path/to/jdk"` to select a JDK. The first run downloads libGDX core 1.13.1 from Maven Central into the ignored build directory and checks its pinned SHA-256. Each run compiles the simulation sources and creates temporary saves.
 
 The simulation reads the [shared fixture](../../tests/fixtures/m1-trip.json), walks its level strip at a fixed 60 updates per simulated second, and applies mining, crafting and placement intents directly to the world. The replay records observed coordinates and inventory. A second JVM opens the save, checks both edited cells and the player position, and records the final inventory for the [shared checker](../../scripts/check_trip.py).
 

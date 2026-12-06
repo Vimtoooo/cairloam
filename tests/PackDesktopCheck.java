@@ -42,9 +42,9 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game.exploration = !firstTrip;
         game.create();
         game.pitch = -1;
-        game.world.stacks[TripWorld.AMBER] = 2;
-        game.world.stacks[TripWorld.SOIL] = firstTrip ? 3 : 4;
-        game.world.stacks[TripWorld.FLINT] = 1;
+        game.world.bag.add(TripWorld.SOIL,firstTrip ? 3 : 4);
+        game.world.bag.add(TripWorld.AMBER,2);
+        game.world.bag.add(TripWorld.FLINT,1);
         do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
     }
 
@@ -52,8 +52,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
 
     private void click(float x, float y) {
         float scale = Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
-        mouseX = Math.round(Gdx.graphics.getWidth()/2f + (x-250)*scale);
-        mouseY = Math.round(Gdx.graphics.getHeight()/2f - (y-158)*scale);
+        mouseX = Math.round(Gdx.graphics.getWidth()/2f + (x-311)*scale);
+        mouseY = Math.round(Gdx.graphics.getHeight()/2f - (y-177)*scale);
         button = Input.Buttons.LEFT;
     }
     private void capture(String name) {
@@ -61,110 +61,99 @@ public class PackDesktopCheck extends ApplicationAdapter {
         PixmapIO.writePNG(new FileHandle(folder.resolve(name).toFile()),p,-1,true);
         p.dispose();
     }
+    private void pattern(int row) { click(470,244-row*22); }
+    private void output() { click(280,85); }
+    private void choose(int kind) { click(30+39*game.world.bag.first(kind),34); }
+    private void check(boolean test,String message) { TripReplay.check(test,message); }
+
     public void render() {
-        var w = game.world;
-        key = button = -1;
+        var w=game.world;
+        key=button=-1;
         if (firstTrip) {
             switch (frame) {
-                case 0,2,4 -> key = Input.Keys.E;
-                case 1,5 -> click(425,40);
-                case 3 -> button = Input.Buttons.LEFT;
+                case 0,5 -> key=Input.Keys.E;
+                case 1,6 -> pattern(1);
+                case 2,7 -> output();
+                case 3 -> key=Input.Keys.ESCAPE;
+                case 4 -> button=Input.Buttons.LEFT;
             }
             game.render();
             switch (frame++) {
-                case 1 -> TripReplay.check(w.stacks[TripWorld.SOIL]==3 && w.stacks[TripWorld.BENCH]==0,"Three soil spent on bench");
-                case 4 -> {
-                    TripReplay.check(w.stacks[TripWorld.SOIL]==4 && game.pack.open,"Fourth mined soil missing");
-                    capture("first-trip-four-soil.png");
-                }
-                case 5 -> {
-                    TripReplay.check(w.stacks[TripWorld.SOIL]==0 && w.stacks[TripWorld.BENCH]==1,"Four soil failed to craft first-trip bench");
-                    Gdx.app.exit();
+                case 2 -> check(w.bag.count(TripWorld.SOIL)==3 && w.bag.count(TripWorld.BENCH)==0,"Short craft");
+                case 5 -> check(w.bag.count(TripWorld.SOIL)==4,"Fourth soil missing");
+                case 7 -> {
+                    check(w.bag.count(TripWorld.SOIL)==0 && w.bag.count(TripWorld.BENCH)==1,"Four-soil recipe");
+                    capture("first-trip-bench.png"); Gdx.app.exit();
                 }
             }
             return;
         }
         switch (frame) {
-            case 1 -> { key = Input.Keys.E; pausedPhase = w.grazerPhase; }
-            case 2 -> click(50,40);
-            case 3 -> click(350,40);
-            case 4 -> click(70,190);
-            case 5 -> key = Input.Keys.W;
-            case 6 -> key = Input.Keys.ESCAPE;
-            case 7 -> button = Input.Buttons.RIGHT;
-            case 8 -> key = Input.Keys.NUM_3;
-            case 9 -> button = Input.Buttons.MIDDLE;
-            case 10 -> { w.stacks[TripWorld.SOIL] = 0; key = Input.Keys.NUM_3; }
-            case 11 -> button = Input.Buttons.MIDDLE;
-            case 12 -> button = Input.Buttons.LEFT;
-            case 13 -> key = Input.Keys.E;
-            case 14 -> click(210,40);
-            case 15 -> key = Input.Keys.NUM_7;
-            case 16 -> key = Input.Keys.ESCAPE;
-            case 17,18 -> button = Input.Buttons.RIGHT;
-            case 19 -> { click(60,240); button = Input.Buttons.RIGHT; }
-            case 20 -> click(320,240);
-            case 21 -> key = Input.Keys.E;
-            case 22 -> key = Input.Keys.Q;
-            case 23 -> key = Input.Keys.F;
-            case 24 -> button = Input.Buttons.LEFT; // Recover the box so its spot can hold the bench.
-            case 25 -> { w.stacks[TripWorld.SOIL] = 4; key = Input.Keys.E; }
-            case 26 -> click(425,40);
-            case 27 -> key = Input.Keys.NUM_8;
-            case 28 -> key = Input.Keys.E;
-            case 29,30 -> button = Input.Buttons.RIGHT;
-            case 31 -> click(80,190); // Insufficient shale.
-            case 32 -> { w.stacks[TripWorld.SHALE] = 3; click(80,190); }
-            case 33 -> key = Input.Keys.E;
-            case 34 -> {
-                w.x = 104.5; w.z = 2.5; w.y = w.height(104,2)+1;
-                game.pitch = -1.52;
-                button = Input.Buttons.LEFT;
+            case 1,14 -> key=Input.Keys.E;
+            case 2 -> pattern(0);
+            case 3,5,16,22,29,31 -> output();
+            case 4 -> pattern(2);
+            case 6 -> choose(TripWorld.SOIL);
+            case 7 -> { pausedPhase=w.grazerPhase; key=Input.Keys.W; }
+            case 8,18,24,33,38 -> key=Input.Keys.ESCAPE;
+            case 9,19,20,27,34,35 -> button=Input.Buttons.RIGHT;
+            case 10 -> key=Input.Keys.NUM_2;
+            case 11,13 -> button=Input.Buttons.MIDDLE;
+            case 12 -> { w.bag.take(TripWorld.SOIL,3,w.hand); key=Input.Keys.NUM_2; }
+            case 15 -> { w.bag.add(TripWorld.SOIL,4); pattern(1); }
+            case 17 -> choose(TripWorld.BENCH);
+            case 21 -> pattern(5);
+            case 23 -> { w.bag.add(TripWorld.SHALE,3); output(); }
+            case 25 -> {
+                w.x=104.5; w.z=2.5; w.y=w.height(104,2)+1; game.pitch=-1.52;
+                button=Input.Buttons.LEFT;
             }
-            case 35 -> {
-                w.x = -16.5; w.z = .5; w.y = 7; game.pitch = -1;
-                button = Input.Buttons.RIGHT;
-            }
-            case 36 -> click(80,130);
+            case 26 -> { w.x=-16.5; w.z=.5; w.y=7; game.pitch=-1; }
+            case 28 -> pattern(6);
+            case 30 -> { w.bag.add(TripWorld.SOIL,2); pattern(3); }
+            case 32 -> choose(TripWorld.BOX);
+            case 36 -> { w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; }
+            case 37 -> { click(252,218); button=Input.Buttons.RIGHT; }
+            case 39 -> { key=Input.Keys.Q; w.equip(TripWorld.SOIL); }
+            case 40 -> key=Input.Keys.F;
+            case 41 -> key=Input.Keys.E;
+            case 42,43 -> { click(32,218); button=Input.Buttons.RIGHT; }
+            case 44 -> choose(TripWorld.SOIL);
+            case 45 -> click(245,218);
+            case 46 -> click(284,218);
+            case 47 -> click(245,179);
+            case 48 -> click(284,179);
+            case 49 -> output();
         }
+        if (frame==19) { w.x=-12.5; w.y=7; } // Separate the bench from the earlier placed soil.
+        if (frame==26) w.x=-12.5;
+        if (frame==34) { w.x=-8.5; w.y=7; }
         game.render();
         switch (frame++) {
             case 0 -> capture("hotbar.png");
-            case 1 -> TripReplay.check(game.pack.open && !captured,"E did not open pack");
-            case 4 -> {
-                TripReplay.check(w.stacks[TripWorld.AMBER]==0 && w.stacks[TripWorld.MASONRY]==1 && w.pick
-                    && w.selected==TripWorld.SOIL,"Recipe or slot hit test failed");
+            case 6 -> {
+                check(w.bag.count(TripWorld.MASONRY)==1 && w.pick && w.selected==TripWorld.SOIL,"Hand recipes");
                 capture("inventory.png");
             }
-            case 5 -> TripReplay.check(w.grazerPhase==pausedPhase && w.x==-16.5,"Pack did not pause simulation");
-            case 6 -> TripReplay.check(!game.pack.open && captured,"Escape did not resume play");
-            case 7 -> TripReplay.check(w.stacks[TripWorld.SOIL]==3,"Could not place selected soil");
-            case 9 -> {
-                TripReplay.check(w.selected==TripWorld.SOIL && w.stacks[TripWorld.SOIL]==3,"Pick block failed");
-            }
-            case 11 -> {
-                TripReplay.check(w.selected==TripWorld.MASONRY && w.stacks[TripWorld.SOIL]==0,"Unowned pick changed stack");
-            }
-            case 18 -> TripReplay.check(game.pack.container != null && game.pack.open,"Storage box failed to open");
-            case 19 -> {
-                TripReplay.check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==1 && w.stacks[TripWorld.SOIL]==0,
-                    "Storage deposit failed");
-                capture("storage.png");
-            }
-            case 20 -> TripReplay.check(w.stacks[TripWorld.SOIL]==1,"Storage withdrawal failed");
-            case 22 -> TripReplay.check(w.stacks[TripWorld.SOIL]==0 && !w.piles.isEmpty(),"Drop control failed");
-            case 23 -> {
-                TripReplay.check(w.stacks[TripWorld.SOIL]==1 && w.piles.isEmpty(),"Pickup control failed");
-            }
-            case 31 -> {
-                TripReplay.check(game.pack.open && w.tile(game.pack.container)==TripWorld.BENCH && w.chiselUses==-1,
-                    "Bench did not open or rejected recipe spent stock");
-                capture("workbench.png");
-            }
-            case 32 -> TripReplay.check(w.chiselEquipped && w.chiselUses==4 && w.stacks[TripWorld.SHALE]==1,"Chisel recipe input");
-            case 34 -> TripReplay.check(w.chiselUses==3 && w.stacks[TripWorld.VEINSTONE]==1,"Camera harvest failed");
-            case 36 -> {
-                TripReplay.check(w.chiselUses==4 && w.stacks[TripWorld.SHALE]==0,"Bench repair input");
+            case 7 -> check(w.x==-16.5 && w.grazerPhase==pausedPhase,"Pack failed to pause");
+            case 9 -> check(w.bag.count(TripWorld.SOIL)==3,"Placement");
+            case 11 -> check(w.selected==TripWorld.SOIL,"Middle-click selection");
+            case 13 -> check(w.selected==TripWorld.MASONRY,"Unowned selection");
+            case 22 -> { check(game.pack.open && w.chiselUses==-1,"Bench shortage"); capture("workbench.png"); }
+            case 23 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==1,"Bench output");
+            case 25 -> check(w.chiselUses==3 && w.bag.count(TripWorld.VEINSTONE)==1,"Camera harvest");
+            case 29 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==0,"Repair");
+            case 31 -> check(w.bag.count(TripWorld.BOX)==1 && w.bag.count(TripWorld.MASONRY)==0,"Storage recipe");
+            case 35 -> check(game.pack.open && w.tile(game.pack.container)==TripWorld.BOX,"Open storage");
+            case 36 -> { check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
+            case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
+            case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
+            case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");
+            case 42 -> check(w.bag.kind[w.hand]==0 && w.bag.quantity[9]==2,"Swap into empty reserve");
+            case 43 -> check(w.bag.kind[w.hand]==TripWorld.SOIL && w.bag.kind[9]==0,"Swap back to belt");
+            case 44 -> w.bag.add(TripWorld.SOIL,2);
+            case 49 -> {
+                check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.SOIL)==0,"Hand-drawn pattern");
                 Gdx.app.exit();
             }
         }

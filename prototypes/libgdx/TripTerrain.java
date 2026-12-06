@@ -88,7 +88,7 @@ final class TripTerrain {
         int attributes = VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked;
         var material = new Material();
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
-        int faces = 0;
+        int faces = 0, partNumber = 0;
         for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
             for (int z = key.z * meshEdge; z < (key.z+1) * meshEdge; z++)
                 for (int y = world.minY; y <= world.maxY; y++) {
@@ -97,10 +97,13 @@ final class TripTerrain {
                     for (var n : NORMALS)
                         if (world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2])) == 0) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
-                            if (faces > 0 && faces % 8192 == 0)
-                                part = builder.part("terrain-" + faces, GL20.GL_TRIANGLES, attributes, material);
+                            int quads = kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
+                            if (faces + quads > 8192) {
+                                part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
+                                faces = 0;
+                            }
                             face(part, x, y, z, kind, n);
-                            faces++;
+                            faces += quads;
                         }
                 }
         return new Build(key, requested, new ModelInstance(builder.end()));
@@ -121,6 +124,18 @@ final class TripTerrain {
         var u = new Vector3(n[0] == 0 ? Vector3.X : Vector3.Y);
         var v = new Vector3(normal).crs(u);
         var a = new Vector3(x+.5f,y+.5f,z+.5f).mulAdd(normal,.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
+        if (kind == TripWorld.BENCH && n[1]==1) {
+            // Two slate work surfaces set in a clay rim with an amber guide between them.
+            float[] edges={0,.09f,.39f,.43f,.91f,1};
+            int[] colors={0xac805eff,0x526c69ff,0xe4bb76ff,0x75908aff,0xac805eff};
+            for (int i=0;i<colors.length;i++) {
+                var near=new Vector3(a).mulAdd(u,edges[i]);
+                var far=new Vector3(a).mulAdd(u,edges[i+1]);
+                part.setColor(new Color(colors[i]));
+                part.rect(near,far,new Vector3(far).add(v),new Vector3(near).add(v),normal);
+            }
+            return;
+        }
         var b = new Vector3(a).add(u);
         var c = new Vector3(b).add(v);
         var d = new Vector3(a).add(v);

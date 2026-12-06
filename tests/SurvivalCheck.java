@@ -33,16 +33,16 @@ public class SurvivalCheck {
         var world = new TripWorld(fixture, -81, 2);
         legacySave(save, world);
         world.load(save);
-        check(world.health == 3 && world.stacks[TripWorld.AMBER] == 1 && world.tile(world.resources.get(0)) == 0
-            && !world.pick && world.stacks[TripWorld.RIDGEGLASS] == 0, "Old exploration save lost progress");
+        check(world.health == 3 && world.bag.count(TripWorld.AMBER) == 1 && world.tile(world.resources.get(0)) == 0
+            && !world.pick && world.bag.count(TripWorld.RIDGEGLASS) == 0, "Old exploration save lost progress");
         world.act(2, "upgrade", null);
-        check(!world.pick && world.stacks[TripWorld.AMBER] == 1, "Unearned upgrade");
+        check(!world.pick && world.bag.count(TripWorld.AMBER) == 1, "Unearned upgrade");
         world.act(3, "mine", world.flintCell);
         world.act(4, "upgrade", null);
         world.act(5, "upgrade", null);
         world.act(6, "mine", world.glassCell);
         world.act(6, "mine", world.glassCell);
-        check(world.pick && world.stacks[TripWorld.FLINT] == 0 && world.stacks[TripWorld.RIDGEGLASS] == 1, "Duplicate tool or mineral");
+        check(world.pick && world.bag.count(TripWorld.FLINT) == 0 && world.bag.count(TripWorld.RIDGEGLASS) == 1, "Duplicate tool or mineral");
         contact(world);
         check(world.health == 2 && world.graceTicks == 90, "Initial contact missed");
         world.save(save, () -> {});
@@ -60,7 +60,7 @@ public class SurvivalCheck {
         for (int i = 0; i < 120 && reopened.health == 1; i++) contact(reopened);
         check(reopened.health == 3 && reopened.x == -16.5 && reopened.z == .5
             && reopened.blocked(reopened.x, reopened.y - .001, reopened.z)
-            && reopened.stacks[TripWorld.RIDGEGLASS] == 1 && reopened.pick, "Respawn lost progress or safe footing");
+            && reopened.bag.count(TripWorld.RIDGEGLASS) == 1 && reopened.pick, "Respawn lost progress or safe footing");
         System.out.println("M3 legacy save, upgrade, repeated mine, encounter, retreat and respawn passed.");
     }
 }

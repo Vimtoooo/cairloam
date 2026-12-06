@@ -33,6 +33,7 @@ public final class TripDesktop extends ApplicationAdapter {
     FileLock lock;
     String message = "";
     boolean ready;
+    TripWorld.Cell lastPickupCell;
     double yaw, pitch = -0.12, accumulator;
 
     TripDesktop(String[] args, Path save) { this.args = args; this.save = save; }
@@ -91,7 +92,7 @@ public final class TripDesktop extends ApplicationAdapter {
             Gdx.input.setInputProcessor(new InputAdapter() {
                 public boolean scrolled(float horizontal, float vertical) {
                     if (!pack.open && Gdx.input.isCursorCatched() && vertical != 0) {
-                        world.selected = 1 + Math.floorMod(world.selected-1 + (int)Math.signum(vertical), world.stacks.length-1);
+                        world.selectSlot(Math.floorMod(world.hand+(int)Math.signum(vertical),FieldBag.QUICK));
                         return true;
                     }
                     return false;
@@ -129,6 +130,7 @@ public final class TripDesktop extends ApplicationAdapter {
         var hit = ray.cell();
         var previous = ray.previous();
         if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit) == TripWorld.BENCH) && !world.crouched) {
+            pack.resetPattern();
             pack.container = hit;
             pack.open = true;
             Gdx.input.setCursorCatched(false);
@@ -137,7 +139,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         if (select) {
             int material = world.tile(hit);
-            if (world.stacks[material] > 0) world.selected = material;
+            if (world.bag.count(material) > 0) world.equip(material);
             else message = "No " + TripWorld.BLOCK_NAMES[material] + " in your pack.";
             return hit;
         }
@@ -149,10 +151,11 @@ public final class TripDesktop extends ApplicationAdapter {
             if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
             terrain.refresh(target);
         } else if (!place && target.y() == world.minY) message = "Solid foundation.";
-        else if (!place && world.needsPick(before)) message = world.pick ? "Press T to equip the flint pick." : "A flint pick is required.";
-        else if (!place && before == TripWorld.VEINSTONE) message = world.chiselUses == 0
+        else if (!place && world.needsPick(before) && (!world.pick || world.chiselEquipped)) message = world.pick ? "Press T to equip the flint pick." : "A flint pick is required.";
+        else if (!place && before == TripWorld.VEINSTONE && (!world.chiselEquipped || world.chiselUses<=0)) message = world.chiselUses == 0
             ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
-        else if (place) message = world.stacks[world.selected] == 0 ? "Selected stack is empty." : "No room to place here.";
+        else if (!place) message = "Pack full. Free a slot to harvest.";
+        else if (place) message = world.bag.count(world.selected) == 0 ? "Selected stack is empty." : "No room to place here.";
         return target;
     }
 
@@ -160,19 +163,21 @@ public final class TripDesktop extends ApplicationAdapter {
     void play() {
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
+            pack.resetPattern();
             pack.open = !pack.open;
             pack.container = null;
             Gdx.input.setCursorCatched(!pack.open);
             accumulator = 0;
             return;
         }
-        for (int slot = 1; slot < world.stacks.length; slot++)
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selected = slot;
+        for (int slot = 1; slot < TripWorld.BLOCK_NAMES.length; slot++)
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selectSlot(slot-1);
         if (pack.open) {
             boolean half = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
             if (half || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) pack.click(world,Gdx.input.getX(),Gdx.input.getY(),half);
             return;
         }
+        world.selectSlot(world.hand);
         if (escape) Gdx.input.setCursorCatched(false);
         boolean captured = Gdx.input.isCursorCatched();
         if (captured) {
@@ -187,6 +192,8 @@ public final class TripDesktop extends ApplicationAdapter {
             world.playerStep(forward,right,yaw,key(Input.Keys.CONTROL_LEFT),key(Input.Keys.SHIFT_LEFT),key(Input.Keys.SPACE));
             accumulator -= 1.0/60;
         }
+        var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
+        if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
         if (world.health < previousHealth) message = "Grazer hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
@@ -259,11 +266,11 @@ public final class TripDesktop extends ApplicationAdapter {
     }
     String survivalHint() {
         if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. T switches tools. Repair at your workbench.";
-        if (world.stacks[TripWorld.RIDGEGLASS] > 0) return world.x < 0 ? "Ridgeglass brought home." : "Bring your ridgeglass home to the meadow, west of x = 0.";
+        if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
             ? "East ridge: mine blue ridgeglass at x = 102, z = 2. Give the grazer room."
             : "Build with ridgeglass, or mine it again with your pick.";
-        if (world.stacks[TripWorld.FLINT] > 0) return "Press U to knap your flint into a pick.";
+        if (world.bag.count(TripWorld.FLINT) > 0) return "Press U to knap your flint into a pick.";
         return world.tile(world.flintCell) == TripWorld.FLINT
             ? "A pale flint seam lies east at x = 14, z = 1. Left-click it to gather flint."
             : "Mine your placed flint, then press U to make a pick.";

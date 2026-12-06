@@ -39,11 +39,13 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
-                        HERE / "TripWorld.java", HERE / "TripReplay.java",
+                        HERE / "FieldBag.java", HERE / "TripWorld.java", HERE / "TripReplay.java",
                         ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
                         ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java",
                         ROOT / "tests/PlayerMovementCheck.java", ROOT / "tests/StorageCheck.java",
-                        ROOT / "tests/WorkbenchCheck.java"], check=True)
+                        ROOT / "tests/WorkbenchCheck.java", ROOT / "tests/FieldBagCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
+                        "FieldBagCheck", fixture, temp / "pack.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
                         "WorkbenchCheck", fixture, temp / "workbench.save"], check=True)
         subprocess.run([java, "-cp", os.pathsep.join(map(str, [temp, jar])),
