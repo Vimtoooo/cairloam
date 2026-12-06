@@ -216,9 +216,9 @@ public final class TripDesktop extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) persist();
     }
 
-    void persist() {
-        try { world.save(save, () -> {}); message = "Saved."; }
-        catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); }
+    boolean persist() {
+        try { world.save(save, () -> {}); message = "Saved."; return true; }
+        catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); return false; }
     }
     public void render() {
         if (replay != null) replay.recordFrameStart();
@@ -284,11 +284,18 @@ public final class TripDesktop extends ApplicationAdapter {
     }
     public void dispose() {
         if (ready && replay == null && ridgeReplay == null) persist();
-        terrain.dispose(); models.dispose(); hud.dispose(); font.dispose();
-        pack.dispose();
-        looseItems.dispose();
+        release();
+    }
+
+    void release() {
+        if (terrain != null) terrain.dispose();
+        if (models != null) models.dispose();
+        if (hud != null) hud.dispose();
+        if (font != null) font.dispose();
+        if (pack != null) pack.dispose();
+        if (looseItems != null) looseItems.dispose();
         if (grazer != null) grazer.model.model.dispose();
-        try { lock.release(); lockChannel.close(); }
+        try { if (lockChannel != null) lockChannel.close(); }
         catch (IOException ex) { throw new UncheckedIOException(ex); }
     }
 }
