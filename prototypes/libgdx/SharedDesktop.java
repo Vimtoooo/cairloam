@@ -13,6 +13,7 @@ import java.net.*;
 class SharedDesktop extends ApplicationAdapter {
     private final int port, seat;
     private int pendingBelt = -1;
+    double lookSensitivity = .002;
     private final Socket socket = new Socket();
     private DataInputStream in;
     private DataOutputStream out;
@@ -147,8 +148,8 @@ class SharedDesktop extends ApplicationAdapter {
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         int keys = 0;
         if (captured) {
-            yaw += Gdx.input.getDeltaX() * .002;
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * .002, -1.52, 1.52);
+            yaw += Gdx.input.getDeltaX() * lookSensitivity;
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * lookSensitivity, -1.52, 1.52);
             keys = pressed(Input.Keys.W, 1) | pressed(Input.Keys.S, 2)
                 | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)

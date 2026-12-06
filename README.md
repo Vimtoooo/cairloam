@@ -10,11 +10,11 @@ For the Java/libGDX prototype, install a JDK 21 or newer and put Maven on your P
 .\prototypes\libgdx\play.cmd
 ```
 
-1. You spawn facing east. Walk forward with **W** until you see the two amber blocks beside the level strip near **x = 0**. Use **WASD** to move, the **mouse** to look and **Space** to jump.
+1. Choose **Singleplayer**, **Create world**, enter a name, then select **Create and play**. You spawn facing east. Walk forward with **W** until you see the two amber blocks beside the level strip near **x = 0**. Use **WASD** to move, the **mouse** to look and **Space** to jump.
 2. Aim at each amber block and **left-click** to mine it. With two ore in your inventory, press **C** to craft one block. Aim at the floor of either mined hole and **right-click** to place it.
-3. Continue east to **x = 102** to reach the shale ridge. Close the window and repeat the same launch command to resume. **F5** also saves during play.
+3. Continue east to **x = 102** to reach the shale ridge. Press **Esc**, choose **Save and return to title**, then use **Singleplayer → Continue** to resume. **F5** also saves during play.
 
-Use `.\prototypes\libgdx\play.cmd --seed 41027` to select an exploration world. Each signed 32-bit integer seed has its own save. With no arguments the launcher resumes an existing M1 first trip when present, otherwise it opens exploration seed 41027.
+Use `.\prototypes\libgdx\play.cmd --seed 41027` to select an exploration world. Each signed 32-bit integer seed has its own save. The title screen also lists existing first-trip and seed saves. For two local players, use the [multiplayer menu guide](docs/specs/10-home-screen.md).
 
 Left-click to break a block. Select its material with **1-9** in the inventory bar, then right-click a nearby face to build. Soil, amber, masonry and flint can be gathered by hand. Shale and ridgeglass need the flint pick. The lowest layer is solid foundation.
 

@@ -7,13 +7,16 @@ import java.nio.file.Path;
 
 public class HomeDesktopCheck extends HomeDesktop {
     int frames;
+    boolean reopening;
     HomeDesktopCheck(Path directory) { super(directory); }
 
     public static void main(String[] args) {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(960,600);
         config.disableAudio(true);
-        new Lwjgl3Application(new HomeDesktopCheck(Path.of(args[0])),config);
+        var game = new HomeDesktopCheck(Path.of(args[0]));
+        game.reopening = args.length > 1;
+        new Lwjgl3Application(game,config);
     }
 
     void choose(String text) {
@@ -34,6 +37,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         ((com.badlogic.gdx.scenes.scene2d.ui.TextField)fields.next()).setText("Fern");
         ((com.badlogic.gdx.scenes.scene2d.ui.TextField)fields.next()).setText("19");
         choose("Create and play");
+        TripReplay.check(solo.lookSensitivity == .002 * 1.25,"Solo sensitivity");
         solo.world.mine(solo.world.resources.get(0));
         Path first = solo.save;
         pauseSolo();
@@ -67,13 +71,30 @@ public class HomeDesktopCheck extends HomeDesktop {
 
     public void render() {
         renderHome();
-        if (++frames == 40) {
+        if (++frames == 120) {
+            if (reopening) {
+                TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
+                choose("Settings"); choose("Display: Fullscreen");
+                TripReplay.check(!Gdx.graphics.isFullscreen(),"Could not restore windowed mode");
+                Gdx.app.exit();
+                return;
+            }
+            String capture = System.getProperty("cairloam.titleCapture");
+            if (capture != null) {
+                var pix = com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0,0,
+                    Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+                com.badlogic.gdx.graphics.PixmapIO.writePNG(Gdx.files.absolute(capture),pix,6,true);
+                pix.dispose();
+            }
             TripReplay.check(page.equals("title") && !Files.exists(directory),"Title created a world");
             menu.stage.keyDown(Input.Keys.DOWN);
             menu.stage.keyDown(Input.Keys.ENTER);
             TripReplay.check(page.equals("Multiplayer"),"Title keyboard navigation");
             menu.stage.keyDown(Input.Keys.ESCAPE);
             choose("Settings");
+            choose("Increase sensitivity");
+            choose("Display: Windowed");
+            TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings not applied");
             choose("Back");
             TripReplay.check(page.equals("title"),"Return to title");
             try { soloTrip(); }

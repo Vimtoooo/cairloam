@@ -33,6 +33,7 @@ public final class TripDesktop extends ApplicationAdapter {
     FileLock lock;
     String message = "";
     boolean ready;
+    double lookSensitivity = .002;
     TripWorld.Cell lastPickupCell;
     double yaw, pitch = -0.12, accumulator;
 
@@ -182,8 +183,8 @@ public final class TripDesktop extends ApplicationAdapter {
         if (escape) Gdx.input.setCursorCatched(false);
         boolean captured = Gdx.input.isCursorCatched();
         if (captured) {
-            yaw += Gdx.input.getDeltaX() * .002;
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * .002, -1.52, 1.52);
+            yaw += Gdx.input.getDeltaX() * lookSensitivity;
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * lookSensitivity, -1.52, 1.52);
         }
         int forward = (key(Input.Keys.W)?1:0) - (key(Input.Keys.S)?1:0);
         int right = (key(Input.Keys.D)?1:0) - (key(Input.Keys.A)?1:0);

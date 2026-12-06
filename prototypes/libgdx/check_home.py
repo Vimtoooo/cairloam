@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory() as folder:
                     ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java"], check=True)
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
                     "HomeDesktopCheck", str(Path(folder) / "worlds")], check=True, timeout=120)
+    subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                    "HomeDesktopCheck", str(Path(folder) / "worlds"), "reopen"], check=True, timeout=120)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = str(probe.getsockname()[1])

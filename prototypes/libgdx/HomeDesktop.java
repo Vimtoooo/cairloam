@@ -15,7 +15,10 @@ class HomeDesktop extends ApplicationAdapter {
     SharedDesktop shared;
     MenuHost host;
     int port = 41027;
-    private boolean busy;
+    private boolean busy, activating;
+    double lookScale = 1;
+    private String settingsError;
+    private Path preferences() { return directory.resolve("settings.properties"); }
     private InputProcessor worldInput;
 
     HomeDesktop(Path directory) {
@@ -50,6 +53,14 @@ class HomeDesktop extends ApplicationAdapter {
     public void create() {
         meadow = new MeadowView();
         menu = new HomeMenu();
+        try {
+            var preferences = WorldLibrary.read(preferences());
+            double scale = Double.parseDouble(preferences.getProperty("lookScale","1"));
+            if (Double.isFinite(scale)) lookScale = Math.clamp(scale,.5,2);
+            if (Boolean.parseBoolean(preferences.getProperty("fullscreen","false"))
+                    && !Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()))
+                settingsError = "Fullscreen is unavailable on this display.";
+        } catch (IOException | IllegalArgumentException ex) { settingsError = "Could not load settings: " + ex.getMessage(); }
         title();
     }
 
@@ -107,6 +118,7 @@ class HomeDesktop extends ApplicationAdapter {
         var game = new TripDesktop(new String[0],entry.save());
         game.exploration = entry.ridge();
         game.seed = entry.seed();
+        game.lookSensitivity = .002 * lookScale;
         try {
             game.create();
             game.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
@@ -114,6 +126,7 @@ class HomeDesktop extends ApplicationAdapter {
             library.remember(entry);
             solo = game;
             worldInput = Gdx.input.getInputProcessor();
+            activating = true;
             page = "playing";
         } catch (IOException | RuntimeException ex) {
             game.release();
@@ -135,6 +148,7 @@ class HomeDesktop extends ApplicationAdapter {
     }
 
     private void resumeSolo() {
+        activating = true;
         page = "playing";
         Gdx.input.setInputProcessor(worldInput);
         Gdx.input.setCursorCatched(true);
@@ -192,6 +206,8 @@ class HomeDesktop extends ApplicationAdapter {
                     if (owned != null) host = owned;
                     busy = false;
                     shared = client;
+                    shared.lookSensitivity = .002 * lookScale;
+                    activating = true;
                     shared.create();
                     shared.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
                     page = "shared";
@@ -218,6 +234,7 @@ class HomeDesktop extends ApplicationAdapter {
     }
 
     private void resumeShared() {
+        activating = true;
         page = "shared";
         Gdx.input.setInputProcessor(null);
         Gdx.input.setCursorCatched(true);
@@ -250,9 +267,34 @@ class HomeDesktop extends ApplicationAdapter {
             if (quit) Gdx.app.exit(); else title();
         });
     }
-    void settings() { section("Settings"); menu.button("Back",this::title); }
+    void settings() {
+        section("Settings");
+        menu.note("Mouse sensitivity   " + Math.round(lookScale * 100) + "%");
+        menu.button("Decrease sensitivity",() -> saveSettings(Math.max(.5,lookScale-.25)));
+        menu.button("Increase sensitivity",() -> saveSettings(Math.min(2,lookScale+.25)));
+        menu.button(Gdx.graphics.isFullscreen() ? "Display: Fullscreen" : "Display: Windowed",() -> {
+            boolean changed = Gdx.graphics.isFullscreen() ? Gdx.graphics.setWindowedMode(1280,720)
+                : Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            if (changed) saveSettings(lookScale);
+            else menu.note("That display mode is unavailable.");
+        });
+        if (settingsError != null) menu.note(settingsError);
+        menu.button("Back",this::title);
+    }
+
+    private void saveSettings(double scale) {
+        lookScale = scale;
+        var values = new java.util.Properties();
+        values.setProperty("lookScale",Double.toString(scale));
+        values.setProperty("fullscreen",Boolean.toString(Gdx.graphics.isFullscreen()));
+        try { WorldLibrary.write(preferences(),values); settingsError = null; }
+        catch (IOException ex) { settingsError = "Could not save settings: " + ex.getMessage(); }
+        settings();
+    }
 
     public void render() {
+        // Consume the click or Escape that activated gameplay before polling game controls.
+        if (activating) { activating = false; return; }
         if (shared != null) {
             if (page.equals("shared") && !shared.pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseShared();
             if (page.equals("shared")) shared.render(); else shared.idleFrame();
