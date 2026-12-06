@@ -1,4 +1,4 @@
-"""Exercise the packaged M4 host with two independent loopback connections."""
+"""Exercise the packaged shared host with two independent loopback connections."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -9,19 +9,45 @@ import struct
 import subprocess
 import tempfile
 from threading import Barrier
+import time
 
 PACKAGE = Path(__file__).resolve().parent / "build/desktop"
 
 
 def exchange(peer, action, intent):
     peer.sendall(struct.pack(">Bi", action, intent))
+    return struct.unpack(">4i", receive(peer, 16))
+
+
+def receive(peer, size):
     data = bytearray()
-    while len(data) < 16:
-        chunk = peer.recv(16 - len(data))
+    while len(data) < size:
+        chunk = peer.recv(size - len(data))
         if not chunk:
-            raise RuntimeError("Host closed mid-snapshot")
+            raise EOFError("Host closed mid-message")
         data.extend(chunk)
-    return struct.unpack(">4i", data)
+    return bytes(data)
+
+
+def connect(stack, port, seat):
+    deadline = time.monotonic() + 5
+    while True:
+        peer = socket.create_connection(("localhost", port), timeout=5)
+        peer.sendall(bytes([seat]))
+        if receive(peer, 1) == bytes([seat]):
+            return stack.enter_context(peer), struct.unpack(">i", receive(peer, 4))[0]
+        peer.close()
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"Seat {seat} never became available")
+        time.sleep(.02)
+
+
+def start_host(stack, command, *extra):
+    host = stack.enter_context(subprocess.Popen([*command, "--host", "0", *extra],
+                                                stdout=subprocess.PIPE, text=True))
+    stack.callback(host.kill)
+    port = int(host.stdout.readline().removeprefix("Hosting on port "))
+    return host, port
 
 
 def main():
@@ -33,12 +59,9 @@ def main():
     cp = os.pathsep.join(map(str, (PACKAGE / "first-trip-1.0.jar", PACKAGE / "dependency/*")))
     command = [java, "-cp", cp, "TripDesktop"]
     with ExitStack() as stack:
-        host = stack.enter_context(subprocess.Popen([*command, "--host", "0"], stdout=subprocess.PIPE, text=True))
-        stack.callback(host.kill)
-        port = int(host.stdout.readline().removeprefix("Hosting on port "))
-        peers = [stack.enter_context(socket.create_connection(("localhost", port), timeout=5)) for _ in range(2)]
-        for number, peer in enumerate(peers, start=1):
-            assert peer.recv(1) == bytes([number])
+        host, port = start_host(stack, command)
+        peers = [connect(stack, port, seat)[0] for seat in (1, 2)]
+        for peer in peers:
             assert exchange(peer, 0, 0) == (2, 2, 0, 0)
         ready = Barrier(2)
         def race(peer):
@@ -53,41 +76,95 @@ def main():
         assert exchange(peers[1-loser], 0, 0) == (0, 0, 1, 1)
         for peer in peers:
             peer.close()
-        assert host.wait(timeout=5) == 0
+        assert host.poll() is None
+
+    with ExitStack() as stack:
+        _, port = start_host(stack, command)
+        a, _ = connect(stack, port, 1)
+        b, _ = connect(stack, port, 2)
+        with socket.create_connection(("localhost", port), timeout=5) as duplicate:
+            duplicate.sendall(bytes([1]))
+            assert receive(duplicate, 1) == bytes([0])
+        a.sendall(struct.pack(">Bi", 1, 7))
+        # Observe the commit from B before dropping A's unread reply.
+        deadline = time.monotonic() + 5
+        while exchange(b, 0, 0) != (0, 2, 1, 0):
+            assert time.monotonic() < deadline
+        a.close()
+        a, cursor = connect(stack, port, 1)
+        assert cursor == 7
+        assert exchange(a, 1, 7) == exchange(b, 0, 0) == (0, 2, 1, 0)
+        assert exchange(a, 2, 7) == (0, 2, 1, 0), "Retry reached an intact target"
+        a.close()
+        assert exchange(b, 2, 1) == (0, 0, 1, 1)
+        a, cursor = connect(stack, port, 1)
+        assert exchange(a, 0, 0) == (0, 0, 1, 1) and cursor == 7
 
     # Use the same interactive client entry point that players launch.
     with ExitStack() as stack:
-        host = stack.enter_context(subprocess.Popen([*command, "--host", "0"], stdout=subprocess.PIPE, text=True))
-        stack.callback(host.kill)
-        port = host.stdout.readline().split()[-1]
+        host, port = start_host(stack, command)
         for player, inputs, expected in [
                 (1, "west\nquit\n", "West Air | East Amber | Amber P1 1 P2 0"),
                 (2, "west\neast\nquit\n", "West Air | East Air | Amber P1 1 P2 1")]:
-            run = subprocess.run([*command, "--join", port], input=inputs, text=True,
+            run = subprocess.run([*command, "--join", str(port), "AB"[player-1]], input=inputs, text=True,
                                  capture_output=True, check=True, timeout=10)
             assert f"Player {player}." in run.stdout and expected in run.stdout, run.stdout
-        assert host.wait(timeout=5) == 0
+        assert host.poll() is None
     print("Two-client contention, per-player retries, shared state and packaged console clients passed.")
 
-    if args.rendered:
-        with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
-            javac = args.jdk / "bin/javac" if args.jdk else "javac"
-            test = Path(__file__).resolve().parents[2] / "tests/SharedDesktopCheck.java"
-            subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder, test], check=True)
-            host = stack.enter_context(subprocess.Popen([*command, "--host", "0"], stdout=subprocess.PIPE, text=True))
-            stack.callback(host.kill)
-            port = host.stdout.readline().split()[-1]
-            clients = []
-            for _ in range(2):
-                client = stack.enter_context(subprocess.Popen([java, "--enable-native-access=ALL-UNNAMED",
-                    "-cp", os.pathsep.join((folder,cp)), "SharedDesktopCheck", port, folder]))
-                stack.callback(client.kill)
-                clients.append(client)
-            for client in clients:
-                if client.wait(timeout=60):
-                    raise RuntimeError("Shared graphical client failed")
-            assert host.wait(timeout=5) == 0 and (Path(folder) / "moved").exists()
-        print("Both graphical clients displayed the remote terrain edit, independent packs and host movement.")
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+        javac = args.jdk / "bin/javac" if args.jdk else "javac"
+        tests = Path(__file__).resolve().parents[2] / "tests"
+        subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
+                        tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java"], check=True)
+        runtime = os.pathsep.join((folder, cp))
+        save = Path(folder) / "interrupted.save"
+        crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)
+        a, _ = connect(stack, port, 1)
+        a.sendall(struct.pack(">Bi", 1, 1))
+        assert crash.wait(timeout=10) == 73
+        assert save.with_suffix(".save.tmp").is_file()
+        host, port = start_host(stack, command, save)
+        a, cursor = connect(stack, port, 1)
+        assert cursor == 0 and exchange(a, 0, 0) == (2, 2, 0, 0)
+        assert exchange(a, 1, 1) == (0, 2, 1, 0)
+        host.kill()
+        host.wait(timeout=10)
+        _, port = start_host(stack, command, save)
+        b, _ = connect(stack, port, 2)
+        a, cursor = connect(stack, port, 1)
+        assert cursor == 1 and exchange(a, 2, 1) == exchange(b, 0, 0) == (0, 2, 1, 0)
+        print("Both sides of atomic publication recovered consistent terrain, packs and intent cursors.")
+
+        if args.rendered:
+            def wait_for(signal):
+                deadline = time.monotonic() + 40
+                while not (Path(folder) / signal).exists():
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError(f"Missing graphical observation: {signal}")
+                    time.sleep(.05)
+
+            def client(seat, mode):
+                proc = stack.enter_context(subprocess.Popen([java, "--enable-native-access=ALL-UNNAMED",
+                    "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
+                stack.callback(proc.kill)
+                return proc
+
+            meadow = Path(folder) / "graphical.save"
+            host, port = start_host(stack, command, meadow)
+            a, b = client(1, "play"), client(2, "play")
+            assert a.wait(timeout=60) == 0
+            wait_for("away")
+            assert client(1, "live").wait(timeout=60) == 0
+            assert b.wait(timeout=60) == 0
+            host.kill()
+            host.wait(timeout=10)
+            _, port = start_host(stack, command, meadow)
+            b = client(2, "restart")
+            wait_for("restart2")
+            a = client(1, "restart")
+            assert a.wait(timeout=60) == b.wait(timeout=60) == 0
+            print("Rendered race, live rejoin and reverse-order restart restored both miners and all four edits.")
 
 
 if __name__ == "__main__":

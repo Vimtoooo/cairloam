@@ -14,14 +14,22 @@ public class SharedDesktopCheck extends SharedDesktop {
     private boolean click, back, westSent, eastSent;
     private int amberPixel;
 
-    SharedDesktopCheck(int port, Path signals) { super(port); this.signals = signals; }
+    private final String mode;
+    private long stoppedAt;
+
+    SharedDesktopCheck(int port, Path signals, int seat, String mode) {
+        super(port, seat);
+        this.signals = signals;
+        this.mode = mode;
+    }
 
     public static void main(String[] args) {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(640,480);
         config.disableAudio(true);
         config.setIdleFPS(30);
-        new Lwjgl3Application(new SharedDesktopCheck(Integer.parseInt(args[0]),Path.of(args[1])),config);
+        new Lwjgl3Application(new SharedDesktopCheck(Integer.parseInt(args[0]),Path.of(args[1]),
+            Integer.parseInt(args[2]), args[3]),config);
     }
 
     public void create() {
@@ -31,6 +39,8 @@ public class SharedDesktopCheck extends SharedDesktop {
             (proxy, method, args) -> switch (method.getName()) {
                 case "isCursorCatched" -> true;
                 case "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT);
+                case "isKeyJustPressed" -> mode.equals("play") && revision >= 2
+                    && args[0].equals(Input.Keys.NUM_1 + player + 2);
                 case "isKeyPressed" -> back && args[0].equals(Input.Keys.S);
                 case "getDeltaX", "getDeltaY" -> 0;
                 default -> method.invoke(original,args);
@@ -50,9 +60,39 @@ public class SharedDesktopCheck extends SharedDesktop {
         catch (IOException ex) { throw new UncheckedIOException(ex); }
     }
 
+    private String playerState() {
+        return world.x + "/" + world.y + "/" + world.z + "/" + world.hand + "/"
+            + java.util.Arrays.toString(world.bag.kind) + "/" + java.util.Arrays.toString(world.bag.quantity);
+    }
+
+    private void recordOrCheck(boolean record) {
+        var path = signals.resolve("state" + player);
+        try {
+            if (record) Files.writeString(path, playerState());
+            else TripReplay.check(Files.readString(path).equals(playerState()), "Wrong recovered miner: " + playerState());
+        } catch (IOException ex) { throw new UncheckedIOException(ex); }
+    }
+
+    private void aimAtSoil(int x) {
+        double dx = x + .5 - world.x, dz = .5 - world.z;
+        yaw = Math.atan2(dz, dx);
+        pitch = Math.atan2(-1.61, Math.hypot(dx, dz));
+        click = true;
+    }
+
     public void render() {
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at revision " + revision);
+        if (!mode.equals("play")) {
+            super.render();
+            recordOrCheck(false);
+            TripReplay.check(revision == 4 && world.tile(world.resources.get(0)) == 0
+                && world.tile(world.resources.get(1)) == 0 && world.tile(new TripWorld.Cell(1,6,0)) == 0
+                && world.tile(new TripWorld.Cell(2,6,0)) == 0, "Incomplete recovered terrain");
+            mark(mode + player);
+            if (seen("restart1") && seen("restart2") || mode.equals("live")) Gdx.app.exit();
+            return;
+        }
         click = false;
         if (!westSent && seen("ready"+player)) {
             // Freeze each rendered view until both have seen the intact target.
@@ -65,7 +105,9 @@ public class SharedDesktopCheck extends SharedDesktop {
             pitch = Math.atan2(-1.61, Math.hypot(dx,dz));
             click = true; eastSent = true;
         }
-        back = player == 1 && revision == 2 && world.z > -1.5;
+        back = player == 1 && revision >= 2 && world.z > -1.5;
+        if (player == 2 && revision == 2 && seen("moved")) aimAtSoil(1);
+        if (player == 2 && revision == 3 && !peerPresent) aimAtSoil(2);
         super.render();
         int pixel = terrainPixel();
         if (revision == 0 && peerPresent && (pixel >> 16) > 180 && (pixel & 255) < 85) {
@@ -83,9 +125,21 @@ public class SharedDesktopCheck extends SharedDesktop {
             TripReplay.check(world.tile(world.resources.get(1)) == 0 && world.bag.count(TripWorld.AMBER) == 1 && peerAmber == 1,
                 "Second seam or pack mismatch");
             if (player == 2 && peerZ < -1.35 && world.z == -.5) {
-                mark("moved"); Gdx.app.exit();
+                mark("moved");
             }
-            if (player == 1 && seen("moved") && !peerPresent) Gdx.app.exit();
+        }
+        if (player == 1 && revision == 3 && !back && world.hand == 3) {
+            if (stoppedAt == 0) stoppedAt = System.nanoTime();
+            if (System.nanoTime() - stoppedAt > 500_000_000L) {
+                recordOrCheck(true);
+                Gdx.app.exit();
+            }
+        }
+        if (player == 2 && revision == 4) {
+            TripReplay.check(world.hand == 4 && world.bag.kind[0] == TripWorld.AMBER
+                && world.bag.kind[1] == TripWorld.SOIL && world.bag.quantity[1] == 2, "Wrong ordered pack");
+            if (!seen("away")) { recordOrCheck(true); mark("away"); }
+            if (seen("live1")) Gdx.app.exit();
         }
     }
 }

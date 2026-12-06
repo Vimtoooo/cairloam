@@ -65,4 +65,4 @@ Add `--profile` to collect route movement and collision timings and the time fro
 
 ## Two-player shared meadow
 
-Start `play.cmd --host` in one terminal and `play.cmd --join-world` in two other terminals from this directory. Click inside a window to control that miner. Both players can move and mine in the same disposable world. See the [shared-world guide](../../docs/specs/08-shared-worlds.md#m42--play-in-two-graphical-windows) for controls and the two-window acceptance check.
+For a persistent two-player world, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.
