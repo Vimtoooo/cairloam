@@ -54,6 +54,7 @@ public final class TripDesktop extends ApplicationAdapter {
             throw new IllegalArgumentException("Expected [--seed INTEGER] or run|mesh-order|ridge|reopen SAVE REPORT");
         String local = System.getenv("LOCALAPPDATA");
         Path directory = Path.of(local == null ? System.getProperty("user.home") : local, "Cairloam");
+        if (args.length == 0) { HomeDesktop.launch(directory); return; }
         int seed = seeded ? Integer.parseInt(args[1]) : 41027;
         Path legacy = directory.resolve("first-trip.save");
         boolean exploration = interactive ? seeded || !Files.exists(legacy) : args[0].equals("ridge");
