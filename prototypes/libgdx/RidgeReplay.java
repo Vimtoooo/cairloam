@@ -39,21 +39,21 @@ final class RidgeReplay {
             var ore = world.resources.get(0);
             game.camera.lookAt(ore.x()+.5f, ore.y()+1, ore.z()+.5f);
             game.camera.update();
-            TripReplay.check(ore.equals(game.edit(false, world.lastIntent+1)) && world.stacks[TripWorld.AMBER] == 1, "Route mining ray missed");
+            TripReplay.check(ore.equals(game.edit(false, world.lastIntent+1)) && world.bag.count(TripWorld.AMBER) == 1, "Route mining ray missed");
             mined = true;
             game.updateCamera();
         }
-        if (stop == 1 && world.x >= 13 && world.stacks[TripWorld.FLINT] == 0 && !world.pick) {
+        if (stop == 1 && world.x >= 13 && world.bag.count(TripWorld.FLINT) == 0 && !world.pick) {
             mine(game, world.flintCell);
-            TripReplay.check(world.stacks[TripWorld.FLINT] == 1, "Flint collection failed");
+            TripReplay.check(world.bag.count(TripWorld.FLINT) == 1, "Flint collection failed");
         }
         if (stop == 1 && world.x >= 102 && !world.pick) {
             mine(game, world.glassCell);
-            TripReplay.check(world.stacks[TripWorld.RIDGEGLASS] == 0 && world.tile(world.glassCell) == TripWorld.RIDGEGLASS,
+            TripReplay.check(world.bag.count(TripWorld.RIDGEGLASS) == 0 && world.tile(world.glassCell) == TripWorld.RIDGEGLASS,
                 "Bare hands removed the ridgeglass");
             world.act(world.lastIntent+1, "upgrade", null);
             mine(game, world.glassCell);
-            TripReplay.check(world.pick && world.stacks[TripWorld.RIDGEGLASS] == 1, "Pick failed to collect ridgeglass");
+            TripReplay.check(world.pick && world.bag.count(TripWorld.RIDGEGLASS) == 1, "Pick failed to collect ridgeglass");
         }
         arrived = world.x == target && world.blocked(world.x, world.y - .001, world.z);
         if (arrived) {
@@ -112,7 +112,7 @@ final class RidgeReplay {
             game.camera.update();
             var placed = new TripWorld.Cell(-16,7,1);
             TripReplay.check(placed.equals(game.edit(true, world.lastIntent+1)) && world.tile(placed) == TripWorld.SOIL
-                && world.stacks[TripWorld.SOIL] == 0, "Failed to build across the column boundary");
+                && world.bag.count(TripWorld.SOIL) == 0, "Failed to build across the column boundary");
         }
         stop++;
         if (stop < stops.length) return;
@@ -123,8 +123,8 @@ final class RidgeReplay {
             TripReplay.check(restored.selected == TripWorld.SOIL && restored.tile(new TripWorld.Cell(-17,6,1)) == 0
                 && restored.blocked(-15.5, 7, 1.5), "Built terrain or selected slot lost on restart");
             TripReplay.check(restored.x == world.x && restored.y == world.y && restored.z == world.z
-                && restored.stacks[TripWorld.AMBER] == 1 && restored.tile(restored.resources.get(0)) == 0, "Ridge save mismatch");
-            TripReplay.check(restored.pick && restored.stacks[TripWorld.RIDGEGLASS] == 1 && restored.tile(restored.glassCell) == 0
+                && restored.bag.count(TripWorld.AMBER) == 1 && restored.tile(restored.resources.get(0)) == 0, "Ridge save mismatch");
+            TripReplay.check(restored.pick && restored.bag.count(TripWorld.RIDGEGLASS) == 1 && restored.tile(restored.glassCell) == 0
                 && restored.health == world.health && restored.grazerPhase == world.grazerPhase, "Survival save mismatch");
             Files.writeString(report, intervals);
         } catch (IOException e) { throw new UncheckedIOException(e); }

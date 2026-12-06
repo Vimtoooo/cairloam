@@ -1,0 +1,72 @@
+import java.io.*;
+
+/** Fixed, ordered material slots. A zero kind and zero quantity represent an empty slot. */
+final class FieldBag {
+    static final int QUICK = 9, SIZE = 18, LIMIT = 32;
+    final int[] kind = new int[SIZE], quantity = new int[SIZE];
+
+    int count(int material) {
+        int total = 0;
+        for (int i=0;i<SIZE;i++) if (kind[i]==material) total += quantity[i];
+        return total;
+    }
+
+    int first(int material) {
+        for (int i=0;i<SIZE;i++) if (kind[i]==material) return i;
+        return -1;
+    }
+
+    int add(int material, int amount) {
+        if (material <= 0 || material >= TripWorld.BLOCK_NAMES.length || amount < 0)
+            throw new IllegalArgumentException("Invalid material stack");
+        int left = amount;
+        for (int pass=0; pass<2; pass++) {
+            for (int i=0; i<SIZE && left>0; i++) {
+                if (kind[i] != (pass==0 ? material : 0)) continue;
+                int moved = Math.min(left,LIMIT-quantity[i]);
+                kind[i]=material; quantity[i]+=moved; left-=moved;
+            }
+        }
+        return amount-left;
+    }
+
+    void take(int material, int amount, int preferred) {
+        if (amount < 0 || count(material)<amount) throw new IllegalArgumentException("Missing ingredients");
+        for (int n=0;n<SIZE && amount>0;n++) {
+            int i=(preferred+n)%SIZE;
+            if (kind[i]!=material) continue;
+            int moved=Math.min(amount,quantity[i]);
+            quantity[i]-=moved; amount-=moved;
+            if (quantity[i]==0) kind[i]=0;
+        }
+    }
+
+    void swap(int a, int b) {
+        int k=kind[a], q=quantity[a];
+        kind[a]=kind[b]; quantity[a]=quantity[b];
+        kind[b]=k; quantity[b]=q;
+    }
+
+    void copyFrom(FieldBag other) {
+        System.arraycopy(other.kind,0,kind,0,SIZE);
+        System.arraycopy(other.quantity,0,quantity,0,SIZE);
+    }
+
+    int[] totals() {
+        int[] values=new int[TripWorld.BLOCK_NAMES.length];
+        for (int i=0;i<SIZE;i++) values[kind[i]]+=quantity[i];
+        return values;
+    }
+
+    void write(DataOutput out) throws IOException {
+        for (int i=0;i<SIZE;i++) { out.writeByte(kind[i]); out.writeByte(quantity[i]); }
+    }
+
+    void read(DataInput in) throws IOException {
+        for (int i=0;i<SIZE;i++) {
+            int k=in.readUnsignedByte(), q=in.readUnsignedByte();
+            if (k>=TripWorld.BLOCK_NAMES.length || q>LIMIT || (k==0)!=(q==0)) throw new IOException("Invalid pack slot");
+            kind[i]=k; quantity[i]=q;
+        }
+    }
+}

@@ -167,7 +167,7 @@ final class DesktopReplay {
                     var occupied = new TripWorld.Cell(TripWorld.floor(world.x), TripWorld.floor(world.y),
                             TripWorld.floor(world.z));
                     world.act(id,"place",occupied);
-                    TripReplay.check(world.tile(occupied) == 0 && world.stacks[TripWorld.MASONRY] == 1,
+                    TripReplay.check(world.tile(occupied) == 0 && world.bag.count(TripWorld.MASONRY) == 1,
                             "Placement inside player changed the world or inventory");
                 }
                 case "place_in_first_mined_cell" -> {

@@ -59,7 +59,7 @@ public class SharedDesktopCheck extends SharedDesktop {
             if (!seen("ready1") || !seen("ready2")) return;
             click = true; westSent = true;
         }
-        if (revision == 1 && world.stacks[TripWorld.AMBER] == 0 && !eastSent && seen("changed1") && seen("changed2")) {
+        if (revision == 1 && world.bag.count(TripWorld.AMBER) == 0 && !eastSent && seen("changed1") && seen("changed2")) {
             double dx = .5 - world.x, dz = 1.5 - world.z;
             yaw = Math.atan2(dz, dx);
             pitch = Math.atan2(-1.61, Math.hypot(dx,dz));
@@ -76,11 +76,11 @@ public class SharedDesktopCheck extends SharedDesktop {
             TripReplay.check(world.tile(world.resources.get(0)) == 0 && world.tile(world.resources.get(1)) == TripWorld.AMBER,
                 "Wrong seam edit");
             TripReplay.check((pixel >> 16) < 160 && (pixel & 255) < 140, "Unexpected exposed terrain pixel " + pixel);
-            TripReplay.check(world.stacks[TripWorld.AMBER] + peerAmber == 1 && world.stacks[TripWorld.SOIL] == 0, "Incorrect authoritative awards");
+            TripReplay.check(world.bag.count(TripWorld.AMBER) + peerAmber == 1 && world.bag.count(TripWorld.SOIL) == 0, "Incorrect authoritative awards");
             mark("changed"+player);
         }
         if (revision == 2) {
-            TripReplay.check(world.tile(world.resources.get(1)) == 0 && world.stacks[TripWorld.AMBER] == 1 && peerAmber == 1,
+            TripReplay.check(world.tile(world.resources.get(1)) == 0 && world.bag.count(TripWorld.AMBER) == 1 && peerAmber == 1,
                 "Second seam or pack mismatch");
             if (player == 2 && peerZ < -1.35 && world.z == -.5) {
                 mark("moved"); Gdx.app.exit();

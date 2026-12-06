@@ -4,8 +4,8 @@ import java.nio.file.*;
 
 public final class WorkbenchCheck {
     static void act(TripWorld w, String action, TripWorld.Cell cell) { w.act(w.lastIntent+1,action,cell); }
-    static void craft(TripWorld w, TripWorld.Cell bench, TripWorld.BenchRecipe recipe) {
-        w.benchCraft(w.lastIntent+1,bench,recipe);
+    static void craft(TripWorld w, TripWorld.Cell bench, TripWorld.Recipe recipe) {
+        w.craft(w.lastIntent+1,bench,recipe);
     }
     static TripWorld.Cell surface(TripWorld w,int x,int z) { return new TripWorld.Cell(x,w.height(x,z),z); }
     static void ints(DataOutputStream out, int... values) throws java.io.IOException {
@@ -16,31 +16,31 @@ public final class WorkbenchCheck {
         var fixture = new JsonReader().parse(Files.readString(Path.of(args[0])));
         var w = new TripWorld(fixture,41027,2);
         var bench = new TripWorld.Cell(4,7,0);
-        var build = TripWorld.BenchRecipe.CHISEL;
-        var repair = TripWorld.BenchRecipe.REPAIR;
+        var build = TripWorld.Recipe.CHISEL;
+        var repair = TripWorld.Recipe.REPAIR;
         for (int i=0;i<4;i++) act(w,"mine",surface(w,i,0));
         act(w,"craftBench",null);
         w.selected = TripWorld.BENCH;
         act(w,"place",bench);
-        TripReplay.check(w.tile(bench)==TripWorld.BENCH && w.stacks[TripWorld.SOIL]==0,"Bench construction");
+        TripReplay.check(w.tile(bench)==TripWorld.BENCH && w.bag.count(TripWorld.SOIL)==0,"Bench construction");
         act(w,"mine",w.flintCell); act(w,"upgrade",null);
         act(w,"mine",surface(w,102,0));
         craft(w,bench,build);
-        TripReplay.check(build.blockedReason(w).contains("1 more shale") && w.stacks[TripWorld.SHALE]==1 && w.chiselUses==-1,"Short craft spent shale");
+        TripReplay.check(build.blockedReason(w).contains("1 more shale") && w.bag.count(TripWorld.SHALE)==1 && w.chiselUses==-1,"Short craft spent shale");
         act(w,"mine",surface(w,103,0));
         craft(w,surface(w,103,0),build);
         TripReplay.check(w.chiselUses==-1,"Crafted away from workbench");
         craft(w,bench,build);
-        w.benchCraft(w.lastIntent,bench,build);
+        w.craft(w.lastIntent,bench,build);
         act(w,"switchTool",null);
         act(w,"mine",surface(w,104,2));
-        TripReplay.check(w.chiselUses==4 && w.stacks[TripWorld.VEINSTONE]==0,"Wrong tool harvested vein");
+        TripReplay.check(w.chiselUses==4 && w.bag.count(TripWorld.VEINSTONE)==0,"Wrong tool harvested vein");
         act(w,"switchTool",null);
         for (int i=104;i<=107;i++) {
             var c = surface(w,i,2);
             act(w,"mine",c); w.act(w.lastIntent,"mine",c); act(w,"mine",c);
         }
-        TripReplay.check(w.chiselUses==0 && w.stacks[TripWorld.VEINSTONE]==4,"Harvest wear or replay");
+        TripReplay.check(w.chiselUses==0 && w.bag.count(TripWorld.VEINSTONE)==4,"Harvest wear or replay");
         w.selected = TripWorld.VEINSTONE;
         var target = surface(w,104,2);
         act(w,"place",target); act(w,"mine",target);
@@ -50,13 +50,13 @@ public final class WorkbenchCheck {
         var restored = new TripWorld(fixture,41027,2);
         restored.load(save);
         TripReplay.check(restored.chiselUses==0 && restored.chiselEquipped && restored.tile(bench)==TripWorld.BENCH
-            && restored.stacks[TripWorld.VEINSTONE]==3,"Tool restart");
+            && restored.bag.count(TripWorld.VEINSTONE)==3,"Tool restart");
         craft(restored,bench,repair);
         TripReplay.check(restored.chiselUses==0,"Free repair");
         act(restored,"switchTool",null); act(restored,"mine",surface(restored,103,1));
         craft(restored,bench,repair);
         act(restored,"mine",target);
-        TripReplay.check(restored.chiselUses==3 && restored.stacks[TripWorld.VEINSTONE]==4,"Repaired tool harvest");
+        TripReplay.check(restored.chiselUses==3 && restored.bag.count(TripWorld.VEINSTONE)==4,"Repaired tool harvest");
 
         // B3 stored seven counts per location, including boxes and piles.
         try (var out = new DataOutputStream(Files.newOutputStream(save))) {

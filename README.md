@@ -1,6 +1,6 @@
 # Cairloam
 
-Cairloam is a single-player voxel game in development with a Java/libGDX desktop client. Explore a seeded meadow, mine two amber ore blocks, craft and place a building block, then head east to a shale ridge. The world restores your edits, inventory and position when you return.
+Cairloam is a voxel game in development with a Java/libGDX desktop client. Explore a seeded meadow, mine two amber ore blocks, craft and place a building block, then head east to a shale ridge. The world restores your edits, inventory and position when you return.
 
 ## Play on Windows
 
@@ -20,13 +20,13 @@ Left-click to break a block. Select its material with **1-9** in the inventory b
 
 In a seeded exploration world, follow the HUD to make a flint pick and bring ridgeglass home. A grazer patrols the deposit. Contact costs health, and losing your last health point returns you to the meadow with your pack.
 
-Hold **Left Ctrl + W** to sprint or **Left Shift** to crouch and approach a ledge. Press **E** to pause and open your inventory, select a material or craft a recipe. Use the mouse wheel to cycle hotbar slots or middle-click an owned material in the world to select it.
+Hold **Left Ctrl + W** to sprint or **Left Shift** to crouch and approach a ledge. Press **E** to pause and open your inventory, inspect the eighteen slots or lay out a crafting pattern. Each stack holds up to 32. Right-click a carry slot to swap it with the active belt slot. Use the mouse wheel to cycle hotbar slots or middle-click an owned material in the world to select it.
 
-Craft a storage box from one masonry in the inventory, select **7**, and place it. Right-click the box to open it. Click a stack to move it all or right-click to move half. **Q** drops one selected item, **Left Ctrl + Q** drops the stack, and **F** collects a pile at your feet.
+At a placed workbench, shape two soil and one masonry into a storage box. Select its belt slot and place it. Right-click the box to open it. Click a stack to move it all or right-click to move half. **Q** drops one selected item, **Left Ctrl + Q** drops the stack, and **F** collects a pile at your feet.
 
 To play the Godot prototype, open [project.godot](prototypes/godot/project.godot) in Godot 4.5.1 and press **F5** in the editor.
 
-In a seeded Java world, craft a workbench from four soil in the pack. Place it from slot **8** and right-click it. Two shale make a chisel for the purple veinstone at **x = 104–107, z = 2**. Press **T** to switch between chisel and pick. One shale restores all four chisel uses at the bench.
+In a seeded Java world, craft a workbench from four soil in the pack. Select the belt slot that holds it, place it and right-click it. Two shale make a chisel for the purple veinstone at **x = 104–107, z = 2**. Press **T** to switch between chisel and pick. One shale restores all four chisel uses at the bench.
 
 ## Verify the trip
 
