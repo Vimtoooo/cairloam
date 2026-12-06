@@ -2,8 +2,8 @@
 
 **Phase:** Shared worlds. The owner opened Phase 3 on 2026-12-05.
 
-- **Active story:** M4 is in progress. Two loopback console clients can mine the meadow seam through a shared host. [M4.1 acceptance checks and launch commands](specs/08-shared-worlds.md).
-- **Evidence:** The packaged host awarded one amber in a two-client race. A reused intent left the second block intact. A fresh intent credited the other player and both clients saw matching state. The headless single-player regressions passed.
-- **Decision:** The [host authority ADR](adr/0002-shared-host.md) is proposed. This prototype keeps the session in memory.
-- **Next step:** Connect the graphical client to the host and verify an edit is visible to the second player. Reconnect and interruption recovery belong to M5.
+- **Active story:** M4 implementation is complete for review on PR #13. Two graphical clients share a local simulation and see the other miner move and harvest. See [launch commands and acceptance evidence](specs/08-shared-worlds.md).
+- **Evidence:** Both rendered windows saw the same ore disappear in a contested mine. The host awarded one amber, preserved the block behind it and credited the second seam to the other player. The rendered and headless single-player regressions passed.
+- **Decision:** The [host authority ADR](adr/0002-shared-host.md) remains proposed. The two-player session is local and in memory.
+- **Next step:** Review M4. M5 will add reconnect and interruption recovery for a shared session.
 - **Phase 2 follow-up:** First-time ridgeglass discovery, workbench balance and physical control feel await human observations. The [terrain comparison](specs/02-exploration.md) is complete.

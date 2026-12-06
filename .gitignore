@@ -7,3 +7,4 @@ session-report-*.html
 build/
 dist/
 .godot/
+.lwjgl/

@@ -7,7 +7,7 @@ final class TripWorld {
     record Cell(int x, int y, int z) {}
     final int seed, version, edge, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
-    final Map<Cell, Integer> edits = new HashMap<>();
+    final Map<Cell, Integer> edits;
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, CHISEL_USES = 4;
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone"};
@@ -28,6 +28,11 @@ final class TripWorld {
     }
 
     TripWorld(JsonValue fixture, int seed, int version) {
+        this(fixture, seed, version, new HashMap<>());
+    }
+
+    TripWorld(JsonValue fixture, int seed, int version, Map<Cell, Integer> edits) {
+        this.edits = edits;
         this.seed = seed;
         this.version = version;
         if (version != 1 && version != 2) throw new IllegalArgumentException("Unsupported generator " + version);
@@ -99,6 +104,31 @@ final class TripWorld {
         if (kind == generatedTile(c)) edits.remove(c);
         else edits.put(c, kind);
     }
+    record RayHit(Cell cell, Cell previous) {}
+
+    RayHit trace(float px, float py, float pz, float dx, float dy, float dz) {
+        // Traverse crossed grid planes in order. The preceding voxel shares the hit face.
+        int[] cell = {TripWorld.floor(px), TripWorld.floor(py), TripWorld.floor(pz)};
+        float[] origin = {px,py,pz}, direction = {dx,dy,dz};
+        double[] next = new double[3], stride = new double[3];
+        for (int i=0;i<3;i++) {
+            stride[i] = direction[i] == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction[i]);
+            next[i] = direction[i] == 0 ? Double.POSITIVE_INFINITY :
+                (cell[i] + (direction[i] > 0 ? 1 : 0) - origin[i]) / direction[i];
+        }
+        while (true) {
+            int axis = next[0] < next[1] ? 0 : 1;
+            if (next[2] < next[axis]) axis = 2;
+            if (next[axis] > 5) return null;
+            var previous = new TripWorld.Cell(cell[0],cell[1],cell[2]);
+            cell[axis] += direction[axis] > 0 ? 1 : -1;
+            next[axis] += stride[axis];
+            var hit = new TripWorld.Cell(cell[0],cell[1],cell[2]);
+            if (tile(hit) == 0) continue;
+            return new RayHit(hit, previous);
+        }
+    }
+
     boolean crouched;
     double bodyHeight() { return crouched ? .95 : 1.8; }
 
