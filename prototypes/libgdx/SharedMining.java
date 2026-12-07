@@ -119,7 +119,11 @@ final class SharedMining {
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
         if (slots) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
-        else for (int count : w.bag.totals()) snapshot.writeInt(count);
+        else {
+            int[] totals = w.bag.totals();
+            // The legacy aggregate frame predates the single-player trail marker.
+            for (int kind=0; kind<=TripWorld.VEINSTONE; kind++) snapshot.writeInt(totals[kind]);
+        }
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) {
             var c = changes.get(i);

@@ -11,7 +11,7 @@ final class PlayerPack {
     private static final int INK = 0x192320ff, PANEL = 0x26332fff, SLOT = 0x35443fff,
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff};
     private final Texture pixel;
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -33,6 +33,13 @@ final class PlayerPack {
             p.fillTriangle(2,9,16,16,16,30); p.fillTriangle(2,9,16,30,2,23);
             p.setColor(tint.mul(.74f,.74f,.74f,1));
             p.fillTriangle(16,16,30,9,30,23); p.fillTriangle(16,16,30,23,16,30);
+            if (i == TripWorld.TRAIL_MARKER) {
+                p.setColor(0); p.fill();
+                p.setColor(0x647b7dff); p.fillRectangle(3,21,26,8);
+                p.setColor(0x95a3a1ff); p.fillRectangle(6,14,20,7);
+                p.setColor(MATERIAL[i]); p.fillRectangle(10,4,12,10);
+                p.setColor(0xd3ffffff); p.fillRectangle(10,4,12,2);
+            }
             icons[i] = new Texture(p); p.dispose();
         }
     }

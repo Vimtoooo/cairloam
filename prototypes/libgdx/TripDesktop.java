@@ -171,7 +171,7 @@ public final class TripDesktop extends ApplicationAdapter {
             accumulator = 0;
             return;
         }
-        for (int slot = 1; slot < TripWorld.BLOCK_NAMES.length; slot++)
+        for (int slot = 1; slot <= FieldBag.QUICK; slot++)
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selectSlot(slot-1);
         if (pack.open) {
             boolean half = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);

@@ -9,8 +9,8 @@ final class TripWorld {
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
-    static final int BOX = 7, BENCH = 8, VEINSTONE = 9, CHISEL_USES = 4;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone"};
+    static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker"};
     final Map<Cell,int[]> boxes = new HashMap<>(), piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -407,7 +407,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(6); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(7); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -425,6 +425,7 @@ final class TripWorld {
             writeStacks(out,boxes); writeStacks(out,piles);
             out.writeInt(bag.count(BENCH)); out.writeInt(bag.count(VEINSTONE));
             out.writeInt(chiselUses); out.writeBoolean(chiselEquipped);
+            out.writeInt(bag.count(TRAIL_MARKER));
             out.writeByte(hand); bag.write(out);
             file.getFD().sync();
         }
@@ -435,9 +436,9 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 6 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 7 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            int lastKind = format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
+            int lastKind = format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
@@ -482,6 +483,7 @@ final class TripWorld {
                 if (stacks[BENCH]<0 || stacks[VEINSTONE]<0 || chiselUses < -1 || chiselUses > CHISEL_USES
                     || (chiselEquipped && chiselUses < 0)) throw new IOException("Invalid workbench inventory");
             }
+            if (format >= 7) stacks[TRAIL_MARKER] = in.readInt();
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {
