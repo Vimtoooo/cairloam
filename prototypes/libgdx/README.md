@@ -8,7 +8,7 @@ On Windows, double-click [play.cmd](play.cmd), or run this command in PowerShell
 
 The launcher builds and opens a 1280 × 720 window. It requires Maven on PATH and a JDK 21 or newer. Set `JAVA_HOME` to your JDK if needed. The first build needs internet access for Maven Central.
 
-You spawn facing east. Walk forward to the two amber tiles beside the level strip near x = 0. Aim at each tile and left-click to mine it. Press C to turn the two ore into one block. Aim at the floor of either mined hole and right-click to place the block.
+Choose Singleplayer and create or continue a world. You spawn facing east. Walk forward to the two amber tiles beside the level strip near x = 0. Aim at each tile and left-click to mine it. Press C to turn the two ore into one block. Aim at the floor of either mined hole and right-click to place the block.
 
 | Action | Control |
 |---|---|
@@ -24,7 +24,7 @@ You spawn facing east. Walk forward to the two amber tiles beside the level stri
 | Save, release mouse | F5, Esc |
 | Capture the mouse again | Click the window |
 
-Closing the window saves the world under `%LOCALAPPDATA%\Cairloam`. With no arguments the launcher resumes an existing `first-trip.save` on the original generator, otherwise it opens `ridge-41027.save`. Launch with `--seed INTEGER` to open a specific exploration world. Repeat that command to resume it. Follow the meadow east to x = 102 and jump up the ledges to the shale ridge.
+Closing the window saves the world under `%LOCALAPPDATA%\Cairloam`. With no arguments the launcher opens the [home screen](../../docs/specs/10-home-screen.md). The solo picker includes existing first-trip and ridge saves. Launch with `--seed INTEGER` to open a specific exploration world. Repeat that command to resume it. Follow the meadow east to x = 102 and jump up the ledges to the shale ridge.
 
 To verify exploration on Windows, package with the Maven command below and run `python prototypes/libgdx/benchmark_frames.py build/ridge-capture --ridge --memory --adapter "RTX 3050"` from the repository root. Choose a fresh output directory each time. The runner verifies two round trips and records raw frame intervals and peak working set for each process. See the [M2 criteria and results](../../docs/specs/02-exploration.md).
 
@@ -65,4 +65,4 @@ Add `--profile` to collect route movement and collision timings and the time fro
 
 ## Two-player shared meadow
 
-For a persistent two-player world, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.
+Use Multiplayer to host a named shared meadow or join the local host. To host a specific save file from the command line, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.

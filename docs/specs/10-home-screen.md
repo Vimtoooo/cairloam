@@ -13,3 +13,14 @@ Launch `prototypes\libgdx\play.cmd` from the repository root to open Cairloam's 
 **HOME-AC4, multiplayer.** A failed connection, occupied seat or busy host port returns to the multiplayer picker with a retry path. Cancel Stop hosting and the other miner keeps playing. Confirm it and the other client returns to the title with an explanation. Closing the owning window requests confirmation.
 
 **HOME-AC5.** Choose Settings to change look sensitivity or switch between windowed and fullscreen display. Preferences apply to solo and shared play launched through the menu. Relaunch the application and verify both settings in a fresh process. Settings live separately from world saves.
+
+## Windows verification, 2026-12-06
+
+From the repository root, package with `mvn -q -ntp -f prototypes/libgdx/pom.xml package`. The following checks passed on JDK 25 with the RTX 3050 laptop GPU.
+
+- `python prototypes/libgdx/check_home.py` exercised mouse and keyboard selection, independent same-name and same-seed saves, legacy ridge progress, a locked file and a failed save followed by a successful retry. A fresh JVM restored fullscreen and mouse sensitivity. Two graphical JVMs exercised unavailable and occupied seats, a busy port, continued guest mining after the hosting player left, and a B-first restart.
+- `python prototypes/libgdx/check_shared.py --rendered` passed the M5 mining race, retries, atomic recovery and two-window rejoin.
+- `python prototypes/libgdx/check_replay.py --mesh-order` passed model, inventory, rendered boundary and interrupted-save regressions.
+- `python scripts/check_docs.py` verified repository documentation links.
+
+All saves were disposable. The rendered tests used scripted input. Human inventory usability and ridgeglass discovery remain separate playtests.
