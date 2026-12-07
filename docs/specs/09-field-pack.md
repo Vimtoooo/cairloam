@@ -29,3 +29,5 @@ A miner can build the first bench from surface soil. Amber supplies early masonr
 ## Verification
 
 Use the [headless and rendered suite](../../prototypes/libgdx/check_replay.py) with `--mesh-order`, and the [two-client check](../../prototypes/libgdx/check_shared.py) with `--rendered`. The [capacity and migration fixture](../../tests/FieldBagCheck.java) supplies oversized legacy stock and tests an output that cannot fit. The [desktop input check](../../tests/PackDesktopCheck.java) covers the successful and rejected hand recipe, the bench output, harvesting, repair and moving items through storage. Human usability and balance remain open.
+
+**P1-AC6.** Press E in solo or shared play. The inventory opens with the free pointer at the center of the current game window. Moving the mouse can then reach any slot. Close and reopen to center it again.

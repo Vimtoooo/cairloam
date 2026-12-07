@@ -166,9 +166,8 @@ public final class TripDesktop extends ApplicationAdapter {
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
             pack.resetPattern();
-            pack.open = !pack.open;
             pack.container = null;
-            Gdx.input.setCursorCatched(!pack.open);
+            pack.toggleInventory();
             accumulator = 0;
             return;
         }

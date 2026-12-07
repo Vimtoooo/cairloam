@@ -140,7 +140,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (disconnected != null) return;
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
-            pack.open=!pack.open; Gdx.input.setCursorCatched(!pack.open);
+            pack.toggleInventory();
         }
         for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) pendingBelt = i;
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);

@@ -37,6 +37,12 @@ final class PlayerPack {
         }
     }
 
+    void toggleInventory() {
+        open = !open;
+        Gdx.input.setCursorCatched(!open);
+        if (open) Gdx.input.setCursorPosition(Gdx.graphics.getWidth()/2, Gdx.graphics.getHeight()/2);
+    }
+
     void resize(int w, int h) {
         scale = Math.min(w / 820f, h / 470f);
         width = w / scale; height = h / scale;

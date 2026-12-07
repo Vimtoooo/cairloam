@@ -12,7 +12,8 @@ public class SharedDesktopCheck extends SharedDesktop {
     private final Path signals;
     private final long deadline = System.nanoTime() + 40_000_000_000L;
     private boolean click, back, westSent, eastSent;
-    private int amberPixel;
+    private int amberPixel, inventoryFrames;
+    private boolean centered;
 
     private final String mode;
     private long stoppedAt;
@@ -39,7 +40,9 @@ public class SharedDesktopCheck extends SharedDesktop {
             (proxy, method, args) -> switch (method.getName()) {
                 case "isCursorCatched" -> true;
                 case "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT);
-                case "isKeyJustPressed" -> mode.equals("play") && revision >= 2
+                case "setCursorPosition" -> { centered = args[0].equals(Gdx.graphics.getWidth()/2)
+                    && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
+                case "isKeyJustPressed" -> (inventoryFrames < 2 && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
                     && args[0].equals(Input.Keys.NUM_1 + player + 2);
                 case "isKeyPressed" -> back && args[0].equals(Input.Keys.S);
                 case "getDeltaX", "getDeltaY" -> 0;
@@ -81,6 +84,12 @@ public class SharedDesktopCheck extends SharedDesktop {
     }
 
     public void render() {
+        if (inventoryFrames < 2) {
+            super.render();
+            TripReplay.check(centered && pack.open == (inventoryFrames == 0),"Shared inventory pointer");
+            inventoryFrames++;
+            return;
+        }
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at revision " + revision);
         if (!mode.equals("play")) {
