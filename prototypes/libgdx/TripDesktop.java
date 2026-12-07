@@ -33,6 +33,7 @@ public final class TripDesktop extends ApplicationAdapter {
     FileLock lock;
     String message = "";
     boolean ready;
+    double lookSensitivity = .002;
     TripWorld.Cell lastPickupCell;
     double yaw, pitch = -0.12, accumulator;
 
@@ -54,6 +55,7 @@ public final class TripDesktop extends ApplicationAdapter {
             throw new IllegalArgumentException("Expected [--seed INTEGER] or run|mesh-order|ridge|reopen SAVE REPORT");
         String local = System.getenv("LOCALAPPDATA");
         Path directory = Path.of(local == null ? System.getProperty("user.home") : local, "Cairloam");
+        if (args.length == 0) { HomeDesktop.launch(directory); return; }
         int seed = seeded ? Integer.parseInt(args[1]) : 41027;
         Path legacy = directory.resolve("first-trip.save");
         boolean exploration = interactive ? seeded || !Files.exists(legacy) : args[0].equals("ridge");
@@ -181,8 +183,8 @@ public final class TripDesktop extends ApplicationAdapter {
         if (escape) Gdx.input.setCursorCatched(false);
         boolean captured = Gdx.input.isCursorCatched();
         if (captured) {
-            yaw += Gdx.input.getDeltaX() * .002;
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * .002, -1.52, 1.52);
+            yaw += Gdx.input.getDeltaX() * lookSensitivity;
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * lookSensitivity, -1.52, 1.52);
         }
         int forward = (key(Input.Keys.W)?1:0) - (key(Input.Keys.S)?1:0);
         int right = (key(Input.Keys.D)?1:0) - (key(Input.Keys.A)?1:0);
@@ -215,9 +217,9 @@ public final class TripDesktop extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) persist();
     }
 
-    void persist() {
-        try { world.save(save, () -> {}); message = "Saved."; }
-        catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); }
+    boolean persist() {
+        try { world.save(save, () -> {}); message = "Saved."; return true; }
+        catch (IOException ex) { message = "Save failed: " + ex.getMessage(); System.err.println(message); return false; }
     }
     public void render() {
         if (replay != null) replay.recordFrameStart();
@@ -283,11 +285,18 @@ public final class TripDesktop extends ApplicationAdapter {
     }
     public void dispose() {
         if (ready && replay == null && ridgeReplay == null) persist();
-        terrain.dispose(); models.dispose(); hud.dispose(); font.dispose();
-        pack.dispose();
-        looseItems.dispose();
+        release();
+    }
+
+    void release() {
+        if (terrain != null) terrain.dispose();
+        if (models != null) models.dispose();
+        if (hud != null) hud.dispose();
+        if (font != null) font.dispose();
+        if (pack != null) pack.dispose();
+        if (looseItems != null) looseItems.dispose();
         if (grazer != null) grazer.model.model.dispose();
-        try { lock.release(); lockChannel.close(); }
+        try { if (lockChannel != null) lockChannel.close(); }
         catch (IOException ex) { throw new UncheckedIOException(ex); }
     }
 }

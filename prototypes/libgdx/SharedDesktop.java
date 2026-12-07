@@ -13,6 +13,7 @@ import java.net.*;
 class SharedDesktop extends ApplicationAdapter {
     private final int port, seat;
     private int pendingBelt = -1;
+    double lookSensitivity = .002;
     private final Socket socket = new Socket();
     private DataInputStream in;
     private DataOutputStream out;
@@ -22,7 +23,7 @@ class SharedDesktop extends ApplicationAdapter {
     private boolean peerCrouched;
     private int lastIntent;
     private long nextPoll;
-    private String disconnected;
+    String disconnected;
     TripWorld world;
     private TripTerrain terrain;
     private PerspectiveCamera camera;
@@ -31,7 +32,7 @@ class SharedDesktop extends ApplicationAdapter {
     private RidgeGrazer grazer;
     private SpriteBatch hud;
     private BitmapFont font;
-    private PlayerPack pack;
+    PlayerPack pack;
     private final Matrix4 projection = new Matrix4();
 
     SharedDesktop(int port, int seat) { this.port = port; this.seat = seat; }
@@ -47,7 +48,7 @@ class SharedDesktop extends ApplicationAdapter {
             args.length == 3 ? SharedMining.requestedSeat(args[2]) : 0), config);
     }
 
-    public void create() {
+    void prepare() {
         try (var source = SharedDesktop.class.getResourceAsStream("/m1-trip.json")) {
             var fixture = new JsonReader().parse(source);
             world = new TripWorld(fixture, 41027, 2);
@@ -66,6 +67,10 @@ class SharedDesktop extends ApplicationAdapter {
             closeSocket();
             throw new IllegalStateException("Could not join the shared meadow on port " + port, ex);
         }
+    }
+
+    public void create() {
+        if (world == null) prepare();
         models = new ModelBatch();
         var builder = new ModelBuilder();
         builder.begin();
@@ -85,7 +90,7 @@ class SharedDesktop extends ApplicationAdapter {
         pack=new PlayerPack();
     }
 
-    private void exchange(int keys, boolean mine) throws IOException {
+    void exchange(int keys, boolean mine) throws IOException {
         float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
         float dy = (float)Math.sin(pitch);
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
@@ -143,8 +148,8 @@ class SharedDesktop extends ApplicationAdapter {
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         int keys = 0;
         if (captured) {
-            yaw += Gdx.input.getDeltaX() * .002;
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * .002, -1.52, 1.52);
+            yaw += Gdx.input.getDeltaX() * lookSensitivity;
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * lookSensitivity, -1.52, 1.52);
             keys = pressed(Input.Keys.W, 1) | pressed(Input.Keys.S, 2)
                 | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
@@ -206,7 +211,12 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void pause() { Gdx.input.setCursorCatched(false); }
 
-    private void closeSocket() {
+    void idleFrame() {
+        try { exchange(0,false); }
+        catch (IOException ex) { disconnected = "Host disconnected."; closeSocket(); }
+    }
+
+    void closeSocket() {
         try { socket.close(); } catch (IOException ignored) {}
     }
 

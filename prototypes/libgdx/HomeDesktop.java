@@ -1,0 +1,326 @@
+import com.badlogic.gdx.*;
+import com.badlogic.gdx.backends.lwjgl3.*;
+import java.nio.file.Path;
+import java.io.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** Owns the main window and switches its input between the menu and the active world. */
+class HomeDesktop extends ApplicationAdapter {
+    final Path directory;
+    HomeMenu menu;
+    private MeadowView meadow;
+    String page;
+    final WorldLibrary library;
+    TripDesktop solo;
+    SharedDesktop shared;
+    MenuHost host;
+    int port = 41027;
+    private boolean busy, activating;
+    double lookScale = 1;
+    private String settingsError;
+    private Path preferences() { return directory.resolve("settings.properties"); }
+    private InputProcessor worldInput;
+
+    HomeDesktop(Path directory) {
+        this.directory = directory;
+        library = new WorldLibrary(directory);
+    }
+
+    static void launch(Path directory) {
+        var home = new HomeDesktop(directory);
+        var config = new Lwjgl3ApplicationConfiguration();
+        config.setTitle("Cairloam");
+        config.setWindowedMode(1280,720);
+        config.disableAudio(true);
+        config.useVsync(true);
+        config.setWindowListener(new Lwjgl3WindowAdapter() {
+            public boolean closeRequested() { return home.closeRequested(); }
+        });
+        new Lwjgl3Application(home,config);
+    }
+
+    boolean closeRequested() {
+        if (busy) return false;
+        if (host != null) { confirmStop(true); return false; }
+        if (solo != null && !solo.persist()) {
+            pauseSolo();
+            menu.note(solo.message);
+            return false;
+        }
+        return true;
+    }
+
+    public void create() {
+        meadow = new MeadowView();
+        menu = new HomeMenu();
+        try {
+            var preferences = WorldLibrary.read(preferences());
+            double scale = Double.parseDouble(preferences.getProperty("lookScale","1"));
+            if (Double.isFinite(scale)) lookScale = Math.clamp(scale,.5,2);
+            if (Boolean.parseBoolean(preferences.getProperty("fullscreen","false"))
+                    && !Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()))
+                settingsError = "Fullscreen is unavailable on this display.";
+        } catch (IOException | IllegalArgumentException ex) { settingsError = "Could not load settings: " + ex.getMessage(); }
+        title();
+    }
+
+    void title() {
+        page = "title";
+        menu.page("CAIRLOAM",null);
+        menu.button("Singleplayer",this::soloMenu);
+        menu.button("Multiplayer",this::multiMenu);
+        menu.button("Settings",this::settings);
+        if (host != null) {
+            menu.note("Hosting " + host.world.name());
+            menu.button("Rejoin",() -> seats(null));
+            menu.button("Stop hosting",() -> confirmStop(false));
+        }
+        menu.button("Quit",() -> { if (closeRequested()) Gdx.app.exit(); });
+    }
+
+    void section(String heading) {
+        page = heading;
+        menu.page(heading,this::title);
+    }
+
+    void soloMenu() {
+        section("Singleplayer");
+        try {
+            var worlds = library.list(false);
+            var last = library.last(worlds);
+            if (last != null) menu.button("Continue: " + last.name(),() -> enterSolo(last));
+            menu.button("Create world",this::createSolo);
+            for (var entry : worlds) {
+                menu.button(entry.name(),() -> enterSolo(entry));
+                menu.note(entry.detail());
+            }
+        } catch (IOException | IllegalArgumentException ex) { menu.note("Cannot list worlds: " + ex.getMessage()); }
+        menu.button("Back",this::title);
+    }
+
+    void createSolo() {
+        page = "create";
+        menu.page("Create world",this::soloMenu);
+        var name = menu.field("World name","");
+        var seed = menu.field("Seed (optional)","");
+        menu.button("Create and play",() -> {
+            try {
+                int value = seed.getText().isBlank() ? ThreadLocalRandom.current().nextInt()
+                    : Integer.parseInt(seed.getText().strip());
+                enterSolo(library.create(name.getText(),value,false));
+            } catch (NumberFormatException ex) { menu.note("Enter a whole number between -2147483648 and 2147483647."); }
+            catch (IOException ex) { menu.note(ex.getMessage()); }
+        });
+        menu.button("Back",this::soloMenu);
+    }
+
+    void enterSolo(WorldLibrary.Entry entry) {
+        var game = new TripDesktop(new String[0],entry.save());
+        game.exploration = entry.ridge();
+        game.seed = entry.seed();
+        game.lookSensitivity = .002 * lookScale;
+        try {
+            game.create();
+            game.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+            if (!java.nio.file.Files.exists(entry.save()) && !game.persist()) throw new IOException(game.message);
+            library.remember(entry);
+            solo = game;
+            worldInput = Gdx.input.getInputProcessor();
+            activating = true;
+            page = "playing";
+        } catch (IOException | RuntimeException ex) {
+            game.release();
+            soloMenu();
+            String reason = ex instanceof java.nio.channels.OverlappingFileLockException
+                ? "This world is already open." : ex.getMessage();
+            menu.note("Could not open " + entry.name() + ": " + reason);
+        }
+    }
+
+    void pauseSolo() {
+        page = "pause";
+        menu.page("Paused",this::resumeSolo);
+        menu.button("Resume",this::resumeSolo);
+        menu.button("Save and return to title",() -> {
+            if (!solo.persist()) { menu.note(solo.message); return; }
+            solo.release();
+            solo = null; worldInput = null;
+            title();
+        });
+    }
+
+    private void resumeSolo() {
+        activating = true;
+        page = "playing";
+        Gdx.input.setInputProcessor(worldInput);
+        Gdx.input.setCursorCatched(true);
+    }
+    void multiMenu() {
+        section("Multiplayer");
+        if (host == null) {
+            menu.button("Host a world",this::hostMenu);
+            menu.button("Join local host",() -> seats(null));
+        } else {
+            menu.note("Hosting " + host.world.name());
+            menu.button("Rejoin",() -> seats(null));
+            menu.button("Stop hosting",() -> confirmStop(false));
+        }
+        menu.button("Back",this::title);
+    }
+
+    void hostMenu() {
+        page = "host";
+        menu.page("Host a world",this::multiMenu);
+        var name = menu.field("New meadow name","");
+        menu.button("Create meadow",() -> {
+            try { seats(library.create(name.getText(),41027,true)); }
+            catch (IOException ex) { menu.note(ex.getMessage()); }
+        });
+        try {
+            for (var entry : library.list(true)) menu.button(entry.name(),() -> seats(entry));
+        } catch (IOException | IllegalArgumentException ex) { menu.note("Cannot list shared worlds: " + ex.getMessage()); }
+        menu.button("Back",this::multiMenu);
+    }
+
+    void seats(WorldLibrary.Entry start) {
+        page = "seats";
+        menu.page("Choose a seat",this::multiMenu);
+        if (start != null) menu.note(start.name());
+        menu.button("Player A",() -> connect(start,1));
+        menu.button("Player B",() -> connect(start,2));
+        menu.button("Back",this::multiMenu);
+    }
+
+    // Only the handshake and filesystem work run off the GL thread.
+    private void connect(WorldLibrary.Entry start,int seat) {
+        busy = true;
+        page = "connecting";
+        menu.page("Connecting",null);
+        final int target = host == null ? port : host.port();
+        Thread.startVirtualThread(() -> {
+            MenuHost started = null;
+            try {
+                if (start != null) started = new MenuHost(start,port);
+                var client = new SharedDesktop(started == null ? target : started.port(),seat);
+                client.prepare();
+                MenuHost owned = started;
+                Gdx.app.postRunnable(() -> {
+                    if (owned != null) host = owned;
+                    busy = false;
+                    shared = client;
+                    shared.lookSensitivity = .002 * lookScale;
+                    activating = true;
+                    shared.create();
+                    shared.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+                    page = "shared";
+                    Gdx.input.setInputProcessor(null);
+                });
+            } catch (IOException | RuntimeException ex) {
+                MenuHost owned = started;
+                Gdx.app.postRunnable(() -> {
+                    if (owned != null) host = owned;
+                    busy = false;
+                    multiMenu();
+                    Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+                    menu.note("Could not connect: " + cause.getMessage());
+                });
+            }
+        });
+    }
+
+    void pauseShared() {
+        page = "shared pause";
+        menu.page("Shared meadow",this::resumeShared);
+        menu.button("Resume",this::resumeShared);
+        menu.button("Leave session",this::leaveShared);
+    }
+
+    private void resumeShared() {
+        activating = true;
+        page = "shared";
+        Gdx.input.setInputProcessor(null);
+        Gdx.input.setCursorCatched(true);
+    }
+
+    void leaveShared() {
+        shared.dispose();
+        shared = null;
+        title();
+    }
+
+    void confirmStop(boolean quit) {
+        Runnable cancel = () -> {
+            if (solo != null) pauseSolo();
+            else if (shared != null) pauseShared();
+            else title();
+        };
+        page = "confirm";
+        menu.page("Stop hosting?",cancel);
+        menu.note("Both players will disconnect from " + host.world.name() + ".");
+        menu.button("Keep hosting",cancel);
+        menu.button(quit ? "Save and quit" : "Save and stop hosting",() -> {
+            if (solo != null && !solo.persist()) { pauseSolo(); menu.note(solo.message); return; }
+            if (shared != null) leaveShared();
+            try { host.close(); }
+            catch (IOException ex) {
+                host = null; cancel.run(); menu.note(ex.getMessage()); return;
+            }
+            host = null;
+            if (quit) Gdx.app.exit(); else title();
+        });
+    }
+    void settings() {
+        section("Settings");
+        menu.note("Mouse sensitivity   " + Math.round(lookScale * 100) + "%");
+        menu.button("Decrease sensitivity",() -> saveSettings(Math.max(.5,lookScale-.25)));
+        menu.button("Increase sensitivity",() -> saveSettings(Math.min(2,lookScale+.25)));
+        menu.button(Gdx.graphics.isFullscreen() ? "Display: Fullscreen" : "Display: Windowed",() -> {
+            boolean changed = Gdx.graphics.isFullscreen() ? Gdx.graphics.setWindowedMode(1280,720)
+                : Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            if (changed) saveSettings(lookScale);
+            else menu.note("That display mode is unavailable.");
+        });
+        if (settingsError != null) menu.note(settingsError);
+        menu.button("Back",this::title);
+    }
+
+    private void saveSettings(double scale) {
+        lookScale = scale;
+        var values = new java.util.Properties();
+        values.setProperty("lookScale",Double.toString(scale));
+        values.setProperty("fullscreen",Boolean.toString(Gdx.graphics.isFullscreen()));
+        try { WorldLibrary.write(preferences(),values); settingsError = null; }
+        catch (IOException ex) { settingsError = "Could not save settings: " + ex.getMessage(); }
+        settings();
+    }
+
+    public void render() {
+        // Consume the click or Escape that activated gameplay before polling game controls.
+        if (activating) { activating = false; return; }
+        if (shared != null) {
+            if (page.equals("shared") && !shared.pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseShared();
+            if (page.equals("shared")) shared.render(); else shared.idleFrame();
+            if (shared.disconnected != null) {
+                leaveShared(); menu.note("The host disconnected. Rejoin when the meadow is open.");
+            } else if (page.equals("shared")) return;
+        }
+        if (page.equals("playing")) {
+            if (!solo.pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseSolo();
+            else { solo.render(); return; }
+        }
+        meadow.draw(); menu.draw();
+    }
+    public void resize(int w,int h) {
+        if (w > 0 && h > 0) {
+            menu.stage.getViewport().update(w,h,true);
+            if (solo != null) solo.resize(w,h);
+            if (shared != null) shared.resize(w,h);
+        }
+    }
+    public void dispose() {
+        if (shared != null) shared.dispose();
+        if (host != null) try { host.close(); } catch (IOException ex) { System.err.println(ex.getMessage()); }
+        if (solo != null) solo.dispose();
+        menu.dispose(); meadow.dispose();
+    }
+}

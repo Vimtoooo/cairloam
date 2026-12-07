@@ -1,0 +1,32 @@
+"""Run the packaged home screen against a disposable player directory."""
+import os
+from pathlib import Path
+import subprocess
+import socket
+from contextlib import ExitStack
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = ROOT / "prototypes/libgdx/build/desktop"
+with tempfile.TemporaryDirectory() as folder:
+    cp = os.pathsep.join(map(str, [folder, PACKAGE / "first-trip-1.0.jar", PACKAGE / "dependency/*"]))
+    subprocess.run(["javac", "--release", "21", "-cp", cp, "-d", folder,
+                    ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java"], check=True)
+    subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                    "HomeDesktopCheck", str(Path(folder) / "worlds")], check=True, timeout=120)
+    subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                    "HomeDesktopCheck", str(Path(folder) / "worlds"), "reopen"], check=True, timeout=120)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = str(probe.getsockname()[1])
+    with ExitStack() as stack:
+        clients = []
+        for role in ("owner", "guest"):
+            client = stack.enter_context(subprocess.Popen(["java", "--enable-native-access=ALL-UNNAMED",
+                "-cp", cp, "HomeSharedCheck", folder, role, port]))
+            stack.callback(client.kill)
+            clients.append(client)
+        for client in clients:
+            if client.wait(timeout=100):
+                raise RuntimeError("Shared menu check failed")
+    print("Menu navigation, solo recovery and two-window hosting passed.")
