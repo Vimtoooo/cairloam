@@ -409,16 +409,19 @@ final class TripWorld {
             }
             case "upgrade" -> applyRecipe(null,Recipe.PICK);
             case "craft" -> applyRecipe(null,Recipe.MASON);
-            case "place" -> {
-                if (bag.count(selected) > 0 && inside(cell) && tile(cell) == 0 && !piles.containsKey(cell) && !overlaps(cell) && !grazerOccupies(cell)) {
-                    setTile(cell, selected);
-                    if (selected == BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
-                    bag.take(selected,1,hand);
-                }
-            }
+            case "place" -> place(cell,selected);
             default -> throw new IllegalArgumentException(action);
         }
     }
+    boolean place(Cell cell,int material) {
+        if (material<=0 || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+                piles.containsKey(cell) || overlaps(cell) || grazerOccupies(cell)) return false;
+        setTile(cell,material);
+        if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
+        bag.take(material,1,hand);
+        return true;
+    }
+
     int[] inventory() { return new int[]{bag.count(AMBER), bag.count(MASONRY), milestone}; }
 
     private void spill(Cell at, int[] items) {

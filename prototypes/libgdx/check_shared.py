@@ -1,5 +1,6 @@
 """Exercise the packaged shared host with two independent loopback connections."""
 import argparse
+import math
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import os
@@ -68,6 +69,99 @@ def check_m5_upgrade(stack, command, save):
     _, port = start_host(stack, command, save)
     a, cursor = connect(stack, port, 1)
     assert cursor == 9 and exchange(a, 0, 0) == (0, 0, 2, 0)
+
+
+def edit_request(seat, intent=0, support=None, destination=None, belt=-1, material=1, support_kind=1):
+    # Both miners stand on the level meadow, facing the center of a top face.
+    yaw = pitch = 0.
+    if support is not None:
+        x, y, z = support
+        dx = x + .5 - (-1.5 if seat == 1 else .5)
+        dz = z + 1.
+        yaw = math.atan2(dz, dx)
+        pitch = math.atan2(y + .99 - 8.6, math.hypot(dx, dz))
+    data = struct.pack(">BiBddib", 6 if destination else 5, intent, 0, yaw, pitch, 0, belt)
+    if intent:
+        data += struct.pack(">3i", *support)
+    if destination:
+        data += struct.pack(">3iBB", *destination, support_kind, material)
+    return data
+
+
+def edit_frame(peer, request):
+    peer.sendall(request)
+    receive(peer, 2 * struct.calcsize(">?3d?i") + 8)
+    belt = receive(peer, 1)[0]
+    slots = list(struct.iter_unpack("BB", receive(peer, 36)))
+    count, = struct.unpack(">i", receive(peer, 4))
+    edits = list(struct.iter_unpack(">3iB", receive(peer, 13 * count))) if count else []
+    return belt, slots, edits
+
+
+def check_placement(stack, command, save):
+    host, port = start_host(stack, command, save)
+    peers = [connect(stack, port, seat)[0] for seat in (1, 2)]
+    for seat, peer in enumerate(peers, 1):
+        for intent, z in enumerate((0, 1, 2), 1):
+            x = -2 if seat == 1 else 1
+            _, slots, _ = edit_frame(peer, edit_request(seat, intent, (x, 6, z)))
+            assert slots[0] == (1, intent)
+    a, b = peers
+    support, target = (-1, 6, 0), (-1, 7, 0)
+    def place(seat, intent, hit=support, cell=target, **kw):
+        return edit_request(seat, intent, hit, cell, **kw)
+
+    # Both bodies, incorrect destination, changed support material and empty belt.
+    for intent, request in enumerate((
+            place(1, 4, (-2, 6, -1), (-2, 7, -1)),
+            place(1, 5, (0, 6, -1), (0, 7, -1)),
+            place(1, 6, cell=(-1, 8, 0)), place(1, 7, support_kind=2),
+            place(1, 8, belt=8)), 4):
+        _, slots, edits = edit_frame(a, request)
+        assert slots[0] == (1, 3) and len(edits) == 6, f"Invalid place accepted at intent {intent}"
+
+    ready = Barrier(2)
+    def race(seat):
+        ready.wait(timeout=5)
+        return edit_frame(peers[seat-1], place(seat, 10, belt=0))
+    with ThreadPoolExecutor(2) as workers:
+        results = list(workers.map(race, (1, 2)))
+    assert sorted(result[1][0][1] for result in results) == [2, 3]
+    assert results[0][2] == results[1][2] and results[0][2][6:] == [(*target, 1)]
+
+    # A places again; B observes the commit before A closes without reading its reply.
+    second, third = (-2, 7, -2), (0, 7, 0)
+    a.sendall(place(1, 11, (-2, 6, -2), second))
+    deadline = time.monotonic() + 5
+    while True:
+        _, _, edits = edit_frame(b, edit_request(2))
+        if edits[-1] == (*second, 1):
+            break
+        assert time.monotonic() < deadline
+    a.close()
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 11
+    _, slots, edits = edit_frame(a, place(1, 11, (0, 6, 0), third))
+    assert len(edits) == 8 and slots[0][1] == results[0][1][0][1] - 1
+    # Mine the placed block, then rebuild it. The history must retain each transition.
+    _, _, edits = edit_frame(b, edit_request(2, 12, target))
+    assert edits[-1] == (*target, 0)
+    rebuilt = edit_frame(b, place(2, 13))
+    assert rebuilt[2][-1] == (*target, 1)
+    _, slots, _ = edit_frame(b, edit_request(2, 14, (0, 6, 1)))
+    assert slots[1] == (2, 1)
+    expected_b = edit_frame(b, place(2, 15, (1, 6, -1), (1, 7, -1), belt=1, material=2))
+    assert expected_b[0] == 1 and expected_b[1][1] == (0, 0) and expected_b[1][0] == rebuilt[1][0]
+    expected_a = edit_frame(a, edit_request(1))
+    assert expected_b[2][-1] == (1, 7, -1, 2) and expected_a[2] == expected_b[2]
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, cursor = connect(stack, port, 2)
+    assert cursor == 15 and edit_frame(b, edit_request(2)) == expected_b
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 11 and edit_frame(a, place(1, 11, (0, 6, 0), third)) == expected_a
+    print("Placement contention, body and face rejection, unread reply and B-first restart passed.")
 
 
 def main():
@@ -139,6 +233,7 @@ def main():
                         tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
+        check_placement(stack, command, Path(folder) / "placement.save")
         save = Path(folder) / "interrupted.save"
         crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)
         a, _ = connect(stack, port, 1)
