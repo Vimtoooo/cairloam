@@ -101,7 +101,7 @@ final class TripWorld {
         return version == 2 && surface >= 11 ? 4 : 1;
     }
 
-    private void setTile(Cell c, int kind) {
+    void setTile(Cell c, int kind) {
         if (kind == generatedTile(c)) edits.remove(c);
         else edits.put(c, kind);
     }

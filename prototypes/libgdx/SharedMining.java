@@ -14,7 +14,7 @@ final class SharedMining {
     private final int[] movement = new int[2], lastIntent = new int[2];
     private final double[] heading = new double[2];
     private final long[] lastInput = new long[2];
-    private final List<TripWorld.Cell> changes = new ArrayList<>();
+    private final List<SharedEdit> changes = new ArrayList<>();
 
     private final SharedSave save;
     private boolean failed;
@@ -75,7 +75,7 @@ final class SharedMining {
         var w = players[player];
         int before = w.tile(cell);
         w.mine(cell);
-        if (w.tile(cell) != before) changes.add(cell);
+        if (w.tile(cell) != before) changes.add(new SharedEdit(cell,w.tile(cell)));
     }
 
     private synchronized int[] apply(int player, int action, int intent) throws IOException {
@@ -125,10 +125,7 @@ final class SharedMining {
             for (int kind=0; kind<=TripWorld.VEINSTONE; kind++) snapshot.writeInt(totals[kind]);
         }
         snapshot.writeInt(changes.size() - since);
-        for (int i = since; i < changes.size(); i++) {
-            var c = changes.get(i);
-            snapshot.writeInt(c.x()); snapshot.writeInt(c.y()); snapshot.writeInt(c.z());
-        }
+        for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,false);
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.

@@ -50,6 +50,26 @@ def start_host(stack, command, *extra):
     return host, port
 
 
+def check_m5_upgrade(stack, command, save):
+    # M5 stored coordinates alone, so its single edit means the west seam is air.
+    with save.open("wb") as out:
+        out.write(struct.pack(">iii", 0x434D3501, 41027, 2))
+        for seat, x in enumerate((-1.5, .5)):
+            out.write(struct.pack(">i4d?3iB", 8 if seat == 0 else 0, x, 7, -.5, 0,
+                                  False, 3, 0, 0, 0))
+            out.write((bytes([2, 1]) if seat == 0 else bytes(2)) + bytes(34))
+        out.write(struct.pack(">4i", 1, -1, 6, 1))
+    host, port = start_host(stack, command, save)
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 8 and exchange(a, 0, 0) == (0, 2, 1, 0)
+    assert exchange(a, 2, 9) == (0, 0, 2, 0)
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 9 and exchange(a, 0, 0) == (0, 0, 2, 0)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jdk", type=Path)
@@ -118,6 +138,7 @@ def main():
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
                         tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
+        check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         save = Path(folder) / "interrupted.save"
         crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)
         a, _ = connect(stack, port, 1)

@@ -70,3 +70,10 @@ To reopen the session, close the two client windows and press **Ctrl+C** in the 
 The [packaged check](../../prototypes/libgdx/check_shared.py) drives the socket and crash cases. Its `--rendered` option runs the [two-window scenario](../../tests/SharedDesktopCheck.java). The [proposed host decision](../adr/0002-shared-host.md) describes the identity and commit choices.
 
 On 2026-12-06, `python prototypes/libgdx/check_shared.py --rendered` passed all four M5 criteria on Windows with JDK 25 and disposable saves. The interruption fixture exited with code 73 after flushing the replacement. The previous commit reopened successfully. After publication a forcibly stopped host restored the new commit and rejected a replay against the other block. The graphical check compared all 18 slots and both selected belts against observations recorded before restart. `python prototypes/libgdx/check_replay.py --mesh-order` passed the single-player regressions. These runs used scripted input and process interruption on the local filesystem.
+
+## Shared placement
+
+- **SP-AC1.** Two miners holding blocks right-click the same visible face before either sees the edit. Exactly one block occupies the adjacent cell, one selected stack loses one item and both clients see the winning material.
+- **SP-AC2.** Attempt placement in either miner's body, with an empty belt slot, or against a stale face. Terrain and both packs stay unchanged.
+- **SP-AC3.** Lose a placement response, reclaim the seat, then replay the intent against another valid face. Only the first placement and debit survive. Restart and join in reverse order to recover the same cells and packs.
+- **SP-AC4.** Reopen an M5 mining-only save and continue playing. Earlier removals retain their meaning. New saves store each change's resulting material, including air, so a cell may be mined and rebuilt repeatedly.
