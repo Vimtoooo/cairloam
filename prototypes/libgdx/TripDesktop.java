@@ -267,7 +267,8 @@ public final class TripDesktop extends ApplicationAdapter {
     }
     String survivalHint() {
         if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. T switches tools. Repair at your workbench.";
-        if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home." : "Bring your ridgeglass home to the meadow, west of x = 0.";
+        if (world.bag.count(TripWorld.TRAIL_MARKER) > 0) return "Place your blue-capped trail marker where you want to find camp.";
+        if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home. Open your workbench to find the trail marker pattern." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
             ? "East ridge: mine blue ridgeglass at x = 102, z = 2. Give the grazer room."
             : "Build with ridgeglass, or mine it again with your pick.";

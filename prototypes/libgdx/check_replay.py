@@ -38,6 +38,7 @@ def main():
     fixture = ROOT / "tests/fixtures/m1-trip.json"
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
+        (temp / "workbench-recipes.json").write_bytes((HERE / "content/workbench-recipes.json").read_bytes())
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
                         HERE / "FieldBag.java", HERE / "TripWorld.java", HERE / "TripReplay.java",
                         ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",

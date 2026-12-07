@@ -75,13 +75,13 @@ final class PlayerPack {
         return (!r.bench || bench(w)) && (r!=TripWorld.Recipe.PICK || w.version==2);
     }
     private TripWorld.Recipe match(TripWorld w,int edge) {
-        for (var r : TripWorld.Recipe.values()) if (available(w,r) && r.matches(grid,edge)) return r;
+        for (var r : TripWorld.Recipe.catalog) if (available(w,r) && r.matches(grid,edge)) return r;
         return null;
     }
     private void stencil(TripWorld.Recipe r,int edge) {
         java.util.Arrays.fill(grid,0);
-        for (int y=0;y<r.rows.length;y++) for (int x=0;x<r.rows[y].length();x++)
-            grid[y*edge+x]=r.rows[y].charAt(x)-'0';
+        for (int y=0;y<r.rows.length;y++) for (int x=0;x<r.rows[y].length;x++)
+            grid[y*edge+x]=r.rows[y][x];
     }
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
@@ -115,7 +115,7 @@ final class PlayerPack {
             return;
         }
         int row=0;
-        for (var r : TripWorld.Recipe.values()) if (available(w,r)) {
+        for (var r : TripWorld.Recipe.catalog) if (available(w,r)) {
             if (inside(x,y,439,235-row*22,165,21)) { stencil(r,edge); return; }
             row++;
         }
@@ -194,7 +194,7 @@ final class PlayerPack {
                     if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
                 }
                 int row=0;
-                for (var r : TripWorld.Recipe.values()) if (available(w,r)) {
+                for (var r : TripWorld.Recipe.catalog) if (available(w,r)) {
                     float by=y+235-row++*22;
                     box(b,x+439,by,165,20,SLOT);
                     text(b,f,r.title,x+445,by+17,CREAM);
@@ -202,6 +202,10 @@ final class PlayerPack {
                 var r=match(w,edge);
                 box(b,x+232,y+63,192,48,INK);
                 if (r!=null) {
+                    if (!r.purpose.isEmpty()) {
+                        text(b,f,r.purpose,x+18,y+301,CREAM);
+                        text(b,f,r.ingredients(),x+366,y+301,GOLD);
+                    }
                     float label=x+240;
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
                     text(b,f,r.title,label,y+104,CREAM);

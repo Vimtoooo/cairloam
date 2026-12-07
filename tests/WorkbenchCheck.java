@@ -58,6 +58,22 @@ public final class WorkbenchCheck {
         act(restored,"mine",target);
         TripReplay.check(restored.chiselUses==3 && restored.bag.count(TripWorld.VEINSTONE)==4,"Repaired tool harvest");
 
+        var marker=TripWorld.Recipe.catalog.stream().filter(r -> r.output==TripWorld.TRAIL_MARKER).findFirst().orElseThrow();
+        int[] shifted={0,0,0,0,TripWorld.RIDGEGLASS,0,0,TripWorld.MASONRY,0};
+        TripReplay.check(marker.matches(shifted,3),"Shifted marker pattern");
+        shifted[4]=0;
+        TripReplay.check(!marker.matches(shifted,3),"Marker without a cap");
+        restored.bag.add(TripWorld.MASONRY,2);
+        craft(restored,bench,marker);
+        TripReplay.check(restored.bag.count(TripWorld.MASONRY)==2 && restored.bag.count(TripWorld.TRAIL_MARKER)==0,
+            "Missing glass consumed masonry");
+        restored.bag.add(TripWorld.RIDGEGLASS,2);
+        craft(restored,null,marker);
+        craft(restored,bench,marker);
+        restored.craft(restored.lastIntent,bench,marker);
+        TripReplay.check(restored.bag.count(TripWorld.MASONRY)==1 && restored.bag.count(TripWorld.RIDGEGLASS)==1
+            && restored.bag.count(TripWorld.TRAIL_MARKER)==1,"Hand crafting or replay duplicated the marker");
+
         // B3 stored seven counts per location, including boxes and piles.
         try (var out = new DataOutputStream(Files.newOutputStream(save))) {
             out.writeInt(4); out.writeInt(w.seed); out.writeInt(2);
