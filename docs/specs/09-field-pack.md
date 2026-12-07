@@ -18,6 +18,8 @@ Each occupied pattern cell represents one unit. A pattern may shift within the g
 
 A miner can build the first bench from surface soil. Amber supplies early masonry. Once the player has earned a pick, the ridge supplies shale for further masonry and storage boxes. The storage recipe supersedes the B3 inventory shortcut. The older B3 and B4 specifications retain the evidence from those iterations.
 
+The [ridgeglass trail marker](11-trail-marker.md) adds a data-authored bench pattern to this set.
+
 ## Acceptance
 
 - **P1-AC1.** In a fresh world the slots start empty. Gather material. Fill a matching stack to 32, then occupy the next empty slot. Swap a reserve stack with the active belt slot, save and reopen with identical slot order, quantities and belt position.

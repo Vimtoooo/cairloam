@@ -13,3 +13,9 @@ Format 7 adds the marker to the material counts in solo packs, boxes and loose p
 Edit the [workbench recipe catalog](../../prototypes/libgdx/content/workbench-recipes.json). Each row of the rectangular pattern runs from left to right. Use a material's in-game name for one unit and JSON `null` for an empty cell. Use up to three rows and three columns. Choose a distinct pattern and an existing material as the output. The bench shows the title, purpose, ingredient totals and stencil. Taking a matching pattern makes one output. Launch with `play.cmd` to repackage the edited catalog.
 
 The shipped recipe stacks ridgeglass directly over masonry. Both fit in a translated pattern anywhere on the bench. The [rendered expedition](../../tests/TrailMarkerDesktopCheck.java) also runs with the same packaged Java code and a replacement recipe that requires soil, masonry and ridgeglass in a horizontal row.
+
+## Verification on 2026-12-06
+
+The Windows packaged home check (`python prototypes/libgdx/check_home.py`) passed both recipe variants in disposable worlds. Each expedition gathered soil, amber, flint and ridgeglass, used a bench, placed the marker, walked twenty blocks away, and detected its blue cap in the framebuffer before and after Continue. The returned world contained the bench and marker with the ingredients spent.
+
+The solo suite (`python prototypes/libgdx/check_replay.py --mesh-order`) passed the wrong-station, missing-material and reused-intent counterexamples, marker storage, format-6 migration, desktop inventory controls and existing regressions. The two-window suite (`python prototypes/libgdx/check_shared.py --rendered`) passed centered inventory opening, mining, reconnect and recovery. Human recognition of the landmark and first-time discovery of ridgeglass still await player observations.
