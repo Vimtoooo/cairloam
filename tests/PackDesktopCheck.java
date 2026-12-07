@@ -33,6 +33,10 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 case "justTouched" -> button >= 0;
                 case "isCursorCatched" -> captured;
                 case "setCursorCatched" -> { captured = (boolean)args[0]; yield null; }
+                case "setCursorPosition" -> {
+                    TripReplay.check(!captured,"Center only after releasing capture");
+                    mouseX=(int)args[0]; mouseY=(int)args[1]; yield null;
+                }
                 case "getDeltaX", "getDeltaY" -> 0;
                 case "getX" -> mouseX;
                 case "getY" -> mouseY;
@@ -131,6 +135,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game.render();
         switch (frame++) {
             case 0 -> capture("hotbar.png");
+            case 1,14,41 -> check(mouseX==Gdx.graphics.getWidth()/2 && mouseY==Gdx.graphics.getHeight()/2,
+                "E did not center the pointer");
             case 6 -> {
                 check(w.bag.count(TripWorld.MASONRY)==1 && w.pick && w.selected==TripWorld.SOIL,"Hand recipes");
                 capture("inventory.png");

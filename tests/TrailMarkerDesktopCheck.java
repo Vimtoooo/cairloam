@@ -1,0 +1,115 @@
+import com.badlogic.gdx.*;
+import com.badlogic.gdx.backends.lwjgl3.*;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.utils.BufferUtils;
+import java.nio.file.Path;
+
+/** Script a fresh expedition through the home screen, crafting panel and desktop camera ray. */
+public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
+    private final boolean alternate;
+    private final TripWorld.Cell bench = new TripWorld.Cell(-15,7,1);
+    private final TripWorld.Cell marker = new TripWorld.Cell(-14,7,1);
+
+    TrailMarkerDesktopCheck(Path root,boolean alternate) { super(root); this.alternate=alternate; }
+
+    public static void main(String[] args) {
+        var config=new Lwjgl3ApplicationConfiguration();
+        config.setWindowedMode(960,600); config.disableAudio(true);
+        new Lwjgl3Application(new TrailMarkerDesktopCheck(Path.of(args[0]),args.length>1),config);
+    }
+
+    void walk(int x) {
+        var w=solo.world;
+        double target=x+.5;
+        for (int i=0;i<4000;i++) {
+            double dx=Math.clamp(target-w.x,-5.0/60,5.0/60);
+            if (dx==0 && w.blocked(w.x,w.y-.001,w.z)) return;
+            w.move(dx,0,dx!=0 && w.blocked(w.x+dx,w.y,w.z));
+        }
+        throw new AssertionError("Route stalled at "+w.x);
+    }
+
+    void aim(TripWorld.Cell c,double height) {
+        var w=solo.world;
+        double dx=c.x()+.5-w.x, dz=c.z()+.5-w.z;
+        solo.yaw=Math.atan2(dz,dx);
+        solo.pitch=Math.atan2(c.y()+height-w.y-1.6,Math.hypot(dx,dz));
+        solo.updateCamera();
+    }
+
+    void edit(TripWorld.Cell target,boolean place) {
+        aim(target,.98);
+        var actual=solo.edit(place,solo.world.lastIntent+1);
+        var wanted=place && solo.world.tile(target)!=TripWorld.BENCH
+            ? new TripWorld.Cell(target.x(),target.y()+1,target.z()) : target;
+        TripReplay.check(wanted.equals(actual),"Camera target "+actual+" expected "+wanted);
+    }
+
+    void clickPack(int x,int y) {
+        float scale=Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
+        solo.pack.click(solo.world,Math.round(Gdx.graphics.getWidth()/2f+(x-311)*scale),
+            Math.round(Gdx.graphics.getHeight()/2f-(y-177)*scale),false);
+    }
+
+    void craft(int row) { clickPack(470,244-row*22); clickPack(280,85); }
+
+    void journey() {
+        choose("Singleplayer"); choose("Create world");
+        var fields=menu.rows.getChildren().select(a -> a instanceof TextField).iterator();
+        ((TextField)fields.next()).setText("Beacon meadow");
+        ((TextField)fields.next()).setText("41027");
+        choose("Create and play");
+        var w=solo.world;
+        for (int x=-18;x<=-14;x++) edit(new TripWorld.Cell(x,6,-1),false);
+        solo.pack.toggleInventory(); craft(1); solo.pack.toggleInventory();
+        w.equip(TripWorld.BENCH); edit(new TripWorld.Cell(-15,6,1),true);
+        walk(-1);
+        for (var ore:w.resources) edit(ore,false);
+        solo.pack.toggleInventory(); craft(0); solo.pack.toggleInventory();
+        walk(14); edit(w.flintCell,false);
+        solo.pack.toggleInventory(); craft(2); solo.pack.toggleInventory();
+        walk(102); edit(w.glassCell,false);
+        walk(-16); edit(bench,true);
+        TripReplay.check(solo.pack.open && bench.equals(solo.pack.container),"Workbench not opened");
+        craft(7);
+        TripReplay.check(w.bag.count(TripWorld.TRAIL_MARKER)==1 && w.bag.count(TripWorld.RIDGEGLASS)==0
+            && w.bag.count(TripWorld.MASONRY)==0 && w.bag.count(TripWorld.SOIL)==(alternate?0:1),
+            "Marker did not consume the configured ingredients");
+        solo.pack.toggleInventory();
+        walk(-13); w.equip(TripWorld.TRAIL_MARKER); edit(new TripWorld.Cell(-14,6,1),true);
+        walk(6); aim(marker,.81);
+        while (solo.terrain.center==null || !solo.terrain.incoming.isEmpty()) solo.terrain.stream();
+    }
+
+    void visibleCap() {
+        int side=28;
+        var pixels=BufferUtils.newByteBuffer(side*side*4);
+        Gdx.gl.glReadPixels((Gdx.graphics.getBackBufferWidth()-side)/2,(Gdx.graphics.getBackBufferHeight()-side)/2,
+            side,side,GL20.GL_RGBA,GL20.GL_UNSIGNED_BYTE,pixels);
+        int blue=0;
+        for (int i=0;i<pixels.capacity();i+=4) {
+            int r=pixels.get(i)&255,g=pixels.get(i+1)&255,b=pixels.get(i+2)&255;
+            if (r<110 && g>180 && b>200) blue++;
+        }
+        TripReplay.check(blue>=8,"Missing blue cap from twenty blocks away: "+blue+" pixels");
+    }
+
+    public void render() {
+        renderHome();
+        switch (++frames) {
+            case 2 -> journey();
+            case 8 -> {
+                visibleCap();
+                pauseSolo(); choose("Save and return to title");
+                choose("Singleplayer"); choose("Continue: Beacon meadow");
+                var w=solo.world;
+                TripReplay.check(w.tile(marker)==TripWorld.TRAIL_MARKER && w.tile(bench)==TripWorld.BENCH
+                    && w.bag.count(TripWorld.TRAIL_MARKER)==0 && w.bag.count(TripWorld.RIDGEGLASS)==0
+                    && w.bag.count(TripWorld.MASONRY)==0,"Continue lost the marker or refunded a cost");
+                aim(marker,.81);
+            }
+            case 90 -> { visibleCap(); Gdx.app.exit(); }
+        }
+    }
+}

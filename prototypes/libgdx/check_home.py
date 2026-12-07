@@ -1,4 +1,5 @@
 """Run the packaged home screen against a disposable player directory."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -11,11 +12,21 @@ PACKAGE = ROOT / "prototypes/libgdx/build/desktop"
 with tempfile.TemporaryDirectory() as folder:
     cp = os.pathsep.join(map(str, [folder, PACKAGE / "first-trip-1.0.jar", PACKAGE / "dependency/*"]))
     subprocess.run(["javac", "--release", "21", "-cp", cp, "-d", folder,
-                    ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java"], check=True)
+                    ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java",
+                    ROOT / "tests/TrailMarkerDesktopCheck.java"], check=True)
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
                     "HomeDesktopCheck", str(Path(folder) / "worlds")], check=True, timeout=120)
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
                     "HomeDesktopCheck", str(Path(folder) / "worlds"), "reopen"], check=True, timeout=120)
+    marker = ["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp, "TrailMarkerDesktopCheck"]
+    subprocess.run([*marker, str(Path(folder) / "marker")], check=True, timeout=120)
+    # Override only the content resource for a second launch of the same packaged code.
+    recipe = json.loads((PACKAGE.parents[1] / "content/workbench-recipes.json").read_text())
+    recipe[0]["pattern"] = [["Soil", "Masonry", "Ridgeglass"]]
+    (Path(folder) / "workbench-recipes.json").write_text(json.dumps(recipe), encoding="utf-8")
+    subprocess.run([*marker, str(Path(folder) / "alternate-marker"), "alternate"], check=True, timeout=120)
+    (Path(folder) / "workbench-recipes.json").unlink()
+    print("Both marker expeditions passed crafting, distant cap visibility and Continue.")
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = str(probe.getsockname()[1])

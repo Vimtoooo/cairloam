@@ -1,0 +1,11 @@
+[
+  {
+    "title": "Trail marker",
+    "output": "Trail marker",
+    "purpose": "Mark the way back to camp.",
+    "pattern": [
+      ["Ridgeglass"],
+      ["Masonry"]
+    ]
+  }
+]

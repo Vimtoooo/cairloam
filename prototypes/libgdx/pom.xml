@@ -21,6 +21,7 @@
     <sourceDirectory>${project.basedir}</sourceDirectory>
     <resources>
       <resource><directory>../../tests/fixtures</directory><includes><include>m1-trip.json</include></includes></resource>
+      <resource><directory>content</directory><includes><include>workbench-recipes.json</include></includes></resource>
     </resources>
     <plugins>
       <plugin>

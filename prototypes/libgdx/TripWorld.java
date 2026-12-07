@@ -9,8 +9,8 @@ final class TripWorld {
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
-    static final int BOX = 7, BENCH = 8, VEINSTONE = 9, CHISEL_USES = 4;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone"};
+    static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker"};
     final Map<Cell,int[]> boxes = new HashMap<>(), piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -219,30 +219,79 @@ final class TripWorld {
         return pick ? "Flint pick" : "Bare hands";
     }
 
-    enum Recipe {
-        MASON("Amber masonry", MASONRY, false, "22"),
-        TABLE("Field bench", BENCH, false, "11","11"),
-        PICK("Flint pick", 0, false, "5"),
-        CRATE("Storage box", BOX, true, "101","030"),
-        CUT("Shale masonry", MASONRY, true, "444"),
-        CHISEL("Shale chisel", 0, true, "4","4"),
-        REPAIR("Chisel repair", 0, true, "4");
+    static final class Recipe {
+        static final Recipe MASON = new Recipe("Amber masonry", MASONRY, false, "22");
+        static final Recipe TABLE = new Recipe("Field bench", BENCH, false, "11","11");
+        static final Recipe PICK = new Recipe("Flint pick", 0, false, "5");
+        static final Recipe CRATE = new Recipe("Storage box", BOX, true, "101","030");
+        static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
+        static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
+        static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
+        static final List<Recipe> catalog = loadCatalog();
 
-        final String title;
+        final String title, purpose;
         final int output;
         final boolean bench;
-        final String[] rows;
+        final int[][] rows;
         final int[] cost = new int[BLOCK_NAMES.length];
-        Recipe(String title,int output,boolean bench,String... rows) {
-            this.title=title; this.output=output; this.bench=bench; this.rows=rows;
-            for (String row : rows) for (char digit : row.toCharArray()) if (digit!='0') cost[digit-'0']++;
+
+        private Recipe(String title,int output,boolean bench,String... digits) {
+            this(title,output,bench,"",Arrays.stream(digits)
+                .map(row -> row.chars().map(c -> c-'0').toArray()).toArray(int[][]::new));
+        }
+
+        private Recipe(String title,int output,boolean bench,String purpose,int[][] rows) {
+            this.title=title; this.output=output; this.bench=bench; this.purpose=purpose; this.rows=rows;
+            for (int[] row : rows) for (int kind : row) if (kind!=0) cost[kind]++;
+        }
+
+        private static List<Recipe> loadCatalog() {
+            var recipes = new ArrayList<>(List.of(MASON,TABLE,PICK,CRATE,CUT,CHISEL,REPAIR));
+            try (var source = Recipe.class.getResourceAsStream("/workbench-recipes.json")) {
+                if (source == null) throw new IllegalStateException("Missing workbench-recipes.json");
+                for (var entry : new com.badlogic.gdx.utils.JsonReader().parse(source)) recipes.add(fromData(entry));
+            } catch (IOException ex) { throw new UncheckedIOException(ex); }
+            return List.copyOf(recipes);
+        }
+
+        static Recipe fromData(JsonValue entry) {
+            String title = entry.getString("title");
+            var pattern = entry.require("pattern");
+            if (!pattern.isArray() || pattern.size < 1 || pattern.size > 3)
+                throw new IllegalArgumentException("Invalid workbench pattern for " + title);
+            int width = pattern.get(0).size;
+            if (width < 1 || width > 3) throw new IllegalArgumentException("Invalid pattern width for " + title);
+            int[][] rows = new int[pattern.size][width];
+            boolean occupied = false;
+            for (int y=0; y<rows.length; y++) {
+                var row = pattern.get(y);
+                if (!row.isArray() || row.size!=width) throw new IllegalArgumentException("Unequal pattern rows for " + title);
+                for (int x=0; x<width; x++) {
+                    if (row.get(x).isNull()) continue;
+                    rows[y][x] = material(row.getString(x));
+                    occupied = true;
+                }
+            }
+            if (!occupied) throw new IllegalArgumentException("Empty pattern for " + title);
+            return new Recipe(title,material(entry.getString("output")),true,entry.getString("purpose"),rows);
+        }
+
+        private static int material(String name) {
+            for (int i=1; i<BLOCK_NAMES.length; i++) if (BLOCK_NAMES[i].equals(name)) return i;
+            throw new IllegalArgumentException("Unknown recipe material: " + name);
+        }
+
+        String ingredients() {
+            var labels = new StringJoiner(" + ");
+            for (int i=1;i<cost.length;i++) if (cost[i]>0) labels.add(cost[i]+" "+BLOCK_NAMES[i]);
+            return labels.toString();
         }
         boolean matches(int[] grid,int edge) {
-            for (int oy=0;oy<=edge-rows.length;oy++) for (int ox=0;ox<=edge-rows[0].length();ox++) {
+            for (int oy=0;oy<=edge-rows.length;oy++) for (int ox=0;ox<=edge-rows[0].length;ox++) {
                 boolean match=true;
                 for (int y=0;y<edge;y++) for (int x=0;x<edge;x++) {
                     int dx=x-ox, dy=y-oy;
-                    int want=dy>=0 && dy<rows.length && dx>=0 && dx<rows[0].length() ? rows[dy].charAt(dx)-'0' : 0;
+                    int want=dy>=0 && dy<rows.length && dx>=0 && dx<rows[0].length ? rows[dy][dx] : 0;
                     if (grid[y*edge+x]!=want) match=false;
                 }
                 if (match) return true;
@@ -407,7 +456,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(6); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(7); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -425,6 +474,7 @@ final class TripWorld {
             writeStacks(out,boxes); writeStacks(out,piles);
             out.writeInt(bag.count(BENCH)); out.writeInt(bag.count(VEINSTONE));
             out.writeInt(chiselUses); out.writeBoolean(chiselEquipped);
+            out.writeInt(bag.count(TRAIL_MARKER));
             out.writeByte(hand); bag.write(out);
             file.getFD().sync();
         }
@@ -435,9 +485,9 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 6 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 7 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            int lastKind = format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
+            int lastKind = format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
@@ -482,6 +532,7 @@ final class TripWorld {
                 if (stacks[BENCH]<0 || stacks[VEINSTONE]<0 || chiselUses < -1 || chiselUses > CHISEL_USES
                     || (chiselEquipped && chiselUses < 0)) throw new IOException("Invalid workbench inventory");
             }
+            if (format >= 7) stacks[TRAIL_MARKER] = in.readInt();
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {

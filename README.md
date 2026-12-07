@@ -18,7 +18,7 @@ Use `.\prototypes\libgdx\play.cmd --seed 41027` to select an exploration world. 
 
 Left-click to break a block. Select its material with **1-9** in the inventory bar, then right-click a nearby face to build. Soil, amber, masonry and flint can be gathered by hand. Shale and ridgeglass need the flint pick. The lowest layer is solid foundation.
 
-In a seeded exploration world, follow the HUD to make a flint pick and bring ridgeglass home. A grazer patrols the deposit. Contact costs health, and losing your last health point returns you to the meadow with your pack.
+In a seeded exploration world, follow the HUD to make a flint pick and bring ridgeglass home. Back at camp, choose **Trail marker** at the workbench and stack ridgeglass over masonry to make a blue-capped cairn. A grazer patrols the ridge deposit. Contact costs health, and losing your last health point returns you to the meadow with your pack.
 
 Hold **Left Ctrl + W** to sprint or **Left Shift** to crouch and approach a ledge. Press **E** to pause and open your inventory, inspect the eighteen slots or lay out a crafting pattern. Each stack holds up to 32. Right-click a carry slot to swap it with the active belt slot. Use the mouse wheel to cycle hotbar slots or middle-click an owned material in the world to select it.
 

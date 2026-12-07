@@ -94,8 +94,21 @@ final class TripTerrain {
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = world.tile(new TripWorld.Cell(x,y,z));
                     if (kind == 0) continue;
-                    for (var n : NORMALS)
-                        if (world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2])) == 0) {
+                    if (kind == TripWorld.TRAIL_MARKER) {
+                        if (faces + 18 > 8192) {
+                            part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
+                            faces = 0;
+                        }
+                        // Three offset courses fit inside the occupied cell.
+                        part.setColor(new Color(0x647b7dff)); part.box(x+.5f,y+.16f,z+.5f,.94f,.32f,.88f);
+                        part.setColor(new Color(0x95a3a1ff)); part.box(x+.47f,y+.47f,z+.51f,.72f,.30f,.68f);
+                        part.setColor(new Color(PlayerPack.MATERIAL[kind])); part.box(x+.5f,y+.81f,z+.5f,.48f,.38f,.46f);
+                        faces += 18;
+                        continue;
+                    }
+                    for (var n : NORMALS) {
+                        int neighbor = world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2]));
+                        if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
                             int quads = kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
                             if (faces + quads > 8192) {
@@ -105,6 +118,7 @@ final class TripTerrain {
                             face(part, x, y, z, kind, n);
                             faces += quads;
                         }
+                    }
                 }
         return new Build(key, requested, new ModelInstance(builder.end()));
     }

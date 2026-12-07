@@ -18,6 +18,8 @@ Each occupied pattern cell represents one unit. A pattern may shift within the g
 
 A miner can build the first bench from surface soil. Amber supplies early masonry. Once the player has earned a pick, the ridge supplies shale for further masonry and storage boxes. The storage recipe supersedes the B3 inventory shortcut. The older B3 and B4 specifications retain the evidence from those iterations.
 
+The [ridgeglass trail marker](11-trail-marker.md) adds a data-authored bench pattern to this set.
+
 ## Acceptance
 
 - **P1-AC1.** In a fresh world the slots start empty. Gather material. Fill a matching stack to 32, then occupy the next empty slot. Swap a reserve stack with the active belt slot, save and reopen with identical slot order, quantities and belt position.
@@ -29,3 +31,5 @@ A miner can build the first bench from surface soil. Amber supplies early masonr
 ## Verification
 
 Use the [headless and rendered suite](../../prototypes/libgdx/check_replay.py) with `--mesh-order`, and the [two-client check](../../prototypes/libgdx/check_shared.py) with `--rendered`. The [capacity and migration fixture](../../tests/FieldBagCheck.java) supplies oversized legacy stock and tests an output that cannot fit. The [desktop input check](../../tests/PackDesktopCheck.java) covers the successful and rejected hand recipe, the bench output, harvesting, repair and moving items through storage. Human usability and balance remain open.
+
+**P1-AC6.** Press E in solo or shared play. The inventory opens with the free pointer at the center of the current game window. Moving the mouse can then reach any slot. Close and reopen to center it again.
