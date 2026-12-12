@@ -41,3 +41,9 @@ python prototypes/libgdx/benchmark_frames.py prototypes/libgdx/build/compare-16-
 ```
 
 Repeat with a new output directory per combination, substituting `--mesh-edge 8` and adding `--cull` for the two culled variants.
+
+## Seeded landscapes
+
+- **SG-AC1.** Create two new worlds with the same signed seed. Generate terrain in different orders and across process boundaries. Heights, grass colors, rock layers, caves and resources must agree at the same coordinates. Mining in one world leaves the other untouched.
+- **SG-AC2.** Compare adjacent seeds including zero and negative values. Sample the map across chunk boundaries. Verify broad elevation differences, distinct hillside openings and mineral patches. The starting meadow and essential route landmarks stay accessible.
+- **SG-AC3.** Start a fresh solo world and host a fresh two-player world with the same seed. All use the same terrain rules. Save and reopen. Earlier generator versions keep their old terrain, edits, borders and stockpiles.

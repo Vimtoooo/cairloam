@@ -1,0 +1,73 @@
+/** Generator 4. Every sample depends only on the signed seed and absolute block coordinates. */
+final class WildTerrain {
+    private final long seed;
+    // Direct-mapped column cache. A collision only costs another sample.
+    private final Column[] cache = new Column[256*256];
+    record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling) {}
+
+    WildTerrain(int seed) { this.seed=mix(seed); }
+
+    private static long mix(long v) {
+        v = (v ^ (v >>> 30))*0xbf58476d1ce4e5b9L;
+        v = (v ^ (v >>> 27))*0x94d049bb133111ebL;
+        return v ^ (v >>> 31);
+    }
+
+    private double sample(int x,int z,int layer) {
+        long value = seed + x*0x9e3779b97f4a7c15L + z*0xd1b54a32d192ed03L + layer*0x632be59bd9b4e019L;
+        return (mix(value) >>> 11)*0x1.0p-53;
+    }
+
+    private static double smooth(double t) {
+        t=Math.clamp(t,0,1);
+        return t*t*(3-2*t);
+    }
+
+    private static double blend(double a,double b,double t) { return a+(b-a)*t; }
+
+    private double noise(int x,int z,int size,int layer) {
+        int i=Math.floorDiv(x,size), j=Math.floorDiv(z,size);
+        double u=smooth((double)Math.floorMod(x,size)/size);
+        double v=smooth((double)Math.floorMod(z,size)/size);
+        return blend(blend(sample(i,j,layer),sample(i+1,j,layer),u),
+            blend(sample(i,j+1,layer),sample(i+1,j+1,layer),u),v);
+    }
+
+    Column at(int x,int z) {
+        int slot=(x&255) | ((z&255)<<8);
+        var c=cache[slot];
+        if (c==null || c.x!=x || c.z!=z) cache[slot]=c=generate(x,z);
+        return c;
+    }
+
+    private Column generate(int x,int z) {
+        double moisture=noise(x,z,42,1);
+        double relief=noise(x,z,74,2);
+        double hills=noise(x,z,23,3);
+        double crags=Math.abs(2*noise(x,z,36,4)-1);
+        double wild=2+relief*relief*19+hills*6+noise(x,z,8,5)*3
+            +smooth((relief-.38)*3)*crags*19;
+        // Fractured rock towers above high plateaus.
+        if (relief>.47) wild+=Math.floor(11*smooth((noise(x,z,6,6)-.66)*4));
+        // Blend a walkable approach into the surrounding terrain. Keep the teaching seams accessible.
+        double path=6+smooth((x-20)/79.0)*8
+            + (noise(x,0,18,7)-.5)*5*smooth((x-20)/15.0)*smooth((98-x)/15.0);
+        double away=Math.max(Math.abs(z)-2,Math.max(-20-x,x-108));
+        int h=(int)Math.round(blend(path,wild,smooth(away/(16+moisture*26))));
+        int grass=moisture<.34 ? 0xa5ac52ff : moisture<.61 ? 0x819e54ff : 0x478862ff;
+        int kind=h>=17 || (x>=90 && x<=108 && Math.abs(z)<=2) ? TripWorld.SHALE : TripWorld.SOIL;
+        if (away>3) {
+            double seam=noise(x,z,4,8);
+            if (seam>.9) kind=TripWorld.AMBER;
+            else if (seam<.085) kind=TripWorld.FLINT;
+        }
+        // Curving layers open into the hillside where the surface drops below their ceiling.
+        int hollow=3+(int)(noise(x,z,32,9)*7);
+        int ceiling=away>7 && Math.abs(noise(x,z,22,10)-.5)<.115 ? hollow+3 : hollow;
+        if (h>=hollow && h<ceiling) {
+            h=hollow-1;
+            kind=TripWorld.SHALE;
+        }
+        return new Column(x,z,h,kind,grass,hollow,ceiling);
+    }
+}
