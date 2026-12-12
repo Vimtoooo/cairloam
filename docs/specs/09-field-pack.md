@@ -31,7 +31,9 @@ The [ridgeglass trail marker](11-trail-marker.md) adds a data-authored bench pat
 
 ## Ingredient preview
 
-- **P1-AC6.** Choose a pattern or draw it by hand. Highlight the matching recipe and list each material once with amounts carried and required. Count both belt and reserve stacks. An unmatched pattern clears the preview. A storage box shows its own contents.
+The pattern preview originally shared P1-AC6 with pointer centering. P1-AC9 now identifies the preview and P1-AC6 retains its original meaning.
+
+- **P1-AC9.** Choose a pattern or draw it by hand. Highlight the matching recipe and list each material once with amounts carried and required. Count both belt and reserve stacks. An unmatched pattern clears the preview. A storage box shows its own contents.
 - **P1-AC7.** Select a recipe with two missing ingredients. Both shortages are visible before taking the result. A failed click preserves the pack. After a successful craft, show the new counts. Sufficient ingredients alone cannot override a full pack, an unavailable tool or a station restriction.
 - **P1-AC8.** At a shared bench use only the local player's supplies. Recalculate after the host responds. A changed workbench pattern must update the preview without changing client code.
 

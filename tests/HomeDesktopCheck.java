@@ -2,6 +2,8 @@ import com.badlogic.gdx.*;
 import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -17,6 +19,29 @@ public class HomeDesktopCheck extends HomeDesktop {
         var game = new HomeDesktopCheck(Path.of(args[0]));
         game.reopening = args.length > 1;
         new Lwjgl3Application(game,config);
+    }
+
+    int draws, drawnSeed;
+
+    @Override int randomSeed() {
+        draws++;
+        drawnSeed=super.randomSeed();
+        return drawnSeed;
+    }
+
+    void expectNote(String prefix) {
+        for (Actor actor : menu.rows.getChildren())
+            if (actor instanceof Label label && label.getText().toString().startsWith(prefix)) return;
+        throw new AssertionError("Missing "+prefix+" on "+page);
+    }
+
+    TextField nameWorld(String value) {
+        expectNote("Seed (leave blank for a random seed)");
+        var fields=menu.rows.getChildren().select(actor -> actor instanceof TextField).iterator();
+        ((TextField)fields.next()).setText(value);
+        var seed=(TextField)fields.next();
+        TripReplay.check(seed.getText().isEmpty(),"Prefilled seed");
+        return seed;
     }
 
     void choose(String text) {
@@ -45,10 +70,17 @@ public class HomeDesktopCheck extends HomeDesktop {
     void soloTrip() throws Exception {
         choose("Singleplayer");
         choose("Create world");
-        var fields = menu.rows.getChildren().select(a -> a instanceof com.badlogic.gdx.scenes.scene2d.ui.TextField).iterator();
-        ((com.badlogic.gdx.scenes.scene2d.ui.TextField)fields.next()).setText("Fern");
-        ((com.badlogic.gdx.scenes.scene2d.ui.TextField)fields.next()).setText("19");
+        choose("Back");
+        choose("Create world");
         choose("Create and play");
+        expectNote("Enter a world name.");
+        var seed=nameWorld("Fern");
+        seed.setText("2147483648");
+        choose("Create and play");
+        TripReplay.check(page.equals("create") && library.list(false).isEmpty() && draws==0,"Invalid world created");
+        seed.setText(" 19 ");
+        choose("Create and play");
+        TripReplay.check(solo.world.seed==19 && draws==0,"Typed seed replaced");
         TripReplay.check(solo.lookSensitivity == .002 * 1.25,"Solo sensitivity");
         TripReplay.check(solo.world.version==TripWorld.STRATA,"New solo world used old terrain");
         var landmark = solo.world.landscape.at(-151,93);
@@ -92,6 +124,27 @@ public class HomeDesktopCheck extends HomeDesktop {
         pauseSolo(); choose("Save and return to title");
     }
 
+    void randomTrip() throws Exception {
+        choose("Singleplayer");
+        choose("Create world");
+        nameWorld("Zero").setText("0");
+        choose("Create and play");
+        TripReplay.check(solo.world.seed==0 && draws==0,"Zero was treated as a blank seed");
+        pauseSolo();
+        choose("Save and return to title");
+        choose("Singleplayer");
+        choose("Create world");
+        nameWorld("Moss");
+        TripReplay.check(draws==0,"Seed drawn before submission");
+        choose("Create and play");
+        TripReplay.check(draws==1 && solo.world.seed==drawnSeed,"Wrong random seed");
+        solo.world.mine(solo.world.resources.get(0));
+        pauseSolo();
+        expectNote("Seed "+drawnSeed);
+        choose("Save and return to title");
+        Files.writeString(directory.resolve("expected-seed.txt"),Integer.toString(drawnSeed));
+    }
+
     void renderHome() { super.render(); }
 
     public void render() {
@@ -101,6 +154,19 @@ public class HomeDesktopCheck extends HomeDesktop {
                 TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
                 choose("Settings"); choose("Display: Fullscreen");
                 TripReplay.check(!Gdx.graphics.isFullscreen(),"Could not restore windowed mode");
+                choose("Back");
+                choose("Singleplayer");
+                int expected;
+                try { expected=Integer.parseInt(Files.readString(directory.resolve("expected-seed.txt"))); }
+                catch (java.io.IOException ex) { throw new RuntimeException(ex); }
+                expectNote("Seed "+expected+"   /");
+                choose("Continue: Moss");
+                TripReplay.check(draws==0 && solo.world.seed==expected && solo.world.bag.count(TripWorld.AMBER)==1
+                    && solo.world.tile(solo.world.resources.get(0))==0,"Continue changed random world");
+                pauseSolo();
+                expectNote("Seed "+expected);
+                choose("Save and return to title");
+                System.out.println("Blank solo seed and edit survived a fresh JVM.");
                 Gdx.app.exit();
                 return;
             }
@@ -125,7 +191,7 @@ public class HomeDesktopCheck extends HomeDesktop {
             TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings not applied");
             choose("Back");
             TripReplay.check(page.equals("title"),"Return to title");
-            try { soloTrip(); }
+            try { soloTrip(); randomTrip(); }
             catch (Exception ex) { throw new RuntimeException(ex); }
             Gdx.app.exit();
         }

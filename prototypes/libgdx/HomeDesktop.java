@@ -101,17 +101,29 @@ class HomeDesktop extends ApplicationAdapter {
     void createSolo() {
         page = "create";
         menu.page("Create world",this::soloMenu);
-        var name = menu.field("World name","");
-        var seed = menu.field("Seed (optional)","");
-        menu.button("Create and play",() -> {
+        creationFields(false);
+        menu.button("Back",this::soloMenu);
+    }
+
+    int randomSeed() { return ThreadLocalRandom.current().nextInt(); }
+
+    private void creationFields(boolean hosted) {
+        var name = menu.field(hosted ? "New meadow name" : "World name","");
+        var seed = menu.field("Seed (leave blank for a random seed)","");
+        menu.button(hosted ? "Create meadow" : "Create and play",() -> {
+            if (name.getText().isBlank()) {
+                menu.note("Enter a world name.");
+                return;
+            }
             try {
-                int value = seed.getText().isBlank() ? ThreadLocalRandom.current().nextInt()
-                    : Integer.parseInt(seed.getText().strip());
-                enterSolo(library.create(name.getText(),value,false));
+                String input = seed.getText().strip();
+                int value = input.isEmpty() ? randomSeed() : Integer.parseInt(input);
+                var entry = library.create(name.getText(),value,hosted);
+                if (hosted) seats(entry);
+                else enterSolo(entry);
             } catch (NumberFormatException ex) { menu.note("Enter a whole number between -2147483648 and 2147483647."); }
             catch (IOException ex) { menu.note(ex.getMessage()); }
         });
-        menu.button("Back",this::soloMenu);
     }
 
     void enterSolo(WorldLibrary.Entry entry) {
@@ -140,6 +152,7 @@ class HomeDesktop extends ApplicationAdapter {
     void pauseSolo() {
         page = "pause";
         menu.page("Paused",this::resumeSolo);
+        if (solo.exploration) menu.note("Seed " + solo.world.seed);
         menu.button("Resume",this::resumeSolo);
         menu.button("Save and return to title",() -> {
             if (!solo.persist()) { menu.note(solo.message); return; }
@@ -171,18 +184,12 @@ class HomeDesktop extends ApplicationAdapter {
     void hostMenu() {
         page = "host";
         menu.page("Host a world",this::multiMenu);
-        var name = menu.field("New meadow name","");
-        var seed = menu.field("Seed (optional)","");
-        menu.button("Create meadow",() -> {
-            try {
-                int value = seed.getText().isBlank() ? ThreadLocalRandom.current().nextInt()
-                    : Integer.parseInt(seed.getText().strip());
-                seats(library.create(name.getText(),value,true));
-            } catch (NumberFormatException ex) { menu.note("Enter a whole number between -2147483648 and 2147483647."); }
-            catch (IOException ex) { menu.note(ex.getMessage()); }
-        });
+        creationFields(true);
         try {
-            for (var entry : library.list(true)) menu.button(entry.name(),() -> seats(entry));
+            for (var entry : library.list(true)) {
+                menu.button(entry.name(),() -> seats(entry));
+                menu.note(entry.detail());
+            }
         } catch (IOException | IllegalArgumentException ex) { menu.note("Cannot list shared worlds: " + ex.getMessage()); }
         menu.button("Back",this::multiMenu);
     }
@@ -236,6 +243,7 @@ class HomeDesktop extends ApplicationAdapter {
     void pauseShared() {
         page = "shared pause";
         menu.page("Shared meadow",this::resumeShared);
+        menu.note("Seed " + shared.world.seed);
         menu.button("Resume",this::resumeShared);
         menu.button("Leave session",this::leaveShared);
     }

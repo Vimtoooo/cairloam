@@ -27,17 +27,20 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run([*marker, str(Path(folder) / "alternate-marker"), "alternate"], check=True, timeout=120)
     (Path(folder) / "workbench-recipes.json").unlink()
     print("Both marker expeditions passed crafting, distant cap visibility and Continue.")
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port = str(probe.getsockname()[1])
-    with ExitStack() as stack:
-        clients = []
-        for role in ("owner", "guest"):
-            client = stack.enter_context(subprocess.Popen(["java", "--enable-native-access=ALL-UNNAMED",
-                "-cp", cp, "HomeSharedCheck", folder, role, port]))
-            stack.callback(client.kill)
-            clients.append(client)
-        for client in clients:
-            if client.wait(timeout=100):
-                raise RuntimeError("Shared menu check failed")
-    print("Menu navigation, solo recovery and two-window hosting passed.")
+    for mode in ("explicit", "random"):
+        signals = Path(folder) / mode
+        signals.mkdir()
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = str(probe.getsockname()[1])
+        with ExitStack() as stack:
+            clients = []
+            for role in ("owner", "guest"):
+                client = stack.enter_context(subprocess.Popen(["java", "--enable-native-access=ALL-UNNAMED",
+                    "-cp", cp, "HomeSharedCheck", str(signals), role, port, mode]))
+                stack.callback(client.kill)
+                clients.append(client)
+            for client in clients:
+                if client.wait(timeout=100):
+                    raise RuntimeError("Shared menu check failed")
+        print(f"Two-window hosting and B-first recovery passed with {mode} seed.")

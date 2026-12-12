@@ -1,6 +1,10 @@
 # Current state
 
-**Next step — review [ingredient previews](specs/09-field-pack.md#ingredient-preview).** On `codex/recipe-supplies`, open the field pack and select Torch before gathering ingredients. Check both shortages, then gather one soil and one amber, craft and check the updated totals. P1-AC6 through P1-AC8 cover pack counts, rejection and shared updates. Human readability and recipe balance remain open.
+**Next step — review [world seed guidance](specs/10-home-screen.md#world-seeds).** On `codex/world-seed-guidance`, create a named world with the seed untouched, pause to see the number and check it again after reopening. HOME-AC6 and HOME-AC7 passed in disposable worlds, including a fresh solo process and a two-seat host restart. The owner handles merges.
+
+## Field pack
+
+PR #30 merged [ingredient previews](specs/09-field-pack.md#ingredient-preview) for hand and workbench crafting. Human readability and recipe balance remain open.
 
 ## Flint guidance
 
