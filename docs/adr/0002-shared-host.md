@@ -35,3 +35,11 @@ The two host simulations share one inventory map keyed by box cell. Each [shared
 Only the open box travels in a client snapshot. Shared format 0x434D3503 saves every box with the terrain, both packs and intent counters. Older mining and placement saves load and upgrade at the next checkpoint. Older builds cannot read that checkpoint. The loader rejects a missing inventory, an extra inventory without a box, duplicate locations and negative counts.
 
 A shared box must be empty to break. Solo boxes spill items, but shared sessions have no persistent piles or pickup action. Revisit this restriction when both are available. Revisit full snapshot writes if large stockpiles cause visible pauses.
+
+## Multiplayer exploration proposal (2026-12-12)
+
+The host supplies the seed and generator during admission, before the client builds terrain or applies edits. Generator 3 uses 64 by 64 columns of 16 blocks, a second flint seam and the ridge height function. Generator 2 keeps the original borders and single seam so earlier worlds retain their terrain. A conflicting seed fails before the host writes the world. Graphical clients must negotiate exploration to enter generator 3. The local console protocol still supports the original seam demo.
+
+Each client generates its own nearby meshes while receiving all committed edits, including distant changes. Sending generated chunks would allow different generator implementations at the cost of more traffic. The current choice requires matching builds and retains the cost of replaying a long edit history. Revisit if join times grow or players need remote hosting.
+
+The [expedition](../specs/08-shared-worlds.md#multiplayer-exploration) uses one grazer clock while either seat is present. Only active players move and take damage. Pick ownership belongs to the seat. Format 0x434D3504 stores it beside the pack so a restart cannot spend flint without granting the tool. Older shared files start without picks and upgrade at the next checkpoint. Previous builds cannot read the new format.
