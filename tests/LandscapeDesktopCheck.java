@@ -193,6 +193,40 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         report("Edit through pixel readback",visible);
     }
 
+    private void partialNeighbors(TripWorld w) {
+        var source=new TripWorld.Cell(-1,7,0);
+        for (int edge : new int[]{8,16}) for (boolean alongX : new boolean[]{false,true}) {
+            var terrain=new TripTerrain(w,1,edge);
+            try {
+                // Only two columns are resident. The source column is still pending.
+                for (int i=-1;i<=0;i++) {
+                    var key=alongX ? new TripTerrain.Column(i,-1) : new TripTerrain.Column(0,i);
+                    terrain.publish(terrain.prepare(key));
+                }
+                var stale=terrain.prepare(terrain.column(source.x(),source.z()));
+                TripReplay.check(w.place(source,TripWorld.TORCH),"Partial load placement");
+                terrain.refresh(source);
+                TripReplay.check(!terrain.publish(stale),"Published stale source mesh");
+                for (var entry : terrain.loaded.entrySet()) {
+                    var shared=(BlockLight.Interior)entry.getValue().userData;
+                    var single=terrain.prepare(entry.getKey());
+                    var expected=(BlockLight.Interior)single.mesh().userData;
+                    single.mesh().model.dispose();
+                    TripReplay.check(java.util.Arrays.equals(shared.values(),expected.values()),
+                        "Partial light differs at "+entry.getKey()+" edge "+edge);
+                }
+                var near=(BlockLight.Interior)terrain.loaded.get(terrain.column(0,-1)).userData;
+                TripReplay.check(near.sample(0,7,-1)==6,"Missing source in unloaded column");
+                w.mine(source);
+                terrain.refresh(source);
+                near=(BlockLight.Interior)terrain.loaded.get(terrain.column(0,-1)).userData;
+                TripReplay.check(near.sample(0,7,-1)==0,"Stale light after unloaded source removal");
+            } finally {
+                terrain.dispose();
+            }
+        }
+    }
+
     public void render() {
         var game=new TripDesktop(new String[0],folder.resolve(index+".save"));
         game.seed=seeds[index];
@@ -222,6 +256,8 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         if (index==0) {
             checkDaylight(game);
             repeatedEdits(game);
+            partialNeighbors(w);
+            System.out.println("Partial lighting updates matched independent 8- and 16-block meshes.");
             w.timeOfDay=12*TripWorld.HOUR;
             checkShaft(game);
             checkLighting(game);

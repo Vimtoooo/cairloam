@@ -14,4 +14,10 @@ The shader decodes both levels from opaque vertex alpha. Time changes only the s
 
 The former full-screen tint had no information about roofs or walls. A distance-only glow would cross a sealed wall. Saving or transmitting a light grid would duplicate state and risk stale light after recovery. Deriving light locally assumes matching builds and costs extra terrain reads on edits and streaming.
 
-The [rendered checks](../specs/02-exploration.md#torchlight) cover obstruction, eviction and a source across a column boundary. Revisit the border and update strategy if longer ranges, transparent materials or edit stalls become important. A future translucent mesh needs a separate light attribute. Benchmark sustained edits before expanding the range.
+The [rendered checks](../specs/02-exploration.md#torchlight) cover obstruction, eviction and a source across a column boundary. Revisit the border and update strategy if longer ranges, transparent materials or edit stalls become important. A future translucent mesh needs a separate light attribute.
+
+## Shared edit scan
+
+The [corner benchmark](../specs/02-exploration.md#corner-edit-measurements) on 2026-12-12 found that four neighboring meshes repeated the same terrain queries. For a single edit, compute the bounding rectangle of affected resident meshes and add the same eight-cell border once. Retain material IDs during the scan so face construction can reuse them. At a four-column corner this reduces four 32 by 32 footprints to one 48 by 48 footprint. Each mesh keeps its own interior light bytes. No temporary material grid survives publication.
+
+A rectangular scan may include gaps during partial streaming. Independent rebuild comparisons cover both orientations. Revisit the one-byte material cache before introducing IDs above 255.
