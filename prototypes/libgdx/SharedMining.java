@@ -8,8 +8,23 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8;
     private int lastPlacementRevision;
+
+    private record Pattern(int edge, int[] grid) {
+        static Pattern read(DataInput in, boolean bench) throws IOException {
+            int edge = bench ? 3 : 2;
+            int[] grid = new int[edge*edge];
+            for (int i=0; i<grid.length; i++) grid[i] = in.readUnsignedByte();
+            return new Pattern(edge,grid);
+        }
+
+        boolean craft(TripWorld world, TripWorld.Cell station) {
+            for (var recipe : TripWorld.Recipe.shared)
+                if (recipe.matches(grid,edge)) return world.applyRecipe(station,recipe);
+            return false;
+        }
+    }
 
     private record Placement(TripWorld.Cell destination, int supportKind, int material) {}
     private final TripWorld[] players = new TripWorld[2];
@@ -96,8 +111,9 @@ final class SharedMining {
     }
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
-            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement) throws IOException {
-        boolean typed = action == EDIT_FRAME || action == PLACE_FRAME;
+            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
+            Pattern pattern, int swap) throws IOException {
+        boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
             throw new IOException("Invalid frame");
@@ -109,12 +125,20 @@ final class SharedMining {
         movement[player] = keys;
         heading[player] = yaw;
         lastInput[player] = System.nanoTime();
+        boolean crafted = false;
         if (intent > lastIntent[player]) {
             var ray = w.trace((float)w.x, (float)w.y + (w.crouched ? .78f : 1.6f), (float)w.z,
                 (float)(Math.cos(yaw)*Math.cos(pitch)), (float)Math.sin(pitch),
                 (float)(Math.sin(yaw)*Math.cos(pitch)));
             boolean hit = ray != null && ray.cell().equals(expected);
-            if (placement == null) mine(player, intent, hit ? expected : null);
+            if (action == CRAFT_FRAME) {
+                lastIntent[player] = intent;
+                if (expected == null || (hit && w.tile(expected) == TripWorld.BENCH))
+                    crafted = pattern.craft(w,expected);
+            } else if (action == SWAP_FRAME) {
+                lastIntent[player] = intent;
+                if (swap >= 0 && swap < FieldBag.SIZE) w.bag.swap(swap,w.hand);
+            } else if (placement == null) mine(player, intent, hit ? expected : null);
             else {
                 lastIntent[player] = intent;
                 var cell = placement.destination();
@@ -127,6 +151,7 @@ final class SharedMining {
             }
         }
         if (commit) checkpoint();
+        if (action == CRAFT_FRAME) snapshot.writeBoolean(crafted);
         for (int i = 0; i < players.length; i++) {
             var actor = players[i];
             snapshot.writeBoolean(present[i]);
@@ -194,7 +219,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action>=FRAME && action<=PLACE_FRAME;
+                boolean frameRequest=action>=FRAME && action<=SWAP_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
@@ -203,10 +228,14 @@ final class SharedMining {
                     double yaw = in.readDouble(), pitch = in.readDouble();
                     int since = in.readInt();
                     int belt = action == FRAME ? -1 : in.readByte();
-                    var expected = intent > 0 ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
+                    boolean target = action == CRAFT_FRAME ? in.readBoolean() : action != SWAP_FRAME && intent > 0;
+                    var expected = target ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
                     var placement = action==PLACE_FRAME && intent>0 ? new Placement(
                         new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt()),in.readUnsignedByte(),in.readUnsignedByte()) : null;
-                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt, placement);
+                    var pattern = action == CRAFT_FRAME ? Pattern.read(in,target) : null;
+                    int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
+                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
+                        placement, pattern, swap);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);

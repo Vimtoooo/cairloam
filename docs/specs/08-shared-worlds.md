@@ -83,3 +83,11 @@ To try it, open two windows through Multiplayer. Click to capture the mouse, min
 On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed SP-AC1 through SP-AC4 on Windows with disposable saves. Two graphical clients saw soil placed above amber and the observer rejoined with the same block visible. Socket checks raced two placements, rejected invalid faces and occupied destinations, and recovered a mined and rebuilt block. Replaying a lost response against a second reachable cell left the pack unchanged. A fresh intent succeeded there after restart. The M5 interruption check still uses a mining edit. These checks use scripted input.
 
 Keep a copy of an older save if you plan to return to the previous build. The next shared checkpoint upgrades the file and the previous build cannot read it.
+
+## Shared crafting
+
+- **SC-AC1.** Mine four soil as A and two amber as B. Open the field pack with E. The square of four soil makes one field bench and two adjacent amber make one masonry. A shortage, unmatched pattern or lack of room preserves all slots.
+- **SC-AC2.** A places the bench. Either player can right-click it and craft using their own pack in the larger grid. Remove it before a pending craft reaches the host or aim at another block. The host rejects the stale request and preserves both packs.
+- **SC-AC3.** Disconnect after sending a craft without reading the reply. Rejoin with enough ingredients for another craft. Retry the same intent, then restart and reconnect B first. Both packs, the placed bench and the single debit agree. A fresh intent can spend the remaining ingredients.
+
+The shared catalog uses the existing field bench and amber masonry patterns. Storage and ridge equipment remain outside this slice. The [proposed host decision](../adr/0002-shared-host.md) covers the shared checkpoint and per-seat intent counter.

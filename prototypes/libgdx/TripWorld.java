@@ -227,6 +227,7 @@ final class TripWorld {
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
+        static final List<Recipe> shared = List.of(MASON,TABLE);
         static final List<Recipe> catalog = loadCatalog();
 
         final String title, purpose;
@@ -323,12 +324,13 @@ final class TripWorld {
         applyRecipe(station,recipe);
     }
 
-    private void applyRecipe(Cell station,Recipe recipe) {
-        if ((recipe.bench && (station==null || tile(station)!=BENCH)) || !recipe.blockedReason(this).isEmpty()) return;
+    boolean applyRecipe(Cell station,Recipe recipe) {
+        if ((recipe.bench && (station==null || tile(station)!=BENCH)) || !recipe.blockedReason(this).isEmpty()) return false;
         bag.copyFrom(recipe.trial(this));
         if (recipe==Recipe.PICK) pick=true;
         if (recipe==Recipe.MASON || recipe==Recipe.CUT) milestone=1;
         if (recipe==Recipe.CHISEL || recipe==Recipe.REPAIR) { chiselUses=CHISEL_USES; chiselEquipped=true; }
+        return true;
     }
 
     void selectSlot(int slot) { hand=slot; selected=bag.kind[slot]; }
