@@ -349,7 +349,7 @@ final class TripWorld {
         deposit(box,slot,half);
     }
 
-    private void deposit(Cell cell,int slot,boolean half) {
+    void deposit(Cell cell,int slot,boolean half) {
         var box=boxes.get(cell);
         if (box==null || slot<0 || bag.kind[slot]==0) return;
         int kind=bag.kind[slot], amount=bag.quantity[slot];
@@ -357,6 +357,14 @@ final class TripWorld {
         amount=Math.min(amount,Integer.MAX_VALUE-box[kind]);
         bag.take(kind,amount,slot);
         box[kind]+=amount;
+    }
+
+    void withdraw(Cell cell,int kind,boolean half) {
+        int[] box=boxes.get(cell);
+        if (box==null || kind==0) return;
+        int amount=box[kind];
+        if (half) amount=amount/2+amount%2;
+        box[kind]-=bag.add(kind,amount);
     }
 
     void collectAtFeet() {
@@ -403,13 +411,7 @@ final class TripWorld {
             }
             case "collect" -> collectAtFeet();
             case "deposit", "depositHalf" -> deposit(cell,bag.kind[hand]==selected ? hand : bag.first(selected),action.endsWith("Half"));
-            case "withdraw", "withdrawHalf" -> {
-                int[] box=boxes.get(cell);
-                if (box==null || selected==0) return;
-                int amount=box[selected];
-                if (action.endsWith("Half")) amount=amount/2+amount%2;
-                box[selected]-=bag.add(selected,amount);
-            }
+            case "withdraw", "withdrawHalf" -> withdraw(cell,selected,action.endsWith("Half"));
             case "upgrade" -> applyRecipe(null,Recipe.PICK);
             case "craft" -> applyRecipe(null,Recipe.MASON);
             case "place" -> place(cell,selected);
