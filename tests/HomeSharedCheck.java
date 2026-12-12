@@ -25,7 +25,14 @@ public class HomeSharedCheck extends HomeDesktopCheck {
     void join(String seat) { choose("Multiplayer"); choose("Join local host"); choose("Player " + seat); }
     void hostNew() {
         choose("Multiplayer"); choose("Host a world");
-        for (var actor : menu.rows.getChildren()) if (actor instanceof TextField field) field.setText("Copper");
+        TextField seed = null;
+        for (var actor : menu.rows.getChildren()) if (actor instanceof TextField field) {
+            field.setText(seed == null ? "Copper" : "invalid");
+            seed = field;
+        }
+        choose("Create meadow");
+        TripReplay.check(page.equals("host"),"Accepted malformed seed");
+        seed.setText("-9123");
         choose("Create meadow"); choose("Player A");
     }
     void playOwner() throws Exception {
@@ -70,7 +77,10 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             case 3 -> {
                 if (!page.equals("Multiplayer")) return;
                 choose("Host a world");
-                for (var actor : menu.rows.getChildren()) if (actor instanceof TextField field) field.setText("Busy port");
+                for (var actor : menu.rows.getChildren()) if (actor instanceof TextField field) {
+                    field.setText("Busy port");
+                    break;
+                }
                 choose("Create meadow"); choose("Player B");
             }
             case 4 -> { if (!page.equals("Multiplayer")) return; choose("Join local host"); choose("Player B"); }
@@ -94,6 +104,8 @@ public class HomeSharedCheck extends HomeDesktopCheck {
     }
     public void render() {
         renderHome();
+        if (shared != null) TripReplay.check(shared.world.seed == -9123 && shared.world.minX == -512
+            && shared.world.maxX == 511, "Seed or exploration bounds changed");
         if (System.nanoTime()>deadline) throw new AssertionError("Step " + step + " on " + page);
         try { if (owner) playOwner(); else playGuest(); }
         catch (Exception ex) { throw new RuntimeException(ex); }

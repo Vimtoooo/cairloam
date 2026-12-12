@@ -34,9 +34,11 @@ def connect(stack, port, seat):
     deadline = time.monotonic() + 5
     while True:
         peer = socket.create_connection(("localhost", port), timeout=5)
-        peer.sendall(bytes([seat]))
+        peer.sendall(bytes([seat | 0x40]))
         if receive(peer, 1) == bytes([seat]):
-            return stack.enter_context(peer), struct.unpack(">i", receive(peer, 4))[0]
+            cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
+            assert seed == 41027 and generator in (2, 3)
+            return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
             raise AssertionError(f"Seat {seat} never became available")
@@ -98,7 +100,7 @@ def edit_frame(peer, request):
 
 
 def read_frame(peer):
-    receive(peer, 2 * struct.calcsize(">?3d?i") + 8)
+    receive(peer, 2 * struct.calcsize(">?3d?i") + 9)
     belt = receive(peer, 1)[0]
     slots = list(struct.iter_unpack("BB", receive(peer, 36)))
     count, = struct.unpack(">i", receive(peer, 4))
@@ -416,8 +418,10 @@ def main():
         javac = args.jdk / "bin/javac" if args.jdk else "javac"
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
-                        tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java"], check=True)
+                        tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
+                        tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
+        subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")
@@ -454,6 +458,20 @@ def main():
                     "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
                 stack.callback(proc.kill)
                 return proc
+
+            expedition = Path(folder) / "expedition.save"
+            host, port = start_host(stack, command, expedition, "-3")
+            scout, builder = client(1, "outward"), client(2, "outward")
+            assert scout.wait(timeout=75) == 0
+            assert builder.wait(timeout=75) == 0
+            host.kill()
+            host.wait(timeout=10)
+            _, port = start_host(stack, command, expedition)
+            builder = client(2, "return")
+            wait_for("camp-resumed")
+            assert client(1, "return").wait(timeout=75) == 0
+            assert builder.wait(timeout=75) == 0
+            print("Seeded expedition, independent streaming, pick, B-first restart and camp marker passed.")
 
             shared_box = Path(folder) / "graphical-box.save"
             storage_fixture(shared_box, [bytes([1, 9, 3, 1]), b""], bench=True)

@@ -25,7 +25,7 @@ class SharedDesktop extends ApplicationAdapter {
     private long nextPoll;
     String disconnected;
     TripWorld world;
-    private TripTerrain terrain;
+    TripTerrain terrain;
     private PerspectiveCamera camera;
     private ModelBatch models;
     private ModelInstance peer;
@@ -51,15 +51,15 @@ class SharedDesktop extends ApplicationAdapter {
     void prepare() {
         try (var source = SharedDesktop.class.getResourceAsStream("/m1-trip.json")) {
             var fixture = new JsonReader().parse(source);
-            world = new TripWorld(fixture, 41027, 2);
-            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
             socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 2000);
             socket.setTcpNoDelay(true);
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER);
             lastIntent = in.readInt();
+            world = new TripWorld(fixture,in.readInt(),in.readInt());
+            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));
             exchange(0, Interaction.LOOK);
@@ -170,6 +170,7 @@ class SharedDesktop extends ApplicationAdapter {
         }
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
+        world.pick = in.readBoolean();
         int belt = in.readUnsignedByte();
         world.bag.read(in);
         world.selectSlot(belt);
@@ -219,7 +220,9 @@ class SharedDesktop extends ApplicationAdapter {
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
                 | pressed(Input.Keys.SPACE, 64);
         } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
-        if (System.nanoTime() < nextPoll && !click && !rightClick) return;
+        if (captured && !click && !rightClick && Gdx.input.isKeyJustPressed(Input.Keys.U)
+                && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
+        if (System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
         try {
             Interaction action = Interaction.LOOK;
             if (captured && click) action = Interaction.MINE;
@@ -231,6 +234,36 @@ class SharedDesktop extends ApplicationAdapter {
             closeSocket();
             Gdx.input.setCursorCatched(false);
         }
+    }
+
+    private String routeHint() {
+        if (world.bag.count(TripWorld.TRAIL_MARKER)>0) return "Place your blue marker at camp.";
+        if (world.bag.count(TripWorld.RIDGEGLASS)>0)
+            return "Camp "+destination(0,0)+"   |   Bench: ridgeglass + masonry makes a marker.";
+        if (!world.pick) {
+            if (world.bag.count(TripWorld.FLINT)>0) return "Press U to make a flint pick.";
+            var seam = world.tile(world.flintCell)==TripWorld.FLINT ? world.flintCell : world.secondFlint;
+            if (seam != null && world.tile(seam)==TripWorld.FLINT)
+                return "Flint "+destination(seam.x(),seam.z())+"   |   Mine it, then press U.";
+            return "Look for flint in shared storage or mine placed flint.";
+        }
+        return world.tile(world.glassCell)==TripWorld.RIDGEGLASS
+            ? "Ridgeglass "+destination(world.glassCell.x(),world.glassCell.z())+"   |   Watch the grazer."
+            : "Ridgeglass collected. Bring shale to a bench for masonry.";
+    }
+
+    String destination(int x,int z) {
+        double dx = x+.5-world.x, dz = z+.5-world.z;
+        String direction = Math.hypot(dx,dz)<1 ? "here" : bearing(Math.atan2(dz,dx));
+        return direction+"   X "+x+"  Z "+z;
+    }
+
+    private static String bearing(double angle) {
+        int direction = Math.floorMod((int)Math.round(angle * 4 / Math.PI),8);
+        return switch (direction) {
+            case 0 -> "E"; case 1 -> "SE"; case 2 -> "S"; case 3 -> "SW";
+            case 4 -> "W"; case 5 -> "NW"; case 6 -> "N"; default -> "NE";
+        };
     }
 
     public void render() {
@@ -245,7 +278,8 @@ class SharedDesktop extends ApplicationAdapter {
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         models.begin(camera);
-        for (var mesh : terrain.loaded.values()) models.render(mesh);
+        for (var entry : terrain.loaded.entrySet())
+            if (terrain.visible(camera,entry.getKey())) models.render(entry.getValue());
         if (peerPresent) {
             peer.transform.setToTranslation((float)peerX,(float)peerY,(float)peerZ)
                 .scale(1,peerCrouched ? .53f : 1,1);
@@ -257,10 +291,13 @@ class SharedDesktop extends ApplicationAdapter {
         hud.setProjectionMatrix(projection);
         hud.begin();
         int top = Gdx.graphics.getHeight();
-        font.draw(hud,"Shared meadow   |   Player " + player + "   |   Health " + world.health,14,top-14);
-        font.draw(hud,"Your amber " + world.bag.count(TripWorld.AMBER) + "    Soil " + world.bag.count(TripWorld.SOIL)
-            + "    Flint " + world.bag.count(TripWorld.FLINT),14,top-38);
-        font.draw(hud,peerPresent ? "Other miner: " + peerAmber + " amber" : "Other miner offline",14,top-62);
+        font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
+            + "   |   " + world.toolName() + "   |   Seed " + world.seed,14,top-14);
+        String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
+            +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
+        font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Z "+TripWorld.floor(world.z)
+            +"     |     "+partner,14,top-38);
+        font.draw(hud,routeHint(),14,top-62);
         String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place/use   1-9 belt   Esc release mouse"
             : "Click to control this miner";
         font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);

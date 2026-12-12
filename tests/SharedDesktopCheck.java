@@ -10,10 +10,10 @@ import java.nio.file.Files;
 /** Two JVMs drive normal graphical inputs and inspect the displayed meadow independently. */
 public class SharedDesktopCheck extends SharedDesktop {
     private final Path signals;
-    private final long deadline = System.nanoTime() + 40_000_000_000L;
+    private final long deadline = System.nanoTime() + 65_000_000_000L;
     private boolean click, rightClick, back, westSent, eastSent;
     private int amberPixel, inventoryFrames;
-    private boolean centered, toggle;
+    private boolean centered, toggle, sprint, jump, knap;
     private int step, mouseX, mouseY;
 
     private final String mode;
@@ -44,9 +44,11 @@ public class SharedDesktopCheck extends SharedDesktop {
                     || rightClick && args[0].equals(Input.Buttons.RIGHT);
                 case "setCursorPosition" -> { centered = args[0].equals(Gdx.graphics.getWidth()/2)
                     && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
-                case "isKeyJustPressed" -> ((inventoryFrames < 2 || toggle) && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
+                case "isKeyJustPressed" -> knap && args[0].equals(Input.Keys.U) || ((inventoryFrames < 2 || toggle) && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
                     && args[0].equals(Input.Keys.NUM_1 + player + 2);
-                case "isKeyPressed" -> back && args[0].equals(Input.Keys.S);
+                case "isKeyPressed" -> back && args[0].equals(Input.Keys.S)
+                    || sprint && (args[0].equals(Input.Keys.W) || args[0].equals(Input.Keys.CONTROL_LEFT))
+                    || jump && args[0].equals(Input.Keys.SPACE);
                 case "getX" -> mouseX;
                 case "getY" -> mouseY;
                 case "getDeltaX", "getDeltaY" -> 0;
@@ -252,6 +254,113 @@ public class SharedDesktopCheck extends SharedDesktop {
         step++;
     }
 
+    private void travel(boolean east) {
+        yaw = east ? 0 : Math.PI;
+        pitch = -.15;
+        sprint = true;
+        jump = world.x > 16;
+    }
+
+    private void expedition(boolean returning) {
+        toggle = click = rightClick = sprint = jump = knap = false;
+        var bench = new TripWorld.Cell(0,7,-2);
+        var marker = new TripWorld.Cell(-1,7,0);
+        var ridge = terrain.column(102,2);
+        var camp = terrain.column(0,0);
+        TripReplay.check(world.seed==-3 && world.tile(world.secondFlint)==TripWorld.FLINT, "Wrong map");
+        if (returning && step==0 && stoppedAt==0) {
+            stoppedAt=System.nanoTime();
+            TripReplay.check(world.pick==(player==1) && world.tile(world.glassCell)==0
+                && world.tile(bench)==TripWorld.BENCH && (player==1 ? world.x>99 : world.x<1)
+                && world.bag.count(TripWorld.RIDGEGLASS)==(player==1 ? 1 : 0), "Lost expedition state");
+            if (player==2 && !seen("camp-resumed")) mark("camp-resumed");
+        }
+        if (player==2) {
+            if (returning) {
+                super.render();
+                if (world.tile(marker)==TripWorld.TRAIL_MARKER) Gdx.app.exit();
+                return;
+            }
+            if (step==0 && (!peerPresent || peerX<82)) { super.render(); return; }
+            switch (step) {
+                case 0,1,2,3 -> { aim(1,6,step==3 ? -2 : step); click=true; }
+                case 4,7 -> toggle=true;
+                case 5 -> packClick(480,223);
+                case 6 -> packClick(300,88);
+                case 8 -> { aim(0,6,-2); rightClick=true; }
+                default -> {
+                    super.render();
+                    TripReplay.check(world.tile(bench)==TripWorld.BENCH && !terrain.loaded.containsKey(ridge),
+                        "Camp did not stay independent");
+                    if (world.tile(world.glassCell)==0) Gdx.app.exit();
+                    return;
+                }
+            }
+        } else if (!returning) {
+            switch (step) {
+                case 0 -> {
+                    TripReplay.check(destination(102,2).startsWith("E "), "Wrong outbound bearing");
+                    if (world.x<12.5) { travel(true); super.render(); return; }
+                }
+                case 1 -> { aim(14,6,1); click=true; }
+                case 2 -> {
+                    TripReplay.check(world.bag.count(TripWorld.FLINT)==1,"Missed flint");
+                    if (world.x<100.5) { travel(true); super.render(); return; }
+                    stoppedAt=System.nanoTime();
+                }
+                case 3 -> {
+                    if (System.nanoTime()-stoppedAt<1_000_000_000L) { super.render(); return; }
+                    TripReplay.check(terrain.loaded.containsKey(ridge) && !terrain.loaded.containsKey(camp),
+                        "Ridge did not replace camp");
+                    TripReplay.check(destination(0,0).startsWith("W ")
+                        && destination(14,1).startsWith("W "), "Wrong return bearing");
+                    aim(102,14,2);
+                    click=true;
+                }
+                case 4 -> {
+                    TripReplay.check(world.tile(world.glassCell)==TripWorld.RIDGEGLASS && !world.pick,
+                        "Bare hands harvested ridgeglass");
+                    knap=true;
+                }
+                case 5 -> {
+                    TripReplay.check(world.pick && world.bag.count(TripWorld.FLINT)==0,"Pick craft failed");
+                    click=true;
+                }
+                default -> {
+                    super.render();
+                    TripReplay.check(world.bag.count(TripWorld.RIDGEGLASS)==1,"Missed ridgeglass at "+world.x);
+                    if (world.tile(bench)==TripWorld.BENCH) Gdx.app.exit();
+                    return;
+                }
+            }
+        } else {
+            switch (step) {
+                case 0 -> { if (world.x > -1.25) { travel(false); super.render(); return; } }
+                case 1,2 -> { aim(step-2,6,1); click=true; }
+                case 3 -> { aim(0,7,-2); rightClick=true; }
+                case 4 -> {
+                    TripReplay.check(bench.equals(pack.container) && terrain.loaded.containsKey(camp)
+                        && !terrain.loaded.containsKey(ridge),"Could not revisit camp");
+                    packClick(480,245);
+                }
+                case 5,7 -> packClick(300,88);
+                case 6 -> packClick(480,135); // Trail marker
+                case 8 -> {
+                    TripReplay.check(world.bag.kind[0]==TripWorld.TRAIL_MARKER,"Marker craft failed");
+                    toggle=true;
+                }
+                case 9 -> { aim(-1,6,0); rightClick=true; }
+                default -> {
+                    TripReplay.check(world.tile(marker)==TripWorld.TRAIL_MARKER,"Missing marker at camp");
+                    Gdx.app.exit();
+                    return;
+                }
+            }
+        }
+        super.render();
+        step++;
+    }
+
     public void render() {
         if (inventoryFrames < 2) {
             super.render();
@@ -260,7 +369,8 @@ public class SharedDesktopCheck extends SharedDesktop {
             return;
         }
         if (System.nanoTime() > deadline)
-            throw new AssertionError("Player " + player + " timed out at revision " + revision);
+            throw new AssertionError("Player " + player + " timed out at step "+step+" X "+world.x+" revision " + revision);
+        if (mode.equals("outward") || mode.equals("return")) { expedition(mode.equals("return")); return; }
         if (mode.equals("storage")) { shareBox(); return; }
         if (mode.equals("craft")) { craftAtCamp(); return; }
         if (mode.equals("build") || mode.equals("visit")) { buildAtCamp(); return; }

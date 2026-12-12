@@ -172,8 +172,13 @@ class HomeDesktop extends ApplicationAdapter {
         page = "host";
         menu.page("Host a world",this::multiMenu);
         var name = menu.field("New meadow name","");
+        var seed = menu.field("Seed (optional)","");
         menu.button("Create meadow",() -> {
-            try { seats(library.create(name.getText(),41027,true)); }
+            try {
+                int value = seed.getText().isBlank() ? ThreadLocalRandom.current().nextInt()
+                    : Integer.parseInt(seed.getText().strip());
+                seats(library.create(name.getText(),value,true));
+            } catch (NumberFormatException ex) { menu.note("Enter a whole number between -2147483648 and 2147483647."); }
             catch (IOException ex) { menu.note(ex.getMessage()); }
         });
         try {
@@ -185,7 +190,7 @@ class HomeDesktop extends ApplicationAdapter {
     void seats(WorldLibrary.Entry start) {
         page = "seats";
         menu.page("Choose a seat",this::multiMenu);
-        if (start != null) menu.note(start.name());
+        if (start != null) menu.note(start.name()+"    Seed "+start.seed());
         menu.button("Player A",() -> connect(start,1));
         menu.button("Player B",() -> connect(start,2));
         menu.button("Back",this::multiMenu);

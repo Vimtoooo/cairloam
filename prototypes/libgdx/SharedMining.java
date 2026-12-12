@@ -7,6 +7,7 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
+    static final int EXPLORER = 0x40;
     private static final int STATUS = 0, WEST = 1, EAST = 2;
     static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9;
     private int lastPlacementRevision;
@@ -59,15 +60,19 @@ final class SharedMining {
     private boolean failed;
     private int ticks;
 
-    SharedMining(SharedSave save) throws IOException {
+    SharedMining(SharedSave save) throws IOException { this(save,null); }
+
+    SharedMining(SharedSave save, Integer seed) throws IOException {
         this.save = save;
+        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.EXPEDITION)
+            : save.settings(seed);
         try (var source = SharedMining.class.getResourceAsStream("/m1-trip.json")) {
             if (source == null) throw new IOException("Missing world fixture");
             var fixture = new JsonReader().parse(source);
             var edits = new HashMap<TripWorld.Cell,Integer>();
             var boxes = new HashMap<TripWorld.Cell,int[]>();
             for (int i = 0; i < players.length; i++) {
-                var w = new TripWorld(fixture, 41027, 2, edits, boxes);
+                var w = new TripWorld(fixture, settings.seed(), settings.generator(), edits, boxes);
                 w.x = i == 0 ? -1.5 : .5;
                 w.z = -.5;
                 w.y = w.standingY(TripWorld.floor(w.x), TripWorld.floor(w.z));
@@ -96,8 +101,14 @@ final class SharedMining {
 
     private synchronized void tick() {
         if (failed || (!present[0] && !present[1])) return;
+        // Use one patrol clock even if a seat was offline. Only active miners take damage.
+        int phase = players[0].grazerPhase;
         for (int i = 0; i < players.length; i++) {
-            if (!present[i]) continue;
+            players[i].grazerPhase = phase;
+            if (!present[i]) {
+                players[i].grazerPhase = (phase+1)%480;
+                continue;
+            }
             int keys = System.nanoTime() - lastInput[i] < 300_000_000L ? movement[i] : 0;
             int forward = (keys & 1) - ((keys >> 1) & 1);
             int right = ((keys >> 2) & 1) - ((keys >> 3) & 1);
@@ -136,7 +147,7 @@ final class SharedMining {
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
             int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
-            Pattern pattern, int swap, Transfer transfer) throws IOException {
+            Pattern pattern, int swap, Transfer transfer, boolean explorer) throws IOException {
         boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
@@ -200,6 +211,7 @@ final class SharedMining {
         }
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
+        if (explorer) snapshot.writeBoolean(w.pick);
         if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
         else {
             int[] totals = w.bag.totals();
@@ -245,9 +257,17 @@ final class SharedMining {
             socket.setTcpNoDelay(true);
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
-            player = admit(in.readUnsignedByte());
+            int request = in.readUnsignedByte();
+            boolean explorer = (request & EXPLORER) != 0;
+            player = admit(request & ~EXPLORER);
             out.writeByte(player + 1);
-            if (player >= 0) out.writeInt(lastIntent[player]);
+            if (player >= 0) {
+                out.writeInt(lastIntent[player]);
+                if (explorer) {
+                    out.writeInt(players[player].seed);
+                    out.writeInt(players[player].version);
+                }
+            }
             out.flush();
             if (player < 0) return;
             socket.setSoTimeout(0);
@@ -262,6 +282,8 @@ final class SharedMining {
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
+                    if (!explorer && players[player].version == TripWorld.EXPEDITION)
+                        throw new IOException("Use a client that supports seeded expeditions");
                     bytes.reset();
                     int keys = in.readUnsignedByte();
                     double yaw = in.readDouble(), pitch = in.readDouble();
@@ -276,7 +298,7 @@ final class SharedMining {
                     var transfer = action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
                     frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
-                        placement, pattern, swap, transfer);
+                        placement, pattern, swap, transfer, explorer);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);
@@ -352,12 +374,13 @@ final class SharedMining {
     }
 
     public static void main(String[] args) {
-        if (args.length > 3) throw new IllegalArgumentException("Expected --host [port [save-file]] or --join [port [A|B]]");
+        if (args.length > (args[0].equals("--host") ? 4 : 3))
+            throw new IllegalArgumentException("Expected --host [port [save-file [seed]]] or --join [port [A|B]]");
         int port = args.length >= 2 ? Integer.parseInt(args[1]) : 41027;
         try {
             if (args[0].equals("--host")) {
-                try (var save = args.length == 3 ? new SharedSave(Path.of(args[2]), count -> {}) : null) {
-                    new SharedMining(save).host(port);
+                try (var save = args.length >= 3 ? new SharedSave(Path.of(args[2]), count -> {}) : null) {
+                    new SharedMining(save,args.length == 4 ? Integer.valueOf(args[3]) : null).host(port);
                 }
             }
             else join(port, args.length == 3 ? requestedSeat(args[2]) : 0);

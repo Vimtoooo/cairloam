@@ -65,8 +65,24 @@ Add `--profile` to collect route movement and collision timings and the time fro
 
 ## Two-player shared meadow
 
-Use Multiplayer to host a named shared meadow or join the local host. To host a specific save file from the command line, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.
+Use Multiplayer to host a named shared meadow or join the local host. Enter a signed integer seed or leave it blank for a random world. Use the same build in both windows. To host a specific save file from the command line, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.
 
-Press **E** in either window, choose **Field bench** (four soil) or **Amber masonry** (two amber), then click **Take result**. Right-click a pack slot to swap it with your active belt slot. Close the pack and right-click a nearby face to place the bench. Either miner can right-click the bench to use a larger grid and unlock the storage box recipe. Crouch to place against it instead. The world keeps running while the pack is open. Ingredients and results stay with the player who crafts. Use the same build for the host and both clients.
+Press **E** in either window, choose **Field bench** (four soil) or **Amber masonry** (two amber), then click **Take result**. Right-click a pack slot to swap it with your active belt slot. Close the pack and right-click a nearby face to place the bench. Either miner can right-click the bench to use a larger grid and unlock the storage box recipe. Crouch to place against it instead. The world keeps running while the pack is open. Ingredients and results stay with the player who crafts.
 
 At the bench, choose **Storage box** and click **Take result** to spend two soil and one masonry. Place the box and right-click it. Both players can open it at once. Click a pack slot to deposit or a stored material to withdraw. Right-click to move half, rounded up. Only what fits moves into your pack. Empty the box before breaking it. Back up older shared saves before testing if you want to reopen them in an earlier build.
+
+### Explore together
+
+New worlds span 1,024 by 1,024 blocks. Your heading and position appear in the upper left. The compass directions to your partner and the current destination update as you move. Head east toward increasing X. Hold **Left Ctrl + W** to sprint and **Space** to jump uphill. One miner can build at camp while the other explores.
+
+1. Mine pale flint at **X 14 or 16, Z 1**. Press **U** or make a flint pick in the field pack. Each pick belongs to its maker.
+2. Look for blue ridgeglass at **X 102, Z 2**. Watch the grazer. The deposit is shared, so one miner can bring the glass home while the other prepares a bench.
+3. Return to the meadow near **X 0, Z 0**. At the bench, craft a trail marker with one ridgeglass and one masonry. Use two amber or three shale to make masonry. Place the marker to identify camp.
+
+To reproduce the expedition in Windows Command Prompt, start the host from the repository root in one terminal. Use a new save path for a fresh trip.
+
+```bat
+prototypes\libgdx\play.cmd --host 41027 "%TEMP%\cairloam-expedition.save" -3
+```
+
+In two more terminals run `prototypes\libgdx\play.cmd --join-world 41027 A` and `prototypes\libgdx\play.cmd --join-world 41027 B`. Leave with **Alt+F4** and repeat the same join command to return. Stop the host with **Ctrl+C**. Reopen with `prototypes\libgdx\play.cmd --host 41027 "%TEMP%\cairloam-expedition.save"` and join in either order. The saved seed is authoritative. Previous worlds keep their smaller borders and original flint source.

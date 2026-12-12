@@ -21,7 +21,8 @@ final class TripWorld {
     boolean pick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    final Cell flintCell, glassCell;
+    static final int EXPEDITION = 3;
+    final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
 
     TripWorld(JsonValue fixture) {
@@ -37,15 +38,15 @@ final class TripWorld {
         this.edits = edits;
         this.seed = seed;
         this.version = version;
-        if (version != 1 && version != 2) throw new IllegalArgumentException("Unsupported generator " + version);
+        if (version < 1 || version > EXPEDITION) throw new IllegalArgumentException("Unsupported generator " + version);
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         var min = bounds.require("min_chunk_xz");
         var max = bounds.require("max_chunk_xz_inclusive");
-        minX = min.getInt(0) * edge;
-        minZ = min.getInt(1) * edge;
-        maxX = (max.getInt(0) + 1) * edge - 1;
-        maxZ = (max.getInt(1) + 1) * edge - 1;
+        minX = (version == EXPEDITION ? -32 : min.getInt(0)) * edge;
+        minZ = (version == EXPEDITION ? -32 : min.getInt(1)) * edge;
+        maxX = (version == EXPEDITION ? 32 : max.getInt(0)+1) * edge - 1;
+        maxZ = (version == EXPEDITION ? 32 : max.getInt(1)+1) * edge - 1;
         minY = bounds.getInt("min_y");
         maxY = bounds.getInt("max_y_inclusive");
         var setup = fixture.require("setup");
@@ -57,6 +58,7 @@ final class TripWorld {
         z = bounds.getInt("route_z") + 0.5;
         y = height(floor(x), floor(z)) + 1;
         flintCell = new Cell(14, height(14, 1), 1);
+        secondFlint = version == EXPEDITION ? new Cell(16,height(16,1),1) : null;
         glassCell = new Cell(102, height(102, 2), 2);
     }
 
@@ -67,7 +69,7 @@ final class TripWorld {
     }
     int height(int x, int z) {
         if (Math.abs(x) <= 20 && Math.abs(z) <= 2) return 6;
-        if (version == 2) {
+        if (version >= 2) {
             double ridge = ridge(x, z);
             return 6 + floor(9 * ridge + (1 - ridge) *
                 (Math.sin(x * .09 + seed * .47) + Math.cos(z * .12 + seed * .21)));
@@ -96,10 +98,10 @@ final class TripWorld {
         int surface = height(c.x, c.z);
         if (c.y > surface) return 0;
         if (resources.contains(c)) return 2;
-        if (version == 2 && c.equals(flintCell)) return FLINT;
-        if (version == 2 && c.equals(glassCell)) return RIDGEGLASS;
-        if (version == 2 && c.x >= 104 && c.x <= 107 && c.z == 2 && c.y == surface) return VEINSTONE;
-        return version == 2 && surface >= 11 ? 4 : 1;
+        if (version >= 2 && (c.equals(flintCell) || c.equals(secondFlint))) return FLINT;
+        if (version >= 2 && c.equals(glassCell)) return RIDGEGLASS;
+        if (version >= 2 && c.x >= 104 && c.x <= 107 && c.z == 2 && c.y == surface) return VEINSTONE;
+        return version >= 2 && surface >= 11 ? 4 : 1;
     }
 
     void setTile(Cell c, int kind) {
@@ -172,7 +174,7 @@ final class TripWorld {
         } else {
             y = nextY;
         }
-        if (version == 2) tickGrazer();
+        if (version >= 2) tickGrazer();
     }
 
     double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
@@ -228,8 +230,14 @@ final class TripWorld {
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
-        static final List<Recipe> shared = List.of(MASON,TABLE,CRATE);
         static final List<Recipe> catalog = loadCatalog();
+        static final List<Recipe> shared = sharedCatalog();
+
+        private static List<Recipe> sharedCatalog() {
+            var patterns = new ArrayList<>(List.of(MASON,TABLE,CRATE,PICK,CUT));
+            for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
+            return List.copyOf(patterns);
+        }
 
         final String title, purpose;
         final int output;
@@ -301,7 +309,7 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
-            if (this==PICK && (w.version!=2 || w.pick)) return "Pick unavailable";
+            if (this==PICK && (w.version<2 || w.pick)) return "Pick unavailable";
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
             if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";
@@ -376,7 +384,7 @@ final class TripWorld {
     }
 
     private boolean grazerOccupies(Cell c) {
-        if (version != 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
+        if (version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
             || c.z + 1 <= GRAZER_Z - .31 || c.z >= GRAZER_Z + .31) return false;
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }

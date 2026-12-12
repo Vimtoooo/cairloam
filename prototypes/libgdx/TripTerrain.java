@@ -153,7 +153,7 @@ final class TripTerrain {
         var b = new Vector3(a).add(u);
         var c = new Vector3(b).add(v);
         var d = new Vector3(a).add(v);
-        float light = world.version == 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
+        float light = world.version >= 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
         var color = switch (kind) {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
