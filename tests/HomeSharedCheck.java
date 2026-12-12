@@ -77,7 +77,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             case 5 -> { if (shared==null) return; signal("guest"); }
             case 6 -> {
                 if (!seen("away") || shared.peerPresent) return;
-                shared.exchange(0,true);
+                shared.exchange(0,SharedDesktop.Interaction.MINE);
                 TripReplay.check(shared.revision==1 && shared.world.bag.count(TripWorld.AMBER)==1,"Guest mine failed");
                 signal("mined");
             }

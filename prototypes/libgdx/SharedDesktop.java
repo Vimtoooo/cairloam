@@ -62,7 +62,7 @@ class SharedDesktop extends ApplicationAdapter {
             lastIntent = in.readInt();
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));
-            exchange(0, false);
+            exchange(0, Interaction.LOOK);
         } catch (IOException ex) {
             closeSocket();
             throw new IllegalStateException("Could not join the shared meadow on port " + port, ex);
@@ -90,21 +90,29 @@ class SharedDesktop extends ApplicationAdapter {
         pack=new PlayerPack();
     }
 
-    void exchange(int keys, boolean mine) throws IOException {
+    enum Interaction { LOOK, MINE, PLACE }
+
+    void exchange(int keys, Interaction action) throws IOException {
         float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
         float dy = (float)Math.sin(pitch);
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
-        var ray = mine ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
+        var ray = action != Interaction.LOOK ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
-        out.writeByte(SharedMining.SLOT_FRAME);
+        out.writeByte(action == Interaction.PLACE ? SharedMining.PLACE_FRAME : SharedMining.EDIT_FRAME);
         out.writeInt(ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
+        int hand = pendingBelt < 0 ? world.hand : pendingBelt;
         out.writeByte(pendingBelt);
         pendingBelt = -1;
         if (ray != null) {
             out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
+            if (action == Interaction.PLACE) {
+                var cell = ray.previous();
+                out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
+                out.writeByte(world.tile(ray.cell())); out.writeByte(world.bag.kind[hand]);
+            }
         }
         out.flush();
         for (int i = 1; i <= 2; i++) {
@@ -127,9 +135,9 @@ class SharedDesktop extends ApplicationAdapter {
         world.selectSlot(belt);
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
-            var cell = new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt());
-            world.edits.put(cell, 0);
-            terrain.refresh(cell);
+            var edit = SharedEdit.read(in,true);
+            world.setTile(edit.cell(),edit.kind());
+            terrain.refresh(edit.cell());
             revision++;
         }
     }
@@ -146,6 +154,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean rightClick = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
         int keys = 0;
         if (captured) {
             yaw += Gdx.input.getDeltaX() * lookSensitivity;
@@ -155,9 +164,12 @@ class SharedDesktop extends ApplicationAdapter {
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
                 | pressed(Input.Keys.SPACE, 64);
         } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
-        if (System.nanoTime() < nextPoll && !click) return;
+        if (System.nanoTime() < nextPoll && !click && !rightClick) return;
         try {
-            exchange(keys, captured && click);
+            Interaction action = Interaction.LOOK;
+            if (captured && click) action = Interaction.MINE;
+            else if (captured && rightClick) action = Interaction.PLACE;
+            exchange(keys,action);
             nextPoll = System.nanoTime() + 16_666_667L;
         } catch (IOException ex) {
             disconnected = "Host disconnected. Close this window to leave.";
@@ -194,7 +206,7 @@ class SharedDesktop extends ApplicationAdapter {
         font.draw(hud,"Your amber " + world.bag.count(TripWorld.AMBER) + "    Soil " + world.bag.count(TripWorld.SOIL)
             + "    Flint " + world.bag.count(TripWorld.FLINT),14,top-38);
         font.draw(hud,peerPresent ? "Other miner: " + peerAmber + " amber" : "Other miner offline",14,top-62);
-        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Esc release mouse"
+        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place   1-9 belt   Esc release mouse"
             : "Click to control this miner";
         font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
@@ -212,7 +224,7 @@ class SharedDesktop extends ApplicationAdapter {
     public void pause() { Gdx.input.setCursorCatched(false); }
 
     void idleFrame() {
-        try { exchange(0,false); }
+        try { exchange(0,Interaction.LOOK); }
         catch (IOException ex) { disconnected = "Host disconnected."; closeSocket(); }
     }
 

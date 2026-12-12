@@ -58,7 +58,7 @@ Open the two graphical players in separate terminals. Press 1 through 9 to selec
 
 To leave as A, focus A's window and press **Alt+F4**. B can keep playing. To rejoin, run the A command again. For the console client use `.\prototypes\libgdx\play.cmd --join 41027 A` and type `quit` to leave. Each seat can have one active connection. A saved host requires an explicit seat.
 
-To reopen the session, close the two client windows and press **Ctrl+C** in the host terminal. If Windows asks whether to terminate the batch job, enter **Y**. Repeat the host command with the same save path, then run the B and A commands in either order. Mining and belt changes commit before the response. Movement checkpoints once per second of active simulation and on departure. Force-stopping the host can rewind movement to its last checkpoint.
+To reopen the session, close the two client windows and press **Ctrl+C** in the host terminal. If Windows asks whether to terminate the batch job, enter **Y**. Repeat the host command with the same save path, then run the B and A commands in either order. Mining, placement and belt changes commit before the response. Movement checkpoints once per second of active simulation and on departure. Force-stopping the host can rewind movement to its last checkpoint.
 
 | Criterion | Setup, action and observable result |
 |---|---|
@@ -77,3 +77,9 @@ On 2026-12-06, `python prototypes/libgdx/check_shared.py --rendered` passed all 
 - **SP-AC2.** Attempt placement in either miner's body, with an empty belt slot, or against a stale face. Terrain and both packs stay unchanged.
 - **SP-AC3.** Lose a placement response, reclaim the seat, then replay the intent against another valid face. Only the first placement and debit survive. Restart and join in reverse order to recover the same cells and packs.
 - **SP-AC4.** Reopen an M5 mining-only save and continue playing. Earlier removals retain their meaning. New saves store each change's resulting material, including air, so a cell may be mined and rebuilt repeatedly.
+
+To try it, open two windows through Multiplayer. Click to capture the mouse, mine soil with the left button, press the number of its belt slot (1-9), and right-click the face of a nearby block. The soil appears in the adjacent cell for both miners. Leave the session in the second window and rejoin the same seat to see the build again. Use the same client build in both windows.
+
+On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed SP-AC1 through SP-AC4 on Windows with disposable saves. Two graphical clients saw soil placed above amber and the observer rejoined with the same block visible. Socket checks raced two placements, rejected invalid faces and occupied destinations, and recovered a mined and rebuilt block. Replaying a lost response against a second reachable cell left the pack unchanged. A fresh intent succeeded there after restart. The M5 interruption check still uses a mining edit. These checks use scripted input.
+
+Keep a copy of an older save if you plan to return to the previous build. The next shared checkpoint upgrades the file and the previous build cannot read it.

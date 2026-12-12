@@ -130,7 +130,7 @@ def check_placement(stack, command, save):
     assert results[0][2] == results[1][2] and results[0][2][6:] == [(*target, 1)]
 
     # A places again; B observes the commit before A closes without reading its reply.
-    second, third = (-2, 7, -2), (0, 7, 0)
+    second, third = (-2, 7, -2), (-1, 7, -1)
     a.sendall(place(1, 11, (-2, 6, -2), second))
     deadline = time.monotonic() + 5
     while True:
@@ -141,7 +141,7 @@ def check_placement(stack, command, save):
     a.close()
     a, cursor = connect(stack, port, 1)
     assert cursor == 11
-    _, slots, edits = edit_frame(a, place(1, 11, (0, 6, 0), third))
+    _, slots, edits = edit_frame(a, place(1, 11, (-1, 6, -1), third))
     assert len(edits) == 8 and slots[0][1] == results[0][1][0][1] - 1
     # Mine the placed block, then rebuild it. The history must retain each transition.
     _, _, edits = edit_frame(b, edit_request(2, 12, target))
@@ -160,7 +160,10 @@ def check_placement(stack, command, save):
     b, cursor = connect(stack, port, 2)
     assert cursor == 15 and edit_frame(b, edit_request(2)) == expected_b
     a, cursor = connect(stack, port, 1)
-    assert cursor == 11 and edit_frame(a, place(1, 11, (0, 6, 0), third)) == expected_a
+    assert cursor == 11 and edit_frame(a, place(1, 11, (-1, 6, -1), third)) == expected_a
+    # Prove that the retry target was reachable and the remaining soil was usable.
+    _, slots, edits = edit_frame(a, place(1, 12, (-1, 6, -1), third))
+    assert edits == [*expected_a[2], (*third, 1)] and slots[0][1] == expected_a[1][0][1] - 1
     print("Placement contention, body and face rejection, unread reply and B-first restart passed.")
 
 
@@ -265,6 +268,13 @@ def main():
                     "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
                 stack.callback(proc.kill)
                 return proc
+
+            _, port = start_host(stack, command, Path(folder) / "camp.save")
+            builder, observer = client(1, "build"), client(2, "build")
+            assert observer.wait(timeout=60) == 0
+            assert client(2, "visit").wait(timeout=60) == 0
+            assert builder.wait(timeout=60) == 0
+            print("Two windows rendered a right-click soil placement and the returning observer recovered it.")
 
             meadow = Path(folder) / "graphical.save"
             host, port = start_host(stack, command, meadow)
