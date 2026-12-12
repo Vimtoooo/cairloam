@@ -57,7 +57,7 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
@@ -164,6 +164,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
         world.pick = in.readBoolean();
+        world.timeOfDay = TripWorld.readTime(in);
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();
         int belt = in.readUnsignedByte();
@@ -285,7 +286,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
-            + "   |   " + world.toolName() + "   |   Seed " + world.seed,14,top-14);
+            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel(),14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
         if (!peer.covers(top-38)) font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)

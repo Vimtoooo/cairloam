@@ -38,11 +38,11 @@ def receive(peer, size):
     return bytes(data)
 
 
-def connect(stack, port, seat, characters=False):
+def connect(stack, port, seat, characters=False, clock=False):
     deadline = time.monotonic() + 5
     while True:
         peer = loopback(port)
-        peer.sendall(bytes([seat | 0x40 | (0x20 if characters else 0)]))
+        peer.sendall(bytes([seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
             assert seed == 41027 and generator in (2, 3, 4, 5)
@@ -59,6 +59,39 @@ def start_host(stack, command, *extra):
     stack.callback(host.kill)
     port = int(host.stdout.readline().removeprefix("Hosting on port "))
     return host, port
+
+
+def check_clock(stack, command, save):
+    def sample(peer):
+        peer.sendall(edit_request(1))
+        receive(peer, 2 * struct.calcsize(">?3d?i") + 9)
+        tick, = struct.unpack(">i", receive(peer, 4))
+        receive(peer, 37 + 4)  # Belt, slots and empty edit history.
+        return tick
+
+    host, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1, clock=True)
+    start = sample(a)
+    assert 16200 <= start < 16230
+    time.sleep(.35)
+    b, _ = connect(stack, port, 2, clock=True)
+    joined = sample(b)
+    assert joined > start and 0 <= sample(a) - joined < 10
+    time.sleep(1)
+    end = sample(b)
+    assert 45 < end - joined < 90, "Clock must tick once with two seats"
+    a.close()
+    b.close()
+    time.sleep(.5)
+    b, _ = connect(stack, port, 2, clock=True)
+    resumed = sample(b)
+    assert 0 <= resumed - end < 15, "Clock advanced without players"
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, _ = connect(stack, port, 2, clock=True)
+    assert abs(sample(b) - resumed) < 15, "Clock reset at restart"
+    print("Shared clock, late join, empty host and B-first restart passed.")
 
 
 def check_strata(stack, command, save):
@@ -487,6 +520,7 @@ def main():
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
         check_poses(stack, command)
+        check_clock(stack, command, Path(folder) / "clock.save")
         check_strata(stack, command, Path(folder) / "shaft.save")
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
