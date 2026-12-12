@@ -44,10 +44,34 @@ public class StrataCheck {
             && copy.tile(floor)==TripWorld.FOUNDATION && copy.tile(step)==0 && copy.pick,"Shaft restart");
         TripReplay.check(copy.timeOfDay==1,"Lost the saved time");
         byte[] bytes=Files.readAllBytes(path);
+        // Strip the final box kind and pack aggregate added in format 10.
+        int hand=bytes.length-4-2*FieldBag.SIZE-1;
+        int afterBox=hand-4*7-1; // empty pile count, bench, vein, chisel, flag, marker, stone, torch
+        System.arraycopy(bytes,afterBox,bytes,afterBox-4,hand-4-afterBox);
+        System.arraycopy(bytes,hand,bytes,hand-8,bytes.length-hand);
+        bytes=Arrays.copyOf(bytes,bytes.length-8);
+        bytes[3]=9;
+        Files.write(path,bytes);
+        copy.load(path);
+        TripReplay.check(copy.timeOfDay==1 && copy.boxes.get(box)[TripWorld.STONE]==10,"Legacy clock");
         bytes[3]=8;
         Files.write(path,Arrays.copyOf(bytes,bytes.length-4));
         copy.load(path);
         TripReplay.check(copy.timeOfDay==TripWorld.MORNING && copy.bag.count(TripWorld.STONE)==9,"Legacy morning");
+        copy.bag.take(TripWorld.AMBER,copy.bag.count(TripWorld.AMBER),0);
+        int soil=copy.bag.count(TripWorld.SOIL);
+        TripReplay.check(!copy.applyRecipe(null,TripWorld.Recipe.LIGHT) && copy.bag.count(TripWorld.SOIL)==soil,
+            "Failed torch craft consumed soil");
+        copy.bag.add(TripWorld.AMBER,1);
+        copy.craft(45,null,TripWorld.Recipe.LIGHT);
+        copy.equip(TripWorld.TORCH);
+        TripReplay.check(!copy.place(box,TripWorld.TORCH) && copy.bag.count(TripWorld.TORCH)==1,"Blocked placement consumed torch");
+        TripReplay.check(copy.place(step,TripWorld.TORCH),"Torch placement");
+        copy.save(path,()->{});
+        w.load(path);
+        TripReplay.check(w.tile(step)==TripWorld.TORCH,"Lost torch");
+        w.mine(step);
+        TripReplay.check(w.bag.count(TripWorld.TORCH)==1,"Torch recovery");
         var old=new TripWorld(fixture,41027,TripWorld.WILD);
         TripReplay.check(old.minY==0 && old.tile(stone)==TripWorld.SOIL,"Changed generator 4");
         System.out.println("Three soil, 19 stone, solid foundation, placement, storage and restart passed.");

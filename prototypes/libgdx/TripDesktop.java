@@ -86,8 +86,8 @@ public final class TripDesktop extends ApplicationAdapter {
             boolean ridgeBenchmark = args.length == 3 && args[0].equals("ridge");
             int meshEdge = ridgeBenchmark ? Integer.getInteger("cairloam.meshEdge", world.edge) : world.edge;
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"), meshEdge);
-            models = new ModelBatch();
             if (exploration) sky = new ExpeditionSky();
+            models = exploration ? sky.models(terrain) : new ModelBatch();
             if (exploration) grazer = new RidgeGrazer();
             hud = new SpriteBatch();
             font = new BitmapFont();
@@ -258,7 +258,6 @@ public final class TripDesktop extends ApplicationAdapter {
             models.render(grazer.model);
         }
         models.end();
-        if (sky != null) sky.shade(hud);
     }
 
     private void drawStatus() {

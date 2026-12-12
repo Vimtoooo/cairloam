@@ -6,7 +6,7 @@ import java.util.function.IntConsumer;
 
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
-    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506;
+    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506, LIGHT = 0x434D3507;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -41,7 +41,7 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(CLOCK);
+            out.writeInt(LIGHT);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             for (int i = 0; i < players.length; i++) {
@@ -73,7 +73,7 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA && format != CLOCK) || in.readInt() != world.seed || in.readInt() != world.version)
+            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA && format != CLOCK && format != LIGHT) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
@@ -95,13 +95,14 @@ final class SharedSave implements AutoCloseable {
             for (int i = 0; i < count; i++) {
                 var edit = SharedEdit.read(in,format != MINING_ONLY);
                 if (!world.inside(edit.cell()) || edit.cell().y()==world.minY || edit.kind() >= TripWorld.BLOCK_NAMES.length
+                        || (format < LIGHT && edit.kind() == TripWorld.TORCH)
                         || (world.tile(edit.cell()) == 0) == (edit.kind() == 0))
                     throw new IOException("Invalid shared terrain change");
                 world.setTile(edit.cell(),edit.kind());
                 changes.add(edit);
             }
             if (format >= STORAGE)
-                world.readStacks(in,world.boxes,TripWorld.BOX,format >= STRATA ? TripWorld.STONE : TripWorld.TRAIL_MARKER);
+                world.readStacks(in,world.boxes,TripWorld.BOX,format >= LIGHT ? TripWorld.TORCH : format >= STRATA ? TripWorld.STONE : TripWorld.TRAIL_MARKER);
             // The generator has no natural boxes. Every placed box needs one inventory.
             for (var entry : world.edits.entrySet())
                 if (entry.getValue() == TripWorld.BOX && !world.boxes.containsKey(entry.getKey()))

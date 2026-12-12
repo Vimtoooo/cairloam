@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
-    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10;
+    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
@@ -206,7 +206,8 @@ final class SharedMining {
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);
-            if (box != null) for (int k=1; k<=w.lastMaterial(); k++) snapshot.writeInt(box[k]);
+            int last = (capabilities & LIGHT) != 0 ? TripWorld.TORCH : w.lastMaterial();
+            if (box != null) for (int k=1; k<=last; k++) snapshot.writeInt(box[k]);
         }
         if (action == CRAFT_FRAME) snapshot.writeBoolean(crafted);
         for (int i = 0; i < players.length; i++) {
@@ -273,7 +274,7 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
-            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK);
+            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK | LIGHT);
             boolean explorer = (capabilities & EXPLORER) != 0;
             player = admit(request & ~capabilities);
             out.writeByte(player + 1);

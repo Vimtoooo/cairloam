@@ -58,7 +58,7 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
@@ -73,8 +73,8 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void create() {
         if (world == null) prepare();
-        models = new ModelBatch();
         sky = new ExpeditionSky();
+        models = sky.models(terrain);
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -142,7 +142,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (box) {
             if (in.readBoolean()) {
                 int[] contents = world.boxes.computeIfAbsent(pack.container, cell -> new int[TripWorld.BLOCK_NAMES.length]);
-                for (int k=1; k<=world.lastMaterial(); k++) contents[k] = in.readInt();
+                for (int k=1; k<=TripWorld.TORCH; k++) contents[k] = in.readInt();
                 pack.boxReply(contents);
             } else {
                 pack.pendingTransfer = null;
@@ -285,7 +285,6 @@ class SharedDesktop extends ApplicationAdapter {
         grazer.position(world);
         models.render(grazer.model);
         models.end();
-        if (sky != null) sky.shade(hud);
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);

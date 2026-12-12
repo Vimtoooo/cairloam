@@ -60,6 +60,30 @@ The [generator proposal](../adr/0003-seeded-landscapes.md) describes the terrain
 
 A day takes 43,200 simulation ticks at 60 Hz, or 12 minutes. Start a new expedition and look west after about four and a half minutes for sunset. At midnight, seven and a half minutes into play, look high to the south for the moon. The first-trip tutorial stays in daylight. Solo format 9 stores time after the ordered pack. [ADR 0002](../adr/0002-shared-host.md#expedition-time) describes shared recovery.
 
-The sky draws before terrain. A warm or blue tint across the scene leaves labels and menus at full brightness. This keeps existing meshes and also shades enclosed rooms. Local light sources, moving shadows, sleep and night encounters remain outside this change.
+The sky draws before terrain. The initial day and night release used a scene tint that also shaded enclosed rooms. [Torchlight](#torchlight) replaces that pass while preserving full brightness for labels and menus. Moving shadows, sleep and night encounters remain outside this change.
 
 On 2026-12-12, [solo checks](../../tests/StrataCheck.java) advanced through midnight, restored tick one and reopened a format 8 save in the morning. [Rendered checks](../../tests/LandscapeDesktopCheck.java) sampled noon, dusk, stars, sun, moon, ground shading and the shaft. The [shared check](../../prototypes/libgdx/check_shared.py) compared a late arrival with the first player, measured the two-seat rate, paused an empty host and reopened with B first. The packaged runs of `python prototypes/libgdx/check_replay.py --mesh-order`, `python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_shared.py --rendered` passed in sequence. Human assessment of night visibility remains open.
+
+## Torchlight
+
+On 2026-12-12 the owner approved placeable torches and sky exposure for solo and shared expeditions. The recipe and light levels are initial tuning choices.
+
+- **LT-AC1.** In the hand grid put one amber above one soil. Craft one torch. Missing ingredients or a blocked destination leave the pack unchanged. Select its slot and place it against a block. Like a trail marker it occupies one cell. Mining it by hand returns one torch.
+- **LT-AC2.** Let A place a torch, then restart with B first. Both seats recover the same source. B can remove it once. Retrying either action gives no extra torch or edit.
+- **LT-AC3.** At noon, dusk and midnight sample the meadow, an open shaft and a roofed stone room. Outdoor and shaft floors dim in that order. The enclosed floor stays dark. Opening the roof restores daylight.
+- **LT-AC4.** Place a torch at x = −1 behind a solid partition. The floor at x = 1 stays dark. Open one cell in the partition. That floor brightens more than a farther floor, remains lit across eviction and reload, and returns to its original shade on removal.
+- **LT-AC5.** With two graphical clients at midnight, aim each at a different patch beside the same torch. A places it and B mines it. Both samples brighten and return to their original red values.
+
+Solo format 10 adds a torch count after stone in the pack totals and each box and pile. Shared format 0x434D3507 extends box contents. Updated desktop clients request the extended box with bit 0x08. Use matching client and host builds. The light itself is derived from blocks.
+
+The [solo check](../../tests/StrataCheck.java) loaded formats 8 and 9 and recovered a placed torch. The [two-seat check](../../prototypes/libgdx/check_shared.py) passed the craft, retry, restart and removal sequence on 2026-12-12.
+
+[ADR 0004](../adr/0004-block-light.md) describes the proposed propagation and rendering rules. On 2026-12-12, the [fixed-camera test](../../tests/LandscapeDesktopCheck.java) recorded these center pixels in RGB on the development GPU. The assertions compare brightness and recovery within a run.
+
+| Floor | Noon | Dusk | Midnight |
+|---|---|---|---|
+| Meadow | `76914d` | `676840` | `39493c` |
+| Open shaft | `677378` | `5e575a` | `323c4e` |
+| Sealed room | `111213` | `111213` | `111213` |
+
+The blocked sample stayed at `111213`. The opening brightened it to `876b44` and a farther tile reached `644e31`. Reload reproduced `876b44` and removal restored `111213`. Both [shared windows](../../tests/SharedDesktopCheck.java) observed the change across the border. Run `python prototypes/libgdx/check_replay.py --mesh-order`, `python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_shared.py --rendered` in order. Human visibility and recipe balance still need review.
