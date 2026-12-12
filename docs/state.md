@@ -1,16 +1,21 @@
 # Current state
 
-**Active story.** [Day and night](specs/02-exploration.md#day-and-night) follows PR #24. The clock starts at 09:00. One day takes 12 minutes of simulation. The shared host keeps time while either seat is connected.
+**Proposed next task — torches and dynamic block lighting.** Confirm scope with the owner before implementation. Compare a meadow, a shaft and an enclosed room at dusk and midnight. The current scene tint darkens enclosed spaces too. Start with the [day and night checks](specs/02-exploration.md#day-and-night), `ExpeditionSky.java` and `TripTerrain.java` under `prototypes/libgdx/`.
+
+**Suggested acceptance check.** Place a torch near a chunk boundary at night. Verify that nearby faces brighten, solid walls block light and removing the torch restores darkness. Check both players, chunk reload and save recovery. Keep the independent playtests below open.
+
+## Day and night
+
+PR #25 merged into the stone branch after PR #24 reached main. This follow-up carries the same tested implementation to main. The clock starts at 09:00. One day takes 12 minutes of simulation. The shared host keeps time while either seat is connected.
 
 - **Evidence.** Midnight rollover, older saves, a late join, an idle host and B-first restart passed. Rendered checks sampled the sun, dusk, stars, moon and ground shading.
-- **Next step.** Review PR #24 first. Compare dusk and midnight outdoors and underground before deciding whether to tune night visibility. The owner handles merges.
 
 ## Underground terrain
 
-[Stone and foundation](specs/04-block-interactions.md#stone-and-foundation) are in review on 2026-12-12. PRs #22 and #23 merged. Fresh solo and shared expeditions use generator 5. Old worlds keep their terrain.
+[Stone and foundation](specs/04-block-interactions.md#stone-and-foundation) merged in PR #24. Fresh solo and shared expeditions use generator 5. Old worlds keep their terrain.
 
 - **Evidence.** A meadow shaft yielded 19 stone. The rendered floor and wall differed. Two seats agreed on one stone harvest after a retry and reverse-order restart.
-- **Next step.** Review the depth and pick requirement in a fresh world. The owner handles merge.
+- **Playtest.** Review the depth and pick requirement in a fresh world.
 - **Independent playtests.** The isolated first-time [ridgeglass session](specs/03-ridge-survival.md) is prepared for later. [Field pack usability](specs/09-field-pack.md), bench balance and physical control feel still need human observations.
 
 ## Seeded world generation
