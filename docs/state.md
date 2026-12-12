@@ -1,6 +1,10 @@
 # Current state
 
-**Next step — review sustained lighting edits.** The [benchmark](specs/02-exploration.md#corner-edit-measurements) on `codex/lighting-edit-performance` measured p95 edit times of 5.17–5.41 ms after sharing one terrain scan across adjacent meshes. LT-AC6 and LT-AC7 cover repeated edits and partially loaded neighbors. The owner handles merges.
+**Next step — review [flint guidance](specs/03-ridge-survival.md#flint-guidance).** On `codex/flint-guidance`, check M3.1-AC2 by dropping the first flint before crafting and walking past the second seam. The objective should point back toward the remaining block. Press U with one flint to make the pick. The independent M3.4 session still needs a first-time player. Give that player only the goal in the [session instructions](specs/03-ridge-survival.md#first-time-session).
+
+## Lighting performance
+
+PR #28 merged the [benchmark](specs/02-exploration.md#corner-edit-measurements) and shared scan. The two runs measured p95 edit times of 5.17–5.41 ms after sharing one terrain scan across adjacent meshes. LT-AC6 and LT-AC7 cover repeated edits and partially loaded neighbors. The owner handles merges.
 
 ## Torchlight
 

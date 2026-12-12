@@ -273,7 +273,10 @@ public class SharedDesktopCheck extends SharedDesktop {
             TripReplay.check(world.pick==(player==1) && world.tile(world.glassCell)==0
                 && world.tile(bench)==TripWorld.BENCH && (player==1 ? world.x>99 : world.x<1)
                 && world.bag.count(TripWorld.RIDGEGLASS)==(player==1 ? 1 : 0), "Lost expedition state");
-            if (player==2 && !seen("camp-resumed")) mark("camp-resumed");
+            if (player==2) {
+                TripReplay.check(routeHint().contains("X 16"),"Returning player sent to depleted flint");
+                if (!seen("camp-resumed")) mark("camp-resumed");
+            }
         }
         if (player==2) {
             if (returning) {
@@ -304,7 +307,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                 }
                 case 1 -> { aim(14,6,1); click=true; }
                 case 2 -> {
-                    TripReplay.check(world.bag.count(TripWorld.FLINT)==1,"Missed flint");
+                    TripReplay.check(world.bag.count(TripWorld.FLINT)==1 && routeHint().contains("Press U"),"Missed flint or pick cue");
                     if (world.x<100.5) { travel(true); super.render(); return; }
                     stoppedAt=System.nanoTime();
                 }

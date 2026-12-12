@@ -3,6 +3,7 @@
 The owner opened M3 on 2026-11-29. This iteration uses a flint pick, ridgeglass and one ridge grazer as original content for the Phase 2 survival loop.
 
 - **M3.1-AC1.** In a seeded ridge world, follow the HUD to the pale flint at x = 14, z = 1. Mine it and press U to make a pick. Trying U early spends nothing. Repeating the craft grants one pick.
+- **M3.1-AC2.** In a fresh expedition mine the first flint and drop it before making the pick. The guide points to the remaining seam. Walk east past it and check that the bearing turns west. Exhaust both seams, recover dropped flint with F and press U. The guide switches to ridgeglass. Never direct players to a missing seam, including in older single-seam worlds.
 - **M3.2-AC1.** Reach the blue ridgeglass at x = 102, z = 2. Mining by hand leaves the deposit intact. With the pick, mining awards one ridgeglass and empties the cell. Save and return with the same equipment, health, inventory and edits. Prior M2 saves gain full health and can enter the loop.
 - **M3.3-AC1.** A visible ridge grazer patrols near the deposit. Contact costs one of three health points and starts a 90-tick grace period. Move away to avoid further damage. On the third hit return to the meadow with full health and inventory intact.
 - **M3.4-AC1.** Give a first-time player a fresh seed and ask them to bring home ridgeglass. Observe whether they discover the material, make the pick and obtain the mineral using the in-game cues. Record any intervention.
@@ -19,6 +20,20 @@ The [packaged route runner](../../prototypes/libgdx/benchmark_frames.py) ran twi
 | 2 | 753 | 7.092 ms | 51.393 ms | 1 | 282.0 MiB |
 
 The [raw frame intervals](../benchmarks/m3-survival-frames.csv) cover this route at 1280 × 720 with VSync. M3.4-AC1 awaits a human playtest. Launch with `prototypes\libgdx\play.cmd --seed INTEGER`, choosing an unused seed. Give the player only the goal “Bring ridgeglass home.” Record whether they needed a hint at the flint, the upgrade control or the deposit.
+
+## Flint guidance
+
+On 2026-12-12, mining the first seam and dropping the flint reproduced a misleading instruction to mine placed flint. The player had placed none. Both expedition displays now use the [same guide](../../prototypes/libgdx/ExpeditionGuide.java). With no flint in the pack, the guide checks the generated seams against current edits and selects the closest remaining one horizontally. Ties favor the original seam. The direction beside the player coordinates shows facing. The objective shows the direction to the target. A player in the same block column sees “here”.
+
+Carrying one flint brings up the U shortcut. After crafting, the solo objective tracks the bearing to ridgeglass. If the seams are exhausted, solo players see pickup and storage advice. Hosted players can check shared boxes or mine placed flint. The guide does not search other inventories, boxes or piles for a specific item.
+
+On 2026-12-12 the following checks passed in sequence using disposable worlds.
+
+- `python prototypes/libgdx/check_replay.py --mesh-order` ran the [solo route](../../tests/PackDesktopCheck.java). It used fixed player positions with mouse mining, Q, F and U. The remaining seam changed bearing after the player passed it. Collecting the second drop and crafting advanced the objective to ridgeglass.
+- `python prototypes/libgdx/check_home.py` reopened a [generator 2 world](../../tests/HomeDesktopCheck.java). Dropping the only flint showed recovery advice with no second seam.
+- `python prototypes/libgdx/check_shared.py --rendered` verified the [two-seat route](../../tests/SharedDesktopCheck.java). A received the pick shortcut and B saw X 16 after joining first on restart.
+
+These checks inspect the objective text and game state. M3.4-AC1 still requires a human observer.
 
 ## First-time session
 

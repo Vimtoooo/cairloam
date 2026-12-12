@@ -83,6 +83,12 @@ public class HomeDesktopCheck extends HomeDesktop {
         }
         soloMenu(); choose("Ridge 19");
         TripReplay.check(solo.world.version==2 && solo.world.bag.count(TripWorld.AMBER)==1,"Legacy progress missing");
+        TripReplay.check(solo.survivalHint().contains("X 14"),"Legacy flint missing");
+        solo.world.mine(solo.world.flintCell);
+        solo.world.equip(TripWorld.FLINT);
+        solo.world.act(solo.world.lastIntent+1,"drop",null);
+        TripReplay.check(solo.survivalHint().contains("F collects") && !solo.survivalHint().contains("X 16"),
+            "Legacy expedition advertised a nonexistent second seam");
         pauseSolo(); choose("Save and return to title");
     }
 

@@ -12,6 +12,8 @@ For a repeatable landscape, enter the same signed integer when creating fresh so
 
 Choose Singleplayer and create or continue a world. You spawn facing east. Walk forward to the two amber tiles beside the level strip near x = 0. Aim at each tile and left-click to mine it. Press C to turn the two ore into one block. Aim at the floor of either mined hole and right-click to place the block.
 
+To mine stone, follow **Pale flint** on the top line. Turn until the compass beside your coordinates matches the direction on that line, then walk forward. Look down for the cream-colored surface block at X 14 or 16, Z 1. Left-click it and press **U** to make a pick from one flint. The pick equips automatically. In the meadow, dig through three layers of soil to reach stone.
+
 | Action | Control |
 |---|---|
 | Walk, look, jump | WASD, mouse, Space |
