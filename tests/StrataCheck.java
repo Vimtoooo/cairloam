@@ -1,0 +1,45 @@
+import com.badlogic.gdx.utils.JsonReader;
+import java.nio.file.*;
+import java.util.Arrays;
+
+public class StrataCheck {
+    public static void main(String[] args) throws Exception {
+        var fixture = new JsonReader().parse(Files.readString(Path.of(args[0])));
+        var path = Path.of(args[1]);
+        var w = new TripWorld(fixture, 41027, TripWorld.soloGenerator(path));
+        TripReplay.check(w.minY == -16, "Wrong foundation depth");
+        var floor = new TripWorld.Cell(3,w.minY,0);
+        for (int y=6;y>=4;y--) w.mine(new TripWorld.Cell(3,y,0));
+        var stone = new TripWorld.Cell(3,3,0);
+        w.mine(stone);
+        TripReplay.check(w.tile(stone)==TripWorld.STONE && w.bag.count(TripWorld.SOIL)==3
+            && w.bag.count(TripWorld.STONE)==0,"Wrong soil depth or bare-hand harvest");
+        w.mine(w.flintCell);
+        w.craft(1,null,TripWorld.Recipe.PICK);
+        for (int y=3;y>w.minY;y--) {
+            var cell = new TripWorld.Cell(3,y,0);
+            TripReplay.check(w.tile(cell)==TripWorld.STONE,"Gap in shaft at "+y);
+            w.act(2+3-y,"mine",cell);
+        }
+        int[] totals=w.bag.totals();
+        for (int i=0;i<3;i++) w.act(30+i,"mine",floor);
+        TripReplay.check(w.tile(floor)==TripWorld.FOUNDATION && w.blocked(3.5,-15.01,.5)
+            && Arrays.equals(totals,w.bag.totals()) && totals[TripWorld.STONE]==19,"Floor yielded or leaked");
+        var step=new TripWorld.Cell(3,-15,0);
+        w.equip(TripWorld.STONE);
+        TripReplay.check(w.place(step,TripWorld.STONE),"Cannot build on foundation");
+        w.mine(step);
+        var box=new TripWorld.Cell(4,7,0);
+        w.bag.add(TripWorld.BOX,1);
+        w.place(box,TripWorld.BOX);
+        w.depositSlot(40,box,w.hand,true);
+        w.save(path,()->{});
+        var copy=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
+        copy.load(path);
+        TripReplay.check(copy.boxes.get(box)[TripWorld.STONE]==10 && copy.bag.count(TripWorld.STONE)==9
+            && copy.tile(floor)==TripWorld.FOUNDATION && copy.tile(step)==0 && copy.pick,"Shaft restart");
+        var old=new TripWorld(fixture,41027,TripWorld.WILD);
+        TripReplay.check(old.minY==0 && old.tile(stone)==TripWorld.SOIL,"Changed generator 4");
+        System.out.println("Three soil, 19 stone, solid foundation, placement, storage and restart passed.");
+    }
+}

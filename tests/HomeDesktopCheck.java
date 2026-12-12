@@ -50,7 +50,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         ((com.badlogic.gdx.scenes.scene2d.ui.TextField)fields.next()).setText("19");
         choose("Create and play");
         TripReplay.check(solo.lookSensitivity == .002 * 1.25,"Solo sensitivity");
-        TripReplay.check(solo.world.version==TripWorld.WILD,"New solo world used old terrain");
+        TripReplay.check(solo.world.version==TripWorld.STRATA,"New solo world used old terrain");
         var landmark = solo.world.landscape.at(-151,93);
         solo.world.mine(solo.world.resources.get(0));
         Path first = solo.save;
