@@ -73,7 +73,7 @@ At the bench, choose **Storage box** and click **Take result** to spend two soil
 
 ### Explore together
 
-New worlds span 1,024 by 1,024 blocks. Your heading, position and partner's coordinates appear in the upper left. Head east toward increasing X. Hold **Left Ctrl + W** to sprint and **Space** to jump uphill. One miner can build at camp while the other explores.
+New worlds span 1,024 by 1,024 blocks. Your heading and position appear in the upper left. The compass directions to your partner and the current destination update as you move. Head east toward increasing X. Hold **Left Ctrl + W** to sprint and **Space** to jump uphill. One miner can build at camp while the other explores.
 
 1. Mine pale flint at **X 14 or 16, Z 1**. Press **U** or make a flint pick in the field pack. Each pick belongs to its maker.
 2. Look for blue ridgeglass at **X 102, Z 2**. Watch the grazer. The deposit is shared, so one miner can bring the glass home while the other prepares a bench.

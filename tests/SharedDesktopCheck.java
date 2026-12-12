@@ -299,6 +299,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         } else if (!returning) {
             switch (step) {
                 case 0 -> {
+                    TripReplay.check(destination(102,2).startsWith("E "), "Wrong outbound bearing");
                     if (world.x<12.5) { travel(true); super.render(); return; }
                 }
                 case 1 -> { aim(14,6,1); click=true; }
@@ -311,6 +312,8 @@ public class SharedDesktopCheck extends SharedDesktop {
                     if (System.nanoTime()-stoppedAt<1_000_000_000L) { super.render(); return; }
                     TripReplay.check(terrain.loaded.containsKey(ridge) && !terrain.loaded.containsKey(camp),
                         "Ridge did not replace camp");
+                    TripReplay.check(destination(0,0).startsWith("W ")
+                        && destination(14,1).startsWith("W "), "Wrong return bearing");
                     aim(102,14,2);
                     click=true;
                 }
