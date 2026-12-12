@@ -339,6 +339,12 @@ def main():
                 stack.callback(proc.kill)
                 return proc
 
+            _, port = start_host(stack, command, Path(folder) / "workshop.save")
+            builder, artisan = client(1, "craft"), client(2, "craft")
+            assert builder.wait(timeout=60) == 0
+            assert artisan.wait(timeout=60) == 0
+            print("Two windows crafted a field bench and masonry and closed a removed bench.")
+
             _, port = start_host(stack, command, Path(folder) / "camp.save")
             builder, observer = client(1, "build"), client(2, "build")
             assert observer.wait(timeout=60) == 0

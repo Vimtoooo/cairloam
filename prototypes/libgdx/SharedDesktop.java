@@ -87,7 +87,7 @@ class SharedDesktop extends ApplicationAdapter {
         camera.far = 180;
         hud = new SpriteBatch();
         font = new BitmapFont();
-        pack=new PlayerPack();
+        pack=new PlayerPack(true);
     }
 
     enum Interaction { LOOK, MINE, PLACE }
@@ -98,15 +98,37 @@ class SharedDesktop extends ApplicationAdapter {
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
         var ray = action != Interaction.LOOK ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
-        out.writeByte(action == Interaction.PLACE ? SharedMining.PLACE_FRAME : SharedMining.EDIT_FRAME);
-        out.writeInt(ray != null ? ++lastIntent : 0);
+        if (action == Interaction.PLACE && ray != null && !world.crouched && world.tile(ray.cell()) == TripWorld.BENCH) {
+            pack.resetPattern();
+            pack.container = ray.cell();
+            pack.toggleInventory();
+            ray = null;
+            keys = 0;
+            action = Interaction.LOOK;
+        }
+        boolean craft = pack != null && pack.pendingRecipe != null;
+        boolean swap = pack != null && pack.pendingSwap >= 0;
+        int frame = craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
+            : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : SharedMining.EDIT_FRAME;
+        out.writeByte(frame);
+        out.writeInt(craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
         int hand = pendingBelt < 0 ? world.hand : pendingBelt;
         out.writeByte(pendingBelt);
         pendingBelt = -1;
-        if (ray != null) {
+        if (craft) {
+            var station = pack.container;
+            out.writeBoolean(station != null);
+            if (station != null) {
+                out.writeInt(station.x()); out.writeInt(station.y()); out.writeInt(station.z());
+            }
+            for (int kind : pack.pattern(world)) out.writeByte(kind);
+        } else if (swap) {
+            out.writeByte(pack.pendingSwap);
+            pack.pendingSwap = -1;
+        } else if (ray != null) {
             out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
             if (action == Interaction.PLACE) {
                 var cell = ray.previous();
@@ -115,6 +137,7 @@ class SharedDesktop extends ApplicationAdapter {
             }
         }
         out.flush();
+        if (craft) pack.craftReply(in.readBoolean());
         for (int i = 1; i <= 2; i++) {
             boolean present = in.readBoolean();
             double x = in.readDouble(), y = in.readDouble(), z = in.readDouble();
@@ -140,6 +163,10 @@ class SharedDesktop extends ApplicationAdapter {
             terrain.refresh(edit.cell());
             revision++;
         }
+        if (pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH) {
+            pack.container = null;
+            pack.resetPattern();
+        }
     }
 
     private int pressed(int key, int mask) { return Gdx.input.isKeyPressed(key) ? mask : 0; }
@@ -148,13 +175,21 @@ class SharedDesktop extends ApplicationAdapter {
         if (disconnected != null) return;
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
+            pack.container = null;
+            pack.resetPattern();
             pack.toggleInventory();
+            return;
         }
         for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) pendingBelt = i;
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         boolean rightClick = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+        if (pack.open && (click || rightClick)) {
+            int hand = world.hand;
+            pack.click(world,Gdx.input.getX(),Gdx.input.getY(),rightClick);
+            if (world.hand != hand) pendingBelt = world.hand;
+        }
         int keys = 0;
         if (captured) {
             yaw += Gdx.input.getDeltaX() * lookSensitivity;
@@ -206,12 +241,12 @@ class SharedDesktop extends ApplicationAdapter {
         font.draw(hud,"Your amber " + world.bag.count(TripWorld.AMBER) + "    Soil " + world.bag.count(TripWorld.SOIL)
             + "    Flint " + world.bag.count(TripWorld.FLINT),14,top-38);
         font.draw(hud,peerPresent ? "Other miner: " + peerAmber + " amber" : "Other miner offline",14,top-62);
-        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place   1-9 belt   Esc release mouse"
+        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place/use   1-9 belt   Esc release mouse"
             : "Click to control this miner";
         font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
-        pack.draw(hud,font,world,true);
+        pack.draw(hud,font,world);
     }
 
     public void resize(int width, int height) {
