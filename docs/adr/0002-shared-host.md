@@ -21,3 +21,9 @@ Full snapshots and synchronous flushes keep recovery simple at the cost of pausi
 A mined cell can now be rebuilt and mined again. Each [shared edit](../specs/08-shared-worlds.md#shared-placement) records the resulting material, with zero for air. This preserves the existing revision cursor across repeated edits. A compact map of final cells would need a separate way to update clients that already saw earlier revisions. Revisit compaction if joining or saving slows down.
 
 The host checks the requested face against its own ray and protects both bodies, including an offline miner's frozen position. This reserves space while a player is away so they can safely rejoin. The same commit records the edit, belt debit and intent. Earlier mining-only saves load as removals and upgrade on write. Older builds cannot reopen upgraded saves. The host disconnects legacy graphical clients that would misread a placement as a removal.
+
+## Shared crafting proposal (2026-12-12)
+
+The [shared crafting grid](../specs/08-shared-worlds.md#shared-crafting) is a local preview. Only taking a result submits a pattern. Sending four or nine material bytes lets the host match a recipe without trusting client costs or depending on catalog order. Using the bench requires a matching ray hit on the host at commit time. A miner can lose access while choosing a pattern, so the client waits for acknowledgment before announcing success.
+
+There is no shared bench inventory or reservation. Two miners can use the same bench without locking it because each spends from a personal pack. Revisit the transaction rules before adding shared storage or recipes that draw from multiple owners.
