@@ -21,6 +21,44 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         new Lwjgl3Application(new LandscapeDesktopCheck(Files.createTempDirectory(Path.of(args[0]),"vista-")),config);
     }
 
+    private Pixmap view(TripDesktop game,int hour,double yaw,double pitch) {
+        game.world.timeOfDay=hour*TripWorld.HOUR;
+        game.yaw=yaw;
+        game.pitch=pitch;
+        game.updateCamera();
+        game.drawScene();
+        var image=Pixmap.createFromFrameBuffer(0,0,800,450);
+        var file=folder.resolve("sky-"+hour+"-"+Math.round(yaw)+".png");
+        PixmapIO.writePNG(new FileHandle(file.toFile()),image,6,true);
+        return image;
+    }
+
+    private void checkDaylight(TripDesktop game) {
+        var noon=view(game,12,Math.PI,0);
+        var dusk=view(game,18,Math.PI,0);
+        var night=view(game,0,Math.PI,0);
+        int blue=noon.getPixel(300,340), orange=dusk.getPixel(300,280);
+        TripReplay.check(((blue>>>8)&255)>(blue>>>24) && (orange>>>24)>((orange>>>8)&255),"Sky colors");
+        int stars=0, dimmed=0;
+        for (int x=0;x<800;x++) {
+            for (int y=330;y<450;y++) if ((night.getPixel(x,y)>>>24)>65) stars++;
+            if ((noon.getPixel(x,40)>>>24)>(night.getPixel(x,40)>>>24)+25) dimmed++;
+        }
+        TripReplay.check(stars>5 && stars<2000 && dimmed>600,"Night stars and shade "+stars+" "+dimmed);
+        noon.dispose(); dusk.dispose(); night.dispose();
+        for (int hour : new int[]{0,12}) {
+            var sky=view(game,hour,Math.PI/2,Math.atan2(.96,.28));
+            int center=sky.getPixel(400,225)>>>24;
+            TripReplay.check(center>(hour==0 ? 100 : 245) && center>(sky.getPixel(310,225)>>>24)+50,"Missing moon or sun");
+            sky.dispose();
+        }
+        game.pack.open=true;
+        game.play();
+        TripReplay.check(game.world.timeOfDay==12*TripWorld.HOUR,"Inventory advanced time");
+        game.pack.open=false;
+        System.out.println("Sun, moon, sunset, night stars and terrain shade passed.");
+    }
+
     private void checkShaft(TripDesktop game) {
         var w=game.world;
         w.pick=true;
@@ -30,11 +68,9 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         game.camera.direction.set(0,-1,0);
         game.camera.up.set(1,0,0);
         game.camera.update();
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
-        game.models.begin(game.camera);
-        for (var mesh : game.terrain.loaded.values()) game.models.render(mesh);
-        game.models.end();
+        game.drawScene();
         var pix=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+        PixmapIO.writePNG(new FileHandle(folder.resolve("shaft.png").toFile()),pix,6,true);
         var tones=new java.util.HashSet<Integer>();
         for (int i=4;i<=6;i++) for (int j=4;j<=6;j++) {
             int color=pix.getPixel(pix.getWidth()*i/10,pix.getHeight()*j/10);
@@ -73,7 +109,10 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         }
         PixmapIO.writePNG(new FileHandle(folder.resolve(index+".png").toFile()),pix,6,true);
         pix.dispose();
-        if (index==0) checkShaft(game);
+        if (index==0) {
+            checkDaylight(game);
+            checkShaft(game);
+        }
         game.release();
         if (index==0) reference=pixels;
         else if (index==1) TripReplay.check(different>pixels.length/4,"Neighboring seeds look too similar");

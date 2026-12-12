@@ -15,6 +15,7 @@ import java.nio.file.*;
 public final class TripDesktop extends ApplicationAdapter {
     TripWorld world;
     TripTerrain terrain;
+    private ExpeditionSky sky;
     PerspectiveCamera camera;
     ModelBatch models;
     SpriteBatch hud;
@@ -86,6 +87,7 @@ public final class TripDesktop extends ApplicationAdapter {
             int meshEdge = ridgeBenchmark ? Integer.getInteger("cairloam.meshEdge", world.edge) : world.edge;
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"), meshEdge);
             models = new ModelBatch();
+            if (exploration) sky = new ExpeditionSky();
             if (exploration) grazer = new RidgeGrazer();
             hud = new SpriteBatch();
             font = new BitmapFont();
@@ -229,8 +231,19 @@ public final class TripDesktop extends ApplicationAdapter {
         else if (replay == null) play();
         else replay.tick(this);
         terrain.stream();
+        drawScene();
+        if (ridgeReplay != null) ridgeReplay.observe(this);
+        if (replay != null) replay.verifyTerrainPixel();
+        if (!pack.open) drawStatus();
+        pack.draw(hud,font,world);
+        if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
+    }
+
+    void drawScene() {
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        hud.setProjectionMatrix(hudProjection);
+        if (sky != null) sky.draw(hud,camera,world.timeOfDay);
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet()) {
             if (ridgeReplay != null && ridgeReplay.cull && !terrain.visible(camera, entry.getKey())) {
@@ -245,11 +258,7 @@ public final class TripDesktop extends ApplicationAdapter {
             models.render(grazer.model);
         }
         models.end();
-        if (ridgeReplay != null) ridgeReplay.observe(this);
-        if (replay != null) replay.verifyTerrainPixel();
-        if (!pack.open) drawStatus();
-        pack.draw(hud,font,world);
-        if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
+        if (sky != null) sky.shade(hud);
     }
 
     private void drawStatus() {
@@ -293,6 +302,7 @@ public final class TripDesktop extends ApplicationAdapter {
     void release() {
         if (terrain != null) terrain.dispose();
         if (models != null) models.dispose();
+        if (sky != null) sky.dispose();
         if (hud != null) hud.dispose();
         if (font != null) font.dispose();
         if (pack != null) pack.dispose();

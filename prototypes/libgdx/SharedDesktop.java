@@ -27,6 +27,7 @@ class SharedDesktop extends ApplicationAdapter {
     String disconnected;
     TripWorld world;
     TripTerrain terrain;
+    private ExpeditionSky sky;
     private PerspectiveCamera camera;
     private ModelBatch models;
     FieldMiner peer;
@@ -73,6 +74,7 @@ class SharedDesktop extends ApplicationAdapter {
     public void create() {
         if (world == null) prepare();
         models = new ModelBatch();
+        sky = new ExpeditionSky();
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -273,6 +275,8 @@ class SharedDesktop extends ApplicationAdapter {
         camera.update();
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        hud.setProjectionMatrix(projection);
+        if (sky != null) sky.draw(hud,camera,world.timeOfDay);
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet())
             if (terrain.visible(camera,entry.getKey())) models.render(entry.getValue());
@@ -281,6 +285,7 @@ class SharedDesktop extends ApplicationAdapter {
         grazer.position(world);
         models.render(grazer.model);
         models.end();
+        if (sky != null) sky.shade(hud);
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
@@ -321,6 +326,6 @@ class SharedDesktop extends ApplicationAdapter {
     public void dispose() {
         closeSocket();
         terrain.dispose(); models.dispose(); peer.dispose(); grazer.model.model.dispose();
-        hud.dispose(); font.dispose(); pack.dispose();
+        sky.dispose(); hud.dispose(); font.dispose(); pack.dispose();
     }
 }
