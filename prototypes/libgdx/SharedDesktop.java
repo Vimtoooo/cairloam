@@ -27,6 +27,7 @@ class SharedDesktop extends ApplicationAdapter {
     String disconnected;
     TripWorld world;
     TripTerrain terrain;
+    private ExpeditionSky sky;
     private PerspectiveCamera camera;
     private ModelBatch models;
     FieldMiner peer;
@@ -57,7 +58,7 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
@@ -73,6 +74,7 @@ class SharedDesktop extends ApplicationAdapter {
     public void create() {
         if (world == null) prepare();
         models = new ModelBatch();
+        sky = new ExpeditionSky();
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -164,6 +166,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
         world.pick = in.readBoolean();
+        world.timeOfDay = TripWorld.readTime(in);
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();
         int belt = in.readUnsignedByte();
@@ -272,6 +275,8 @@ class SharedDesktop extends ApplicationAdapter {
         camera.update();
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        hud.setProjectionMatrix(projection);
+        if (sky != null) sky.draw(hud,camera,world.timeOfDay);
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet())
             if (terrain.visible(camera,entry.getKey())) models.render(entry.getValue());
@@ -280,12 +285,13 @@ class SharedDesktop extends ApplicationAdapter {
         grazer.position(world);
         models.render(grazer.model);
         models.end();
+        if (sky != null) sky.shade(hud);
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
-            + "   |   " + world.toolName() + "   |   Seed " + world.seed,14,top-14);
+            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel(),14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
         if (!peer.covers(top-38)) font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
@@ -320,6 +326,6 @@ class SharedDesktop extends ApplicationAdapter {
     public void dispose() {
         closeSocket();
         terrain.dispose(); models.dispose(); peer.dispose(); grazer.model.model.dispose();
-        hud.dispose(); font.dispose(); pack.dispose();
+        sky.dispose(); hud.dispose(); font.dispose(); pack.dispose();
     }
 }

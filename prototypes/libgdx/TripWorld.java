@@ -16,6 +16,21 @@ final class TripWorld {
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
+    static final int HOUR = 30*60, DAY = 24*HOUR, MORNING = 9*HOUR;
+    int timeOfDay = MORNING;
+
+    void advanceClock() { timeOfDay = (timeOfDay+1)%DAY; }
+
+    static int readTime(DataInput in) throws IOException {
+        int tick = in.readInt();
+        if (tick<0 || tick>=DAY) throw new IOException("Invalid world time");
+        return tick;
+    }
+
+    String clockLabel() {
+        int minutes=timeOfDay*60/HOUR;
+        return (minutes/60<10 ? "0" : "") + minutes/60 + ":" + (minutes%60<10 ? "0" : "") + minutes%60;
+    }
     int selected = MASONRY;
     int milestone, lastIntent;
     static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
@@ -492,7 +507,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(8); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(9); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -513,6 +528,7 @@ final class TripWorld {
             out.writeInt(bag.count(TRAIL_MARKER));
             out.writeInt(bag.count(STONE));
             out.writeByte(hand); bag.write(out);
+            out.writeInt(timeOfDay);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -533,7 +549,7 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 8 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 9 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             int lastKind = format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -602,6 +618,7 @@ final class TripWorld {
                 hand=slot<0 ? 0 : Math.min(slot,FieldBag.QUICK-1);
                 if (slot>=FieldBag.QUICK) loaded.swap(hand,slot);
             }
+            timeOfDay = format>=9 ? readTime(in) : MORNING;
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);
