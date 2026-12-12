@@ -141,6 +141,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         if (select) {
             int material = world.tile(hit);
+            if (material == TripWorld.FOUNDATION) { message = "Solid foundation."; return hit; }
             if (world.bag.count(material) > 0) world.equip(material);
             else message = "No " + TripWorld.BLOCK_NAMES[material] + " in your pack.";
             return hit;
@@ -256,7 +257,7 @@ public final class TripDesktop extends ApplicationAdapter {
         String objective = exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
-        font.draw(hud,"x " + TripWorld.floor(world.x) + "   z " + TripWorld.floor(world.z)
+        font.draw(hud,"x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
         if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName()

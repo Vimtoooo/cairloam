@@ -10,7 +10,9 @@ final class TripWorld {
     final Map<Cell, Integer> edits;
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker"};
+    // Foundation is terrain only, outside the inventory material range.
+    static final int STONE = 11, FOUNDATION = 12;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -21,7 +23,7 @@ final class TripWorld {
     boolean pick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -39,8 +41,8 @@ final class TripWorld {
         this.edits = edits;
         this.seed = seed;
         this.version = version;
-        if (version < 1 || version > WILD) throw new IllegalArgumentException("Unsupported generator " + version);
-        landscape = version == WILD ? new WildTerrain(seed) : null;
+        if (version < 1 || version > STRATA) throw new IllegalArgumentException("Unsupported generator " + version);
+        landscape = version >= WILD ? new WildTerrain(seed) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         var min = bounds.require("min_chunk_xz");
@@ -49,7 +51,7 @@ final class TripWorld {
         minZ = (version >= EXPEDITION ? -32 : min.getInt(1)) * edge;
         maxX = (version >= EXPEDITION ? 32 : max.getInt(0)+1) * edge - 1;
         maxZ = (version >= EXPEDITION ? 32 : max.getInt(1)+1) * edge - 1;
-        minY = bounds.getInt("min_y");
+        minY = version >= STRATA ? -16 : bounds.getInt("min_y");
         maxY = bounds.getInt("max_y_inclusive");
         var setup = fixture.require("setup");
         for (var column : setup.require("surface_resource_columns_xz"))
@@ -98,6 +100,7 @@ final class TripWorld {
     }
 
     private int generatedTile(Cell c) {
+        if (version >= STRATA && c.y <= 0) return c.y == minY ? FOUNDATION : STONE;
         int surface = height(c.x, c.z);
         if (c.y > surface) return 0;
         if (resources.contains(c)) return 2;
@@ -108,6 +111,7 @@ final class TripWorld {
             var column = landscape.at(c.x,c.z);
             if (c.y >= column.hollow() && c.y < column.ceiling()) return 0;
             if (c.y == surface) return column.material();
+            if (version >= STRATA && c.y <= surface-3) return STONE;
             return surface >= 17 || c.y < surface-3 ? SHALE : SOIL;
         }
         return version >= 2 && surface >= 11 ? 4 : 1;
@@ -228,7 +232,10 @@ final class TripWorld {
         throw new IllegalStateException("Could not reach route stop " + block);
     }
 
-    boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS; }
+    // Legacy terrain has no stone. Keep its network box width for returning clients.
+    int lastMaterial() { return version >= STRATA ? STONE : TRAIL_MARKER; }
+
+    boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE; }
 
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
@@ -440,7 +447,7 @@ final class TripWorld {
         }
     }
     boolean place(Cell cell,int material) {
-        if (material<=0 || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || material>=BLOCK_NAMES.length || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || grazerOccupies(cell)) return false;
         setTile(cell,material);
         if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
@@ -485,7 +492,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(7); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(8); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -504,6 +511,7 @@ final class TripWorld {
             out.writeInt(bag.count(BENCH)); out.writeInt(bag.count(VEINSTONE));
             out.writeInt(chiselUses); out.writeBoolean(chiselEquipped);
             out.writeInt(bag.count(TRAIL_MARKER));
+            out.writeInt(bag.count(STONE));
             out.writeByte(hand); bag.write(out);
             file.getFD().sync();
         }
@@ -511,12 +519,12 @@ final class TripWorld {
         Files.move(staged, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
     static int soloGenerator(Path path) throws IOException {
-        if (Files.notExists(path)) return WILD;
+        if (Files.notExists(path)) return STRATA;
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             in.readInt(); // load checks format and seed before applying edits
             in.readInt();
             int generator = in.readInt();
-            if (generator != 2 && generator != WILD) throw new IOException("Unknown solo generator");
+            if (generator != 2 && generator != WILD && generator != STRATA) throw new IOException("Unknown solo generator");
             return generator;
         }
     }
@@ -525,9 +533,9 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 7 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 8 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            int lastKind = format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
+            int lastKind = format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
@@ -537,7 +545,7 @@ final class TripWorld {
             for (int i = 0; i < count; i++) {
                 var cell = new Cell(in.readInt(), in.readInt(), in.readInt());
                 int kind = in.readInt();
-                if (!inside(cell) || kind < 0 || kind > lastKind) throw new IOException("Invalid saved block");
+                if (!inside(cell) || cell.y==minY || kind < 0 || kind > lastKind) throw new IOException("Invalid saved block");
                 edits.put(cell, kind);
             }
             health = MAX_HEALTH;
@@ -573,6 +581,7 @@ final class TripWorld {
                     || (chiselEquipped && chiselUses < 0)) throw new IOException("Invalid workbench inventory");
             }
             if (format >= 7) stacks[TRAIL_MARKER] = in.readInt();
+            if (format >= 8) stacks[STONE] = in.readInt();
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {

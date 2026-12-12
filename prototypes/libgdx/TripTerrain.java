@@ -107,10 +107,12 @@ final class TripTerrain {
                         continue;
                     }
                     for (var n : NORMALS) {
+                        if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
                         int neighbor = world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2]));
                         if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
-                            int quads = kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
+                            int quads = kind == TripWorld.FOUNDATION ? 16
+                                : kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
                             if (faces + quads > 8192) {
                                 part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                                 faces = 0;
@@ -138,6 +140,23 @@ final class TripTerrain {
         var u = new Vector3(n[0] == 0 ? Vector3.X : Vector3.Y);
         var v = new Vector3(normal).crs(u);
         var a = new Vector3(x+.5f,y+.5f,z+.5f).mulAdd(normal,.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
+        if (kind == TripWorld.FOUNDATION) {
+            // Dark interlocking mineral flecks on the only reachable face.
+            int hash = x*73856093 ^ z*19349663 ^ world.seed;
+            for (int i=0;i<16;i++) {
+                int fleck = (hash >>> (2*i)) & 3;
+                part.setColor(new Color(switch (fleck) {
+                    case 0 -> 0x171b29ff;
+                    case 1 -> 0x282b3fff;
+                    case 2 -> 0x404459ff;
+                    default -> 0x535569ff;
+                }));
+                var start = new Vector3(a).mulAdd(u,(i%4)*.25f).mulAdd(v,(i/4)*.25f);
+                var end = new Vector3(start).mulAdd(u,.25f);
+                part.rect(start,end,new Vector3(end).mulAdd(v,.25f),new Vector3(start).mulAdd(v,.25f),normal);
+            }
+            return;
+        }
         if (kind == TripWorld.BENCH && n[1]==1) {
             // Two slate work surfaces set in a clay rim with an amber guide between them.
             float[] edges={0,.09f,.39f,.43f,.91f,1};
@@ -158,6 +177,11 @@ final class TripTerrain {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
             case 4 -> 0xa5a1b6ff;
+            case TripWorld.STONE -> switch (Math.floorMod(x*13+y*7+z*17,3)) {
+                case 0 -> 0x717e83ff;
+                case 1 -> PlayerPack.MATERIAL[kind];
+                default -> 0x808b8fff;
+            };
             case TripWorld.FLINT -> 0xf4dfb0ff;
             case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
             case TripWorld.BOX -> PlayerPack.MATERIAL[TripWorld.BOX];

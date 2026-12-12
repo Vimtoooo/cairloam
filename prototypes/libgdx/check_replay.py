@@ -41,10 +41,12 @@ def main():
         (temp / "workbench-recipes.json").write_bytes((HERE / "content/workbench-recipes.json").read_bytes())
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
                         HERE / "FieldBag.java", HERE / "WildTerrain.java", HERE / "TripWorld.java", HERE / "TripReplay.java",
-                        ROOT / "tests/LandscapeCheck.java", ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
+                        ROOT / "tests/StrataCheck.java", ROOT / "tests/LandscapeCheck.java", ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
                         ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java",
                         ROOT / "tests/PlayerMovementCheck.java", ROOT / "tests/StorageCheck.java",
                         ROOT / "tests/WorkbenchCheck.java", ROOT / "tests/FieldBagCheck.java"], check=True)
+        subprocess.run([java, "-cp", os.pathsep.join(map(str,[temp,jar])),
+                        "StrataCheck", fixture, temp / "shaft.save"],check=True)
         landscape = [java, "-cp", os.pathsep.join(map(str, [temp, jar])), "LandscapeCheck", fixture]
         samples = [subprocess.check_output([*landscape, order], text=True) for order in ("forward", "reverse")]
         assert samples[0] == samples[1], "Terrain differed across JVMs or generation orders"
