@@ -87,3 +87,9 @@ The [solo check](../../tests/StrataCheck.java) loaded formats 8 and 9 and recove
 | Sealed room | `111213` | `111213` | `111213` |
 
 The blocked sample stayed at `111213`. The opening brightened it to `876b44` and a farther tile reached `644e31`. Reload reproduced `876b44` and removal restored `111213`. Both [shared windows](../../tests/SharedDesktopCheck.java) observed the change across the border. Run `python prototypes/libgdx/check_replay.py --mesh-order`, `python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_shared.py --rendered` in order. Human visibility and recipe balance still need review.
+
+## Sustained lighting edits
+
+- **LT-AC6.** At midnight on seed 41027 alternate placing and mining one torch at (-1, 7, 0), a four-column corner. Warm up for 40 edits and measure the next 160. Check inventory and the target on every edit. A floor pixel across the boundary must alternate between two distinct, repeatable values. Report median, p95 and maximum synchronous edit time and time through pixel readback.
+
+On 2026-12-12 the [rendered check](../../tests/LandscapeDesktopCheck.java) passed twice against the PR #27 implementation. Synchronous edit p95 was 9.20 and 9.91 ms. Including draw and readback, p95 was 10.62 and 10.80 ms.

@@ -145,6 +145,54 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         }
     }
 
+    private static void report(String label,long[] ns) {
+        java.util.Arrays.sort(ns);
+        int n=ns.length;
+        System.out.printf(java.util.Locale.ROOT,
+            "%s (%d edits) median %.2f ms, p95 %.2f ms, max %.2f ms%n",
+            label,n,ns[n/2-1]/1e6,ns[n*95/100-1]/1e6,ns[n-1]/1e6);
+    }
+
+    private void repeatedEdits(TripDesktop game) {
+        var w=game.world;
+        w.timeOfDay=0;
+        var source=new TripWorld.Cell(-1,7,0);
+        w.bag.add(TripWorld.TORCH,1);
+        w.equip(TripWorld.TORCH);
+        var camera=game.camera;
+        camera.direction.set(0,-1,0);
+        camera.up.set(1,0,0);
+        long[] edits=new long[160], visible=new long[edits.length];
+        int[] reference={-1,-1};
+        for (int i=-40;i<edits.length;i++) {
+            boolean place=(i&1)==0;
+            camera.position.set(-.5f,10,.5f);
+            camera.update();
+            long start=System.nanoTime();
+            var target=game.edit(place,w.lastIntent+1);
+            long edited=System.nanoTime();
+            TripReplay.check(source.equals(target) && w.tile(source)==(place ? TripWorld.TORCH : 0)
+                && w.bag.count(TripWorld.TORCH)==(place ? 0 : 1),"Failed corner edit "+i);
+            // Observe the floor in the neighboring column, away from the torch model.
+            camera.position.set(.5f,10,.5f);
+            camera.update();
+            game.drawScene();
+            var sample=Pixmap.createFromFrameBuffer(400,225,1,1);
+            int pixel=sample.getPixel(0,0);
+            long end=System.nanoTime();
+            sample.dispose();
+            if (i<0) reference[i&1]=pixel;
+            else {
+                TripReplay.check(pixel==reference[i&1],"Stale light after edit "+i);
+                edits[i]=edited-start;
+                visible[i]=end-start;
+            }
+        }
+        TripReplay.check((reference[0]>>>24)>(reference[1]>>>24)+60,"No change across border");
+        report("Synchronous edit",edits);
+        report("Edit through pixel readback",visible);
+    }
+
     public void render() {
         var game=new TripDesktop(new String[0],folder.resolve(index+".save"));
         game.seed=seeds[index];
@@ -173,6 +221,8 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         pix.dispose();
         if (index==0) {
             checkDaylight(game);
+            repeatedEdits(game);
+            w.timeOfDay=12*TripWorld.HOUR;
             checkShaft(game);
             checkLighting(game);
         }
