@@ -11,7 +11,7 @@ final class TripWorld {
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker"};
-    final Map<Cell,int[]> boxes = new HashMap<>(), piles = new HashMap<>();
+    final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
     int selected = MASONRY;
@@ -29,10 +29,11 @@ final class TripWorld {
     }
 
     TripWorld(JsonValue fixture, int seed, int version) {
-        this(fixture, seed, version, new HashMap<>());
+        this(fixture, seed, version, new HashMap<>(), new HashMap<>());
     }
 
-    TripWorld(JsonValue fixture, int seed, int version, Map<Cell, Integer> edits) {
+    TripWorld(JsonValue fixture, int seed, int version, Map<Cell, Integer> edits, Map<Cell,int[]> boxes) {
+        this.boxes = boxes;
         this.edits = edits;
         this.seed = seed;
         this.version = version;
@@ -227,7 +228,7 @@ final class TripWorld {
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
-        static final List<Recipe> shared = List.of(MASON,TABLE);
+        static final List<Recipe> shared = List.of(MASON,TABLE,CRATE);
         static final List<Recipe> catalog = loadCatalog();
 
         final String title, purpose;
@@ -434,7 +435,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    private void writeStacks(DataOutputStream out, Map<Cell,int[]> locations) throws IOException {
+    void writeStacks(DataOutputStream out, Map<Cell,int[]> locations) throws IOException {
         out.writeInt(locations.size());
         for (var entry : locations.entrySet()) {
             var c = entry.getKey();
@@ -443,7 +444,7 @@ final class TripWorld {
         }
     }
 
-    private void readStacks(DataInputStream in, Map<Cell,int[]> locations, int expectedTile, int lastKind) throws IOException {
+    void readStacks(DataInputStream in, Map<Cell,int[]> locations, int expectedTile, int lastKind) throws IOException {
         int count = in.readInt();
         if (count < 0) throw new IOException("Invalid location count");
         for (int n=0; n<count; n++) {

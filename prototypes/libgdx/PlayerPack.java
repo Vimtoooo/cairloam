@@ -86,7 +86,7 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
-        if (shared) return TripWorld.Recipe.shared.contains(r);
+        if (shared && !TripWorld.Recipe.shared.contains(r)) return false;
         return (!r.bench || bench(w)) && (r!=TripWorld.Recipe.PICK || w.version==2);
     }
     private TripWorld.Recipe match(TripWorld w,int edge) {

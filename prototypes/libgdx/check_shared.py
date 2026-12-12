@@ -120,7 +120,7 @@ def craft(peer, request, accepted):
 
 
 def check_craft_limits(stack, command, save):
-    # A has no spare slot after paying. B can afford a solo-only storage box.
+    # A has no spare slot after paying. B can afford a storage box at the bench.
     bench = (-1, 7, 0)
     with save.open("wb") as out:
         out.write(struct.pack(">iii", 0x434D3502, 41027, 2))
@@ -136,11 +136,10 @@ def check_craft_limits(stack, command, save):
     assert craft(a, craft_request(1, 1, [1]*4), False) == full
     before = edit_frame(b, edit_request(2))
     crate = [1,0,1,0,3,0,0,0,0]
-    assert craft(b, craft_request(2, 1, crate, bench), False) == before
-    # A valid pattern at the very same bench must work.
-    result = craft(b, craft_request(2, 2, [1,1,0,1,1,0,0,0,0], bench), True)
-    assert result[1][:2] == [(8, 1), (3, 1)]
-    print("Full pack and unsupported storage pattern preserved ingredients.")
+    assert craft(b, craft_request(2, 1, crate, (1, 6, 0)), False) == before
+    result = craft(b, craft_request(2, 2, crate, bench), True)
+    assert result[1][:2] == [(1, 2), (7, 1)]
+    print("Full pack rejection and bench-only storage recipe passed.")
 
 
 def check_crafting(stack, command, save):

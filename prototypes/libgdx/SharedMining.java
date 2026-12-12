@@ -44,8 +44,9 @@ final class SharedMining {
             if (source == null) throw new IOException("Missing world fixture");
             var fixture = new JsonReader().parse(source);
             var edits = new HashMap<TripWorld.Cell,Integer>();
+            var boxes = new HashMap<TripWorld.Cell,int[]>();
             for (int i = 0; i < players.length; i++) {
-                var w = new TripWorld(fixture, 41027, 2, edits);
+                var w = new TripWorld(fixture, 41027, 2, edits, boxes);
                 w.x = i == 0 ? -1.5 : .5;
                 w.z = -.5;
                 w.y = w.standingY(TripWorld.floor(w.x), TripWorld.floor(w.z));
@@ -94,6 +95,8 @@ final class SharedMining {
         if (cell == null) return;
         var w = players[player];
         int before = w.tile(cell);
+        // Shared sessions have no loose-pile pickup. Keep stored items recoverable.
+        if (before == TripWorld.BOX && Arrays.stream(w.boxes.get(cell)).anyMatch(n -> n > 0)) return;
         w.mine(cell);
         if (w.tile(cell) != before) changes.add(new SharedEdit(cell,w.tile(cell)));
     }
