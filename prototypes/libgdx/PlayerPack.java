@@ -97,11 +97,19 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
-        if (shared && !TripWorld.Recipe.shared.contains(r)) return false;
-        return (!r.bench || bench(w)) && (r!=TripWorld.Recipe.PICK || w.version==2);
+        return (!r.bench || bench(w)) && (r!=TripWorld.Recipe.PICK || w.version>=2);
     }
+    private java.util.List<TripWorld.Recipe> patterns() {
+        return shared ? TripWorld.Recipe.shared : TripWorld.Recipe.catalog;
+    }
+
+    void requestPick() {
+        pendingRecipe = TripWorld.Recipe.PICK;
+        stencil(pendingRecipe,2);
+    }
+
     private TripWorld.Recipe match(TripWorld w,int edge) {
-        for (var r : TripWorld.Recipe.catalog) if (available(w,r) && r.matches(grid,edge)) return r;
+        for (var r : patterns()) if (available(w,r) && r.matches(grid,edge)) return r;
         return null;
     }
     private void stencil(TripWorld.Recipe r,int edge) {
@@ -150,7 +158,7 @@ final class PlayerPack {
             return;
         }
         int row=0;
-        for (var r : TripWorld.Recipe.catalog) if (available(w,r)) {
+        for (var r : patterns()) if (available(w,r)) {
             if (inside(x,y,439,235-row*22,165,21)) { stencil(r,edge); return; }
             row++;
         }
@@ -230,7 +238,7 @@ final class PlayerPack {
                     if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
                 }
                 int row=0;
-                for (var r : TripWorld.Recipe.catalog) if (available(w,r)) {
+                for (var r : patterns()) if (available(w,r)) {
                     float by=y+235-row++*22;
                     box(b,x+439,by,165,20,SLOT);
                     text(b,f,r.title,x+445,by+17,CREAM);

@@ -116,3 +116,7 @@ A separate disposable check started two boxes with seven and nine soil, withdrew
 - **ME-AC3.** Restart while the miners are far apart. Recover their positions, separate tools, packs and edits. Return to camp, use the workbench and mark the camp with ridgeglass. Keep both miners on one grazer patrol clock.
 
 The [solo exploration checks](02-exploration.md) describe the column budget and safe edge. The [shared host proposal](../adr/0002-shared-host.md) covers saved identity and snapshots.
+
+On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed the [seed and border checks](../../tests/SharedExplorationCheck.java) and [two-window trip](../../tests/SharedDesktopCheck.java) on Windows. A sprinted and jumped east on seed -3. B built a bench after A passed X 82. Their distant meshes left the loaded set while remote edits remained available. A failed to harvest ridgeglass bare-handed, made a pick with U and obtained one unit. After B joined first on restart, A returned to the bench and made and placed the marker. Both players saw it.
+
+`python prototypes/libgdx/check_home.py` rejected an invalid seed and reopened -9123 through the menu. `python prototypes/libgdx/check_replay.py --mesh-order` passed solo regressions. Separate socket checks compared patrol phases on staggered joins and verified that a conflicting seed failed without modifying the committed file. Input was scripted. Human navigation and discovery remain unverified. See the [Windows commands](../../prototypes/libgdx/README.md#explore-together).

@@ -6,7 +6,7 @@ import java.util.function.IntConsumer;
 
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
-    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503;
+    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -41,7 +41,7 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(STORAGE);
+            out.writeInt(TOOLS);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             for (int i = 0; i < players.length; i++) {
@@ -52,6 +52,7 @@ final class SharedSave implements AutoCloseable {
                 out.writeInt(w.health); out.writeInt(w.graceTicks); out.writeInt(w.grazerPhase);
                 out.writeByte(w.hand);
                 w.bag.write(out);
+                out.writeBoolean(w.pick);
             }
             out.writeInt(changes.size());
             for (var edit : changes) edit.write(out,true);
@@ -71,7 +72,7 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE) || in.readInt() != world.seed || in.readInt() != world.version)
+            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
@@ -84,6 +85,7 @@ final class SharedSave implements AutoCloseable {
                         || !Double.isFinite(w.y) || !Double.isFinite(w.z) || !Double.isFinite(w.verticalSpeed))
                     throw new IOException("Invalid player in shared session");
                 w.bag.read(in);
+                w.pick = format == TOOLS && in.readBoolean();
                 w.selectSlot(belt);
             }
             int count = in.readInt();
@@ -96,7 +98,7 @@ final class SharedSave implements AutoCloseable {
                 world.setTile(edit.cell(),edit.kind());
                 changes.add(edit);
             }
-            if (format == STORAGE)
+            if (format == STORAGE || format == TOOLS)
                 world.readStacks(in,world.boxes,TripWorld.BOX,TripWorld.BLOCK_NAMES.length-1);
             // The generator has no natural boxes. Every placed box needs one inventory.
             for (var entry : world.edits.entrySet())

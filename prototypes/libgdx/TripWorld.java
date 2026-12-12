@@ -230,8 +230,14 @@ final class TripWorld {
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
-        static final List<Recipe> shared = List.of(MASON,TABLE,CRATE);
         static final List<Recipe> catalog = loadCatalog();
+        static final List<Recipe> shared = sharedCatalog();
+
+        private static List<Recipe> sharedCatalog() {
+            var patterns = new ArrayList<>(List.of(MASON,TABLE,CRATE,PICK,CUT));
+            for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
+            return List.copyOf(patterns);
+        }
 
         final String title, purpose;
         final int output;
@@ -303,7 +309,7 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
-            if (this==PICK && (w.version!=2 || w.pick)) return "Pick unavailable";
+            if (this==PICK && (w.version<2 || w.pick)) return "Pick unavailable";
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
             if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";

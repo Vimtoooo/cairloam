@@ -101,8 +101,14 @@ final class SharedMining {
 
     private synchronized void tick() {
         if (failed || (!present[0] && !present[1])) return;
+        // Use one patrol clock even if a seat was offline. Only active miners take damage.
+        int phase = players[0].grazerPhase;
         for (int i = 0; i < players.length; i++) {
-            if (!present[i]) continue;
+            players[i].grazerPhase = phase;
+            if (!present[i]) {
+                players[i].grazerPhase = (phase+1)%480;
+                continue;
+            }
             int keys = System.nanoTime() - lastInput[i] < 300_000_000L ? movement[i] : 0;
             int forward = (keys & 1) - ((keys >> 1) & 1);
             int right = ((keys >> 2) & 1) - ((keys >> 3) & 1);
@@ -141,7 +147,7 @@ final class SharedMining {
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
             int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
-            Pattern pattern, int swap, Transfer transfer) throws IOException {
+            Pattern pattern, int swap, Transfer transfer, boolean explorer) throws IOException {
         boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
@@ -205,6 +211,7 @@ final class SharedMining {
         }
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
+        if (explorer) snapshot.writeBoolean(w.pick);
         if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
         else {
             int[] totals = w.bag.totals();
@@ -275,6 +282,8 @@ final class SharedMining {
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
+                    if (!explorer && players[player].version == TripWorld.EXPEDITION)
+                        throw new IOException("Use a client that supports seeded expeditions");
                     bytes.reset();
                     int keys = in.readUnsignedByte();
                     double yaw = in.readDouble(), pitch = in.readDouble();
@@ -289,7 +298,7 @@ final class SharedMining {
                     var transfer = action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
                     frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
-                        placement, pattern, swap, transfer);
+                        placement, pattern, swap, transfer, explorer);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);
