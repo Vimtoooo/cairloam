@@ -51,3 +51,9 @@ Repeat with a new output directory per combination, substituting `--mesh-edge 8`
 The [generator proposal](../adr/0003-seeded-landscapes.md) describes the terrain layers and compatibility contract. On 2026-12-12, `python prototypes/libgdx/check_replay.py --mesh-order` ran the [column comparison](../../tests/LandscapeCheck.java) in two JVMs with reversed visit order. All seven seed signatures agreed. Across the seven adjacent-seed comparisons, elevations differed at 15,629 to 15,757 of 16,384 sampled positions. The [fixed-camera check](../../tests/LandscapeDesktopCheck.java) rendered 41027, 41028 and 41027. Repeated views matched all 360,000 pixels. The other seed differed at 294,014 pixels on the same GPU.
 
 `python prototypes/libgdx/check_home.py` verified fresh worlds in both modes, independent same-seed progress and reopening an edited generator-2 solo save. `python prototypes/libgdx/check_shared.py --rendered` passed the two-client expedition and existing multiplayer checks. The legacy shared fixture also reopened with generator 3. These are sampled checks on Windows. They do not establish unique maps for every possible seed or identical rendering across GPUs.
+
+## Day and night
+
+- **DN-AC1.** Start an expedition at 09:00. Advance through midnight, save and reopen. The clock resumes at the saved tick. Older expeditions start at 09:00. Solo inventory pauses the clock.
+- **DN-AC2.** Join a host partway through a day. Both players see the same time within network delay. With two players the day runs at the same rate. Restart with B first and recover the same sky. Empty sessions stop.
+- **DN-AC3.** Compare noon, sunset and midnight at a fixed position. The sun crosses from east to west. The sky warms, then stars and a moon appear. Terrain stays readable and obscures the sky. The belt, inventory and labels retain their brightness.

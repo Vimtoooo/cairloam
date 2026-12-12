@@ -191,6 +191,7 @@ public final class TripDesktop extends ApplicationAdapter {
         accumulator += Math.min(.1, Gdx.graphics.getDeltaTime());
         int previousHealth = world.health;
         while (accumulator >= 1.0/60) {
+            if (exploration) world.advanceClock();
             world.playerStep(forward,right,yaw,key(Input.Keys.CONTROL_LEFT),key(Input.Keys.SHIFT_LEFT),key(Input.Keys.SPACE));
             accumulator -= 1.0/60;
         }
@@ -260,7 +261,7 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,"x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
-        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName()
+        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
