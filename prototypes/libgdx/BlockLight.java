@@ -3,25 +3,28 @@
 final class BlockLight {
     static final int RANGE = 8;
     static final int RADIX = RANGE+1, MAX_CODE = RADIX*RADIX-1;
-    private final int startX, startZ, bottom, width, layer;
-    private final byte[] sky, torch;
+    private final int startX, startZ, bottom, width, depth, layer;
+    private final byte[] sky, torch, kinds;
 
-    BlockLight(TripWorld w, int x0, int z0, int edge) {
+    BlockLight(TripWorld w, int x0, int z0, int spanX, int spanZ) {
         startX = x0 - RANGE;
         startZ = z0 - RANGE;
         bottom = w.minY - 1;
-        width = edge + 2 * RANGE;
-        layer = width * width;
+        width = spanX + 2 * RANGE;
+        depth = spanZ + 2 * RANGE;
+        layer = width * depth;
         int size = layer * (w.maxY - bottom + 2);
+        kinds = new byte[size];
         sky = new byte[size];
         torch = new byte[size];
         int[] queue = new int[size];
         int count = 0;
-        for (int x=startX; x<startX+width; x++) for (int z=startZ; z<startZ+width; z++) {
+        for (int x=startX; x<startX+width; x++) for (int z=startZ; z<startZ+depth; z++) {
             boolean exposed = true;
             for (int y=w.maxY+1; y>=bottom; y--) {
                 int i = index(x,y,z);
                 int kind = w.tile(new TripWorld.Cell(x,y,z));
+                kinds[i] = (byte)kind;
                 if (kind == TripWorld.TORCH) {
                     torch[i] = RANGE;
                     queue[count++] = i;
@@ -46,6 +49,10 @@ final class BlockLight {
         return (y-bottom)*layer + (z-startZ)*width + x-startX;
     }
 
+    int tile(int x,int y,int z) {
+        return Byte.toUnsignedInt(kinds[index(x,y,z)]);
+    }
+
     private void spread(byte[] levels,int[] queue,int end) {
         // All sources start equal. The first visit is the shortest open path.
         for (int head=0; head<end; head++) {
@@ -53,7 +60,7 @@ final class BlockLight {
             if (levels[i]<=1) continue;
             int x=i%width, z=i%layer/width;
             for (int[] n : TripTerrain.NORMALS) {
-                if (x+n[0]<0 || x+n[0]>=width || z+n[2]<0 || z+n[2]>=width) continue;
+                if (x+n[0]<0 || x+n[0]>=width || z+n[2]<0 || z+n[2]>=depth) continue;
                 int next=i+n[0]+n[2]*width+n[1]*layer;
                 if (next<0 || next>=levels.length || levels[next]!=0) continue;
                 levels[next]=(byte)(levels[i]-1);
@@ -79,13 +86,14 @@ final class BlockLight {
         }
     }
 
-    Interior interior() {
-        int edge=width-2*RANGE;
+    Interior interior(int x0,int z0,int edge) {
         int height=sky.length/layer-2;
         byte[] values=new byte[edge*edge*height];
         int cursor=0;
-        for (int y=1;y<=height;y++) for (int z=RANGE;z<width-RANGE;z++)
-            for (int x=RANGE;x<width-RANGE;x++) values[cursor++]=code(y*layer+z*width+x);
-        return new Interior(startX+RANGE,bottom+1,startZ+RANGE,edge,values);
+        for (int y=bottom+1;y<=bottom+height;y++) for (int z=z0;z<z0+edge;z++) {
+            int row=index(x0,y,z);
+            for (int x=0;x<edge;x++) values[cursor++]=code(row+x);
+        }
+        return new Interior(x0,bottom+1,z0,edge,values);
     }
 }

@@ -1,9 +1,13 @@
 # Current state
 
-**Next step — owner review of [torchlight](specs/02-exploration.md#torchlight).** The owner approved torches and sky exposure on 2026-12-12. Review the feature branch `codex/torch-lighting` and [ADR 0004](adr/0004-block-light.md), which remains proposed. The owner handles the merge.
+**Next step — review sustained lighting edits.** The [benchmark](specs/02-exploration.md#corner-edit-measurements) on `codex/lighting-edit-performance` measured p95 edit times of 5.17–5.41 ms after sharing one terrain scan across adjacent meshes. LT-AC6 and LT-AC7 cover repeated edits and partially loaded neighbors. The owner handles merges.
+
+## Torchlight
+
+[Torches and sky exposure](specs/02-exploration.md#torchlight) merged in PR #27. The [lighting decision](adr/0004-block-light.md) remains proposed.
 
 - **Try it.** In a disposable expedition, open the pack and choose Torch. One amber above one soil makes one torch. Place it beside a wall, close the roof and mine it again. Assess whether the unlit floor is readable and the recipe affordable.
-- **Evidence.** LT-AC1 through LT-AC5 cover solo recovery, shared retries and B-first restart, sky exposure, a blocked source, chunk reload and both midnight views. The [comparison](specs/02-exploration.md#torchlight) records the pixels and commands. Sustained edit performance and human visibility remain unmeasured.
+- **Evidence.** LT-AC1 through LT-AC5 cover solo recovery, shared retries and B-first restart, sky exposure, a blocked source, chunk reload and both midnight views. The [comparison](specs/02-exploration.md#torchlight) records the pixels and commands. Human visibility and recipe balance still need playtesting.
 - **Compatibility.** Use matching desktop and host builds. Older saves upgrade on write to solo format 10 or shared format 0x434D3507. Earlier builds cannot reopen upgraded saves.
 
 ## Day and night

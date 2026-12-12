@@ -87,3 +87,25 @@ The [solo check](../../tests/StrataCheck.java) loaded formats 8 and 9 and recove
 | Sealed room | `111213` | `111213` | `111213` |
 
 The blocked sample stayed at `111213`. The opening brightened it to `876b44` and a farther tile reached `644e31`. Reload reproduced `876b44` and removal restored `111213`. Both [shared windows](../../tests/SharedDesktopCheck.java) observed the change across the border. Run `python prototypes/libgdx/check_replay.py --mesh-order`, `python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_shared.py --rendered` in order. Human visibility and recipe balance still need review.
+
+## Sustained lighting edits
+
+- **LT-AC6.** At midnight on seed 41027 alternate placing and mining one torch at (-1, 7, 0), a four-column corner. Warm up for 40 edits and measure the next 160. Check inventory and the target on every edit. A floor pixel across the boundary must alternate between two distinct, repeatable values. Report median, p95 and maximum synchronous edit time and time through pixel readback.
+- **LT-AC7.** Load just two adjacent meshes, with the torch in an unloaded third column. Exercise both orientations at mesh edges 8 and 16. Reject an old build of the source column. Compare every retained light value with independently prepared meshes, then remove the source. Light at the diagonal neighbor must drop from six to zero.
+
+Run `python prototypes/libgdx/check_replay.py --mesh-order` from the project root. The [rendered check](../../tests/LandscapeDesktopCheck.java) uses the normal solo edit action with 81 columns resident and an 800 by 450 viewport. The second timer includes the edit, assertions, camera change, scene draw and synchronous readback of one pixel. It excludes input polling and monitor presentation.
+
+### Corner edit measurements
+
+On 2026-12-12 two fresh desktop JVMs per implementation ran the same workload on the RTX 3050 Laptop GPU with JDK 25.0.5.1. Each row summarizes 160 edits in milliseconds. The baseline commit `8a67557` adds the measurement to PR #27.
+
+| Version | Edit median | Edit p95 | Edit max | Through readback median | Through readback p95 | Through readback max |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline 1 | 6.84 | 9.20 | 12.06 | 7.64 | 10.62 | 12.95 |
+| Baseline 2 | 7.02 | 9.91 | 11.40 | 7.80 | 10.80 | 12.22 |
+| Shared scan 1 | 3.85 | 5.41 | 6.86 | 4.56 | 6.10 | 7.79 |
+| Shared scan 2 | 3.67 | 5.17 | 7.68 | 4.37 | 6.18 | 8.59 |
+
+All 640 measured edits preserved the expected inventory and alternating pixels. The two optimized runs reduced synchronous p95 by 41% and 48% respectively. The timings describe this corner on one machine. No absolute timing threshold is enforced. Network latency, streaming while walking and other GPUs remain unmeasured by this test.
+
+The packaged replay passed LT-AC6 and LT-AC7, including stale build rejection. Run `python prototypes/libgdx/check_shared.py --rendered` after the replay finishes. Both clients recovered the original midnight readings and passed rejoin and restart. An overlapping package rebuild interrupted an earlier shared run with a class-loading failure. The isolated rerun passed.

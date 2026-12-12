@@ -74,21 +74,41 @@ final class TripTerrain {
 
     void refresh(TripWorld.Cell cell) {
         Set<Column> dirty = new HashSet<>();
-        for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
-        if (world.version>=2) {
+        if (world.version==1) {
+            for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
+        } else {
             int r=BlockLight.RANGE;
             var low=column(cell.x()-r,cell.z()-r);
             var high=column(cell.x()+r,cell.z()+r);
             for (int x=low.x; x<=high.x; x++) for (int z=low.z; z<=high.z; z++)
                 dirty.add(new Column(x,z));
         }
-        for (var key : dirty) {
-            pending.remove(key);
-            if (loaded.containsKey(key)) publish(prepare(key));
-        }
+        dirty.forEach(pending::remove);
+        dirty.retainAll(loaded.keySet());
+        if (dirty.isEmpty()) return;
+
+        // Rebuild overlapping light borders once, including sources outside loaded meshes.
+        var light=lighting(dirty);
+        for (var key : dirty) publish(prepare(key,light));
+    }
+
+    private BlockLight lighting(Set<Column> columns) {
+        if (world.version==1) return null;
+        var xs=columns.stream().mapToInt(Column::x).summaryStatistics();
+        var zs=columns.stream().mapToInt(Column::z).summaryStatistics();
+        return new BlockLight(world,xs.getMin()*meshEdge,zs.getMin()*meshEdge,
+            (xs.getMax()-xs.getMin()+1)*meshEdge,(zs.getMax()-zs.getMin()+1)*meshEdge);
     }
 
     Build prepare(Column key) {
+        return prepare(key,lighting(Set.of(key)));
+    }
+
+    private int tile(BlockLight light,int x,int y,int z) {
+        return light==null ? world.tile(new TripWorld.Cell(x,y,z)) : light.tile(x,y,z);
+    }
+
+    private Build prepare(Column key, BlockLight light) {
         long requested = ++revision;
         pending.put(key, requested);
         var builder = new ModelBuilder();
@@ -97,11 +117,10 @@ final class TripTerrain {
         var material = new Material();
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
         int faces = 0, partNumber = 0;
-        var light = world.version>=2 ? new BlockLight(world,key.x*meshEdge,key.z*meshEdge,meshEdge) : null;
         for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
             for (int z = key.z * meshEdge; z < (key.z+1) * meshEdge; z++)
                 for (int y = world.minY; y <= world.maxY; y++) {
-                    int kind = world.tile(new TripWorld.Cell(x,y,z));
+                    int kind = tile(light,x,y,z);
                     if (kind == 0) continue;
                     if (kind == TripWorld.TRAIL_MARKER || kind == TripWorld.TORCH) {
                         if (faces + 18 > 8192) {
@@ -125,7 +144,7 @@ final class TripTerrain {
                     }
                     for (var n : NORMALS) {
                         if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
-                        int neighbor = world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2]));
+                        int neighbor = tile(light,x+n[0],y+n[1],z+n[2]);
                         if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
                             int quads = kind == TripWorld.FOUNDATION ? 16
@@ -140,7 +159,7 @@ final class TripTerrain {
                     }
                 }
         var mesh=new ModelInstance(builder.end());
-        if (light!=null) mesh.userData=light.interior();
+        if (light!=null) mesh.userData=light.interior(key.x*meshEdge,key.z*meshEdge,meshEdge);
         return new Build(key, requested, mesh);
     }
 
