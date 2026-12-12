@@ -20,7 +20,14 @@ final class PlayerPack {
     boolean open;
     TripWorld.Cell container;
 
-    PlayerPack() {
+    private final boolean shared;
+    int pendingSwap = -1;
+    TripWorld.Recipe pendingRecipe;
+
+    PlayerPack() { this(false); }
+
+    PlayerPack(boolean shared) {
+        this.shared = shared;
         var dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         dot.setColor(Color.WHITE); dot.fill();
         pixel = new Texture(dot); dot.dispose();
@@ -71,7 +78,15 @@ final class PlayerPack {
     private static boolean inside(float x,float y,float l,float b,float w,float h) {
         return x>=l && x<l+w && y>=b && y<b+h;
     }
+    int[] pattern(TripWorld w) { return java.util.Arrays.copyOf(grid,bench(w) ? 9 : 4); }
+
+    void craftReply(boolean accepted) {
+        feedback = accepted ? "Made: "+pendingRecipe.title : "Craft declined";
+        pendingRecipe = null;
+    }
+
     private boolean available(TripWorld w,TripWorld.Recipe r) {
+        if (shared) return TripWorld.Recipe.shared.contains(r);
         return (!r.bench || bench(w)) && (r!=TripWorld.Recipe.PICK || w.version==2);
     }
     private TripWorld.Recipe match(TripWorld w,int edge) {
@@ -93,6 +108,7 @@ final class PlayerPack {
                 w.depositSlot(w.lastIntent+1,container,i,right);
                 w.selectSlot(w.hand);
             } else if (right) {
+                if (shared) { pendingSwap=i; return; }
                 w.bag.swap(i,w.hand); w.selectSlot(w.hand); brush=w.selected;
             } else {
                 brush=k;
@@ -123,6 +139,7 @@ final class PlayerPack {
             var r=match(w,edge);
             if (r!=null) {
                 if (r.blockedReason(w).isEmpty()) {
+                    if (shared) { pendingRecipe=r; return; }
                     w.craft(w.lastIntent+1,container,r);
                     w.selectSlot(w.hand);
                     feedback="Made: "+r.title;
@@ -149,8 +166,7 @@ final class PlayerPack {
         if (quantity>0) text(b,f,Integer.toString(quantity),x+(quantity>9 ? 16 : 24),y+15,CREAM);
     }
 
-    void draw(SpriteBatch b,BitmapFont f,TripWorld w) { draw(b,f,w,false); }
-    void draw(SpriteBatch b,BitmapFont f,TripWorld w,boolean shared) {
+    void draw(SpriteBatch b,BitmapFont f,TripWorld w) {
         b.setProjectionMatrix(projection); b.begin();
         if (!open) {
             float x=(width-FieldBag.QUICK*STEP)/2;
@@ -164,7 +180,7 @@ final class PlayerPack {
             box(b,0,0,width,height,0x101916c9);
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
-            text(b,f,bench(w) ? "Ridge workbench" : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
+            text(b,f,bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
             text(b,f,"E / Esc   Close",x+484,y+327,MUTED);
             text(b,f,"Carry slots",x+18,y+271,GOLD);
             text(b,f,"Quick belt",x+18,y+80,GOLD);
@@ -175,10 +191,7 @@ final class PlayerPack {
                 if (w.bag.kind[i]!=0 && inside(mx,my,sx(i),sy(i),36,36))
                     detail=TripWorld.BLOCK_NAMES[w.bag.kind[i]]+"  "+w.bag.quantity[i]+"/"+FieldBag.LIMIT;
             }
-            if (shared) {
-                text(b,f,"Shared meadow",x+234,y+271,GOLD);
-                text(b,f,"Harvested materials fill your pack.",x+234,y+226,CREAM);
-            } else if (storage(w)) {
+            if (storage(w)) {
                 text(b,f,"Stored materials",x+234,y+271,GOLD);
                 int[] stored=w.boxes.get(container);
                 for (int i=1;i<stored.length;i++)

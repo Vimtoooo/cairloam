@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Current iteration goal.** The [M6 trail marker](specs/11-trail-marker.md) and [centered inventory pointer](specs/09-field-pack.md) have merged. [Shared placement](specs/08-shared-worlds.md#shared-placement) is ready for review. On 2026-12-12 two local players built in the same world, recovered edits and packs after restart and spent one block in a contested placement. Shared crafting and storage remain separate follow-ups.
+**Current iteration goal.** [Shared placement](specs/08-shared-worlds.md#shared-placement) merged in PR #18. [Shared crafting](specs/08-shared-worlds.md#shared-crafting) is ready for review. On 2026-12-12 two packaged clients crafted a field bench, placed it and made masonry at the same bench using separate packs. Shared storage remains a follow-up.
 
 **Phase 2 follow-up.** The [ridgeglass discovery](specs/03-ridge-survival.md) and [workbench balance](specs/07-craft-and-harvest.md) sessions still await human observations.
 

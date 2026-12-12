@@ -71,7 +71,7 @@ def check_m5_upgrade(stack, command, save):
     assert cursor == 9 and exchange(a, 0, 0) == (0, 0, 2, 0)
 
 
-def edit_request(seat, intent=0, support=None, destination=None, belt=-1, material=1, support_kind=1):
+def frame_header(action, seat, intent, support=None, belt=-1):
     # Both miners stand on the level meadow, facing the center of a top face.
     yaw = pitch = 0.
     if support is not None:
@@ -80,7 +80,11 @@ def edit_request(seat, intent=0, support=None, destination=None, belt=-1, materi
         dz = z + 1.
         yaw = math.atan2(dz, dx)
         pitch = math.atan2(y + .99 - 8.6, math.hypot(dx, dz))
-    data = struct.pack(">BiBddib", 6 if destination else 5, intent, 0, yaw, pitch, 0, belt)
+    return struct.pack(">BiBddib", action, intent, 0, yaw, pitch, 0, belt)
+
+
+def edit_request(seat, intent=0, support=None, destination=None, belt=-1, material=1, support_kind=1):
+    data = frame_header(6 if destination else 5, seat, intent, support, belt)
     if intent:
         data += struct.pack(">3i", *support)
     if destination:
@@ -90,12 +94,101 @@ def edit_request(seat, intent=0, support=None, destination=None, belt=-1, materi
 
 def edit_frame(peer, request):
     peer.sendall(request)
+    return read_frame(peer)
+
+
+def read_frame(peer):
     receive(peer, 2 * struct.calcsize(">?3d?i") + 8)
     belt = receive(peer, 1)[0]
     slots = list(struct.iter_unpack("BB", receive(peer, 36)))
     count, = struct.unpack(">i", receive(peer, 4))
     edits = list(struct.iter_unpack(">3iB", receive(peer, 13 * count))) if count else []
     return belt, slots, edits
+
+
+def craft_request(seat, intent, grid, station=None):
+    # Same camera and revision header as an edit. The host derives the result from the grid.
+    header = frame_header(7, seat, intent, station)
+    target = struct.pack(">?3i", True, *station) if station else bytes([False])
+    return header + target + bytes(grid)
+
+
+def craft(peer, request, accepted):
+    peer.sendall(request)
+    assert receive(peer, 1) == bytes([accepted])
+    return read_frame(peer)
+
+
+def check_craft_limits(stack, command, save):
+    # A has no spare slot after paying. B can afford a solo-only storage box.
+    bench = (-1, 7, 0)
+    with save.open("wb") as out:
+        out.write(struct.pack(">iii", 0x434D3502, 41027, 2))
+        for x, bag in [(-1.5, bytes([1, 32])*18), (.5, bytes([1, 4, 3, 1])+bytes(32))]:
+            out.write(struct.pack(">i4d?3iB", 0, x, 7, -.5, 0, False, 3, 0, 0, 0))
+            out.write(bag)
+        out.write(struct.pack(">4iB", 1, *bench, 8))
+    _, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    full = edit_frame(a, edit_request(1))
+    assert full[1] == [(1, 32)]*18
+    assert craft(a, craft_request(1, 1, [1]*4), False) == full
+    before = edit_frame(b, edit_request(2))
+    crate = [1,0,1,0,3,0,0,0,0]
+    assert craft(b, craft_request(2, 1, crate, bench), False) == before
+    # A valid pattern at the very same bench must work.
+    result = craft(b, craft_request(2, 2, [1,1,0,1,1,0,0,0,0], bench), True)
+    assert result[1][:2] == [(8, 1), (3, 1)]
+    print("Full pack and unsupported storage pattern preserved ingredients.")
+
+
+def check_crafting(stack, command, save):
+    host, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    soil = [(x, 6, z) for x in (-2, -3) for z in (0, 1, 2, -2)]
+    for intent, cell in enumerate(soil, 1):
+        before = edit_frame(a, edit_request(1, intent, cell))
+    assert before[1][0] == (1, 8)
+    assert craft(a, craft_request(1, 9, [1, 1, 1, 0]), False) == before
+    assert craft(a, craft_request(1, 10, [2, 2, 0, 0]), False) == before
+    request = craft_request(1, 11, [1]*4)
+    a.sendall(request)
+    a.shutdown(socket.SHUT_WR)
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 11
+    recovered = craft(a, request, False)
+    assert recovered[1][:2] == [(1, 4), (8, 1)]
+    # Move the bench to the active slot, then replay the swap.
+    swap = frame_header(8, 1, 12) + bytes([1])
+    assert edit_frame(a, swap)[1][:2] == [(8, 1), (1, 4)]
+    assert edit_frame(a, swap)[1][:2] == [(8, 1), (1, 4)]
+    bench = (-1, 7, 0)
+    # A bench is usable by the other miner. Reject an unrelated station first.
+    for intent, x in enumerate((0, -1), 1):
+        amber = edit_frame(b, edit_request(2, intent, (x, 6, 1)))
+    assert amber[1][0] == (2, 2)
+    placed = edit_frame(a, edit_request(1, 13, (-1, 6, 0), bench, material=8))
+    assert placed[2][-1] == (*bench, 8)
+    amber = edit_frame(b, edit_request(2))
+    masonry = [0]*7 + [2, 2]
+    assert craft(b, craft_request(2, 3, masonry, (1, 6, 0)), False) == amber
+    made = craft(b, craft_request(2, 4, masonry, bench), True)
+    assert made[1][0] == (3, 1)
+    assert edit_frame(a, edit_request(1)) == placed
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, cursor = connect(stack, port, 2)
+    assert cursor == 4 and edit_frame(b, edit_request(2)) == made
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 13 and craft(a, request, False) == placed
+    edit_frame(b, edit_request(2, 5, bench))
+    stale = craft(a, craft_request(1, 14, [1,1,0,1,1,0,0,0,0], bench), False)
+    assert stale[1] == placed[1] and stale[2][-1] == (*bench, 0)
+    assert craft(a, craft_request(1, 15, [1]*4), True)[1][0] == (8, 1)
+    print("Personal crafting, bench access, stale bench, lost reply, swap and restart passed.")
 
 
 def check_placement(stack, command, save):
@@ -237,6 +330,8 @@ def main():
         runtime = os.pathsep.join((folder, cp))
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
+        check_crafting(stack, command, Path(folder) / "crafting.save")
+        check_craft_limits(stack, command, Path(folder) / "limits.save")
         save = Path(folder) / "interrupted.save"
         crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)
         a, _ = connect(stack, port, 1)
@@ -268,6 +363,12 @@ def main():
                     "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
                 stack.callback(proc.kill)
                 return proc
+
+            _, port = start_host(stack, command, Path(folder) / "workshop.save")
+            builder, artisan = client(1, "craft"), client(2, "craft")
+            assert builder.wait(timeout=60) == 0
+            assert artisan.wait(timeout=60) == 0
+            print("Two windows crafted a field bench and masonry and closed a removed bench.")
 
             _, port = start_host(stack, command, Path(folder) / "camp.save")
             builder, observer = client(1, "build"), client(2, "build")

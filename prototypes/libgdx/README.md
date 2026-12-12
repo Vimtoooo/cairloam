@@ -66,3 +66,5 @@ Add `--profile` to collect route movement and collision timings and the time fro
 ## Two-player shared meadow
 
 Use Multiplayer to host a named shared meadow or join the local host. To host a specific save file from the command line, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.
+
+Press **E** in either window, choose **Field bench** (four soil) or **Amber masonry** (two amber), then click **Take result**. Right-click a pack slot to swap it with your active belt slot. Close the pack and right-click a nearby face to place the bench. Either miner can right-click the bench to use a larger grid for the same two recipes. Crouch to place against it instead. The world keeps running while the pack is open. Ingredients and results stay with the player who crafts. Use the same build for the host and both clients.

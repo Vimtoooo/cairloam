@@ -13,7 +13,8 @@ public class SharedDesktopCheck extends SharedDesktop {
     private final long deadline = System.nanoTime() + 40_000_000_000L;
     private boolean click, rightClick, back, westSent, eastSent;
     private int amberPixel, inventoryFrames;
-    private boolean centered;
+    private boolean centered, toggle;
+    private int step, mouseX, mouseY;
 
     private final String mode;
     private long stoppedAt;
@@ -43,9 +44,11 @@ public class SharedDesktopCheck extends SharedDesktop {
                     || rightClick && args[0].equals(Input.Buttons.RIGHT);
                 case "setCursorPosition" -> { centered = args[0].equals(Gdx.graphics.getWidth()/2)
                     && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
-                case "isKeyJustPressed" -> (inventoryFrames < 2 && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
+                case "isKeyJustPressed" -> ((inventoryFrames < 2 || toggle) && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
                     && args[0].equals(Input.Keys.NUM_1 + player + 2);
                 case "isKeyPressed" -> back && args[0].equals(Input.Keys.S);
+                case "getX" -> mouseX;
+                case "getY" -> mouseY;
                 case "getDeltaX", "getDeltaY" -> 0;
                 default -> method.invoke(original,args);
             });
@@ -114,6 +117,77 @@ public class SharedDesktopCheck extends SharedDesktop {
         else if (seen("visited")) Gdx.app.exit();
     }
 
+    private void packClick(int x, int y) {
+        float scale = Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
+        mouseX = Math.round(Gdx.graphics.getWidth()/2f+(x-311)*scale);
+        mouseY = Math.round(Gdx.graphics.getHeight()/2f-(y-177)*scale);
+        click = true;
+    }
+
+    private void aim(int x, int y, int z) {
+        double dx = x+.5-world.x, dz = z+.5-world.z;
+        yaw = Math.atan2(dz,dx);
+        pitch = Math.atan2(y+.99-world.y-1.6,Math.hypot(dx,dz));
+    }
+
+    private void craftAtCamp() {
+        toggle = click = rightClick = false;
+        var bench = new TripWorld.Cell(-1,7,0);
+        if (player == 1) {
+            switch (step) {
+                case 0,1,2,3 -> { aim(-2,6,step == 3 ? -2 : step); click = true; }
+                case 4,7 -> toggle = true;
+                case 5 -> packClick(480,223); // Field bench
+                case 6 -> packClick(300,88);
+                case 8 -> {
+                    TripReplay.check(world.bag.kind[0]==TripWorld.BENCH, "No bench in belt");
+                    if (!seen("amber-ready")) { super.render(); return; }
+                    aim(-1,6,0);
+                    rightClick = true;
+                }
+                default -> {
+                    if (!seen("masonry-made")) { super.render(); return; }
+                    TripReplay.check(world.bag.count(TripWorld.MASONRY)==0, "Peer output leaked");
+                    aim(-1,7,0);
+                    click = true;
+                }
+            }
+        } else {
+            switch (step) {
+                case 0,1 -> { aim(-step,6,1); click = true; }
+                case 2 -> {
+                    TripReplay.check(world.bag.count(TripWorld.AMBER)==2, "Missing amber");
+                    if (!seen("amber-ready")) mark("amber-ready");
+                    if (world.tile(bench)!=TripWorld.BENCH) { super.render(); return; }
+                    aim(-1,7,0);
+                    rightClick = true;
+                }
+                case 3 -> {
+                    TripReplay.check(pack.open && bench.equals(pack.container), "Could not use peer bench");
+                    packClick(480,245); // Amber masonry
+                }
+                case 4 -> packClick(300,88);
+                default -> {
+                    TripReplay.check(world.bag.count(TripWorld.MASONRY)==1 && world.bag.count(TripWorld.AMBER)==0,
+                        "Incorrect masonry result");
+                    if (!seen("masonry-made")) mark("masonry-made");
+                    super.render();
+                    if (world.tile(bench)==0) {
+                        TripReplay.check(pack.open && pack.container==null, "Stale bench UI");
+                        Gdx.app.exit();
+                    }
+                    return;
+                }
+            }
+        }
+        super.render();
+        if (player==1 && step==9) {
+            TripReplay.check(world.tile(bench)==0 && world.bag.count(TripWorld.BENCH)==1, "Bench removal failed");
+            Gdx.app.exit();
+        }
+        step++;
+    }
+
     public void render() {
         if (inventoryFrames < 2) {
             super.render();
@@ -123,6 +197,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         }
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at revision " + revision);
+        if (mode.equals("craft")) { craftAtCamp(); return; }
         if (mode.equals("build") || mode.equals("visit")) { buildAtCamp(); return; }
         if (!mode.equals("play")) {
             super.render();
