@@ -120,3 +120,9 @@ The [solo exploration checks](02-exploration.md) describe the column budget and 
 On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed the [seed and border checks](../../tests/SharedExplorationCheck.java) and [two-window trip](../../tests/SharedDesktopCheck.java) on Windows. A sprinted and jumped east on seed -3. B built a bench after A passed X 82. Their distant meshes left the loaded set while remote edits remained available. A failed to harvest ridgeglass bare-handed, made a pick with U and obtained one unit. After B joined first on restart, A returned to the bench and made and placed the marker. Both players saw it.
 
 `python prototypes/libgdx/check_home.py` rejected an invalid seed and reopened -9123 through the menu. `python prototypes/libgdx/check_replay.py --mesh-order` passed solo regressions. Separate socket checks compared patrol phases on staggered joins and verified that a conflicting seed failed without modifying the committed file. Input was scripted. Human navigation and discovery remain unverified. See the [Windows commands](../../prototypes/libgdx/README.md#explore-together).
+
+## Player characters
+
+- **PC-AC1.** Two graphical clients see the other seat as an articulated miner with its own colors and a Player A or Player B nameplate. The first-person camera stays unobstructed. Disconnect and rejoin to recover the same identity.
+- **PC-AC2.** Turn, walk, crouch, jump and mine. The observer sees facing, alternating limbs, a low stance, an airborne pose and a single arm swing for an accepted edit. Replaying or rejecting a mine adds no gesture.
+- **PC-AC3.** Hide the label behind terrain, outside the camera and beyond reading distance. On departure remove the character and label together. Character animation never changes collision or saved progress.

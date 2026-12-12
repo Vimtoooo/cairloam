@@ -30,11 +30,11 @@ def receive(peer, size):
     return bytes(data)
 
 
-def connect(stack, port, seat):
+def connect(stack, port, seat, characters=False):
     deadline = time.monotonic() + 5
     while True:
         peer = socket.create_connection(("localhost", port), timeout=5)
-        peer.sendall(bytes([seat | 0x40]))
+        peer.sendall(bytes([seat | 0x40 | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
             assert seed == 41027 and generator in (2, 3)
@@ -97,6 +97,31 @@ def edit_request(seat, intent=0, support=None, destination=None, belt=-1, materi
 def edit_frame(peer, request):
     peer.sendall(request)
     return read_frame(peer)
+
+
+def check_poses(stack, command):
+    _, port = start_host(stack, command)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2, characters=True)
+
+    def pose():
+        b.sendall(edit_request(2))
+        receive(b, 2 * struct.calcsize(">?3d?i") + 9)
+        result = struct.unpack(">ff?i", receive(b, 13))
+        receive(b, 37)
+        count, = struct.unpack(">i", receive(b, 4))
+        receive(b, 13*count)
+        return result
+
+    assert pose()[-1] == 0
+    request = edit_request(1, 1, (-2,6,0))
+    edit_frame(a, request)
+    yaw, pitch, _, actions = pose()
+    assert abs(yaw-math.pi/2)<.001 and pitch<0 and actions==1
+    edit_frame(a, request)
+    edit_frame(a, edit_request(1, 2, (-2,6,0)))
+    assert pose()[-1] == 1, "Repeated or rejected mine triggered an extra gesture"
+    print("Facing and accepted-action snapshots passed.")
 
 
 def read_frame(peer):
@@ -422,6 +447,7 @@ def main():
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
+        check_poses(stack, command)
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")
