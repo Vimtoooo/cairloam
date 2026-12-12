@@ -11,7 +11,7 @@ final class PlayerPack {
     private static final int INK = 0x192320ff, PANEL = 0x26332fff, SLOT = 0x35443fff,
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff};
     private final Texture pixel;
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -141,7 +141,7 @@ final class PlayerPack {
         }
         if (storage(w)) {
             int[] stored=w.boxes.get(container);
-            for (int k=1;k<stored.length;k++) if (inside(x,y,234+(k-1)%5*58,199-(k-1)/5*52,54,46) && stored[k]>0) {
+            for (int k=1;k<stored.length;k++) if (inside(x,y,234+(k-1)%6*58,199-(k-1)/6*52,54,46) && stored[k]>0) {
                 if (shared) {
                     pendingTransfer = new SharedMining.Transfer(-1,k,stored[k],right);
                     return;
@@ -222,7 +222,7 @@ final class PlayerPack {
                 text(b,f,shared ? "Shared materials" : "Stored materials",x+234,y+271,GOLD);
                 int[] stored=w.boxes.get(container);
                 for (int i=1;i<stored.length;i++)
-                    slot(b,f,x+234+(i-1)%5*58,y+199-(i-1)/5*52,stored[i]>0 ? i : 0,stored[i],false);
+                    slot(b,f,x+234+(i-1)%6*58,y+199-(i-1)/6*52,stored[i]>0 ? i : 0,stored[i],false);
                 text(b,f,"Click to transfer all. Right-click for half.",x+234,y+108,MUTED);
                 if (shared) {
                     text(b,f,"Empty the box before breaking it.",x+234,y+86,MUTED);
