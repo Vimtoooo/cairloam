@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Lighting performance.** [Day and night](specs/02-exploration.md#day-and-night) and [torchlight](specs/02-exploration.md#torchlight) merged in PRs #26 and #27. The [sustained edit checks](specs/02-exploration.md#sustained-lighting-edits) and shared terrain scan are ready for review. Human visibility and recipe balance remain open.
+**Lighting performance.** [Day and night](specs/02-exploration.md#day-and-night) and [torchlight](specs/02-exploration.md#torchlight) merged in PRs #26 and #27. The [sustained edit checks](specs/02-exploration.md#sustained-lighting-edits) and shared terrain scan merged in PR #28. Human visibility and recipe balance remain open.
 
 **Underground terrain.** Player characters and seeded landscapes merged in PRs #22 and #23. [Stone and foundation](specs/04-block-interactions.md#stone-and-foundation) merged in PR #24. Solo and shared checks found a solid floor and recoverable stone.
 
@@ -14,7 +14,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 | Story | Status | Observable outcome |
 |---|---|---|
-| M3.1 · Make the pick | Merged | Find pale flint and craft a permanent pick. |
+| M3.1 · Make the pick | Merged. [Guidance fix](specs/03-ridge-survival.md#flint-guidance) in review | Follow the nearest remaining seam and craft a permanent pick. |
 | M3.2 · Harvest ridgeglass | Merged | Harvest the gated deposit and return with progress saved. |
 | M3.3 · Survive the grazer | Merged | Avoid the patrol or recover in the meadow after three hits. |
 | M3.4 · First-time playtest | Session prepared; awaiting first-time player | A new player earns the pick and harvests ridgeglass using in-game cues. |

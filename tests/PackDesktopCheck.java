@@ -12,16 +12,20 @@ public class PackDesktopCheck extends ApplicationAdapter {
     private TripDesktop game;
     private int frame, key, button, mouseX, mouseY, pausedPhase;
     private boolean captured;
-    private final boolean firstTrip;
+    private final boolean firstTrip, flint;
 
-    PackDesktopCheck(Path folder, boolean firstTrip) { this.folder = folder; this.firstTrip = firstTrip; }
+    PackDesktopCheck(Path folder, String mode) {
+        this.folder = folder;
+        firstTrip = mode.equals("first-trip");
+        flint = mode.equals("flint");
+    }
 
     public static void main(String[] args) throws Exception {
         Path folder = Files.createTempDirectory(Path.of(args[0]), "pack-check-");
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(1280,720); config.disableAudio(true);
-        new Lwjgl3Application(new PackDesktopCheck(folder,args.length > 1 && args[1].equals("first-trip")),config);
-        System.out.println("Inventory input, crafting, pause and placement passed. Captures in " + folder);
+        new Lwjgl3Application(new PackDesktopCheck(folder,args.length > 1 ? args[1] : "pack"),config);
+        if (args.length<2 || !args[1].equals("flint")) System.out.println("Inventory input, crafting, pause and placement passed. Captures in " + folder);
     }
 
     public void create() {
@@ -46,6 +50,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game.exploration = !firstTrip;
         game.create();
         game.pitch = -1;
+        if (flint) return;
         game.world.bag.add(TripWorld.SOIL,firstTrip ? 3 : 4);
         game.world.bag.add(TripWorld.AMBER,2);
         game.world.bag.add(TripWorld.FLINT,1);
@@ -70,9 +75,47 @@ public class PackDesktopCheck extends ApplicationAdapter {
     private void choose(int kind) { click(30+39*game.world.bag.first(kind),34); }
     private void check(boolean test,String message) { TripReplay.check(test,message); }
 
+    private void flintRoute() {
+        var w=game.world;
+        switch (frame) {
+            case 0 -> key=Input.Keys.U;
+            case 1,4 -> {
+                w.x=frame==1 ? 14.5 : 16.5;
+                w.z=.5;
+                game.yaw=Math.PI/2;
+                game.pitch=Math.atan2(-1.61,1);
+                button=Input.Buttons.LEFT;
+            }
+            case 2,5 -> { w.equip(TripWorld.FLINT); key=Input.Keys.Q; }
+            case 3 -> w.x=20.5;
+            case 6 -> key=Input.Keys.F;
+            case 7 -> key=Input.Keys.U;
+        }
+        game.render();
+        String hint=game.survivalHint();
+        switch (frame++) {
+            case 0 -> {
+                check(!w.pick && hint.contains("E ") && hint.contains("X 14"),"Missing first flint cue");
+                w.x=16.5;
+                w.z=1.5;
+                check(game.survivalHint().contains("here   X 16"),"Ignored closer seam");
+            }
+            case 1,4,6 -> check(w.bag.count(TripWorld.FLINT)==1 && hint.contains("Press U"),"Missing pick shortcut");
+            case 2 -> check(hint.contains("16"),"Missing remaining flint seam: "+hint);
+            case 3 -> check(hint.contains("W ") && hint.contains("16"),"Wrong return bearing: "+hint);
+            case 5 -> check(hint.contains("F ") && !hint.contains("16"),"Missing pickup cue: "+hint);
+            case 7 -> {
+                check(w.pick && w.bag.count(TripWorld.FLINT)==0 && hint.contains("102"),"Missing ridge cue");
+                System.out.println("Both flint seams, return bearing, pickup and pick shortcut passed.");
+                Gdx.app.exit();
+            }
+        }
+    }
+
     public void render() {
         var w=game.world;
         key=button=-1;
+        if (flint) { flintRoute(); return; }
         if (firstTrip) {
             switch (frame) {
                 case 0,5 -> key=Input.Keys.E;

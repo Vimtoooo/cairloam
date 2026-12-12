@@ -215,7 +215,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.T)) world.act(world.lastIntent+1,"switchTool",null);
         if (exploration && Gdx.input.isKeyJustPressed(Input.Keys.U)) {
             world.act(world.lastIntent+1,"upgrade",null);
-            message = world.pick ? "Tool: " + world.toolName() : "Find pale flint in the meadow.";
+            message = world.pick ? "Tool: " + world.toolName() : "A pick needs one flint.";
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) persist();
     }
@@ -266,7 +266,7 @@ public final class TripDesktop extends ApplicationAdapter {
         String objective = exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
-        font.draw(hud,"x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
+        font.draw(hud,(exploration ? ExpeditionGuide.bearing(yaw)+"   " : "") + "x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
         if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()
@@ -280,12 +280,9 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.bag.count(TripWorld.TRAIL_MARKER) > 0) return "Place your blue-capped trail marker where you want to find camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home. Open your workbench to find the trail marker pattern." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
-            ? "East ridge: mine blue ridgeglass at x = 102, z = 2. Give the grazer room."
+            ? "Blue ridgeglass "+ExpeditionGuide.destination(world,world.glassCell.x(),world.glassCell.z())+"   |   Give the grazer room."
             : "Build with ridgeglass, or mine it again with your pick.";
-        if (world.bag.count(TripWorld.FLINT) > 0) return "Press U to knap your flint into a pick.";
-        return world.tile(world.flintCell) == TripWorld.FLINT
-            ? "A pale flint seam lies east at x = 14, z = 1. Left-click it to gather flint."
-            : "Mine your placed flint, then press U to make a pick.";
+        return ExpeditionGuide.flint(world,false);
     }
     public void resize(int width,int height) {
         if (height < 1 || width < 1) return;

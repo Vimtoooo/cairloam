@@ -234,34 +234,18 @@ class SharedDesktop extends ApplicationAdapter {
         }
     }
 
-    private String routeHint() {
+    String routeHint() {
         if (world.bag.count(TripWorld.TRAIL_MARKER)>0) return "Place your blue marker at camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS)>0)
             return "Camp "+destination(0,0)+"   |   Bench: ridgeglass + masonry makes a marker.";
-        if (!world.pick) {
-            if (world.bag.count(TripWorld.FLINT)>0) return "Press U to make a flint pick.";
-            var seam = world.tile(world.flintCell)==TripWorld.FLINT ? world.flintCell : world.secondFlint;
-            if (seam != null && world.tile(seam)==TripWorld.FLINT)
-                return "Flint "+destination(seam.x(),seam.z())+"   |   Mine it, then press U.";
-            return "Look for flint in shared storage or mine placed flint.";
-        }
+        if (!world.pick) return ExpeditionGuide.flint(world,true);
         return world.tile(world.glassCell)==TripWorld.RIDGEGLASS
             ? "Ridgeglass "+destination(world.glassCell.x(),world.glassCell.z())+"   |   Watch the grazer."
             : "Ridgeglass collected. Bring shale to a bench for masonry.";
     }
 
     String destination(int x,int z) {
-        double dx = x+.5-world.x, dz = z+.5-world.z;
-        String direction = Math.hypot(dx,dz)<1 ? "here" : bearing(Math.atan2(dz,dx));
-        return direction+"   X "+x+"  Z "+z;
-    }
-
-    private static String bearing(double angle) {
-        int direction = Math.floorMod((int)Math.round(angle * 4 / Math.PI),8);
-        return switch (direction) {
-            case 0 -> "E"; case 1 -> "SE"; case 2 -> "S"; case 3 -> "SW";
-            case 4 -> "W"; case 5 -> "NW"; case 6 -> "N"; default -> "NE";
-        };
+        return ExpeditionGuide.destination(world,x,z);
     }
 
     public void render() {
@@ -293,7 +277,7 @@ class SharedDesktop extends ApplicationAdapter {
             + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel(),14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
-        if (!peer.covers(top-38)) font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
+        if (!peer.covers(top-38)) font.draw(hud,ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
             +"     |     "+partner,14,top-38);
         if (!peer.covers(top-62)) font.draw(hud,routeHint(),14,top-62);
         String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place/use   1-9 belt   Esc release mouse"

@@ -98,6 +98,8 @@ def main():
                             "PackDesktopCheck", temp], check=True, timeout=90)
             subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,
                             "PackDesktopCheck", temp, "first-trip"], check=True, timeout=90)
+            subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,
+                            "PackDesktopCheck", temp, "flint"], check=True, timeout=90)
 
 
 if __name__ == "__main__":
