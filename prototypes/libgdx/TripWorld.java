@@ -329,10 +329,16 @@ final class TripWorld {
             throw new IllegalArgumentException("Unknown recipe material: " + name);
         }
 
-        String ingredients() {
-            var labels = new StringJoiner(" + ");
-            for (int i=1;i<cost.length;i++) if (cost[i]>0) labels.add(cost[i]+" "+BLOCK_NAMES[i]);
-            return labels.toString();
+        record Ingredient(int kind,int have,int need) {
+            boolean enough() { return have>=need; }
+            String counts() { return have+"/"+need; }
+        }
+
+        List<Ingredient> ingredients(FieldBag bag) {
+            var result=new ArrayList<Ingredient>();
+            for (int i=1;i<cost.length;i++) if (cost[i]>0)
+                result.add(new Ingredient(i,bag.count(i),cost[i]));
+            return result;
         }
         boolean matches(int[] grid,int edge) {
             for (int oy=0;oy<=edge-rows.length;oy++) for (int ox=0;ox<=edge-rows[0].length;ox++) {

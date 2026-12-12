@@ -12,7 +12,7 @@ PACKAGE = ROOT / "prototypes/libgdx/build/desktop"
 with tempfile.TemporaryDirectory() as folder:
     cp = os.pathsep.join(map(str, [folder, PACKAGE / "first-trip-1.0.jar", PACKAGE / "dependency/*"]))
     subprocess.run(["javac", "--release", "21", "-cp", cp, "-d", folder,
-                    ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java",
+                    ROOT / "tests/SupplyPreview.java", ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java",
                     ROOT / "tests/TrailMarkerDesktopCheck.java"], check=True)
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
                     "HomeDesktopCheck", str(Path(folder) / "worlds")], check=True, timeout=120)

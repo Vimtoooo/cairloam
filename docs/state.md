@@ -1,6 +1,10 @@
 # Current state
 
-**Next step — review [flint guidance](specs/03-ridge-survival.md#flint-guidance).** On `codex/flint-guidance`, check M3.1-AC2 by dropping the first flint before crafting and walking past the second seam. The objective should point back toward the remaining block. Press U with one flint to make the pick. The independent M3.4 session still needs a first-time player. Give that player only the goal in the [session instructions](specs/03-ridge-survival.md#first-time-session).
+**Next step — review [ingredient previews](specs/09-field-pack.md#ingredient-preview).** On `codex/recipe-supplies`, open the field pack and select Torch before gathering ingredients. Check both shortages, then gather one soil and one amber, craft and check the updated totals. P1-AC6 through P1-AC8 cover pack counts, rejection and shared updates. Human readability and recipe balance remain open.
+
+## Flint guidance
+
+PR #29 merged the [nearest-seam guide](specs/03-ridge-survival.md#flint-guidance) for solo and shared expeditions. The independent M3.4 session still needs a first-time player. Give that player only the goal in the [session instructions](specs/03-ridge-survival.md#first-time-session).
 
 ## Lighting performance
 

@@ -247,6 +247,8 @@ public class SharedDesktopCheck extends SharedDesktop {
             }
         }
         super.render();
+        if (player==2 && step==3) SupplyPreview.check(true);
+        if (player==2 && step==4) SupplyPreview.check(false);
         if (player==1 && step==9) {
             TripReplay.check(world.tile(bench)==0 && world.bag.count(TripWorld.BENCH)==1, "Bench removal failed");
             Gdx.app.exit();
