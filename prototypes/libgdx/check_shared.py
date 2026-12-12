@@ -584,6 +584,18 @@ def main():
                 stack.callback(proc.kill)
                 return proc
 
+            midnight = Path(folder) / "midnight.save"
+            with midnight.open("wb") as out:
+                out.write(struct.pack(">iii", 0x434D3507, 41027, 5))
+                for x, bag in [(-1.5, bytes([12, 1])), (.5, b"")]:
+                    out.write(struct.pack(">i4d?3iB", 0, x, 7, -.5, 0, False, 3, 0, 0, 0))
+                    out.write(bag.ljust(36, bytes(1)) + bytes(1))
+                out.write(bytes(12))  # Midnight, no edits or boxes.
+            _, port = start_host(stack, command, midnight)
+            a, b = client(1, "lighting"), client(2, "lighting")
+            assert a.wait(timeout=75)==0 and b.wait(timeout=75)==0
+            print("Both midnight views brightened and returned to their original pixels.")
+
             _, port = start_host(stack, command, Path(folder) / "miners.save")
             viewer, actor = client(1, "characters"), client(2, "characters")
             assert actor.wait(timeout=75)==0 and viewer.wait(timeout=75)==0

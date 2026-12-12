@@ -73,8 +73,8 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void create() {
         if (world == null) prepare();
-        models = new ModelBatch();
         sky = new ExpeditionSky();
+        models = sky.models(terrain);
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -285,7 +285,6 @@ class SharedDesktop extends ApplicationAdapter {
         grazer.position(world);
         models.render(grazer.model);
         models.end();
-        if (sky != null) sky.shade(hud);
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);

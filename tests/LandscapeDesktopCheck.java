@@ -83,6 +83,68 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         pix.dispose();
     }
 
+    private int floorRed(TripDesktop game,String scene,int hour,float x,float y,float z) {
+        game.world.timeOfDay=hour*TripWorld.HOUR;
+        game.camera.position.set(x,y,z);
+        game.camera.direction.set(0,-1,0);
+        game.camera.up.set(1,0,0);
+        game.camera.update();
+        game.drawScene();
+        var image=Pixmap.createFromFrameBuffer(0,0,800,450);
+        int color=image.getPixel(400,225);
+        PixmapIO.writePNG(new FileHandle(folder.resolve(scene+"-"+hour+".png").toFile()),image,6,true);
+        image.dispose();
+        System.out.println(scene+" "+hour+"h "+Integer.toHexString(color));
+        return color>>>24;
+    }
+
+    private void checkLighting(TripDesktop game) {
+        var w=game.world;
+        for (int x=-3;x<=3;x++) for (int z=3;z<=7;z++) for (int y=-10;y<=-7;y++)
+            if (x!=0) w.mine(new TripWorld.Cell(x,y,z));
+        var door=new TripWorld.Cell(0,-10,5);
+        var source=new TripWorld.Cell(-1,-10,5);
+        game.terrain.refresh(door);
+        var item=new com.badlogic.gdx.graphics.g3d.Renderable();
+        item.worldTransform.setToTranslation(1.5f,-10,5.5f);
+        int unlit=game.terrain.modelLight(item);
+        TripReplay.check(unlit==BlockLight.RANGE*BlockLight.RADIX,"Moving model exposed indoors");
+        int dark=floorRed(game,"room",12,1.5f,-7,5.5f);
+        TripReplay.check(dark>0 && dark<35,"Sealed room received daylight");
+        for (int hour : new int[]{18,0})
+            TripReplay.check(floorRed(game,"room",hour,1.5f,-7,5.5f)==dark,"Sky leaked into room");
+        w.bag.add(TripWorld.TORCH,1);
+        TripReplay.check(w.place(source,TripWorld.TORCH),"Place at negative border");
+        game.terrain.refresh(source);
+        TripReplay.check(floorRed(game,"blocked",0,1.5f,-7,5.5f)==dark,"Light crossed solid stone");
+        w.mine(door);
+        game.terrain.refresh(door);
+        TripReplay.check(game.terrain.modelLight(item)==unlit+6,"Moving model missed nearby torch");
+        int lit=floorRed(game,"open",0,1.5f,-7,5.5f);
+        TripReplay.check(lit>dark+60 && floorRed(game,"open",12,1.5f,-7,5.5f)==lit,"Expected steady torchlight");
+        TripReplay.check(floorRed(game,"far",0,3.5f,-7,5.5f)<lit,"Missing falloff");
+        double previous=w.x;
+        w.x=120;
+        game.terrain.stream();
+        TripReplay.check(!game.terrain.loaded.containsKey(game.terrain.column(1,5)),"Room still loaded");
+        w.x=previous;
+        do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
+        TripReplay.check(floorRed(game,"reload",0,1.5f,-7,5.5f)==lit,"Reload lost torchlight");
+        w.mine(source);
+        game.terrain.refresh(source);
+        TripReplay.check(floorRed(game,"removed",0,1.5f,-7,5.5f)==dark,"Stale light after mining");
+        for (int y=-6;y<=6;y++) w.mine(new TripWorld.Cell(1,y,5));
+        game.terrain.refresh(new TripWorld.Cell(1,-6,5));
+        for (int x : new int[]{1,5}) {
+            String name=x==1 ? "shaft" : "meadow";
+            float y=x==1 ? -7 : 10;
+            int noon=floorRed(game,name,12,x+.5f,y,5.5f);
+            int dusk=floorRed(game,name,18,x+.5f,y,5.5f);
+            int night=floorRed(game,name,0,x+.5f,y,5.5f);
+            TripReplay.check(noon>dusk && dusk>night && night>dark,"Expected sky exposure in "+name);
+        }
+    }
+
     public void render() {
         var game=new TripDesktop(new String[0],folder.resolve(index+".save"));
         game.seed=seeds[index];
@@ -112,6 +174,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         if (index==0) {
             checkDaylight(game);
             checkShaft(game);
+            checkLighting(game);
         }
         game.release();
         if (index==0) reference=pixels;

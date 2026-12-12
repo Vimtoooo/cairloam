@@ -3,8 +3,12 @@ import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector3;
 import java.util.Random;
+import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
+import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
+import com.badlogic.gdx.graphics.g3d.utils.RenderContext;
 
-/** Draw the distant sky before opaque geometry, then wash the scene before the HUD. */
+/** Draw the distant sky before opaque geometry, then light opaque faces before the HUD. */
 final class ExpeditionSky {
     private final Texture pixel;
     private final Vector3 point=new Vector3();
@@ -81,15 +85,47 @@ final class ExpeditionSky {
         batch.end();
     }
 
-    void shade(SpriteBatch batch) {
-        if (warmth==0 && darkness==0) return;
-        batch.begin();
-        batch.setColor(1,.42f,.16f,.16f*warmth);
-        batch.draw(pixel,0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
-        batch.setColor(.035f,.065f,.18f,.56f*darkness);
-        batch.draw(pixel,0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
-        batch.setColor(Color.WHITE);
-        batch.end();
+    ModelBatch models(TripTerrain terrain) {
+        var config=new DefaultShader.Config();
+        config.vertexShader=String.format(java.util.Locale.ROOT,"""
+            attribute vec3 a_position;
+            attribute vec4 a_color;
+            uniform mat4 u_projViewTrans;
+            uniform mat4 u_worldTrans;
+            uniform vec2 u_twilight;
+            uniform float u_modelLight;
+            varying vec3 lit;
+            void main() {
+                gl_Position = u_projViewTrans * u_worldTrans * vec4(a_position,1.0);
+                float code = u_modelLight + floor((1.0-a_color.a)*%1$d.0+0.5);
+                float sky = 1.0-floor(code/%2$d.0)/%3$d.0;
+                float torch = mod(code,%2$d.0)/%3$d.0;
+                vec3 base = a_color.rgb;
+                vec3 daylight = mix(base,vec3(1.0,0.42,0.16),0.16*u_twilight.y);
+                daylight = mix(daylight,vec3(0.035,0.065,0.18),0.56*u_twilight.x);
+                vec3 ambient = mix(base*0.16,daylight,sky);
+                vec3 warm = base*vec3(1.45,1.09,0.72)+vec3(0.12,0.065,0.018);
+                lit = max(ambient,warm*torch);
+            }
+            """,BlockLight.MAX_CODE,BlockLight.RADIX,BlockLight.RANGE);
+        config.fragmentShader="""
+            varying vec3 lit;
+            void main() { gl_FragColor = vec4(lit,1.0); }
+            """;
+        return new ModelBatch(new DefaultShaderProvider(config) {
+            @Override protected Shader createShader(Renderable renderable) {
+                return new DefaultShader(renderable,config) {
+                    @Override public void begin(Camera camera,RenderContext context) {
+                        super.begin(camera,context);
+                        program.setUniformf("u_twilight",darkness,warmth);
+                    }
+                    @Override public void render(Renderable model,Attributes attributes) {
+                        program.setUniformf("u_modelLight",(float)terrain.modelLight(model));
+                        super.render(model,attributes);
+                    }
+                };
+            }
+        });
     }
 
     void dispose() { pixel.dispose(); }

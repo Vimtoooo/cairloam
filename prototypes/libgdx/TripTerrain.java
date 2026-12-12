@@ -75,7 +75,15 @@ final class TripTerrain {
     void refresh(TripWorld.Cell cell) {
         Set<Column> dirty = new HashSet<>();
         for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
+        if (world.version>=2) {
+            int r=BlockLight.RANGE;
+            var low=column(cell.x()-r,cell.z()-r);
+            var high=column(cell.x()+r,cell.z()+r);
+            for (int x=low.x; x<=high.x; x++) for (int z=low.z; z<=high.z; z++)
+                dirty.add(new Column(x,z));
+        }
         for (var key : dirty) {
+            pending.remove(key);
             if (loaded.containsKey(key)) publish(prepare(key));
         }
     }
@@ -89,27 +97,36 @@ final class TripTerrain {
         var material = new Material();
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
         int faces = 0, partNumber = 0;
+        var light = world.version>=2 ? new BlockLight(world,key.x*meshEdge,key.z*meshEdge,meshEdge) : null;
         for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
             for (int z = key.z * meshEdge; z < (key.z+1) * meshEdge; z++)
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = world.tile(new TripWorld.Cell(x,y,z));
                     if (kind == 0) continue;
-                    if (kind == TripWorld.TRAIL_MARKER) {
+                    if (kind == TripWorld.TRAIL_MARKER || kind == TripWorld.TORCH) {
                         if (faces + 18 > 8192) {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                             faces = 0;
                         }
+                        float level=light==null ? 1 : light.encoded(x,y,z);
+                        if (kind == TripWorld.TORCH) {
+                            paint(part,0x985032ff,level); part.box(x+.5f,y+.31f,z+.5f,.14f,.62f,.14f);
+                            paint(part,0xff892aff,level); part.box(x+.5f,y+.65f,z+.5f,.28f,.2f,.28f);
+                            paint(part,0xffed87ff,level); part.box(x+.5f,y+.81f,z+.5f,.16f,.18f,.16f);
+                            faces += 18;
+                            continue;
+                        }
                         // Three offset courses fit inside the occupied cell.
-                        part.setColor(new Color(0x647b7dff)); part.box(x+.5f,y+.16f,z+.5f,.94f,.32f,.88f);
-                        part.setColor(new Color(0x95a3a1ff)); part.box(x+.47f,y+.47f,z+.51f,.72f,.30f,.68f);
-                        part.setColor(new Color(PlayerPack.MATERIAL[kind])); part.box(x+.5f,y+.81f,z+.5f,.48f,.38f,.46f);
+                        paint(part,0x647b7dff,level); part.box(x+.5f,y+.16f,z+.5f,.94f,.32f,.88f);
+                        paint(part,0x95a3a1ff,level); part.box(x+.47f,y+.47f,z+.51f,.72f,.30f,.68f);
+                        paint(part,PlayerPack.MATERIAL[kind],level); part.box(x+.5f,y+.81f,z+.5f,.48f,.38f,.46f);
                         faces += 18;
                         continue;
                     }
                     for (var n : NORMALS) {
                         if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
                         int neighbor = world.tile(new TripWorld.Cell(x+n[0], y+n[1], z+n[2]));
-                        if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER) {
+                        if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
                             int quads = kind == TripWorld.FOUNDATION ? 16
                                 : kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
@@ -117,12 +134,25 @@ final class TripTerrain {
                                 part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                                 faces = 0;
                             }
-                            face(part, x, y, z, kind, n);
+                            face(part, x, y, z, kind, n, light==null ? 1 : light.encoded(x+n[0],y+n[1],z+n[2]));
                             faces += quads;
                         }
                     }
                 }
-        return new Build(key, requested, new ModelInstance(builder.end()));
+        var mesh=new ModelInstance(builder.end());
+        if (light!=null) mesh.userData=light.interior();
+        return new Build(key, requested, mesh);
+    }
+
+    private final Vector3 modelPosition=new Vector3();
+
+    int modelLight(Renderable model) {
+        if (model.userData instanceof BlockLight.Interior) return 0; // Already encoded per face.
+        model.worldTransform.getTranslation(modelPosition);
+        int x=TripWorld.floor(modelPosition.x), z=TripWorld.floor(modelPosition.z);
+        var mesh=loaded.get(column(x,z));
+        if (mesh==null || !(mesh.userData instanceof BlockLight.Interior light)) return 0;
+        return light.sample(x,TripWorld.floor(modelPosition.y),z);
     }
 
     boolean publish(Build build) {
@@ -135,7 +165,12 @@ final class TripTerrain {
         return true;
     }
 
-    private void face(MeshPartBuilder part, int x, int y, int z, int kind, int[] n) {
+    private static void paint(MeshPartBuilder part,int rgba,float level) {
+        var c=new Color(rgba);
+        part.setColor(c.r,c.g,c.b,level);
+    }
+
+    private void face(MeshPartBuilder part, int x, int y, int z, int kind, int[] n, float level) {
         var normal = new Vector3(n[0], n[1], n[2]);
         var u = new Vector3(n[0] == 0 ? Vector3.X : Vector3.Y);
         var v = new Vector3(normal).crs(u);
@@ -145,12 +180,12 @@ final class TripTerrain {
             int hash = x*73856093 ^ z*19349663 ^ world.seed;
             for (int i=0;i<16;i++) {
                 int fleck = (hash >>> (2*i)) & 3;
-                part.setColor(new Color(switch (fleck) {
+                paint(part,switch (fleck) {
                     case 0 -> 0x171b29ff;
                     case 1 -> 0x282b3fff;
                     case 2 -> 0x404459ff;
                     default -> 0x535569ff;
-                }));
+                },level);
                 var start = new Vector3(a).mulAdd(u,(i%4)*.25f).mulAdd(v,(i/4)*.25f);
                 var end = new Vector3(start).mulAdd(u,.25f);
                 part.rect(start,end,new Vector3(end).mulAdd(v,.25f),new Vector3(start).mulAdd(v,.25f),normal);
@@ -164,7 +199,7 @@ final class TripTerrain {
             for (int i=0;i<colors.length;i++) {
                 var near=new Vector3(a).mulAdd(u,edges[i]);
                 var far=new Vector3(a).mulAdd(u,edges[i+1]);
-                part.setColor(new Color(colors[i]));
+                paint(part,colors[i],level);
                 part.rect(near,far,new Vector3(far).add(v),new Vector3(near).add(v),normal);
             }
             return;
@@ -190,7 +225,7 @@ final class TripTerrain {
                 ? 0x75945cff : world.landscape.at(x,z).grass();
         };
         var tint = new Color(color);
-        part.setColor(tint.r*light, tint.g*light, tint.b*light, 1);
+        part.setColor(tint.r*light, tint.g*light, tint.b*light, level);
         part.rect(a,b,c,d,normal);
     }
 

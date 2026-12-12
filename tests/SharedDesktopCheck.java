@@ -407,6 +407,33 @@ public class SharedDesktopCheck extends SharedDesktop {
         else if (step==6 && peer.swingAngle>10) { mark("dug"); step++; }
     }
 
+    private void lighting() {
+        // Each seat sights a different grass block adjacent to x=-1.
+        aimAtSoil(player==1 ? -2 : 0);
+        click=rightClick=false;
+        if (player==1 && revision==0 && seen("dark1") && seen("dark2")) {
+            aimAtSoil(-1);
+            click=false;
+            rightClick=true;
+        } else if (player==2 && revision==1 && seen("lit1") && seen("lit2")) {
+            aimAtSoil(-1);
+        }
+        super.render();
+        if (click || rightClick || terrain.loaded.size()<12) return;
+        int red=terrainPixel()>>16;
+        if (revision==0 && !seen("dark"+player)) {
+            TripReplay.check(red>25 && red<90,"Expected moonlit grass "+red);
+            amberPixel=red;
+            mark("dark"+player);
+        } else if (revision==1 && !seen("lit"+player)) {
+            TripReplay.check(red>amberPixel+60,"Missing torchlight for seat "+player+" "+red);
+            mark("lit"+player);
+        } else if (revision==2) {
+            TripReplay.check(red==amberPixel,"Light remained on seat "+player);
+            Gdx.app.exit();
+        }
+    }
+
     public void render() {
         if (inventoryFrames < 2) {
             super.render();
@@ -416,6 +443,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         }
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at step "+step+" X "+world.x+" revision " + revision);
+        if (mode.equals("lighting")) { lighting(); return; }
         if (mode.equals("characters")) { characters(); return; }
         if (mode.equals("outward") || mode.equals("return")) { expedition(mode.equals("return")); return; }
         if (mode.equals("storage")) { shareBox(); return; }

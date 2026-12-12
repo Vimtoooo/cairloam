@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Proposed next iteration.** Evaluate visibility at night and underground with [day and night](specs/02-exploration.md#day-and-night). The [handoff](state.md) proposes torches and dynamic block lighting for owner consideration.
+**Lighting review.** [Day and night](specs/02-exploration.md#day-and-night) reached main in PR #26. [Torches and sky exposure](specs/02-exploration.md#torchlight) passed solo and shared checks. Review the recipe, visibility and [proposed rendering decision](adr/0004-block-light.md) before merging.
 
 **Underground terrain.** Player characters and seeded landscapes merged in PRs #22 and #23. [Stone and foundation](specs/04-block-interactions.md#stone-and-foundation) merged in PR #24. Solo and shared checks found a solid floor and recoverable stone.
 
