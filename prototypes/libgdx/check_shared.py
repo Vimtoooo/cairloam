@@ -421,7 +421,7 @@ def main():
                         tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
-        subprocess.run([java, "-cp", runtime, "SharedExplorationCheck", folder], check=True)
+        subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")
