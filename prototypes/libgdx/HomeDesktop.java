@@ -85,17 +85,38 @@ class HomeDesktop extends ApplicationAdapter {
 
     void soloMenu() {
         section("Singleplayer");
-        try {
-            var worlds = library.list(false);
-            var last = library.last(worlds);
-            if (last != null) menu.button("Continue: " + last.name(),() -> enterSolo(last));
-            menu.button("Create world",this::createSolo);
-            for (var entry : worlds) {
-                menu.button(entry.name(),() -> enterSolo(entry));
-                menu.note(entry.detail());
-            }
-        } catch (IOException | IllegalArgumentException ex) { menu.note("Cannot list worlds: " + ex.getMessage()); }
+        worldPicker(false);
         menu.button("Back",this::title);
+    }
+
+    private void worldPicker(boolean hosted) {
+        WorldLibrary.Listing worlds;
+        try {
+            worlds = library.list(hosted);
+        } catch (IOException | java.nio.file.DirectoryIteratorException ex) {
+            if (!hosted) menu.button("Create world",this::createSolo);
+            menu.note("Cannot read the world list. Reopen this menu to retry.");
+            return;
+        }
+        if (!hosted) {
+            try {
+                var last = library.last(worlds.entries());
+                if (last != null) menu.button("Continue: " + last.name(),() -> enterSolo(last));
+            } catch (IOException | IllegalArgumentException ex) {
+                menu.note("Continue unavailable. Choose a world below.");
+            }
+            menu.button("Create world",this::createSolo);
+        }
+        int count = worlds.unavailable();
+        if (count>0) menu.note(count + (count==1 ? " world unavailable." : " worlds unavailable.")
+            + " Check the world files and reopen this menu.");
+        for (var entry : worlds.entries()) {
+            menu.button(entry.name(),() -> {
+                if (hosted) seats(entry);
+                else enterSolo(entry);
+            });
+            menu.note(entry.detail());
+        }
     }
 
     void createSolo() {
@@ -135,7 +156,8 @@ class HomeDesktop extends ApplicationAdapter {
             game.create();
             game.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
             if (!java.nio.file.Files.exists(entry.save()) && !game.persist()) throw new IOException(game.message);
-            library.remember(entry);
+            try { library.remember(entry); }
+            catch (IOException ex) { game.message = "World open. Could not update Continue."; }
             solo = game;
             worldInput = Gdx.input.getInputProcessor();
             activating = true;
@@ -185,12 +207,7 @@ class HomeDesktop extends ApplicationAdapter {
         page = "host";
         menu.page("Host a world",this::multiMenu);
         creationFields(true);
-        try {
-            for (var entry : library.list(true)) {
-                menu.button(entry.name(),() -> seats(entry));
-                menu.note(entry.detail());
-            }
-        } catch (IOException | IllegalArgumentException ex) { menu.note("Cannot list shared worlds: " + ex.getMessage()); }
+        worldPicker(true);
         menu.button("Back",this::multiMenu);
     }
 

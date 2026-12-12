@@ -2,7 +2,9 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**World creation.** [Seed guidance and recovery](specs/10-home-screen.md#world-seeds) are in review. Both creation menus explain the blank seed field. Pause to see the seed in either mode.
+**World picker.** [Recovery from unreadable metadata](specs/10-home-screen.md#world-picker-recovery) is in review for Singleplayer and Host a world.
+
+**World creation.** [Seed guidance and recovery](specs/10-home-screen.md#world-seeds) merged in PR #31. Both creation menus explain the blank seed field. Pause to see the seed in either mode.
 
 **Field pack usability.** The [ingredient preview](specs/09-field-pack.md#ingredient-preview) merged in PR #30. First-time usability still needs a player.
 

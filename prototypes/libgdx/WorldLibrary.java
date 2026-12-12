@@ -45,34 +45,43 @@ final class WorldLibrary {
         return new Entry(folder.resolve("world.save"),name.strip(),seed,true,0);
     }
 
-    List<Entry> list(boolean shared) throws IOException {
+    record Listing(List<Entry> entries,int unavailable) {}
+
+    Listing list(boolean shared) throws IOException {
         var result = new ArrayList<Entry>();
-        if (!Files.isDirectory(root)) return result;
-        if (!shared) try (var files = Files.newDirectoryStream(root,"*.save")) {
+        int unavailable = 0;
+        if (!shared && Files.isDirectory(root)) try (var files = Files.newDirectoryStream(root,"*.save")) {
             for (var file : files) {
                 String name = file.getFileName().toString();
                 var match = RIDGE.matcher(name);
-                if (name.equals("first-trip.save"))
-                    result.add(new Entry(file,"First trip",41027,false,modified(file)));
-                else if (match.matches()) {
-                    try { result.add(new Entry(file,"Ridge " + match.group(1),Integer.parseInt(match.group(1)),true,modified(file))); }
-                    catch (NumberFormatException ignored) { /* outside the supported seed range */ }
-                }
+                try {
+                    if (name.equals("first-trip.save"))
+                        result.add(new Entry(file,"First trip",41027,false,modified(file)));
+                    else if (match.matches())
+                        result.add(new Entry(file,"Ridge " + match.group(1),Integer.parseInt(match.group(1)),true,modified(file)));
+                } catch (NumberFormatException ignored) { /* outside the supported seed range */ }
+                catch (IOException ex) { unavailable++; }
             }
         }
         Path group = root.resolve(shared ? "shared" : "solo");
         if (Files.isDirectory(group)) try (var dirs = Files.newDirectoryStream(group)) {
             for (var dir : dirs) {
                 Path metadata = dir.resolve("world.properties"), save = dir.resolve("world.save");
-                if (!Files.isRegularFile(metadata)) continue;
-                var props = read(metadata);
-                result.add(new Entry(save,props.getProperty("name",dir.getFileName().toString()),
-                    Integer.parseInt(props.getProperty("seed")),true,
-                    Files.exists(save) ? modified(save) : modified(metadata)));
+                if (Files.notExists(metadata) && Files.notExists(save)) continue;
+                try {
+                    var props = read(metadata);
+                    int seed = Integer.parseInt(props.getProperty("seed"));
+                    // New hosted worlds can have metadata before anyone chooses a seat.
+                    result.add(new Entry(save,props.getProperty("name",dir.getFileName().toString()),
+                        seed,true,modified(Files.notExists(save) ? metadata : save)));
+                } catch (IOException | IllegalArgumentException ex) {
+                    // Leave damaged metadata and saves untouched. Retry on the next visit.
+                    unavailable++;
+                }
             }
         }
         result.sort(Comparator.comparingLong(Entry::played).reversed().thenComparing(e -> e.save.toString()));
-        return result;
+        return new Listing(List.copyOf(result),unavailable);
     }
 
     private static long modified(Path file) throws IOException { return Files.getLastModifiedTime(file).toMillis(); }

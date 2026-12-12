@@ -23,6 +23,13 @@ On 2026-12-12, `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` and `python
 
 Only the named creation menus changed. Existing generator versions, save formats and command-line defaults are unchanged.
 
+## World picker recovery
+
+- **HOME-AC8.** With a healthy save and unreadable world metadata in the same group, open the solo or host picker. Show the healthy entry, a count of unavailable worlds and the creation action. Reopen the healthy world with its original seed and edits. Preserve unreadable files. After metadata is restored, reopening the picker lists the recovered entry again.
+- **HOME-AC9.** With a broken Continue reference, open Singleplayer. Offer the named worlds and Create world without guessing a replacement for Continue. Opening a healthy world by name restores the shortcut when the reference is writable. If updating the shortcut fails, show a warning and let the player continue in the selected world.
+
+**Verification on 2026-12-12.** Before the fix, giving Slate an invalid seed removed the Continue action for Fern in the packaged game. With JDK 25, run `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` then `python -u prototypes/libgdx/check_home.py`. Both passed using disposable worlds. Fern retained its edit, Slate returned after restoring its metadata, and opening Fern by name recovered from a malformed shortcut. A directory occupying the shortcut path triggered a warning while Fern remained playable. Copper reopened with player B first beside a missing-seed entry for both typed and random seeds. These checks cover menu metadata only. They do not establish recovery of corrupted simulation data.
+
 ## Windows verification, 2026-12-06
 
 From the repository root, package with `mvn -q -ntp -f prototypes/libgdx/pom.xml package`. The following checks passed on JDK 25 with the RTX 3050 laptop GPU.
