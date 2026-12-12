@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
-    static final int EXPLORER = 0x40, CHARACTERS = 0x20;
+    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
@@ -103,6 +103,8 @@ final class SharedMining {
 
     private synchronized void tick() {
         if (failed || (!present[0] && !present[1])) return;
+        // One world tick regardless of seat count or client frame rate.
+        players[0].advanceClock();
         // Use one patrol clock even if a seat was offline. Only active miners take damage.
         int phase = players[0].grazerPhase;
         for (int i = 0; i < players.length; i++) {
@@ -217,6 +219,7 @@ final class SharedMining {
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
         if ((capabilities & EXPLORER) != 0) snapshot.writeBoolean(w.pick);
+        if ((capabilities & CLOCK) != 0) snapshot.writeInt(players[0].timeOfDay);
         if ((capabilities & CHARACTERS) != 0) {
             int other = 1-player;
             snapshot.writeFloat((float)Math.IEEEremainder(heading[other], Math.PI*2));
@@ -270,7 +273,7 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
-            int capabilities = request & (EXPLORER | CHARACTERS);
+            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK);
             boolean explorer = (capabilities & EXPLORER) != 0;
             player = admit(request & ~capabilities);
             out.writeByte(player + 1);

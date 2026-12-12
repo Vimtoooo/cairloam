@@ -6,7 +6,7 @@ import java.util.function.IntConsumer;
 
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
-    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505;
+    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -41,7 +41,7 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(STRATA);
+            out.writeInt(CLOCK);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             for (int i = 0; i < players.length; i++) {
@@ -54,6 +54,7 @@ final class SharedSave implements AutoCloseable {
                 w.bag.write(out);
                 out.writeBoolean(w.pick);
             }
+            out.writeInt(players[0].timeOfDay);
             out.writeInt(changes.size());
             for (var edit : changes) edit.write(out,true);
             players[0].writeStacks(out,players[0].boxes);
@@ -72,7 +73,7 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA) || in.readInt() != world.seed || in.readInt() != world.version)
+            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA && format != CLOCK) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
@@ -88,6 +89,7 @@ final class SharedSave implements AutoCloseable {
                 w.pick = format >= TOOLS && in.readBoolean();
                 w.selectSlot(belt);
             }
+            if (format >= CLOCK) world.timeOfDay = TripWorld.readTime(in);
             int count = in.readInt();
             if (count < 0) throw new IOException("Invalid shared edit count");
             for (int i = 0; i < count; i++) {

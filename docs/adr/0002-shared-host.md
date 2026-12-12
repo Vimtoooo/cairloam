@@ -43,3 +43,9 @@ The host supplies the seed and generator during admission, before the client bui
 Each client generates its own nearby meshes while receiving all committed edits, including distant changes. Sending generated chunks would allow different generator implementations at the cost of more traffic. The current choice requires matching builds and retains the cost of replaying a long edit history. Revisit if join times grow or players need remote hosting.
 
 The [expedition](../specs/08-shared-worlds.md#multiplayer-exploration) uses one grazer clock while either seat is present. Only active players move and take damage. Pick ownership belongs to the seat. Format 0x434D3504 stores it beside the pack so a restart cannot spend flint without granting the tool. Older shared files start without picks and upgrade at the next checkpoint. Previous builds cannot read the new format.
+
+## Expedition time
+
+Proposed on 2026-12-12. The host advances one world clock whenever at least one player is present. Store its tick once in shared format 0x434D3506 with the terrain and both packs. Clients requesting the clock capability receive that tick in each snapshot. Each frame costs four extra bytes. Local wall clocks would allow drift across machines and advance an empty world. Per-player clocks could disagree on reconnect. Older sessions start in the morning. Older builds cannot load the upgraded save.
+
+The [day and night checks](../specs/02-exploration.md#day-and-night) cover late arrival, idling and recovery. Revisit the idle rule before adding offline production, weather or scheduled encounters.

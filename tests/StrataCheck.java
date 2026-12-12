@@ -33,11 +33,21 @@ public class StrataCheck {
         w.bag.add(TripWorld.BOX,1);
         w.place(box,TripWorld.BOX);
         w.depositSlot(40,box,w.hand,true);
+        TripReplay.check(w.clockLabel().equals("09:00"),"Expected morning");
+        for (int i=0;i<15*TripWorld.HOUR;i++) w.advanceClock();
+        TripReplay.check(w.clockLabel().equals("00:00"),"Midnight rollover");
+        w.advanceClock();
         w.save(path,()->{});
         var copy=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
         copy.load(path);
         TripReplay.check(copy.boxes.get(box)[TripWorld.STONE]==10 && copy.bag.count(TripWorld.STONE)==9
             && copy.tile(floor)==TripWorld.FOUNDATION && copy.tile(step)==0 && copy.pick,"Shaft restart");
+        TripReplay.check(copy.timeOfDay==1,"Lost the saved time");
+        byte[] bytes=Files.readAllBytes(path);
+        bytes[3]=8;
+        Files.write(path,Arrays.copyOf(bytes,bytes.length-4));
+        copy.load(path);
+        TripReplay.check(copy.timeOfDay==TripWorld.MORNING && copy.bag.count(TripWorld.STONE)==9,"Legacy morning");
         var old=new TripWorld(fixture,41027,TripWorld.WILD);
         TripReplay.check(old.minY==0 && old.tile(stone)==TripWorld.SOIL,"Changed generator 4");
         System.out.println("Three soil, 19 stone, solid foundation, placement, storage and restart passed.");
