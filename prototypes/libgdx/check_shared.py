@@ -119,6 +119,30 @@ def craft(peer, request, accepted):
     return read_frame(peer)
 
 
+def check_craft_limits(stack, command, save):
+    # A has no spare slot after paying. B can afford a solo-only storage box.
+    bench = (-1, 7, 0)
+    with save.open("wb") as out:
+        out.write(struct.pack(">iii", 0x434D3502, 41027, 2))
+        for x, bag in [(-1.5, bytes([1, 32])*18), (.5, bytes([1, 4, 3, 1])+bytes(32))]:
+            out.write(struct.pack(">i4d?3iB", 0, x, 7, -.5, 0, False, 3, 0, 0, 0))
+            out.write(bag)
+        out.write(struct.pack(">4iB", 1, *bench, 8))
+    _, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    full = edit_frame(a, edit_request(1))
+    assert full[1] == [(1, 32)]*18
+    assert craft(a, craft_request(1, 1, [1]*4), False) == full
+    before = edit_frame(b, edit_request(2))
+    crate = [1,0,1,0,3,0,0,0,0]
+    assert craft(b, craft_request(2, 1, crate, bench), False) == before
+    # A valid pattern at the very same bench must work.
+    result = craft(b, craft_request(2, 2, [1,1,0,1,1,0,0,0,0], bench), True)
+    assert result[1][:2] == [(8, 1), (3, 1)]
+    print("Full pack and unsupported storage pattern preserved ingredients.")
+
+
 def check_crafting(stack, command, save):
     host, port = start_host(stack, command, save)
     a, _ = connect(stack, port, 1)
@@ -307,6 +331,7 @@ def main():
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")
+        check_craft_limits(stack, command, Path(folder) / "limits.save")
         save = Path(folder) / "interrupted.save"
         crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)
         a, _ = connect(stack, port, 1)

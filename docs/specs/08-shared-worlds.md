@@ -91,3 +91,7 @@ Keep a copy of an older save if you plan to return to the previous build. The ne
 - **SC-AC3.** Disconnect after sending a craft without reading the reply. Rejoin with enough ingredients for another craft. Retry the same intent, then restart and reconnect B first. Both packs, the placed bench and the single debit agree. A fresh intent can spend the remaining ingredients.
 
 The shared catalog uses the existing field bench and amber masonry patterns. Storage and ridge equipment remain outside this slice. The [proposed host decision](../adr/0002-shared-host.md) covers the shared checkpoint and per-seat intent counter.
+
+On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed SC-AC1 through SC-AC3 with disposable Windows sessions. A made a bench through E and placed it. B used it to craft masonry and returned to the hand grid when A removed it. Socket checks preserved all 18 full stacks on rejection, refused a storage pattern even with enough materials and accepted a supported pattern at the same bench. A lost reply and repeated belt swap caused no duplicate change. Both packs and the bench survived a forced restart with B first.
+
+`python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_replay.py --mesh-order` passed. Input was scripted. The interruption during publication still uses a mining action. The crafting recovery case stops the host after a committed craft.
