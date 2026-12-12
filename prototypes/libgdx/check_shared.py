@@ -145,14 +145,17 @@ def check_craft_limits(stack, command, save):
 BOX = (-1, 7, 0)
 
 
-def storage_fixture(save, packs, soil=0):
+def storage_fixture(save, packs, soil=0, *, bench=False):
     with save.open("wb") as out:
         out.write(struct.pack(">iii", 0x434D3503, 41027, 2))
         for x, bag in zip((-1.5, .5), packs, strict=True):
             out.write(struct.pack(">i4d?3iB", 0, x, 7, -.5, 0, False, 3, 0, 0, 0))
             out.write(bag.ljust(36, bytes(1)))
-        out.write(struct.pack(">4iB", 1, *BOX, 7))
-        out.write(struct.pack(">14i", 1, *BOX, soil, *([0]*9)))
+        if bench:
+            out.write(struct.pack(">4iBi", 1, -2, 7, -2, 8, 0))
+        else:
+            out.write(struct.pack(">4iB", 1, *BOX, 7))
+            out.write(struct.pack(">14i", 1, *BOX, soil, *([0]*9)))
 
 
 def box_request(seat, intent=0, slot=-1, count=0, half=False, since=1, aim=BOX):
@@ -215,6 +218,10 @@ def check_storage(stack, command, crash_command, folder):
     amount = replaced[1][0][1]
     assert box_frame(a, 1, 6, 0, amount) == (None, replaced[1])
     assert box_frame(a, 1, 7, 0, amount, since=3)[0] == amount
+    # The observed count is a precondition. A stale withdrawal must not take newer deposits.
+    assert box_frame(a, 1, 8, count=amount-1, since=3)[0] == amount
+    remaining, slots = box_frame(a, 1, 9, count=amount, half=True, since=3)
+    assert remaining == amount//2 and slots[0] == (1, amount-remaining)
 
     limits = Path(folder) / "capacity.save"
     storage_fixture(limits, [bytes([1,32])*18, bytes([1,31])+bytes([1,32])*17], 5)
@@ -447,6 +454,14 @@ def main():
                     "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
                 stack.callback(proc.kill)
                 return proc
+
+            shared_box = Path(folder) / "graphical-box.save"
+            storage_fixture(shared_box, [bytes([1, 9, 3, 1]), b""], bench=True)
+            _, port = start_host(stack, command, shared_box)
+            builder, visitor = client(1, "storage"), client(2, "storage")
+            assert builder.wait(timeout=60) == 0
+            assert visitor.wait(timeout=60) == 0
+            print("Two windows crafted, placed, shared, emptied and recovered a storage box.")
 
             _, port = start_host(stack, command, Path(folder) / "workshop.save")
             builder, artisan = client(1, "craft"), client(2, "craft")

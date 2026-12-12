@@ -98,7 +98,8 @@ class SharedDesktop extends ApplicationAdapter {
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
         var ray = action != Interaction.LOOK ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
-        if (action == Interaction.PLACE && ray != null && !world.crouched && world.tile(ray.cell()) == TripWorld.BENCH) {
+        if (action == Interaction.PLACE && ray != null && !world.crouched
+                && (world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX)) {
             pack.resetPattern();
             pack.container = ray.cell();
             pack.toggleInventory();
@@ -108,17 +109,23 @@ class SharedDesktop extends ApplicationAdapter {
         }
         boolean craft = pack != null && pack.pendingRecipe != null;
         boolean swap = pack != null && pack.pendingSwap >= 0;
-        int frame = craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
+        boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
+        boolean transfer = box && pack.pendingTransfer != null;
+        int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
             : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : SharedMining.EDIT_FRAME;
         out.writeByte(frame);
-        out.writeInt(craft || swap || ray != null ? ++lastIntent : 0);
+        out.writeInt(transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
         int hand = pendingBelt < 0 ? world.hand : pendingBelt;
         out.writeByte(pendingBelt);
         pendingBelt = -1;
-        if (craft) {
+        if (box) {
+            var cell = pack.container;
+            out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
+            if (transfer) pack.pendingTransfer.write(out);
+        } else if (craft) {
             var station = pack.container;
             out.writeBoolean(station != null);
             if (station != null) {
@@ -137,6 +144,16 @@ class SharedDesktop extends ApplicationAdapter {
             }
         }
         out.flush();
+        if (box) {
+            if (in.readBoolean()) {
+                int[] contents = world.boxes.computeIfAbsent(pack.container, cell -> new int[TripWorld.BLOCK_NAMES.length]);
+                for (int k=1; k<contents.length; k++) contents[k] = in.readInt();
+                pack.boxReply(contents);
+            } else {
+                pack.pendingTransfer = null;
+                leaveContainer();
+            }
+        }
         if (craft) pack.craftReply(in.readBoolean());
         for (int i = 1; i <= 2; i++) {
             boolean present = in.readBoolean();
@@ -163,10 +180,14 @@ class SharedDesktop extends ApplicationAdapter {
             terrain.refresh(edit.cell());
             revision++;
         }
-        if (pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH) {
-            pack.container = null;
-            pack.resetPattern();
-        }
+        if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH)
+            leaveContainer();
+    }
+
+    private void leaveContainer() {
+        world.boxes.clear();
+        pack.container = null;
+        pack.resetPattern();
     }
 
     private int pressed(int key, int mask) { return Gdx.input.isKeyPressed(key) ? mask : 0; }
@@ -175,8 +196,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (disconnected != null) return;
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
-            pack.container = null;
-            pack.resetPattern();
+            leaveContainer();
             pack.toggleInventory();
             return;
         }
