@@ -21,7 +21,8 @@ final class TripWorld {
     boolean pick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3;
+    static final int EXPEDITION = 3, WILD = 4;
+    final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
 
@@ -38,15 +39,16 @@ final class TripWorld {
         this.edits = edits;
         this.seed = seed;
         this.version = version;
-        if (version < 1 || version > EXPEDITION) throw new IllegalArgumentException("Unsupported generator " + version);
+        if (version < 1 || version > WILD) throw new IllegalArgumentException("Unsupported generator " + version);
+        landscape = version == WILD ? new WildTerrain(seed) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         var min = bounds.require("min_chunk_xz");
         var max = bounds.require("max_chunk_xz_inclusive");
-        minX = (version == EXPEDITION ? -32 : min.getInt(0)) * edge;
-        minZ = (version == EXPEDITION ? -32 : min.getInt(1)) * edge;
-        maxX = (version == EXPEDITION ? 32 : max.getInt(0)+1) * edge - 1;
-        maxZ = (version == EXPEDITION ? 32 : max.getInt(1)+1) * edge - 1;
+        minX = (version >= EXPEDITION ? -32 : min.getInt(0)) * edge;
+        minZ = (version >= EXPEDITION ? -32 : min.getInt(1)) * edge;
+        maxX = (version >= EXPEDITION ? 32 : max.getInt(0)+1) * edge - 1;
+        maxZ = (version >= EXPEDITION ? 32 : max.getInt(1)+1) * edge - 1;
         minY = bounds.getInt("min_y");
         maxY = bounds.getInt("max_y_inclusive");
         var setup = fixture.require("setup");
@@ -58,7 +60,7 @@ final class TripWorld {
         z = bounds.getInt("route_z") + 0.5;
         y = height(floor(x), floor(z)) + 1;
         flintCell = new Cell(14, height(14, 1), 1);
-        secondFlint = version == EXPEDITION ? new Cell(16,height(16,1),1) : null;
+        secondFlint = version >= EXPEDITION ? new Cell(16,height(16,1),1) : null;
         glassCell = new Cell(102, height(102, 2), 2);
     }
 
@@ -68,6 +70,7 @@ final class TripWorld {
         return new int[]{block, Math.floorDiv(block, edge), Math.floorMod(block, edge)};
     }
     int height(int x, int z) {
+        if (landscape != null) return landscape.at(x,z).height();
         if (Math.abs(x) <= 20 && Math.abs(z) <= 2) return 6;
         if (version >= 2) {
             double ridge = ridge(x, z);
@@ -101,6 +104,12 @@ final class TripWorld {
         if (version >= 2 && (c.equals(flintCell) || c.equals(secondFlint))) return FLINT;
         if (version >= 2 && c.equals(glassCell)) return RIDGEGLASS;
         if (version >= 2 && c.x >= 104 && c.x <= 107 && c.z == 2 && c.y == surface) return VEINSTONE;
+        if (landscape != null) {
+            var column = landscape.at(c.x,c.z);
+            if (c.y >= column.hollow() && c.y < column.ceiling()) return 0;
+            if (c.y == surface) return column.material();
+            return surface >= 17 || c.y < surface-3 ? SHALE : SOIL;
+        }
         return version >= 2 && surface >= 11 ? 4 : 1;
     }
 
@@ -485,7 +494,7 @@ final class TripWorld {
                 Cell c = edit.getKey();
                 out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z); out.writeInt(edit.getValue());
             }
-            if (version == 2) {
+            if (version >= 2) {
                 out.writeInt(health); out.writeInt(graceTicks); out.writeInt(grazerPhase);
                 out.writeInt(bag.count(FLINT)); out.writeBoolean(pick); out.writeInt(bag.count(RIDGEGLASS));
             }
@@ -501,6 +510,17 @@ final class TripWorld {
         beforeCommit.run();
         Files.move(staged, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
+    static int soloGenerator(Path path) throws IOException {
+        if (Files.notExists(path)) return WILD;
+        try (var in = new DataInputStream(Files.newInputStream(path))) {
+            in.readInt(); // load checks format and seed before applying edits
+            in.readInt();
+            int generator = in.readInt();
+            if (generator != 2 && generator != WILD) throw new IOException("Unknown solo generator");
+            return generator;
+        }
+    }
+
     void load(Path path) throws IOException {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
@@ -523,7 +543,7 @@ final class TripWorld {
             health = MAX_HEALTH;
             grazerPhase = graceTicks = stacks[FLINT] = stacks[RIDGEGLASS] = 0;
             pick = false;
-            if (format >= 2 && version == 2) {
+            if (format >= 2 && version >= 2) {
                 health = in.readInt(); graceTicks = in.readInt(); grazerPhase = in.readInt();
                 stacks[FLINT] = in.readInt(); pick = in.readBoolean(); stacks[RIDGEGLASS] = in.readInt();
                 if (health < 1 || health > MAX_HEALTH || graceTicks < 0 || graceTicks > 90

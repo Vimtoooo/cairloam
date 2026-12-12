@@ -36,6 +36,8 @@ Work in the order below where dependencies require it. Each row describes a revi
 
 ## Exploration backlog
 
+**Seeded landscapes.** [Generator 4](specs/02-exploration.md#seeded-landscapes) is ready for review. New solo and shared worlds use the same rules. Signed seeds reproduce height, caves, mineral fields and grass colors independently of traversal order. Earlier saves retain their original generator.
+
 M2 covers the safe world border and player-selected seeds on 16-block columns. See the [route, checks and measurements](specs/02-exploration.md). The [8- and 16-block mesh and view-culling comparison](specs/02-exploration.md#m22-ac2--compare-terrain-mesh-sizes-and-view-culling) is complete.
 
 - **Safe world border.** An invisible barrier stops the player from walking or jumping beyond the edge of generated terrain into the void. Check both actions at the outer edge, then cross a shared edge between two generated chunks in both directions. If generation extends the terrain, the former border must open for exploration.

@@ -75,12 +75,12 @@ public final class TripDesktop extends ApplicationAdapter {
     public void create() {
         try (var source = TripDesktop.class.getResourceAsStream("/m1-trip.json")) {
             var fixture = new JsonReader().parse(source);
-            world = exploration ? new TripWorld(fixture, seed, 2) : new TripWorld(fixture);
             Files.createDirectories(save.getParent());
             lockChannel = FileChannel.open(save.resolveSibling(save.getFileName()+".lock"),
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE);
             lock = lockChannel.tryLock();
             if (lock == null) throw new IOException("Another Cairloam window has this world open.");
+            world = exploration ? new TripWorld(fixture,seed,TripWorld.soloGenerator(save)) : new TripWorld(fixture);
             if (Files.exists(save)) world.load(save);
             boolean ridgeBenchmark = args.length == 3 && args[0].equals("ridge");
             int meshEdge = ridgeBenchmark ? Integer.getInteger("cairloam.meshEdge", world.edge) : world.edge;

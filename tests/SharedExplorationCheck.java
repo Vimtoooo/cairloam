@@ -1,4 +1,5 @@
 import com.badlogic.gdx.utils.JsonReader;
+import java.nio.file.Files;
 
 /** Check the outer border and seed contract without traversing the whole map in real time. */
 public class SharedExplorationCheck {
@@ -7,6 +8,16 @@ public class SharedExplorationCheck {
             var fixture = new JsonReader().parse(input);
             var old = new TripWorld(fixture,41027,2);
             var world = new TripWorld(fixture,41027,TripWorld.EXPEDITION);
+            var path = Files.createTempDirectory("shared-map-").resolve("legacy.save");
+            try (var save = new SharedSave(path, ignored -> {})) {
+                save.commit(new TripWorld[]{world,world},new int[2],java.util.List.of());
+                TripReplay.check(save.settings(null).generator()==TripWorld.EXPEDITION,"Legacy shared terrain upgraded");
+                new SharedMining(save);
+            } finally {
+                Files.deleteIfExists(path);
+                Files.deleteIfExists(path.resolveSibling("legacy.save.lock"));
+                Files.deleteIfExists(path.getParent());
+            }
             var other = new TripWorld(fixture,-3,TripWorld.EXPEDITION);
             var copy = new TripWorld(fixture,41027,TripWorld.EXPEDITION);
             TripReplay.check(old.minX==-128 && old.maxX==143 && old.tile(world.secondFlint)==TripWorld.SOIL,

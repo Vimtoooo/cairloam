@@ -50,6 +50,8 @@ public class HomeDesktopCheck extends HomeDesktop {
         ((com.badlogic.gdx.scenes.scene2d.ui.TextField)fields.next()).setText("19");
         choose("Create and play");
         TripReplay.check(solo.lookSensitivity == .002 * 1.25,"Solo sensitivity");
+        TripReplay.check(solo.world.version==TripWorld.WILD,"New solo world used old terrain");
+        var landmark = solo.world.landscape.at(-151,93);
         solo.world.mine(solo.world.resources.get(0));
         Path first = solo.save;
         pauseSolo();
@@ -65,6 +67,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         pauseSolo(); choose("Save and return to title");
         var second = library.create("Fern",19,false);
         enterSolo(second);
+        TripReplay.check(solo.world.landscape.at(-151,93).equals(landmark),"Same seed changed terrain");
         TripReplay.check(!first.equals(solo.save) && solo.world.bag.count(TripWorld.AMBER)==0,"Same seed shared progress");
         pauseSolo(); choose("Save and return to title");
         try (var channel = java.nio.channels.FileChannel.open(first.resolveSibling("world.save.lock"),
@@ -73,9 +76,13 @@ public class HomeDesktopCheck extends HomeDesktop {
             TripReplay.check(solo == null && page.equals("Singleplayer"),"Locked world opened");
         }
         var legacy = directory.resolve("ridge-19.save");
-        Files.copy(first,legacy);
+        try (var stream = TripWorld.class.getResourceAsStream("/m1-trip.json")) {
+            var old = new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(stream),19,2);
+            old.mine(old.resources.get(0));
+            old.save(legacy, () -> {});
+        }
         soloMenu(); choose("Ridge 19");
-        TripReplay.check(solo.world.bag.count(TripWorld.AMBER)==1,"Legacy progress missing");
+        TripReplay.check(solo.world.version==2 && solo.world.bag.count(TripWorld.AMBER)==1,"Legacy progress missing");
         pauseSolo(); choose("Save and return to title");
     }
 

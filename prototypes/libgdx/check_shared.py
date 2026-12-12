@@ -37,7 +37,7 @@ def connect(stack, port, seat, characters=False):
         peer.sendall(bytes([seat | 0x40 | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
-            assert seed == 41027 and generator in (2, 3)
+            assert seed == 41027 and generator in (2, 3, 4)
             return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
