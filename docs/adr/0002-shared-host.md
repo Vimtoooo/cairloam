@@ -27,3 +27,11 @@ The host checks the requested face against its own ray and protects both bodies,
 The [shared crafting grid](../specs/08-shared-worlds.md#shared-crafting) is a local preview. Only taking a result submits a pattern. Sending four or nine material bytes lets the host match a recipe without trusting client costs or depending on catalog order. Using the bench requires a matching ray hit on the host at commit time. A miner can lose access while choosing a pattern, so the client waits for acknowledgment before announcing success.
 
 There is no shared bench inventory or reservation. Two miners can use the same bench without locking it because each spends from a personal pack. Revisit the transaction rules before adding shared storage or recipes that draw from multiple owners.
+
+## Shared storage proposal (2026-12-12)
+
+The two host simulations share one inventory map keyed by box cell. Each [shared storage](../specs/08-shared-worlds.md#shared-storage) request carries a source slot or material, its observed quantity and a whole or half choice. The host checks the player's view, terrain edits since that view and the source quantity before moving items under the simulation lock. Both players can browse the box. If the other miner changes a stack first, the request leaves it untouched and the next snapshot refreshes the counts. An exclusive lock would block the second miner and require cleanup when the first disconnects.
+
+Only the open box travels in a client snapshot. Shared format 0x434D3503 saves every box with the terrain, both packs and intent counters. Older mining and placement saves load and upgrade at the next checkpoint. Older builds cannot read that checkpoint. The loader rejects a missing inventory, an extra inventory without a box, duplicate locations and negative counts.
+
+A shared box must be empty to break. Solo boxes spill items, but shared sessions have no persistent piles or pickup action. Revisit this restriction when both are available. Revisit full snapshot writes if large stockpiles cause visible pauses.
