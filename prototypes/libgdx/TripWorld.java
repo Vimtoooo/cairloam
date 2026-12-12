@@ -506,6 +506,17 @@ final class TripWorld {
         beforeCommit.run();
         Files.move(staged, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
+    static int soloGenerator(Path path) throws IOException {
+        if (Files.notExists(path)) return WILD;
+        try (var in = new DataInputStream(Files.newInputStream(path))) {
+            in.readInt(); // load checks format and seed before applying edits
+            in.readInt();
+            int generator = in.readInt();
+            if (generator != 2 && generator != WILD) throw new IOException("Unknown solo generator");
+            return generator;
+        }
+    }
+
     void load(Path path) throws IOException {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];

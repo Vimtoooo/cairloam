@@ -37,7 +37,7 @@ def connect(stack, port, seat):
         peer.sendall(bytes([seat | 0x40]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
-            assert seed == 41027 and generator in (2, 3)
+            assert seed == 41027 and generator in (2, 3, 4)
             return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
@@ -421,7 +421,7 @@ def main():
                         tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
-        subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
+        subprocess.run([java, "-cp", runtime, "SharedExplorationCheck", folder], check=True)
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")

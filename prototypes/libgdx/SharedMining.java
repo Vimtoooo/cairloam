@@ -64,7 +64,7 @@ final class SharedMining {
 
     SharedMining(SharedSave save, Integer seed) throws IOException {
         this.save = save;
-        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.EXPEDITION)
+        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.WILD)
             : save.settings(seed);
         try (var source = SharedMining.class.getResourceAsStream("/m1-trip.json")) {
             if (source == null) throw new IOException("Missing world fixture");
@@ -282,7 +282,7 @@ final class SharedMining {
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
-                    if (!explorer && players[player].version == TripWorld.EXPEDITION)
+                    if (!explorer && players[player].version >= TripWorld.EXPEDITION)
                         throw new IOException("Use a client that supports seeded expeditions");
                     bytes.reset();
                     int keys = in.readUnsignedByte();

@@ -118,7 +118,7 @@ final class RidgeReplay {
         if (stop < stops.length) return;
         try {
             world.save(game.save, () -> {});
-            var restored = new TripWorld(fixture, world.seed, 2);
+            var restored = new TripWorld(fixture, world.seed, world.version);
             restored.load(game.save);
             TripReplay.check(restored.selected == TripWorld.SOIL && restored.tile(new TripWorld.Cell(-17,6,1)) == 0
                 && restored.blocked(-15.5, 7, 1.5), "Built terrain or selected slot lost on restart");

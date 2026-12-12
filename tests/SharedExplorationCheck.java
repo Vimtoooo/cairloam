@@ -7,6 +7,12 @@ public class SharedExplorationCheck {
             var fixture = new JsonReader().parse(input);
             var old = new TripWorld(fixture,41027,2);
             var world = new TripWorld(fixture,41027,TripWorld.EXPEDITION);
+            var path = java.nio.file.Path.of(args[0],"legacy-expedition.save");
+            try (var save = new SharedSave(path, ignored -> {})) {
+                save.commit(new TripWorld[]{world,world},new int[2],java.util.List.of());
+                TripReplay.check(save.settings(null).generator()==TripWorld.EXPEDITION,"Legacy shared terrain upgraded");
+                new SharedMining(save);
+            }
             var other = new TripWorld(fixture,-3,TripWorld.EXPEDITION);
             var copy = new TripWorld(fixture,41027,TripWorld.EXPEDITION);
             TripReplay.check(old.minX==-128 && old.maxX==143 && old.tile(world.secondFlint)==TripWorld.SOIL,
