@@ -170,7 +170,14 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 46 -> click(284,218);
             case 47 -> click(245,179);
             case 48 -> click(284,179);
-            case 49 -> output();
+            case 49,51,53 -> output();
+            case 50 -> pattern(3); // Torch, no soil or amber.
+            case 52 -> {
+                w.bag.add(TripWorld.SOIL,33);
+                w.bag.swap(w.bag.first(TripWorld.SOIL),10);
+                w.bag.add(TripWorld.AMBER,1);
+            }
+            case 54 -> { click(252,218); button=Input.Buttons.RIGHT; }
         }
         if (frame==19) { w.x=-12.5; w.y=7; } // Separate the bench from the earlier placed soil.
         if (frame==26) w.x=-12.5;
@@ -188,13 +195,13 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 9 -> check(w.bag.count(TripWorld.SOIL)==3,"Placement");
             case 11 -> check(w.selected==TripWorld.SOIL,"Middle-click selection");
             case 13 -> check(w.selected==TripWorld.MASONRY,"Unowned selection");
-            case 22 -> { check(game.pack.open && w.chiselUses==-1,"Bench shortage"); capture("workbench.png"); }
+            case 22 -> { SupplyPreview.check(false); check(game.pack.open && w.chiselUses==-1,"Bench shortage"); capture("workbench.png"); }
             case 23 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==1,"Bench output");
             case 25 -> check(w.chiselUses==3 && w.bag.count(TripWorld.VEINSTONE)==1,"Camera harvest");
             case 29 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==0,"Repair");
             case 31 -> check(w.bag.count(TripWorld.BOX)==1 && w.bag.count(TripWorld.MASONRY)==0,"Storage recipe");
             case 35 -> check(game.pack.open && w.tile(game.pack.container)==TripWorld.BOX,"Open storage");
-            case 36 -> { check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
+            case 36 -> { SupplyPreview.check(); check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
             case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
             case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
             case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");
@@ -203,6 +210,26 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 44 -> w.bag.add(TripWorld.SOIL,2);
             case 49 -> {
                 check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.SOIL)==0,"Hand-drawn pattern");
+                SupplyPreview.check(false);
+            }
+            case 50,51 -> {
+                SupplyPreview.check(false,false);
+                check(w.bag.count(TripWorld.TORCH)==0,"Short craft granted torch");
+            }
+            case 52 -> {
+                SupplyPreview.check(true,true);
+                var costs=TripWorld.Recipe.LIGHT.ingredients(w.bag);
+                check(costs.size()==2 && costs.get(0).counts().equals("33/1")
+                    && costs.get(1).counts().equals("1/1"),"Split stacks or recipe totals");
+                capture("torch-ready.png");
+            }
+            case 53 -> {
+                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.SOIL)==32,"Torch result");
+                SupplyPreview.check(true,false);
+                capture("torch-made.png");
+            }
+            case 54 -> {
+                SupplyPreview.check();
                 Gdx.app.exit();
             }
         }

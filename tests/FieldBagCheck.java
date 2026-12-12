@@ -18,7 +18,11 @@ public final class FieldBagCheck {
         int[] pile=new int[TripWorld.BLOCK_NAMES.length];
         pile[TripWorld.SOIL]=3; w.piles.put(feet,pile); w.collectAtFeet();
         check(w.bag.count(TripWorld.SOIL)==capacity && pile[TripWorld.SOIL]==2,"Partial pickup lost overflow");
-        w.craft(1,null,TripWorld.Recipe.TABLE);
+        var table=TripWorld.Recipe.TABLE;
+        var soil=table.ingredients(w.bag).get(0);
+        check(soil.enough() && soil.counts().equals(capacity+"/4") && table.blockedReason(w).equals("Pack full"),
+            "Materials alone cannot guarantee capacity");
+        w.craft(1,null,table);
         check(w.bag.count(TripWorld.SOIL)==capacity,"No room for crafted output");
         w.bag.take(TripWorld.SOIL,32,4);
         w.mine(c);

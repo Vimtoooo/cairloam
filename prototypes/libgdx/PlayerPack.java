@@ -9,7 +9,8 @@ import com.badlogic.gdx.math.Matrix4;
 /** The pack and quick slots share the world's material counts and active slot. */
 final class PlayerPack {
     private static final int INK = 0x192320ff, PANEL = 0x26332fff, SLOT = 0x35443fff,
-        CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff;
+        CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff,
+        ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff};
     private final Texture pixel;
@@ -200,6 +201,32 @@ final class PlayerPack {
         if (quantity>0) text(b,f,Integer.toString(quantity),x+(quantity>9 ? 16 : 24),y+15,CREAM);
     }
 
+    private String supplies(SpriteBatch b,BitmapFont f,TripWorld.Recipe recipe,FieldBag bag,
+                            float x,float y,float mx,float my,String detail) {
+        var items=recipe.ingredients(bag);
+        if (!recipe.purpose.isEmpty()) text(b,f,recipe.purpose,x+178,y+327,MUTED);
+        box(b,x+18,y+282,586,28,INK);
+        text(b,f,"Have / need",x+26,y+302,GOLD);
+        // A custom 3x3 pattern can require up to nine distinct materials.
+        boolean compact=items.size()>3;
+        // Reserve space for extra digits before dividing the row into icon slots.
+        float remaining=486;
+        if (compact) for (var item : items) remaining-=8*item.counts().length();
+        float left=118;
+        for (var item : items) {
+            String name=TripWorld.BLOCK_NAMES[item.kind()];
+            String counts=item.counts();
+            float step=compact ? remaining/items.size()+8*counts.length() : 162;
+            int color=item.enough() ? ENOUGH : SHORT;
+            icon(b,item.kind(),x+left,y+287,18);
+            if (!compact) text(b,f,name,x+left+23,y+302,CREAM);
+            text(b,f,counts,x+left+(compact ? 20 : 112),y+302,color);
+            if (inside(mx,my,left,282,step,28)) detail=name+"  "+counts;
+            left+=step;
+        }
+        return detail;
+    }
+
     void draw(SpriteBatch b,BitmapFont f,TripWorld w) {
         b.setProjectionMatrix(projection); b.begin();
         if (!open) {
@@ -244,19 +271,18 @@ final class PlayerPack {
                     slot(b,f,x+gx,y+gy,grid[i],0,false);
                     if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
                 }
-                int row=0;
-                for (var r : patterns()) if (available(w,r)) {
-                    float by=y+235-row++*22;
-                    box(b,x+439,by,165,20,SLOT);
-                    text(b,f,r.title,x+445,by+17,CREAM);
-                }
                 var r=match(w,edge);
+                int row=0;
+                for (var option : patterns()) if (available(w,option)) {
+                    float by=y+235-row++*22;
+                    boolean active=option==r;
+                    box(b,x+439,by,165,20,active ? INK : SLOT);
+                    if (active) box(b,x+439,by,3,20,GOLD);
+                    text(b,f,option.title,x+447,by+17,active ? GOLD : CREAM);
+                }
                 box(b,x+232,y+63,192,48,INK);
                 if (r!=null) {
-                    if (!r.purpose.isEmpty()) {
-                        text(b,f,r.purpose,x+18,y+301,CREAM);
-                        text(b,f,r.ingredients(),x+366,y+301,GOLD);
-                    }
+                    detail=supplies(b,f,r,w.bag,x,y,mx,my,detail);
                     float label=x+240;
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
                     text(b,f,r.title,label,y+104,CREAM);

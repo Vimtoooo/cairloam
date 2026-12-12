@@ -72,7 +72,11 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         walk(102); edit(w.glassCell,false);
         walk(-16); edit(bench,true);
         TripReplay.check(solo.pack.open && bench.equals(solo.pack.container),"Workbench not opened");
-        craft(7);
+        clickPack(470,244-7*22);
+        solo.pack.draw(solo.hud,solo.font,w);
+        if (alternate) SupplyPreview.check(true,true,true);
+        else SupplyPreview.check(true,true);
+        clickPack(280,85);
         TripReplay.check(w.bag.count(TripWorld.TRAIL_MARKER)==1 && w.bag.count(TripWorld.RIDGEGLASS)==0
             && w.bag.count(TripWorld.MASONRY)==0 && w.bag.count(TripWorld.SOIL)==(alternate?0:1),
             "Marker did not consume the configured ingredients");
