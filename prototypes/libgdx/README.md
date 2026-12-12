@@ -8,6 +8,8 @@ On Windows, double-click [play.cmd](play.cmd), or run this command in PowerShell
 
 The launcher builds and opens a 1280 × 720 window. It requires Maven on PATH and a JDK 21 or newer. Set `JAVA_HOME` to your JDK if needed. The first build needs internet access for Maven Central.
 
+For a repeatable landscape, enter the same signed integer when creating fresh solo or multiplayer worlds. Try 41027 and 41028 for contrasting grasslands and rocky peaks. Start a new world to use the new generator. Older saves keep their terrain and edits.
+
 Choose Singleplayer and create or continue a world. You spawn facing east. Walk forward to the two amber tiles beside the level strip near x = 0. Aim at each tile and left-click to mine it. Press C to turn the two ore into one block. Aim at the floor of either mined hole and right-click to place the block.
 
 | Action | Control |
