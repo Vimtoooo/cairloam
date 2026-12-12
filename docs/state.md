@@ -1,6 +1,10 @@
 # Current state
 
-**Next step — review [world seed guidance](specs/10-home-screen.md#world-seeds).** On `codex/world-seed-guidance`, create a named world with the seed untouched, pause to see the number and check it again after reopening. HOME-AC6 and HOME-AC7 passed in disposable worlds, including a fresh solo process and a two-seat host restart. The owner handles merges.
+**Next step — review [world picker recovery](specs/10-home-screen.md#world-picker-recovery).** On `codex/world-picker-recovery`, HOME-AC8 and HOME-AC9 passed in disposable solo and hosted menu checks. An unavailable entry should leave healthy worlds and creation accessible. Opening a world by name should still work if Continue fails. The owner handles merges.
+
+## World seeds
+
+PR #31 merged [world seed guidance](specs/10-home-screen.md#world-seeds). HOME-AC6 and HOME-AC7 passed with a fresh solo process and a two-seat host restart.
 
 ## Field pack
 

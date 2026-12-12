@@ -33,7 +33,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
         if (!randomWorld) {
             seed.setText("invalid");
             choose("Create meadow");
-            TripReplay.check(page.equals("host") && library.list(true).isEmpty(),"Accepted malformed seed");
+            TripReplay.check(page.equals("host") && library.list(true).entries().isEmpty(),"Accepted malformed seed");
             seed.setText("-9123");
         }
         TripReplay.check(draws==0,"Seed drawn before hosting");
@@ -67,7 +67,14 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             }
             case 5 -> {
                 if (!seen("disconnected")) return;
-                choose("Multiplayer"); choose("Host a world"); expectNote("Seed "+expectedSeed+"   /");
+                var broken=library.create("Slate",37,true);
+                var metadata=broken.save().resolveSibling("world.properties");
+                Files.writeString(metadata,"name=Slate");
+                choose("Multiplayer"); choose("Host a world");
+                expectNote("1 world unavailable");
+                expectNote("Seed "+expectedSeed+"   /");
+                TripReplay.check(Files.readString(metadata).equals("name=Slate") && Files.notExists(broken.save()),
+                    "Host picker rewrote the unavailable world");
                 choose("Copper"); choose("Player B");
             }
             case 6 -> {

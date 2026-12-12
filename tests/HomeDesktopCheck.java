@@ -77,7 +77,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         var seed=nameWorld("Fern");
         seed.setText("2147483648");
         choose("Create and play");
-        TripReplay.check(page.equals("create") && library.list(false).isEmpty() && draws==0,"Invalid world created");
+        TripReplay.check(page.equals("create") && library.list(false).entries().isEmpty() && draws==0,"Invalid world created");
         seed.setText(" 19 ");
         choose("Create and play");
         TripReplay.check(solo.world.seed==19 && draws==0,"Typed seed replaced");
@@ -93,10 +93,48 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(solo != null && page.equals("pause"),"Save failure lost world");
         Files.delete(stage);
         choose("Save and return to title");
+        var broken=library.create("Slate",37,false);
+        Path metadata=broken.save().resolveSibling("world.properties");
+        byte[] original=Files.readAllBytes(metadata);
+        String invalid="name=Slate\nseed=invalid\n";
+        Files.writeString(metadata,invalid);
         choose("Singleplayer");
         choose("Continue: Fern");
         TripReplay.check(solo.world.bag.count(TripWorld.AMBER)==1 && solo.world.tile(solo.world.resources.get(0))==0,"Continue lost edit");
         pauseSolo(); choose("Save and return to title");
+        choose("Singleplayer");
+        expectNote("1 world unavailable");
+        choose("Create world");
+        choose("Back");
+        TripReplay.check(Files.readString(metadata).equals(invalid) && Files.notExists(broken.save()),
+            "Picker rewrote the unavailable world");
+        Files.write(metadata,original);
+        choose("Back");
+        choose("Singleplayer");
+        choose("Slate");
+        TripReplay.check(solo.world.seed==37,"Repaired entry did not return");
+        pauseSolo(); choose("Save and return to title");
+        var shortcut=directory.resolve("continue.properties");
+        Files.writeString(shortcut,"world=" + (char)92 + "uXXXX");
+        choose("Singleplayer");
+        expectNote("Continue unavailable");
+        for (var actor : menu.rows.getChildren()) if (actor instanceof TextButton button)
+            TripReplay.check(!button.getText().toString().startsWith("Continue:"),"Guessed a replacement world");
+        choose("Fern");
+        TripReplay.check(solo.save.equals(first),"Opened a different world");
+        pauseSolo(); choose("Save and return to title");
+        choose("Singleplayer"); choose("Continue: Fern");
+        TripReplay.check(solo.save.equals(first),"Continue not restored");
+        pauseSolo(); choose("Save and return to title");
+        Files.delete(shortcut);
+        Files.createDirectory(shortcut);
+        choose("Singleplayer");
+        expectNote("Continue unavailable");
+        choose("Fern");
+        TripReplay.check(solo != null && solo.save.equals(first) && solo.message.contains("Could not update Continue"),
+            "Unwritable shortcut blocked play or failed silently");
+        pauseSolo(); choose("Save and return to title");
+        Files.delete(shortcut);
         var second = library.create("Fern",19,false);
         enterSolo(second);
         TripReplay.check(solo.world.landscape.at(-151,93).equals(landmark),"Same seed changed terrain");
@@ -104,7 +142,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         pauseSolo(); choose("Save and return to title");
         try (var channel = java.nio.channels.FileChannel.open(first.resolveSibling("world.save.lock"),
                  java.nio.file.StandardOpenOption.WRITE); var lock = channel.lock()) {
-            enterSolo(library.list(false).stream().filter(w -> w.save().equals(first)).findFirst().orElseThrow());
+            enterSolo(library.list(false).entries().stream().filter(w -> w.save().equals(first)).findFirst().orElseThrow());
             TripReplay.check(solo == null && page.equals("Singleplayer"),"Locked world opened");
         }
         var legacy = directory.resolve("ridge-19.save");
