@@ -11,7 +11,7 @@ import java.nio.file.Files;
 public class SharedDesktopCheck extends SharedDesktop {
     private final Path signals;
     private final long deadline = System.nanoTime() + 40_000_000_000L;
-    private boolean click, back, westSent, eastSent;
+    private boolean click, rightClick, back, westSent, eastSent;
     private int amberPixel, inventoryFrames;
     private boolean centered;
 
@@ -39,7 +39,8 @@ public class SharedDesktopCheck extends SharedDesktop {
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "isCursorCatched" -> true;
-                case "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT);
+                case "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT)
+                    || rightClick && args[0].equals(Input.Buttons.RIGHT);
                 case "setCursorPosition" -> { centered = args[0].equals(Gdx.graphics.getWidth()/2)
                     && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
                 case "isKeyJustPressed" -> (inventoryFrames < 2 && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
@@ -83,6 +84,36 @@ public class SharedDesktopCheck extends SharedDesktop {
         click = true;
     }
 
+    private void buildAtCamp() {
+        var support = world.resources.get(0);
+        var target = new TripWorld.Cell(support.x(), support.y()+1, support.z());
+        click = rightClick = false;
+        if (player == 1 && revision == 0 && seen("camp-ready1") && seen("camp-ready2")) aimAtSoil(-2);
+        if (player == 1 && revision == 1) {
+            TripReplay.check(world.bag.kind[0] == TripWorld.SOIL && world.bag.quantity[0] == 1,
+                "Soil missing from the selected stack");
+            double dx = target.x()+.5-world.x, dz = target.z()+.5-world.z;
+            yaw = Math.atan2(dz,dx);
+            pitch = Math.atan2(-1.61,Math.hypot(dx,dz));
+            rightClick = true;
+        }
+        super.render();
+        int pixel = terrainPixel();
+        if (revision == 0 && peerPresent && (pixel >> 16) > 180 && (pixel & 255) < 85) {
+            amberPixel = pixel;
+            if (!seen("camp-ready"+player)) mark("camp-ready"+player);
+        }
+        if (revision != 2) return;
+        TripReplay.check(world.tile(target) == TripWorld.SOIL && world.tile(support) == TripWorld.AMBER
+            && world.bag.count(TripWorld.SOIL) == 0 && !world.overlaps(target),
+            "Incorrect camp placement or pack");
+        int red = pixel >> 16, green = (pixel >> 8) & 255, blue = pixel & 255;
+        // Wait for the brown soil face, including on the first frame after rejoining.
+        if (pixel == amberPixel || red < 50 || red >= 160 || red <= green || green <= blue) return;
+        if (player == 2) { mark(mode.equals("visit") ? "visited" : "built"); Gdx.app.exit(); }
+        else if (seen("visited")) Gdx.app.exit();
+    }
+
     public void render() {
         if (inventoryFrames < 2) {
             super.render();
@@ -92,6 +123,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         }
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at revision " + revision);
+        if (mode.equals("build") || mode.equals("visit")) { buildAtCamp(); return; }
         if (!mode.equals("play")) {
             super.render();
             recordOrCheck(false);

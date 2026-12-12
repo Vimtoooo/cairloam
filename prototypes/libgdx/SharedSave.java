@@ -6,7 +6,7 @@ import java.util.function.IntConsumer;
 
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
-    private static final int MAGIC = 0x434D3501;
+    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -24,11 +24,11 @@ final class SharedSave implements AutoCloseable {
 
     private Path sibling(String suffix) { return path.resolveSibling(path.getFileName() + suffix); }
 
-    void commit(TripWorld[] players, int[] intents, List<TripWorld.Cell> changes) throws IOException {
+    void commit(TripWorld[] players, int[] intents, List<SharedEdit> changes) throws IOException {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(MAGIC);
+            out.writeInt(TYPED_EDITS);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             for (int i = 0; i < players.length; i++) {
@@ -41,9 +41,7 @@ final class SharedSave implements AutoCloseable {
                 w.bag.write(out);
             }
             out.writeInt(changes.size());
-            for (var cell : changes) {
-                out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
-            }
+            for (var edit : changes) edit.write(out,true);
             out.flush();
             file.getFD().sync();
         }
@@ -51,14 +49,15 @@ final class SharedSave implements AutoCloseable {
         Files.move(stage, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    void open(TripWorld[] players, int[] intents, List<TripWorld.Cell> changes) throws IOException {
+    void open(TripWorld[] players, int[] intents, List<SharedEdit> changes) throws IOException {
         if (Files.notExists(path)) {
             commit(players, intents, changes);
             return;
         }
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
-            if (in.readInt() != MAGIC || in.readInt() != world.seed || in.readInt() != world.version)
+            int format = in.readInt();
+            if ((format != MINING_ONLY && format != TYPED_EDITS) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
@@ -76,10 +75,12 @@ final class SharedSave implements AutoCloseable {
             int count = in.readInt();
             if (count < 0) throw new IOException("Invalid shared edit count");
             for (int i = 0; i < count; i++) {
-                var cell = new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt());
-                if (!world.inside(cell) || world.tile(cell) == 0) throw new IOException("Invalid mined cell");
-                world.edits.put(cell, 0);
-                changes.add(cell);
+                var edit = SharedEdit.read(in,format == TYPED_EDITS);
+                if (!world.inside(edit.cell()) || edit.kind() >= TripWorld.BLOCK_NAMES.length
+                        || (world.tile(edit.cell()) == 0) == (edit.kind() == 0))
+                    throw new IOException("Invalid shared terrain change");
+                world.setTile(edit.cell(),edit.kind());
+                changes.add(edit);
             }
             if (in.read() != -1) throw new IOException("Trailing shared session data");
         }

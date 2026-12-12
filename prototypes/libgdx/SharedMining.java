@@ -8,13 +8,16 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6;
+    private int lastPlacementRevision;
+
+    private record Placement(TripWorld.Cell destination, int supportKind, int material) {}
     private final TripWorld[] players = new TripWorld[2];
     private final boolean[] present = new boolean[2];
     private final int[] movement = new int[2], lastIntent = new int[2];
     private final double[] heading = new double[2];
     private final long[] lastInput = new long[2];
-    private final List<TripWorld.Cell> changes = new ArrayList<>();
+    private final List<SharedEdit> changes = new ArrayList<>();
 
     private final SharedSave save;
     private boolean failed;
@@ -35,6 +38,8 @@ final class SharedMining {
             }
         }
         if (save != null) save.open(players, lastIntent, changes);
+        for (int i=0; i<changes.size(); i++)
+            if (changes.get(i).kind()!=0) lastPlacementRevision=i+1;
     }
 
     private void checkpoint() throws IOException {
@@ -75,7 +80,7 @@ final class SharedMining {
         var w = players[player];
         int before = w.tile(cell);
         w.mine(cell);
-        if (w.tile(cell) != before) changes.add(cell);
+        if (w.tile(cell) != before) changes.add(new SharedEdit(cell,w.tile(cell)));
     }
 
     private synchronized int[] apply(int player, int action, int intent) throws IOException {
@@ -91,7 +96,9 @@ final class SharedMining {
     }
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
-            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, boolean slots, int belt) throws IOException {
+            int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement) throws IOException {
+        boolean typed = action == EDIT_FRAME || action == PLACE_FRAME;
+        if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
             throw new IOException("Invalid frame");
         var w = players[player];
@@ -106,7 +113,18 @@ final class SharedMining {
             var ray = w.trace((float)w.x, (float)w.y + (w.crouched ? .78f : 1.6f), (float)w.z,
                 (float)(Math.cos(yaw)*Math.cos(pitch)), (float)Math.sin(pitch),
                 (float)(Math.sin(yaw)*Math.cos(pitch)));
-            mine(player, intent, ray != null && ray.cell().equals(expected) ? expected : null);
+            boolean hit = ray != null && ray.cell().equals(expected);
+            if (placement == null) mine(player, intent, hit ? expected : null);
+            else {
+                lastIntent[player] = intent;
+                var cell = placement.destination();
+                if (hit && ray.previous().equals(cell) && w.tile(expected)==placement.supportKind()
+                        && w.bag.kind[w.hand]==placement.material() && !players[1-player].overlaps(cell)
+                        && w.place(cell,placement.material())) {
+                    changes.add(new SharedEdit(cell,placement.material()));
+                    lastPlacementRevision = changes.size();
+                }
+            }
         }
         if (commit) checkpoint();
         for (int i = 0; i < players.length; i++) {
@@ -118,17 +136,14 @@ final class SharedMining {
         }
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
-        if (slots) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
+        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
         else {
             int[] totals = w.bag.totals();
             // The legacy aggregate frame predates the single-player trail marker.
             for (int kind=0; kind<=TripWorld.VEINSTONE; kind++) snapshot.writeInt(totals[kind]);
         }
         snapshot.writeInt(changes.size() - since);
-        for (int i = since; i < changes.size(); i++) {
-            var c = changes.get(i);
-            snapshot.writeInt(c.x()); snapshot.writeInt(c.y()); snapshot.writeInt(c.z());
-        }
+        for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.
@@ -179,7 +194,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action==FRAME || action==SLOT_FRAME;
+                boolean frameRequest=action>=FRAME && action<=PLACE_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
@@ -187,9 +202,11 @@ final class SharedMining {
                     int keys = in.readUnsignedByte();
                     double yaw = in.readDouble(), pitch = in.readDouble();
                     int since = in.readInt();
-                    int belt = action == SLOT_FRAME ? in.readByte() : -1;
+                    int belt = action == FRAME ? -1 : in.readByte();
                     var expected = intent > 0 ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
-                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action==SLOT_FRAME, belt);
+                    var placement = action==PLACE_FRAME && intent>0 ? new Placement(
+                        new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt()),in.readUnsignedByte(),in.readUnsignedByte()) : null;
+                    frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt, placement);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);
