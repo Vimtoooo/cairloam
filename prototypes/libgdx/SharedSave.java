@@ -24,6 +24,19 @@ final class SharedSave implements AutoCloseable {
 
     private Path sibling(String suffix) { return path.resolveSibling(path.getFileName() + suffix); }
 
+    record Settings(int seed, int generator) {}
+
+    Settings settings(Integer requested) throws IOException {
+        if (Files.notExists(path)) return new Settings(requested == null ? 41027 : requested,TripWorld.EXPEDITION);
+        try (var in = new DataInputStream(Files.newInputStream(path))) {
+            in.readInt(); // open validates the format and full contents before hosting
+            int seed = in.readInt(), generator = in.readInt();
+            if (requested != null && seed != requested) throw new IOException("Seed differs from the saved meadow");
+            if (generator != 2 && generator != TripWorld.EXPEDITION) throw new IOException("Unknown shared generator");
+            return new Settings(seed,generator);
+        }
+    }
+
     void commit(TripWorld[] players, int[] intents, List<SharedEdit> changes) throws IOException {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());

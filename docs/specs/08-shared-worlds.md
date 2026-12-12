@@ -108,3 +108,11 @@ The [shared crafting](#shared-crafting) catalog now includes the workbench stora
 On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed SS-AC1 through SS-AC4 on Windows. The [graphical check](../../tests/SharedDesktopCheck.java) started with a bench, nine soil and one masonry in a disposable session. A made and placed the box. B watched four soil arrive, took them and broke the empty box. A returned to the field pack with three soil. Socket tests rejected a changed source count and a replaced box. A forced halt after flushing four stored soil left seven in the committed pack and zero in the committed box. The published transfer later reopened with three carried and four stored.
 
 A separate disposable check started two boxes with seven and nine soil, withdrew half from the first, killed the host and recovered three and nine respectively. `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_replay.py --mesh-order` and `python scripts/check_docs.py` passed. Graphical input was scripted. Use the [same build on both clients](../../prototypes/libgdx/README.md#two-player-shared-meadow) and keep a copy before upgrading older saves. The [proposed host decision](../adr/0002-shared-host.md) describes the format change.
+
+## Multiplayer exploration
+
+- **ME-AC1.** Create a shared world with a signed seed. Reject malformed input. Join both seats, reopen with B first and verify the same seed and generator. New worlds span x and z from -512 through 511. Existing shared saves retain their generator, boundaries and edits.
+- **ME-AC2.** A leaves camp while B stays behind. Stream the occupied terrain independently. Gather flint and make a personal pick, then mine ridgeglass east of the meadow. A missing pick leaves the deposit intact. B sees A's edit and A sees B's camp edit across the unloaded distance.
+- **ME-AC3.** Restart while the miners are far apart. Recover their positions, separate tools, packs and edits. Return to camp, use the workbench and mark the camp with ridgeglass. Keep both miners on one grazer patrol clock.
+
+The [solo exploration checks](02-exploration.md) describe the column budget and safe edge. The [shared host proposal](../adr/0002-shared-host.md) covers saved identity and snapshots.

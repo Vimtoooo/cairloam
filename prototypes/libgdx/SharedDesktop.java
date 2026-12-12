@@ -51,15 +51,15 @@ class SharedDesktop extends ApplicationAdapter {
     void prepare() {
         try (var source = SharedDesktop.class.getResourceAsStream("/m1-trip.json")) {
             var fixture = new JsonReader().parse(source);
-            world = new TripWorld(fixture, 41027, 2);
-            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
             socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 2000);
             socket.setTcpNoDelay(true);
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER);
             lastIntent = in.readInt();
+            world = new TripWorld(fixture,in.readInt(),in.readInt());
+            terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));
             exchange(0, Interaction.LOOK);
