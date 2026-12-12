@@ -66,7 +66,7 @@ final class SharedMining {
 
     SharedMining(SharedSave save, Integer seed) throws IOException {
         this.save = save;
-        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.WILD)
+        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.STRATA)
             : save.settings(seed);
         try (var source = SharedMining.class.getResourceAsStream("/m1-trip.json")) {
             if (source == null) throw new IOException("Missing world fixture");
@@ -204,7 +204,7 @@ final class SharedMining {
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);
-            if (box != null) for (int k=1; k<box.length; k++) snapshot.writeInt(box[k]);
+            if (box != null) for (int k=1; k<=w.lastMaterial(); k++) snapshot.writeInt(box[k]);
         }
         if (action == CRAFT_FRAME) snapshot.writeBoolean(crafted);
         for (int i = 0; i < players.length; i++) {

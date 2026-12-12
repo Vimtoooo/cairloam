@@ -15,6 +15,14 @@ import time
 PACKAGE = Path(__file__).resolve().parent / "build/desktop"
 
 
+def loopback(port):
+    # Try the default JVM loopback first to avoid a Windows IPv6 retry on every join.
+    try:
+        return socket.create_connection(("127.0.0.1", port), timeout=5)
+    except ConnectionRefusedError:
+        return socket.create_connection(("::1", port), timeout=5)
+
+
 def exchange(peer, action, intent):
     peer.sendall(struct.pack(">Bi", action, intent))
     return struct.unpack(">4i", receive(peer, 16))
@@ -33,11 +41,11 @@ def receive(peer, size):
 def connect(stack, port, seat, characters=False):
     deadline = time.monotonic() + 5
     while True:
-        peer = socket.create_connection(("localhost", port), timeout=5)
+        peer = loopback(port)
         peer.sendall(bytes([seat | 0x40 | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
-            assert seed == 41027 and generator in (2, 3, 4)
+            assert seed == 41027 and generator in (2, 3, 4, 5)
             return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
@@ -51,6 +59,37 @@ def start_host(stack, command, *extra):
     stack.callback(host.kill)
     port = int(host.stdout.readline().removeprefix("Hosting on port "))
     return host, port
+
+
+def check_strata(stack, command, save):
+    shaft = [(-2, y, -1, 0) for y in range(6, -16, -1)]
+    with save.open("wb") as out:
+        out.write(struct.pack(">iii", 0x434D3505, 41027, 5))
+        for x, y, pick in [(-1.5, -15, True), (.5, 7, False)]:
+            out.write(struct.pack(">i4d?3iB", 0, x, y, -.5, 0, False, 3, 0, 0, 0))
+            out.write(bytes(36) + bytes([pick]))
+        out.write(struct.pack(">i", len(shaft)))
+        for cell in shaft:
+            out.write(struct.pack(">3iB", *cell))
+        out.write(bytes(4))
+    host, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    floor = struct.pack(">BiBddib3i", 5, 1, 0, 0, -1.52, 0, -1, -2, -16, -1)
+    assert edit_frame(a, floor) == (0, [(0, 0)] * 18, shaft)
+    wall = struct.pack(">BiBddib3i", 5, 2, 0, 0, 0, 0, -1, -1, -14, -1)
+    shaft.append((-1, -14, -1, 0))
+    mined = edit_frame(a, wall)
+    assert mined == (0, [(11, 1)] + [(0, 0)] * 17, shaft), mined
+    observed = edit_frame(b, edit_request(2))
+    assert observed == (0, [(0, 0)] * 18, shaft)
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, _ = connect(stack, port, 2)
+    a, _ = connect(stack, port, 1)
+    assert edit_frame(b, edit_request(2)) == observed and edit_frame(a, wall) == mined
+    print("Foundation resisted a pick, both seats saw stone mined, one drop survived restart.")
 
 
 def check_m5_upgrade(stack, command, save):
@@ -207,7 +246,7 @@ def check_storage(stack, command, crash_command, folder):
     a.sendall(box_request(1, 1, 0, 7, True))
     assert crash.wait(timeout=10) == 73
     staged = save.with_suffix(".save.tmp").read_bytes()
-    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack(">10i", staged[-40:])[0] == 4
+    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack(">11i", staged[-44:])[0] == 4
     host, port = start_host(stack, command, save)
     a, cursor = connect(stack, port, 1)
     before = box_frame(a, 1)
@@ -409,7 +448,7 @@ def main():
         _, port = start_host(stack, command)
         a, _ = connect(stack, port, 1)
         b, _ = connect(stack, port, 2)
-        with socket.create_connection(("localhost", port), timeout=5) as duplicate:
+        with loopback(port) as duplicate:
             duplicate.sendall(bytes([1]))
             assert receive(duplicate, 1) == bytes([0])
         a.sendall(struct.pack(">Bi", 1, 7))
@@ -448,6 +487,7 @@ def main():
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
         check_poses(stack, command)
+        check_strata(stack, command, Path(folder) / "shaft.save")
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")

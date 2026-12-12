@@ -6,7 +6,7 @@ import java.util.function.IntConsumer;
 
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
-    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504;
+    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -27,12 +27,12 @@ final class SharedSave implements AutoCloseable {
     record Settings(int seed, int generator) {}
 
     Settings settings(Integer requested) throws IOException {
-        if (Files.notExists(path)) return new Settings(requested == null ? 41027 : requested,TripWorld.WILD);
+        if (Files.notExists(path)) return new Settings(requested == null ? 41027 : requested,TripWorld.STRATA);
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             in.readInt(); // open validates the format and full contents before hosting
             int seed = in.readInt(), generator = in.readInt();
             if (requested != null && seed != requested) throw new IOException("Seed differs from the saved meadow");
-            if (generator != 2 && generator != TripWorld.EXPEDITION && generator != TripWorld.WILD) throw new IOException("Unknown shared generator");
+            if (generator != 2 && generator != TripWorld.EXPEDITION && generator != TripWorld.WILD && generator != TripWorld.STRATA) throw new IOException("Unknown shared generator");
             return new Settings(seed,generator);
         }
     }
@@ -41,7 +41,7 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(TOOLS);
+            out.writeInt(STRATA);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             for (int i = 0; i < players.length; i++) {
@@ -72,7 +72,7 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS) || in.readInt() != world.seed || in.readInt() != world.version)
+            if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
@@ -85,21 +85,21 @@ final class SharedSave implements AutoCloseable {
                         || !Double.isFinite(w.y) || !Double.isFinite(w.z) || !Double.isFinite(w.verticalSpeed))
                     throw new IOException("Invalid player in shared session");
                 w.bag.read(in);
-                w.pick = format == TOOLS && in.readBoolean();
+                w.pick = format >= TOOLS && in.readBoolean();
                 w.selectSlot(belt);
             }
             int count = in.readInt();
             if (count < 0) throw new IOException("Invalid shared edit count");
             for (int i = 0; i < count; i++) {
                 var edit = SharedEdit.read(in,format != MINING_ONLY);
-                if (!world.inside(edit.cell()) || edit.kind() >= TripWorld.BLOCK_NAMES.length
+                if (!world.inside(edit.cell()) || edit.cell().y()==world.minY || edit.kind() >= TripWorld.BLOCK_NAMES.length
                         || (world.tile(edit.cell()) == 0) == (edit.kind() == 0))
                     throw new IOException("Invalid shared terrain change");
                 world.setTile(edit.cell(),edit.kind());
                 changes.add(edit);
             }
-            if (format == STORAGE || format == TOOLS)
-                world.readStacks(in,world.boxes,TripWorld.BOX,TripWorld.BLOCK_NAMES.length-1);
+            if (format >= STORAGE)
+                world.readStacks(in,world.boxes,TripWorld.BOX,format >= STRATA ? TripWorld.STONE : TripWorld.TRAIL_MARKER);
             // The generator has no natural boxes. Every placed box needs one inventory.
             for (var entry : world.edits.entrySet())
                 if (entry.getValue() == TripWorld.BOX && !world.boxes.containsKey(entry.getKey()))

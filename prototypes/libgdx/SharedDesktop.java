@@ -140,7 +140,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (box) {
             if (in.readBoolean()) {
                 int[] contents = world.boxes.computeIfAbsent(pack.container, cell -> new int[TripWorld.BLOCK_NAMES.length]);
-                for (int k=1; k<contents.length; k++) contents[k] = in.readInt();
+                for (int k=1; k<=world.lastMaterial(); k++) contents[k] = in.readInt();
                 pack.boxReply(contents);
             } else {
                 pack.pendingTransfer = null;
@@ -288,7 +288,7 @@ class SharedDesktop extends ApplicationAdapter {
             + "   |   " + world.toolName() + "   |   Seed " + world.seed,14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
-        if (!peer.covers(top-38)) font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Z "+TripWorld.floor(world.z)
+        if (!peer.covers(top-38)) font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
             +"     |     "+partner,14,top-38);
         if (!peer.covers(top-62)) font.draw(hud,routeHint(),14,top-62);
         String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place/use   1-9 belt   Esc release mouse"
