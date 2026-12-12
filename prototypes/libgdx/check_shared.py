@@ -485,6 +485,11 @@ def main():
                 stack.callback(proc.kill)
                 return proc
 
+            _, port = start_host(stack, command, Path(folder) / "miners.save")
+            viewer, actor = client(1, "characters"), client(2, "characters")
+            assert actor.wait(timeout=75)==0 and viewer.wait(timeout=75)==0
+            print("Player label, facing, crouch, stride, jump, mining swing and departure passed.")
+
             expedition = Path(folder) / "expedition.save"
             host, port = start_host(stack, command, expedition, "-3")
             scout, builder = client(1, "outward"), client(2, "outward")

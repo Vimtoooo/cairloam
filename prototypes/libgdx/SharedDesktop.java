@@ -3,7 +3,6 @@ import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.*;
 import com.badlogic.gdx.graphics.g3d.*;
-import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.JsonReader;
 import java.io.*;
@@ -20,7 +19,9 @@ class SharedDesktop extends ApplicationAdapter {
     int player, revision, peerAmber;
     boolean peerPresent;
     double peerX, peerY, peerZ, yaw, pitch;
-    private boolean peerCrouched;
+    boolean peerCrouched, peerAirborne;
+    float peerYaw, peerPitch;
+    int peerGesture;
     private int lastIntent;
     private long nextPoll;
     String disconnected;
@@ -28,7 +29,7 @@ class SharedDesktop extends ApplicationAdapter {
     TripTerrain terrain;
     private PerspectiveCamera camera;
     private ModelBatch models;
-    private ModelInstance peer;
+    FieldMiner peer;
     private RidgeGrazer grazer;
     private SpriteBatch hud;
     private BitmapFont font;
@@ -56,7 +57,7 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
@@ -72,15 +73,7 @@ class SharedDesktop extends ApplicationAdapter {
     public void create() {
         if (world == null) prepare();
         models = new ModelBatch();
-        var builder = new ModelBuilder();
-        builder.begin();
-        var body = builder.part("miner", GL20.GL_TRIANGLES,
-            VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked, new Material());
-        body.setColor(.22f,.52f,.62f,1);
-        body.box(0,.70f,0,.52f,1.4f,.46f);
-        body.setColor(.83f,.67f,.45f,1);
-        body.box(0,1.6f,0,.40f,.40f,.40f);
-        peer = new ModelInstance(builder.end());
+        peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.near = .05f;
@@ -171,6 +164,8 @@ class SharedDesktop extends ApplicationAdapter {
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
         world.pick = in.readBoolean();
+        peerYaw = in.readFloat(); peerPitch = in.readFloat();
+        peerAirborne = in.readBoolean(); peerGesture = in.readInt();
         int belt = in.readUnsignedByte();
         world.bag.read(in);
         world.selectSlot(belt);
@@ -280,27 +275,25 @@ class SharedDesktop extends ApplicationAdapter {
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet())
             if (terrain.visible(camera,entry.getKey())) models.render(entry.getValue());
-        if (peerPresent) {
-            peer.transform.setToTranslation((float)peerX,(float)peerY,(float)peerZ)
-                .scale(1,peerCrouched ? .53f : 1,1);
-            models.render(peer);
-        }
+        if (peerPresent && disconnected==null) peer.draw(models,this,Gdx.graphics.getDeltaTime());
+        else peer.hide();
         grazer.position(world);
         models.render(grazer.model);
         models.end();
         hud.setProjectionMatrix(projection);
         hud.begin();
+        if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
-        font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
+        if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
             + "   |   " + world.toolName() + "   |   Seed " + world.seed,14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
-        font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Z "+TripWorld.floor(world.z)
+        if (!peer.covers(top-38)) font.draw(hud,bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Z "+TripWorld.floor(world.z)
             +"     |     "+partner,14,top-38);
-        font.draw(hud,routeHint(),14,top-62);
+        if (!peer.covers(top-62)) font.draw(hud,routeHint(),14,top-62);
         String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place/use   1-9 belt   Esc release mouse"
             : "Click to control this miner";
-        font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
+        if (!peer.covers(top-86)) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
         pack.draw(hud,font,world);
@@ -326,7 +319,7 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void dispose() {
         closeSocket();
-        terrain.dispose(); models.dispose(); peer.model.dispose(); grazer.model.model.dispose();
+        terrain.dispose(); models.dispose(); peer.dispose(); grazer.model.model.dispose();
         hud.dispose(); font.dispose(); pack.dispose();
     }
 }

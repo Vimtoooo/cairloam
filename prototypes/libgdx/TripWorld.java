@@ -111,6 +111,10 @@ final class TripWorld {
     record RayHit(Cell cell, Cell previous) {}
 
     RayHit trace(float px, float py, float pz, float dx, float dy, float dz) {
+        return trace(px,py,pz,dx,dy,dz,5);
+    }
+
+    RayHit trace(float px,float py,float pz,float dx,float dy,float dz,float range) {
         // Traverse crossed grid planes in order. The preceding voxel shares the hit face.
         int[] cell = {TripWorld.floor(px), TripWorld.floor(py), TripWorld.floor(pz)};
         float[] origin = {px,py,pz}, direction = {dx,dy,dz};
@@ -123,7 +127,7 @@ final class TripWorld {
         while (true) {
             int axis = next[0] < next[1] ? 0 : 1;
             if (next[2] < next[axis]) axis = 2;
-            if (next[axis] > 5) return null;
+            if (next[axis] > range) return null;
             var previous = new TripWorld.Cell(cell[0],cell[1],cell[2]);
             cell[axis] += direction[axis] > 0 ? 1 : -1;
             next[axis] += stride[axis];
