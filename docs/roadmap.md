@@ -2,7 +2,9 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Field pack usability.** The [ingredient preview](specs/09-field-pack.md#ingredient-preview) is in review. Check costs against the player's own belt and carry slots at a hand grid and a shared bench. First-time usability still needs a player.
+**World creation.** [Seed guidance and recovery](specs/10-home-screen.md#world-seeds) are in review. Both creation menus explain the blank seed field. Pause to see the seed in either mode.
+
+**Field pack usability.** The [ingredient preview](specs/09-field-pack.md#ingredient-preview) merged in PR #30. First-time usability still needs a player.
 
 **Lighting performance.** [Day and night](specs/02-exploration.md#day-and-night) and [torchlight](specs/02-exploration.md#torchlight) merged in PRs #26 and #27. The [sustained edit checks](specs/02-exploration.md#sustained-lighting-edits) and shared terrain scan merged in PR #28. Human visibility and recipe balance remain open.
 
