@@ -7,7 +7,9 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
-    static final int EXPLORER = 0x40;
+    static final int EXPLORER = 0x40, CHARACTERS = 0x20;
+    private final double[] lookPitch = new double[2];
+    private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
     static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9;
     private int lastPlacementRevision;
@@ -147,7 +149,7 @@ final class SharedMining {
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
             int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
-            Pattern pattern, int swap, Transfer transfer, boolean explorer) throws IOException {
+            Pattern pattern, int swap, Transfer transfer, int capabilities) throws IOException {
         boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
@@ -159,6 +161,8 @@ final class SharedMining {
         if (belt >= 0) w.selectSlot(belt);
         movement[player] = keys;
         heading[player] = yaw;
+        lookPitch[player] = pitch;
+        int beforeEdit = changes.size();
         lastInput[player] = System.nanoTime();
         boolean crafted = false;
         int[] box = null;
@@ -196,6 +200,7 @@ final class SharedMining {
                 }
             }
         }
+        if (changes.size() != beforeEdit) gestures[player]++;
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);
@@ -211,7 +216,14 @@ final class SharedMining {
         }
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
-        if (explorer) snapshot.writeBoolean(w.pick);
+        if ((capabilities & EXPLORER) != 0) snapshot.writeBoolean(w.pick);
+        if ((capabilities & CHARACTERS) != 0) {
+            int other = 1-player;
+            snapshot.writeFloat((float)Math.IEEEremainder(heading[other], Math.PI*2));
+            snapshot.writeFloat((float)Math.clamp(lookPitch[other],-1.52,1.52));
+            snapshot.writeBoolean(players[other].verticalSpeed != 0);
+            snapshot.writeInt(gestures[other]);
+        }
         if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
         else {
             int[] totals = w.bag.totals();
@@ -258,8 +270,9 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
-            boolean explorer = (request & EXPLORER) != 0;
-            player = admit(request & ~EXPLORER);
+            int capabilities = request & (EXPLORER | CHARACTERS);
+            boolean explorer = (capabilities & EXPLORER) != 0;
+            player = admit(request & ~capabilities);
             out.writeByte(player + 1);
             if (player >= 0) {
                 out.writeInt(lastIntent[player]);
@@ -298,7 +311,7 @@ final class SharedMining {
                     var transfer = action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
                     frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
-                        placement, pattern, swap, transfer, explorer);
+                        placement, pattern, swap, transfer, capabilities);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);

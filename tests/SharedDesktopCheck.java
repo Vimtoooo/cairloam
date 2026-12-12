@@ -13,7 +13,7 @@ public class SharedDesktopCheck extends SharedDesktop {
     private final long deadline = System.nanoTime() + 65_000_000_000L;
     private boolean click, rightClick, back, westSent, eastSent;
     private int amberPixel, inventoryFrames;
-    private boolean centered, toggle, sprint, jump, knap;
+    private boolean centered, toggle, sprint, jump, knap, crouch;
     private int step, mouseX, mouseY;
 
     private final String mode;
@@ -46,7 +46,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                     && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
                 case "isKeyJustPressed" -> knap && args[0].equals(Input.Keys.U) || ((inventoryFrames < 2 || toggle) && args[0].equals(Input.Keys.E)) || mode.equals("play") && revision >= 2
                     && args[0].equals(Input.Keys.NUM_1 + player + 2);
-                case "isKeyPressed" -> back && args[0].equals(Input.Keys.S)
+                case "isKeyPressed" -> crouch && args[0].equals(Input.Keys.SHIFT_LEFT) || back && args[0].equals(Input.Keys.S)
                     || sprint && (args[0].equals(Input.Keys.W) || args[0].equals(Input.Keys.CONTROL_LEFT))
                     || jump && args[0].equals(Input.Keys.SPACE);
                 case "getX" -> mouseX;
@@ -361,6 +361,52 @@ public class SharedDesktopCheck extends SharedDesktop {
         step++;
     }
 
+    private void characters() {
+        yaw=player==1 ? 0 : Math.PI;
+        pitch=player==1 ? -.16 : 0;
+        if (player==2) {
+            crouch=seen("portrait") && !seen("low");
+            back=seen("low") && !seen("stride");
+            jump=seen("stride") && !seen("air");
+            if (seen("air") && !peerAirborne && !seen("dug") && world.y==7 && revision==0) {
+                aim(TripWorld.floor(world.x),6,0);
+                click=true;
+            } else click=false;
+            super.render();
+            if (seen("dug")) Gdx.app.exit();
+            return;
+        }
+        if (step==1) yaw=Math.PI;
+        var wall = new TripWorld.Cell(-1,8,-1);
+        if (step==2) world.setTile(wall,TripWorld.SOIL);
+        super.render();
+        if (seen("dug") && !peerPresent) {
+            TripReplay.check(!peer.labelVisible,"Offline nameplate");
+            Gdx.app.exit();
+        }
+        if (!peerPresent) return;
+        if (step==0 && peer.labelVisible && Math.abs(peerYaw)>3 && terrain.loaded.size()>20) {
+            TripReplay.check(peer.name.equals("Player B"),"Wrong seat label");
+            var pix = com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0,0,640,480);
+            int stripe=pix.getPixel((int)peer.labelX,(int)peer.labelY+1);
+            TripReplay.check((stripe>>>24)>220 && ((stripe>>>16)&255)>140,"Missing nameplate stripe");
+            var capture=signals.resolve("miner.png");
+            com.badlogic.gdx.graphics.PixmapIO.writePNG(Gdx.files.absolute(capture.toString()),pix,6,true);
+            pix.dispose();
+            step++;
+        } else if (step==1) {
+            TripReplay.check(!peer.labelVisible,"Label behind camera");
+            step++;
+        } else if (step==2) {
+            TripReplay.check(!peer.labelVisible,"Label through a solid wall");
+            world.setTile(wall,0);
+            mark("portrait"); step++;
+        } else if (step==3 && peerCrouched && peer.labelVisible) { mark("low"); step++; }
+        else if (step==4 && Math.abs(peer.stepAngle)>5) { mark("stride"); step++; }
+        else if (step==5 && peerAirborne) { mark("air"); step++; }
+        else if (step==6 && peer.swingAngle>10) { mark("dug"); step++; }
+    }
+
     public void render() {
         if (inventoryFrames < 2) {
             super.render();
@@ -370,6 +416,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         }
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at step "+step+" X "+world.x+" revision " + revision);
+        if (mode.equals("characters")) { characters(); return; }
         if (mode.equals("outward") || mode.equals("return")) { expedition(mode.equals("return")); return; }
         if (mode.equals("storage")) { shareBox(); return; }
         if (mode.equals("craft")) { craftAtCamp(); return; }
