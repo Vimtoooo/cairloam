@@ -1,7 +1,7 @@
 # Current state
 
-**Active story.** [Shared crafting](specs/08-shared-worlds.md#shared-crafting) is implemented for review on 2026-12-12. Both miners can use the field pack or a placed bench for amber masonry and field benches. The host owns ingredient spending, results and belt swaps. The shared save format is unchanged.
+**Active story.** [Shared storage](specs/08-shared-worlds.md#shared-storage) is implemented for review on 2026-12-12. A workbench now unlocks the storage box recipe. Two miners can browse the same box and move materials between the box and their personal packs. Empty a shared box before breaking it.
 
-- **Evidence.** The packaged Windows checks covered personal crafting, bench access and removal across two windows, lost replies, rejoin and B-first restart. Home-screen and solo regressions passed. See [SC-AC1 through SC-AC3](specs/08-shared-worlds.md#shared-crafting).
-- **Next step.** Review the [two-player controls](../prototypes/libgdx/README.md#two-player-shared-meadow) with both clients on this build. The owner handles merge. [ADR 0002](adr/0002-shared-host.md) remains proposed. Shared storage is a separate follow-up.
+- **Evidence.** Two packaged Windows clients exchanged four of seven soil. Socket checks covered a contested withdrawal, capacity limits, replacement boxes, a lost reply, B-first restart and interruption before publication. The home-screen and solo checks passed.
+- **Next step.** Review the [two-player controls](../prototypes/libgdx/README.md#two-player-shared-meadow) with a disposable world. The next checkpoint upgrades older shared saves. Use the same build for host and clients. The owner handles merge. [ADR 0002](adr/0002-shared-host.md) remains proposed.
 - **Independent playtests.** The isolated first-time [ridgeglass session](specs/03-ridge-survival.md) is prepared for later. [Field pack usability](specs/09-field-pack.md), bench balance and physical control feel still need human observations.

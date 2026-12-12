@@ -130,6 +130,70 @@ public class SharedDesktopCheck extends SharedDesktop {
         pitch = Math.atan2(y+.99-world.y-1.6,Math.hypot(dx,dz));
     }
 
+    private void shareBox() {
+        toggle = click = rightClick = false;
+        var box = new TripWorld.Cell(-1,7,0);
+        if (player == 1) {
+            switch (step) {
+                case 0 -> { aim(-2,7,-2); rightClick = true; }
+                case 1 -> packClick(480,201); // Storage box at the bench
+                case 2 -> packClick(300,88);
+                case 3 -> {
+                    TripReplay.check(world.bag.kind[1]==TripWorld.BOX && world.bag.count(TripWorld.SOIL)==7,
+                        "Storage recipe cost or output");
+                    packClick(73,30);
+                }
+                case 4 -> toggle = true;
+                case 5 -> { aim(-1,6,0); rightClick = true; }
+                case 6 -> { aim(-1,7,0); rightClick = true; }
+                case 7 -> {
+                    TripReplay.check(box.equals(pack.container), "Builder could not open box");
+                    if (!seen("box-open")) { super.render(); return; }
+                    packClick(35,30);
+                    click = false;
+                    rightClick = true;
+                }
+                default -> {
+                    super.render();
+                    if (world.tile(box)==0) {
+                        TripReplay.check(pack.container==null && pack.open && world.bag.count(TripWorld.SOIL)==3,
+                            "Removed box still open or wrong personal inventory");
+                        Gdx.app.exit();
+                    }
+                    return;
+                }
+            }
+        } else {
+            switch (step) {
+                case 0 -> {
+                    if (world.tile(box)!=TripWorld.BOX) { super.render(); return; }
+                    aim(-1,7,0);
+                    rightClick = true;
+                }
+                case 1 -> {
+                    TripReplay.check(box.equals(pack.container), "Observer could not open box");
+                    if (!seen("box-open")) mark("box-open");
+                    if (world.boxes.get(box)[TripWorld.SOIL]!=4) { super.render(); return; }
+                    packClick(250,215);
+                }
+                case 2 -> {
+                    TripReplay.check(world.bag.count(TripWorld.SOIL)==4 && world.boxes.get(box)[TripWorld.SOIL]==0,
+                        "Observer withdrawal did not empty the box");
+                    toggle = true;
+                }
+                case 3 -> click = true;
+            }
+        }
+        super.render();
+        if (player==1 && step==7)
+            TripReplay.check(world.boxes.get(box)[TripWorld.SOIL]==4, "Half transfer failed");
+        if (player==2 && step==3) {
+            TripReplay.check(world.tile(box)==0 && world.bag.count(TripWorld.BOX)==1, "Empty box not recovered");
+            Gdx.app.exit();
+        }
+        step++;
+    }
+
     private void craftAtCamp() {
         toggle = click = rightClick = false;
         var bench = new TripWorld.Cell(-1,7,0);
@@ -197,6 +261,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         }
         if (System.nanoTime() > deadline)
             throw new AssertionError("Player " + player + " timed out at revision " + revision);
+        if (mode.equals("storage")) { shareBox(); return; }
         if (mode.equals("craft")) { craftAtCamp(); return; }
         if (mode.equals("build") || mode.equals("visit")) { buildAtCamp(); return; }
         if (!mode.equals("play")) {

@@ -95,3 +95,16 @@ The shared catalog uses the existing field bench and amber masonry patterns. Sto
 On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed SC-AC1 through SC-AC3 with disposable Windows sessions. A made a bench through E and placed it. B used it to craft masonry and returned to the hand grid when A removed it. Socket checks preserved all 18 full stacks on rejection, refused a storage pattern even with enough materials and accepted a supported pattern at the same bench. A lost reply and repeated belt swap caused no duplicate change. Both packs and the bench survived a forced restart with B first.
 
 `python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_replay.py --mesh-order` passed. Input was scripted. The interruption during publication still uses a mining action. The crafting recovery case stops the host after a committed craft.
+
+## Shared storage
+
+- **SS-AC1.** At a placed workbench, craft a storage box from two soil and one masonry. Place it and have both miners open it. A deposits half of seven soil. Both see four stored and A keeps three. B can withdraw into B's own pack.
+- **SS-AC2.** Both miners request the same remaining stack at once. Exactly one receives it. A full pack leaves the box unchanged and a nearly full pack takes only what fits. Reject stale or unreachable targets and never break a nonempty box.
+- **SS-AC3.** Lose a transfer response, reconnect and retry. Restart with B first. Recover the same contents and ordered packs without a second transfer. Interrupt a transfer before publication and recover the previous complete state.
+- **SS-AC4.** Empty the box and break it while the other miner is looking inside. The view closes and the breaker gets one empty box. An old request cannot affect a replacement at the same coordinates.
+
+The [shared crafting](#shared-crafting) catalog now includes the workbench storage pattern. [Solo storage](06-gather-and-store.md) keeps its spill and pickup behavior.
+
+On 2026-12-12, `python prototypes/libgdx/check_shared.py --rendered` passed SS-AC1 through SS-AC4 on Windows. The [graphical check](../../tests/SharedDesktopCheck.java) started with a bench, nine soil and one masonry in a disposable session. A made and placed the box. B watched four soil arrive, took them and broke the empty box. A returned to the field pack with three soil. Socket tests rejected a changed source count and a replaced box. A forced halt after flushing four stored soil left seven in the committed pack and zero in the committed box. The published transfer later reopened with three carried and four stored.
+
+A separate disposable check started two boxes with seven and nine soil, withdrew half from the first, killed the host and recovered three and nine respectively. `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_replay.py --mesh-order` and `python scripts/check_docs.py` passed. Graphical input was scripted. Use the [same build on both clients](../../prototypes/libgdx/README.md#two-player-shared-meadow) and keep a copy before upgrading older saves. The [proposed host decision](../adr/0002-shared-host.md) describes the format change.

@@ -71,7 +71,7 @@ def check_m5_upgrade(stack, command, save):
     assert cursor == 9 and exchange(a, 0, 0) == (0, 0, 2, 0)
 
 
-def frame_header(action, seat, intent, support=None, belt=-1):
+def frame_header(action, seat, intent, support=None, belt=-1, since=0):
     # Both miners stand on the level meadow, facing the center of a top face.
     yaw = pitch = 0.
     if support is not None:
@@ -80,7 +80,7 @@ def frame_header(action, seat, intent, support=None, belt=-1):
         dz = z + 1.
         yaw = math.atan2(dz, dx)
         pitch = math.atan2(y + .99 - 8.6, math.hypot(dx, dz))
-    return struct.pack(">BiBddib", action, intent, 0, yaw, pitch, 0, belt)
+    return struct.pack(">BiBddib", action, intent, 0, yaw, pitch, since, belt)
 
 
 def edit_request(seat, intent=0, support=None, destination=None, belt=-1, material=1, support_kind=1):
@@ -120,7 +120,7 @@ def craft(peer, request, accepted):
 
 
 def check_craft_limits(stack, command, save):
-    # A has no spare slot after paying. B can afford a solo-only storage box.
+    # A has no spare slot after paying. B can afford a storage box at the bench.
     bench = (-1, 7, 0)
     with save.open("wb") as out:
         out.write(struct.pack(">iii", 0x434D3502, 41027, 2))
@@ -136,11 +136,101 @@ def check_craft_limits(stack, command, save):
     assert craft(a, craft_request(1, 1, [1]*4), False) == full
     before = edit_frame(b, edit_request(2))
     crate = [1,0,1,0,3,0,0,0,0]
-    assert craft(b, craft_request(2, 1, crate, bench), False) == before
-    # A valid pattern at the very same bench must work.
-    result = craft(b, craft_request(2, 2, [1,1,0,1,1,0,0,0,0], bench), True)
-    assert result[1][:2] == [(8, 1), (3, 1)]
-    print("Full pack and unsupported storage pattern preserved ingredients.")
+    assert craft(b, craft_request(2, 1, crate, (1, 6, 0)), False) == before
+    result = craft(b, craft_request(2, 2, crate, bench), True)
+    assert result[1][:2] == [(1, 2), (7, 1)]
+    print("Full pack rejection and bench-only storage recipe passed.")
+
+
+BOX = (-1, 7, 0)
+
+
+def storage_fixture(save, packs, soil=0, *, bench=False):
+    with save.open("wb") as out:
+        out.write(struct.pack(">iii", 0x434D3503, 41027, 2))
+        for x, bag in zip((-1.5, .5), packs, strict=True):
+            out.write(struct.pack(">i4d?3iB", 0, x, 7, -.5, 0, False, 3, 0, 0, 0))
+            out.write(bag.ljust(36, bytes(1)))
+        if bench:
+            out.write(struct.pack(">4iBi", 1, -2, 7, -2, 8, 0))
+        else:
+            out.write(struct.pack(">4iB", 1, *BOX, 7))
+            out.write(struct.pack(">14i", 1, *BOX, soil, *([0]*9)))
+
+
+def box_request(seat, intent=0, slot=-1, count=0, half=False, since=1, aim=BOX):
+    data = frame_header(9, seat, intent, aim, since=since) + struct.pack(">3i", *BOX)
+    if intent:
+        data += struct.pack(">bBi?", slot, 1, count, half)
+    return data
+
+
+def box_frame(peer, *args, **kwargs):
+    peer.sendall(box_request(*args, **kwargs))
+    stored = struct.unpack(">10i", receive(peer, 40)) if receive(peer, 1)[0] else None
+    _, slots, _ = read_frame(peer)
+    return (stored[0] if stored else None), slots
+
+
+def check_storage(stack, command, crash_command, folder):
+    save = Path(folder) / "box.save"
+    storage_fixture(save, [bytes([1, 7]), b""])
+    crash, port = start_host(stack, crash_command, save)
+    a, _ = connect(stack, port, 1)
+    a.sendall(box_request(1, 1, 0, 7, True))
+    assert crash.wait(timeout=10) == 73
+    staged = save.with_suffix(".save.tmp").read_bytes()
+    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack(">10i", staged[-40:])[0] == 4
+    host, port = start_host(stack, command, save)
+    a, cursor = connect(stack, port, 1)
+    before = box_frame(a, 1)
+    assert cursor == 0 and before[0] == 0 and before[1][0] == (1, 7)
+    assert box_frame(a, 1, 1, 0, 7, aim=(-3, 6, -1)) == (None, before[1])
+    b, _ = connect(stack, port, 2)
+    a.sendall(box_request(1, 2, 0, 7, True))
+    deadline = time.monotonic() + 5
+    while box_frame(b, 2)[0] != 4:
+        assert time.monotonic() < deadline
+    a.close()
+    a, cursor = connect(stack, port, 1)
+    after = box_frame(a, 1, 2, 0, 3)
+    assert cursor == 2 and after[0] == 4 and after[1][0] == (1, 3)
+    assert edit_frame(b, edit_request(2, 1, BOX))[2] == [(*BOX, 7)]
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, _ = connect(stack, port, 2)
+    a, cursor = connect(stack, port, 1)
+    assert cursor == 2 and box_frame(a, 1, 2, 0, 3) == after
+    assert box_frame(b, 2)[0] == 4
+    ready = Barrier(2)
+    def take(seat):
+        ready.wait(timeout=5)
+        return box_frame((a,b)[seat-1], seat, 3, count=4)
+    with ThreadPoolExecutor(2) as workers:
+        results = list(workers.map(take, (1,2)))
+    assert [r[0] for r in results] == [0, 0]
+    assert [r[1][0][1] for r in results] in ([7, 0], [3, 4])
+    broken = edit_frame(a, edit_request(1, 4, BOX))
+    assert broken[1][1] == (7, 1) and broken[2][-1] == (*BOX, 0)
+    replaced = edit_frame(a, edit_request(1, 5, (-1, 6, 0), BOX, belt=1, material=7))
+    assert replaced[2][-1] == (*BOX, 7)
+    amount = replaced[1][0][1]
+    assert box_frame(a, 1, 6, 0, amount) == (None, replaced[1])
+    assert box_frame(a, 1, 7, 0, amount, since=3)[0] == amount
+    # The observed count is a precondition. A stale withdrawal must not take newer deposits.
+    assert box_frame(a, 1, 8, count=amount-1, since=3)[0] == amount
+    remaining, slots = box_frame(a, 1, 9, count=amount, half=True, since=3)
+    assert remaining == amount//2 and slots[0] == (1, amount-remaining)
+
+    limits = Path(folder) / "capacity.save"
+    storage_fixture(limits, [bytes([1,32])*18, bytes([1,31])+bytes([1,32])*17], 5)
+    _, port = start_host(stack, command, limits)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    assert box_frame(a, 1, 1, count=5) == (5, [(1,32)]*18)
+    assert box_frame(b, 2, 1, count=5) == (4, [(1,32)]*18)
+    print("Shared box race, capacity, stale targets, lost response and interrupted transfer passed.")
 
 
 def check_crafting(stack, command, save):
@@ -332,6 +422,7 @@ def main():
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")
         check_craft_limits(stack, command, Path(folder) / "limits.save")
+        check_storage(stack, command, [java, "-cp", runtime, "SharedSaveInterrupt"], folder)
         save = Path(folder) / "interrupted.save"
         crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)
         a, _ = connect(stack, port, 1)
@@ -363,6 +454,14 @@ def main():
                     "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
                 stack.callback(proc.kill)
                 return proc
+
+            shared_box = Path(folder) / "graphical-box.save"
+            storage_fixture(shared_box, [bytes([1, 9, 3, 1]), b""], bench=True)
+            _, port = start_host(stack, command, shared_box)
+            builder, visitor = client(1, "storage"), client(2, "storage")
+            assert builder.wait(timeout=60) == 0
+            assert visitor.wait(timeout=60) == 0
+            print("Two windows crafted, placed, shared, emptied and recovered a storage box.")
 
             _, port = start_host(stack, command, Path(folder) / "workshop.save")
             builder, artisan = client(1, "craft"), client(2, "craft")
