@@ -94,6 +94,30 @@ def check_clock(stack, command, save):
     print("Shared clock, late join, empty host and B-first restart passed.")
 
 
+def check_torch(stack, command, save):
+    storage_fixture(save, [bytes([2, 1, 1, 1]), b""], bench=True)
+    host, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    assert craft(a, craft_request(1, 1, [2, 0, 1, 0]), True)[1][0] == (12, 1)
+    cell = (-1, 7, 0)
+    place = edit_request(1, 2, (-1, 6, 0), cell, material=12)
+    placed = edit_frame(a, place)
+    assert placed[2][-1] == (*cell, 12) and placed[1] == [(0, 0)] * 18
+    assert edit_frame(b, edit_request(2))[2] == placed[2]
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, _ = connect(stack, port, 2)
+    a, _ = connect(stack, port, 1)
+    assert edit_frame(b, edit_request(2))[2] == placed[2] and edit_frame(a, place) == placed
+    mine = edit_request(2, 1, cell)
+    removed = edit_frame(b, mine)
+    assert removed[2][-1] == (*cell, 0) and removed[1][0] == (12, 1)
+    assert edit_frame(b, mine) == removed and edit_frame(a, edit_request(1))[2] == removed[2]
+    print("Both seats recovered a torch and agreed on one removal.")
+
+
 def check_strata(stack, command, save):
     shaft = [(-2, y, -1, 0) for y in range(6, -16, -1)]
     with save.open("wb") as out:
@@ -279,7 +303,7 @@ def check_storage(stack, command, crash_command, folder):
     a.sendall(box_request(1, 1, 0, 7, True))
     assert crash.wait(timeout=10) == 73
     staged = save.with_suffix(".save.tmp").read_bytes()
-    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack(">11i", staged[-44:])[0] == 4
+    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack(">12i", staged[-48:])[0] == 4
     host, port = start_host(stack, command, save)
     a, cursor = connect(stack, port, 1)
     before = box_frame(a, 1)
@@ -521,6 +545,7 @@ def main():
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
         check_poses(stack, command)
         check_clock(stack, command, Path(folder) / "clock.save")
+        check_torch(stack, command, Path(folder) / "torch.save")
         check_strata(stack, command, Path(folder) / "shaft.save")
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")

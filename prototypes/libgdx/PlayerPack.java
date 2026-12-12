@@ -11,7 +11,7 @@ final class PlayerPack {
     private static final int INK = 0x192320ff, PANEL = 0x26332fff, SLOT = 0x35443fff,
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff};
     private final Texture pixel;
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -41,6 +41,13 @@ final class PlayerPack {
             p.fillTriangle(2,9,16,16,16,30); p.fillTriangle(2,9,16,30,2,23);
             p.setColor(tint.mul(.74f,.74f,.74f,1));
             p.fillTriangle(16,16,30,9,30,23); p.fillTriangle(16,16,30,23,16,30);
+            if (i == TripWorld.TORCH) {
+                p.setBlending(Pixmap.Blending.None);
+                p.setColor(0); p.fill();
+                p.setColor(0x965331ff); p.fillRectangle(13,12,6,19);
+                p.setColor(0xff902bff); p.fillRectangle(9,6,14,10);
+                p.setColor(0xffec83ff); p.fillRectangle(12,2,8,10);
+            }
             if (i == TripWorld.TRAIL_MARKER) {
                 p.setColor(0); p.fill();
                 p.setColor(0x647b7dff); p.fillRectangle(3,21,26,8);
@@ -97,7 +104,7 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
-        return (!r.bench || bench(w)) && (r!=TripWorld.Recipe.PICK || w.version>=2);
+        return (!r.bench || bench(w)) && (w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT));
     }
     private java.util.List<TripWorld.Recipe> patterns() {
         return shared ? TripWorld.Recipe.shared : TripWorld.Recipe.catalog;

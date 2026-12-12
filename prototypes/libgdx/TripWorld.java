@@ -11,8 +11,8 @@ final class TripWorld {
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
     // Foundation is terrain only, outside the inventory material range.
-    static final int STONE = 11, FOUNDATION = 12;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone"};
+    static final int STONE = 11, TORCH = 12, FOUNDATION = 13;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -265,12 +265,14 @@ final class TripWorld {
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
+        static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
         private static List<Recipe> sharedCatalog() {
             var patterns = new ArrayList<>(List.of(MASON,TABLE,CRATE,PICK,CUT));
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
+            patterns.add(LIGHT);
             return List.copyOf(patterns);
         }
 
@@ -296,6 +298,7 @@ final class TripWorld {
                 if (source == null) throw new IllegalStateException("Missing workbench-recipes.json");
                 for (var entry : new com.badlogic.gdx.utils.JsonReader().parse(source)) recipes.add(fromData(entry));
             } catch (IOException ex) { throw new UncheckedIOException(ex); }
+            recipes.add(LIGHT);
             return List.copyOf(recipes);
         }
 
@@ -344,6 +347,7 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
+            if (this==LIGHT && w.version<2) return "Expeditions only";
             if (this==PICK && (w.version<2 || w.pick)) return "Pick unavailable";
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
@@ -507,7 +511,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(9); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(10); out.writeInt(seed); out.writeInt(version);
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -527,6 +531,7 @@ final class TripWorld {
             out.writeInt(chiselUses); out.writeBoolean(chiselEquipped);
             out.writeInt(bag.count(TRAIL_MARKER));
             out.writeInt(bag.count(STONE));
+            out.writeInt(bag.count(TORCH));
             out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             file.getFD().sync();
@@ -549,9 +554,9 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 9 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 10 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            int lastKind = format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
+            int lastKind = format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
@@ -598,6 +603,7 @@ final class TripWorld {
             }
             if (format >= 7) stacks[TRAIL_MARKER] = in.readInt();
             if (format >= 8) stacks[STONE] = in.readInt();
+            if (format >= 10) stacks[TORCH] = in.readInt();
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {

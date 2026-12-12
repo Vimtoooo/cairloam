@@ -63,3 +63,14 @@ A day takes 43,200 simulation ticks at 60 Hz, or 12 minutes. Start a new expedit
 The sky draws before terrain. A warm or blue tint across the scene leaves labels and menus at full brightness. This keeps existing meshes and also shades enclosed rooms. Local light sources, moving shadows, sleep and night encounters remain outside this change.
 
 On 2026-12-12, [solo checks](../../tests/StrataCheck.java) advanced through midnight, restored tick one and reopened a format 8 save in the morning. [Rendered checks](../../tests/LandscapeDesktopCheck.java) sampled noon, dusk, stars, sun, moon, ground shading and the shaft. The [shared check](../../prototypes/libgdx/check_shared.py) compared a late arrival with the first player, measured the two-seat rate, paused an empty host and reopened with B first. The packaged runs of `python prototypes/libgdx/check_replay.py --mesh-order`, `python prototypes/libgdx/check_home.py` and `python prototypes/libgdx/check_shared.py --rendered` passed in sequence. Human assessment of night visibility remains open.
+
+## Torchlight
+
+On 2026-12-12 the owner approved placeable torches and sky exposure for solo and shared expeditions. The recipe and light levels are initial tuning choices.
+
+- **LT-AC1.** In the hand grid put one amber above one soil. Craft one torch. Missing ingredients or a blocked destination leave the pack unchanged. Select its slot and place it against a block. Like a trail marker it occupies one cell. Mining it by hand returns one torch.
+- **LT-AC2.** Let A place a torch, then restart with B first. Both seats recover the same source. B can remove it once. Retrying either action gives no extra torch or edit.
+
+Solo format 10 adds a torch count after stone in the pack totals and each box and pile. Shared format 0x434D3507 extends box contents. Updated desktop clients request the extended box with bit 0x08. Use matching client and host builds. The light itself is derived from blocks.
+
+The [solo check](../../tests/StrataCheck.java) loaded formats 8 and 9 and recovered a placed torch. The [two-seat check](../../prototypes/libgdx/check_shared.py) passed the craft, retry, restart and removal sequence on 2026-12-12.
