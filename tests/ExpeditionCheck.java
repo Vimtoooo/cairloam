@@ -13,7 +13,38 @@ public class ExpeditionCheck {
         var fixture=new JsonReader().parse(Files.readString(Path.of(args[0])));
         Path root=Path.of(args[1]);
         minerals(fixture,root);
+        trees(fixture,root);
         System.out.println("Expedition checks passed.");
+    }
+
+    static void trees(JsonValue fixture,Path root) throws Exception {
+        var w=new TripWorld(fixture,-17,TripWorld.CURRENT);
+        var old=new TripWorld(fixture,w.seed,TripWorld.ORES);
+        var trunk=new TripWorld.Cell(-14,w.height(-14,5)+1,5);
+        check(w.tile(trunk)==TripWorld.WOOD && old.tile(trunk)==0,"Starter tree generation");
+        int crowns=0;
+        for (int y=trunk.y();y<trunk.y()+9;y++) {
+            if (w.tile(new TripWorld.Cell(-16,y,5))==TripWorld.LEAVES) crowns++;
+        }
+        check(crowns>0,"Missing crown");
+        w.mine(trunk);
+        var placed=new TripWorld.Cell(-12,7,0);
+        check(w.place(placed,TripWorld.WOOD),"Wood building");
+        Path path=root.resolve("alder.save");
+        w.save(path,()->{});
+        var other=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
+        other.load(path);
+        check(other.tile(trunk)==0 && other.tile(placed)==TripWorld.WOOD,"Tree edits lost");
+        int trees=0;
+        for (int x=-80;x<80;x++) for (int z=-80;z<80;z++) {
+            var c=new TripWorld.Cell(x,w.height(x,z)+1,z);
+            check(w.tile(c)==other.tile(c),"Grove drift");
+            if (!c.equals(placed) && w.tile(c)==TripWorld.WOOD) {
+                trees++;
+                check(Math.abs(z)>2,"Blocked teaching route");
+            }
+        }
+        check(trees>10,"No wild groves");
     }
 
     static void minerals(JsonValue fixture,Path root) throws Exception {

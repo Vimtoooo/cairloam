@@ -11,8 +11,8 @@ final class TripWorld {
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
     // Foundation is terrain only, outside the inventory material range.
-    static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, FOUNDATION = 127;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt"};
+    static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, WOOD = 15, LEAVES = 16, FOUNDATION = 127;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -38,7 +38,7 @@ final class TripWorld {
     boolean pick, copperPick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, CURRENT = ORES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, CURRENT = GROVES;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -121,7 +121,10 @@ final class TripWorld {
         }
         if (version >= STRATA && c.y <= 0) return c.y == minY ? FOUNDATION : STONE;
         int surface = height(c.x, c.z);
-        if (c.y > surface) return 0;
+        if (c.y > surface) {
+            if (version<GROVES || c.y>surface+12 || Math.abs(c.z)<=2) return 0;
+            return landscape.tree(c.x,c.y,c.z);
+        }
         if (version >= ORES && c.z==2 && c.y==surface) {
             if (c.x>=24 && c.x<=26) return COPPER;
             if (c.x>=36 && c.x<=38) return COBALT;

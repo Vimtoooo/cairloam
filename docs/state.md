@@ -1,6 +1,6 @@
 # Current state
 
-**Next step - add harvestable trees.** [Copper pick](specs/11-expeditions.md#copper-pick) is in review. The packaged home suite and [expedition check](../tests/ExpeditionCheck.java) passed for the upgrade, solo reload and two-seat save round trip. Run `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` then `python prototypes/libgdx/check_home.py` with JDK 25. New expeditions write solo format 11 or shared 0x434D3508 with a material count. Older builds cannot open them. The model check supplies a station and isolates mining from travel.
+**Next step - expand the recipe catalog.** [Alder groves](specs/11-expeditions.md#alder-groves) is in review. The packaged ExpeditionCheck passed with seed -17. It sampled 25,600 columns, checked the starter crown, harvested and placed wood and reloaded both edits. The test excludes the deliberately placed block when checking the route. Leaves remain until harvested.
 
 PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 
