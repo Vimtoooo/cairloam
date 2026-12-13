@@ -1,6 +1,6 @@
 # Current state
 
-**Next step - shape new landscapes.** [Woodcraft](specs/11-expeditions.md#woodcraft) is in review. ExpeditionCheck passed the partial-output rejection, shared patterns, lamp placement, illumination and removal checks. The packaged marker expedition clicked through both bench pages with supplied materials and continued to the original marker recipe. Recipe costs and the two-plank yield are initial tuning.
+**Next step - add a night survival objective.** [Highland terraces](specs/11-expeditions.md#highland-terraces) is in review. `python prototypes/libgdx/check_replay.py` passed with 16,384 columns per seed in both traversal orders. Seven generator 8 seeds each included over 200 samples of each new region. The corresponding generator 4 checks and packaged ExpeditionCheck passed. These samples do not guarantee every map has the same proportions.
 
 PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 

@@ -230,7 +230,13 @@ final class TripTerrain {
         var color = switch (kind) {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
-            case 4 -> 0xa5a1b6ff;
+            case TripWorld.SHALE -> world.version>=TripWorld.REGIONS
+                && world.landscape.at(x,z).region().equals("Sunstep Terraces")
+                ? switch (Math.floorMod(y,4)) {
+                    case 0 -> 0xa25b43ff;
+                    case 1 -> 0xc47b52ff;
+                    default -> 0xd79c66ff;
+                } : 0xa5a1b6ff;
             case TripWorld.STONE -> switch (Math.floorMod(x*13+y*7+z*17,3)) {
                 case 0 -> 0x717e83ff;
                 case 1 -> PlayerPack.MATERIAL[kind];

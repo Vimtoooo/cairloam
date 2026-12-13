@@ -21,3 +21,9 @@ The packaged ExpeditionCheck passed with seed -17. It sampled 25,600 columns, ch
 **EX3-AC1.** Open a bench in an alder world. Cycle the pattern list and turn one alder wood into two planks. Use four planks in a square for a storage box, or cobalt above a plank for a solid light source. Reject a craft if the full result cannot fit. Confirm light beside a placed lamp, then mine it. Solo and shared benches use the same patterns.
 
 ExpeditionCheck passed the partial-output rejection, shared patterns, lamp placement, illumination and removal checks. The packaged marker expedition clicked through both bench pages with supplied materials and continued to the original marker recipe. Recipe costs and the two-plank yield are initial tuning.
+
+## Highland terraces
+
+**EX4-AC1.** In a fresh generator 8 expedition explore beyond the meadow and ridge. Look for stepped, banded shale on the Sunstep terraces and low green basins in Moss Hollow. The status line names the region underfoot. Test repeatable columns across process and traversal order, variation between seeds, an unchanged teaching route and unchanged generator 7 terrain.
+
+`python prototypes/libgdx/check_replay.py` passed with 16,384 columns per seed in both traversal orders. Seven generator 8 seeds each included over 200 samples of each new region. The corresponding generator 4 checks and packaged ExpeditionCheck passed. These samples do not guarantee every map has the same proportions.
