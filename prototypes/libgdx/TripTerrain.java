@@ -153,8 +153,7 @@ final class TripTerrain {
                         int neighbor = tile(light,x+n[0],y+n[1],z+n[2]);
                         if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
-                            int quads = kind == TripWorld.FOUNDATION ? 16
-                                : kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
+                            int quads = kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
                             if (faces + quads > 8192) {
                                 part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                                 faces = 0;
@@ -202,23 +201,6 @@ final class TripTerrain {
         var u = n[1]!=0 ? new Vector3(Vector3.X) : new Vector3(n[2],0,-n[0]);
         var v = new Vector3(normal).crs(u);
         var a = new Vector3(x+.5f,y+.5f,z+.5f).mulAdd(normal,.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
-        if (kind == TripWorld.FOUNDATION) {
-            // Dark interlocking mineral flecks on the only reachable face.
-            int hash = x*73856093 ^ z*19349663 ^ world.seed;
-            for (int i=0;i<16;i++) {
-                int fleck = (hash >>> (2*i)) & 3;
-                paint(part,switch (fleck) {
-                    case 0 -> 0x171b29ff;
-                    case 1 -> 0x282b3fff;
-                    case 2 -> 0x404459ff;
-                    default -> 0x535569ff;
-                },level);
-                var start = new Vector3(a).mulAdd(u,(i%4)*.25f).mulAdd(v,(i/4)*.25f);
-                var end = new Vector3(start).mulAdd(u,.25f);
-                part.rect(start,end,new Vector3(end).mulAdd(v,.25f),new Vector3(start).mulAdd(v,.25f),normal);
-            }
-            return;
-        }
         if (kind == TripWorld.BENCH && n[1]==1) {
             // Two slate work surfaces set in a clay rim with an amber guide between them.
             float[] edges={0,.09f,.39f,.43f,.91f,1};
@@ -261,6 +243,13 @@ final class TripTerrain {
         };
         boolean alt=PixelAtlas.fleck(x+z*7,y+z)<96;
         PixelAtlas.Tile tile=switch(kind) {
+            case TripWorld.AMBER -> PixelAtlas.Tile.AMBER;
+            case TripWorld.FLINT -> PixelAtlas.Tile.FLINT;
+            case TripWorld.COPPER -> PixelAtlas.Tile.COPPER;
+            case TripWorld.COBALT -> PixelAtlas.Tile.COBALT;
+            case TripWorld.VEINSTONE -> PixelAtlas.Tile.VEIN;
+            case TripWorld.RIDGEGLASS -> PixelAtlas.Tile.GLASS;
+            case TripWorld.FOUNDATION -> PixelAtlas.Tile.FLOOR;
             case TripWorld.SOIL -> n[1]>0 ? (alt ? PixelAtlas.Tile.GRASS_B : PixelAtlas.Tile.GRASS)
                 : n[1]==0 && y==world.height(x,z) ? PixelAtlas.Tile.BANK : PixelAtlas.Tile.LOAM;
             case TripWorld.STONE -> alt ? PixelAtlas.Tile.STONE_B : PixelAtlas.Tile.STONE;
@@ -268,7 +257,8 @@ final class TripTerrain {
             default -> PixelAtlas.Tile.WHITE;
         };
         atlas().use(part,tile);
-        if (kind==TripWorld.SOIL && n[1]<=0) color=0xffffffff;
+        if (tile!=PixelAtlas.Tile.WHITE && kind!=TripWorld.STONE && kind!=TripWorld.SHALE
+                && !(kind==TripWorld.SOIL && n[1]>0)) color=0xffffffff;
         var tint = new Color(color);
         part.setColor(tint.r*light, tint.g*light, tint.b*light, level);
         part.rect(a,b,c,d,normal);
