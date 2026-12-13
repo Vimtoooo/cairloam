@@ -5,7 +5,41 @@ import com.badlogic.gdx.math.Vector3;
 
 /** One sixteen-pixel silhouette for belt, drops and held mineral pieces. */
 final class ItemArt {
+    static final int FLINT_PICK=-1, COPPER_PICK=-2, CHISEL=-3;
+
+    static int tool(TripWorld w) {
+        return w.chiselEquipped ? CHISEL : w.copperPick ? COPPER_PICK : w.pick ? FLINT_PICK : 0;
+    }
+
+    // A hooked double bevel over a wrapped alder grip. Each row is a sprite row.
+    private static final String[] PICK={
+        "................", "....####........", "..##++++##......", ".#++=====##.....",
+        ".##....#==##....", "......#o#==#....", ".....#oh##=#....", "....#oh#.#=#....",
+        "...#oh#..#+#....", "..#oh#...##.....", ".#gh#...........", "#gg#............",
+        "#gh#............", ".##.............", "................", "................"
+    };
+    private static final String[] CUTTER={
+        "................","..........###...",".........#++#...","........#+==#...",
+        ".......#+==#....","......#+==#.....",".....#ggg#......","....#ogg#.......",
+        "...#ohg#........","..#ohh#.........",".#ghh#..........","#ggg#...........",
+        "#gg#............",".##.............","................","................"
+    };
+
+    static int toolPixel(int k,int x,int y) {
+        char mark=(k==CHISEL ? CUTTER : PICK)[y].charAt(x);
+        return switch(mark) {
+            case '#' -> 0x392e32ff;
+            case 'o' -> 0xd6934fff;
+            case 'h' -> 0x845131ff;
+            case 'g' -> 0x398c82ff;
+            case '+' -> k==CHISEL ? 0xdbd8faff : k==COPPER_PICK ? 0xffc17fff : 0xfff1c7ff;
+            case '=' -> k==CHISEL ? 0x897ba6ff : k==COPPER_PICK ? 0xe2703bff : 0xbda68aff;
+            default -> 0;
+        };
+    }
+
     static boolean sprite(int kind) {
+        if (kind<0) return true;
         return switch(kind) {
             case TripWorld.FLINT, TripWorld.AMBER, TripWorld.COPPER, TripWorld.COBALT,
                  TripWorld.RIDGEGLASS, TripWorld.VEINSTONE, TripWorld.TORCH, TripWorld.TRAIL_MARKER -> true;
@@ -18,6 +52,7 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
+        if (kind<0) return toolPixel(kind,x,y);
         int dx=Math.abs(2*x-15), dy=Math.abs(2*y-15);
         if (kind==TripWorld.TORCH) {
             if (y<7 && dx<=Math.min(5,2*y+1)) return dx<3 && y>1 ? 0xffed87ff : 0xff8824ff;

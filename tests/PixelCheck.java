@@ -77,6 +77,25 @@ public class PixelCheck extends ApplicationAdapter {
         game.drawScene();
         w.collectAtFeet();
         TripReplay.check(w.bag.count(TripWorld.COPPER)==1 && w.piles.isEmpty(),"Dropped material lost");
+        for (int kind:new int[]{TripWorld.WOOD,TripWorld.COPPER,-1,-2,-3}) {
+            if (kind>0) w.equip(kind);
+            else {
+                w.pick=true;
+                w.copperPick=kind==-2;
+                w.chiselEquipped=kind==-3;
+                game.hands.swing(true);
+            }
+            game.drawScene();
+            var original=Pixmap.createFromFrameBuffer(0,0,768,576);
+            game.hands.draw(w,game.terrain.atlas());
+            var drawn=Pixmap.createFromFrameBuffer(0,0,768,576);
+            int pixels=0;
+            for (int x=440;x<768;x++) for (int y=0;y<288;y++)
+                if (original.getPixel(x,y)!=drawn.getPixel(x,y)) pixels++;
+            TripReplay.check(pixels>500 && original.getPixel(384,288)==drawn.getPixel(384,288),"Hand or aim "+kind);
+            original.dispose(); drawn.dispose();
+            capture("held"+kind);
+        }
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();

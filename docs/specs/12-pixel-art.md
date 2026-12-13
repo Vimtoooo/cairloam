@@ -21,3 +21,7 @@ On 2026-12-13 the owner approved original 16x16 art and seven rendering stages. 
 ## Inventory and drops
 
 **ART5-AC1.** Open the belt, pack and storage. Each material must have a transparent 16x16 icon. Drop a mineral and a building block. Both should bob and turn in place. Collection and storage still operate on the original cells.
+
+## First person
+
+**ART6-AC1.** Select a block, a mineral and an empty slot with a pick. Inspect the lower right hand, turn and swing. The tool replaces the item during mining and the belt selection returns afterward. Opening the pack hides the hand. Compare both player seats. The overlay must leave the center aim and all world interactions alone.

@@ -19,7 +19,7 @@ final class LooseItems {
                 float bob=.045f*(float)Math.sin(time*Math.PI+kind);
                 item.transform.setToTranslation(cell.x()+.21f+(offset%3)*.29f,
                     cell.y()+.24f+bob+offset/9*.36f,cell.z()+.21f+offset/3%3*.29f)
-                    .rotate(Vector3.Y,time*75+kind*47).scl(.27f);
+                    .rotate(Vector3.Y,time*75+kind*47).scale(.27f,.27f,.27f);
                 batch.render(item);
                 offset++;
             }

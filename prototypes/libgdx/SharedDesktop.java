@@ -34,6 +34,7 @@ class SharedDesktop extends ApplicationAdapter {
     private RidgeGrazer grazer;
     private SpriteBatch hud;
     private NightWatch watch;
+    private FirstPerson hands;
     private BitmapFont font;
     PlayerPack pack;
     private final Matrix4 projection = new Matrix4();
@@ -76,6 +77,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (world == null) prepare();
         sky = new ExpeditionSky();
         models = sky.models(terrain);
+        hands=new FirstPerson(player);
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
@@ -228,6 +230,7 @@ class SharedDesktop extends ApplicationAdapter {
             Interaction action = Interaction.LOOK;
             if (captured && click) action = Interaction.MINE;
             else if (captured && rightClick) action = Interaction.PLACE;
+            if (action!=Interaction.LOOK) hands.swing(action==Interaction.MINE);
             exchange(keys,action);
             nextPoll = System.nanoTime() + 16_666_667L;
         } catch (IOException ex) {
@@ -275,6 +278,7 @@ class SharedDesktop extends ApplicationAdapter {
         models.render(grazer.model);
         if (watch!=null) watch.draw(models,world,terrain);
         models.end();
+        if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas());
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
@@ -316,6 +320,7 @@ class SharedDesktop extends ApplicationAdapter {
         closeSocket();
         terrain.dispose(); models.dispose(); peer.dispose(); grazer.model.model.dispose();
         if (watch!=null) watch.dispose();
+        if (hands!=null) hands.dispose();
         sky.dispose(); hud.dispose(); font.dispose(); pack.dispose();
     }
 }
