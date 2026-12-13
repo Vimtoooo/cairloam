@@ -9,7 +9,7 @@ import java.util.Locale;
 /** One GPU sheet per scene. The middle half of each cell is artwork. */
 final class PixelAtlas {
     enum Tile {
-        WHITE
+        WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
@@ -66,7 +66,42 @@ final class PixelAtlas {
     void use(MeshPartBuilder part,Tile tile) { part.setUVRange(region(tile)); }
     void dispose() { texture.dispose(); }
 
+    // Integer marks repeat exactly at tile boundaries, including negative offsets.
+    static int fleck(int x,int y) {
+        int n=(x&15)*0x724be1+(y&15)*0x348ab3;
+        n=(n^(n>>>9))*0x45d9f3b;
+        return (n^(n>>>16))&255;
+    }
+    static int gray(int level) { return (level*0x01010100)|255; }
+
     static int pixel(Tile tile,int x,int y) {
-        return 0xffffffff;
+        int n=fleck(x,y), patch=fleck(x/2,y/2);
+        return switch (tile) {
+            case WHITE -> 0xffffffff;
+            case GRASS, GRASS_B -> {
+                int u=tile==Tile.GRASS ? x : 15-x;
+                int tip=fleck(u,y);
+                yield gray(tip<17 ? 255 : fleck(u,y-1)<17 ? 176 : patch<75 ? 206 : n<95 ? 225 : 239);
+            }
+            case LOAM, BANK -> {
+                int fringe=2+fleck(x/2,4)%3;
+                if (tile==Tile.BANK && y<=fringe)
+                    yield y==fringe ? 0x556836ff : n<80 ? 0x708743ff : 0x82984fff;
+                if (tile==Tile.BANK && y==fringe+1) yield 0x62452fff;
+                yield n<10 ? 0xb99671ff : fleck(x-1,y-1)<10 ? 0x684433ff
+                    : patch<50 ? 0x80543bff : n<110 ? 0x936346ff : 0xa27251ff;
+            }
+            case STONE, STONE_B -> {
+                int u=tile==Tile.STONE ? x : 15-x;
+                int ledge=(y+((u+3)/5)%2)&7;
+                int joint=(u+(y/8)*4+y/4)&7;
+                yield gray((ledge==0 && joint<6) || (joint==2 && ledge>4) ? 220
+                    : ledge==1 && joint<6 ? 255 : patch<74 ? 229 : n<120 ? 235 : 245);
+            }
+            case SHALE -> {
+                int line=(y+x/6+(x>12 ? -1:0))&3;
+                yield gray(line==0 ? (n<64 ? 200 : 172) : line==1 ? 255 : patch<130 ? 226 : 240);
+            }
+        };
     }
 }
