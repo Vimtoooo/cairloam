@@ -54,6 +54,35 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
 
     void craft(int row) { clickPack(470,244-row*22); clickPack(280,85); }
 
+    void recoverGlass() {
+        var w=solo.world;
+        w.equip(TripWorld.RIDGEGLASS);
+        w.act(w.lastIntent+1,"drop",null);
+        int y=TripWorld.floor(w.y);
+        TripReplay.check(solo.survivalHint().contains("Press F"),"Missing ridgeglass pickup cue");
+        for (int tick=0;tick<20;tick++) w.move(0,0,tick==0);
+        TripReplay.check(solo.survivalHint().contains("below"),"Pile at a different height offered pickup");
+        walk(102);
+        int added=w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
+        w.act(w.lastIntent+1,"collect",null);
+        TripReplay.check(solo.survivalHint().contains("Free a slot"),"Full pack still offers pickup");
+        w.bag.take(TripWorld.SOIL,added,0);
+        walk(98);
+        w.equip(TripWorld.SOIL);
+        w.act(w.lastIntent+1,"drop",null);
+        String hint=solo.survivalHint();
+        TripReplay.check(hint.contains("E   X 102  Z 0") && hint.contains("Y "+y),"Wrong pile: "+hint);
+        pauseSolo(); choose("Save and return to title");
+        choose("Singleplayer"); choose("Continue: Beacon meadow");
+        TripReplay.check(solo.survivalHint().equals(hint),"Continue lost the pile cue");
+        w=solo.world;
+        w.act(w.lastIntent+1,"collect",null);
+        walk(102);
+        w.act(w.lastIntent+1,"collect",null);
+        TripReplay.check(w.bag.count(TripWorld.RIDGEGLASS)==1 && solo.survivalHint().contains("meadow"),
+            "Pickup did not restore the journey home");
+    }
+
     void journey() {
         choose("Singleplayer"); choose("Create world");
         var fields=menu.rows.getChildren().select(a -> a instanceof TextField).iterator();
@@ -70,6 +99,10 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         walk(14); edit(w.flintCell,false);
         solo.pack.toggleInventory(); craft(2); solo.pack.toggleInventory();
         walk(102); edit(w.glassCell,false);
+        if (!alternate) {
+            recoverGlass();
+            w=solo.world;
+        }
         walk(-16); edit(bench,true);
         TripReplay.check(solo.pack.open && bench.equals(solo.pack.container),"Workbench not opened");
         clickPack(470,244-7*22);
@@ -82,6 +115,7 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
             "Marker did not consume the configured ingredients");
         solo.pack.toggleInventory();
         walk(-13); w.equip(TripWorld.TRAIL_MARKER); edit(new TripWorld.Cell(-14,6,1),true);
+        TripReplay.check(!solo.survivalHint().contains("Dropped ridgeglass"),"Stale cue after crafting");
         walk(6); aim(marker,.81);
         while (solo.terrain.center==null || !solo.terrain.incoming.isEmpty()) solo.terrain.stream();
     }
