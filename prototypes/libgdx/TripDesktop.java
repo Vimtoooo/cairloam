@@ -270,7 +270,7 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,(exploration ? ExpeditionGuide.bearing(yaw)+"   " : "") + "x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
-        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()
+        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);

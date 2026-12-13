@@ -277,7 +277,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
-            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel(),14,top-14);
+            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel()+world.regionLabel(),14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
         if (!peer.covers(top-38)) font.draw(hud,ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)

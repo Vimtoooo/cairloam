@@ -9,9 +9,10 @@ public class LandscapeCheck {
         boolean reverse=args[1].equals("reverse");
         long[] digest=new long[128*128];
         int[] seeds={0,1,-1,41027,41028,Integer.MIN_VALUE,Integer.MAX_VALUE};
-        for (int seed : seeds) {
-            var w=new TripWorld(fixture,seed,TripWorld.WILD);
-            var next=new TripWorld(fixture,seed+1,TripWorld.WILD);
+        for (int version : new int[]{TripWorld.WILD,TripWorld.CURRENT}) for (int seed : seeds) {
+            var w=new TripWorld(fixture,seed,version);
+            var next=new TripWorld(fixture,seed+1,version);
+            int terraces=0, hollows=0;
             int changed=0, caves=0, minerals=0, changedMinerals=0, changedCaves=0;
             for (int i=0;i<digest.length;i++) {
                 int idx=reverse ? digest.length-1-i : i;
@@ -19,6 +20,8 @@ public class LandscapeCheck {
                 int z=-512+idx/128*8+(idx%128)%8;
                 var col=w.landscape.at(x,z);
                 var other=next.landscape.at(x,z);
+                if (col.region().equals("Sunstep Terraces")) terraces++;
+                if (col.region().equals("Moss Hollow")) hollows++;
                 if (col.height()!=other.height()) changed++;
                 if (col.material()==TripWorld.AMBER || col.material()==TripWorld.FLINT) {
                     minerals++;
@@ -37,10 +40,17 @@ public class LandscapeCheck {
                 && changedCaves>100 && changedMinerals>40,"Insufficient natural variation for "+seed);
             for (int x=-20;x<108;x++)
                 TripReplay.check(Math.abs(w.height(x,0)-w.height(x+1,0))<=1,"Blocked route");
-            var copy=new TripWorld(fixture,seed,TripWorld.WILD);
+            if (version>=TripWorld.REGIONS) {
+                TripReplay.check(terraces>200 && hollows>200,"Missing districts");
+                var grove=new TripWorld(fixture,seed,TripWorld.GROVES);
+                for (int x=-20;x<=108;x++) for (int z=-2;z<=2;z++)
+                    TripReplay.check(grove.landscape.at(x,z).equals(w.landscape.at(x,z)),"Changed teaching route");
+                TripReplay.check(grove.regionLabel().isEmpty(),"Old region label");
+            }
+            var copy=new TripWorld(fixture,seed,version);
             w.mine(w.flintCell);
             TripReplay.check(copy.tile(copy.flintCell)==TripWorld.FLINT && w.tile(w.flintCell)==0,"Shared edits");
-            System.out.println(seed+" "+Arrays.hashCode(digest)+" changed="+changed+" caves="+caves+" minerals="+minerals);
+            System.out.println("Generator "+version+" "+seed+" "+Arrays.hashCode(digest)+" changed="+changed+" caves="+caves+" minerals="+minerals);
         }
     }
 }

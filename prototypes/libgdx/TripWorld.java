@@ -38,7 +38,7 @@ final class TripWorld {
     boolean pick, copperPick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, CURRENT = GROVES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, CURRENT = REGIONS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -57,7 +57,7 @@ final class TripWorld {
         this.seed = seed;
         this.version = version;
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
-        landscape = version >= WILD ? new WildTerrain(seed) : null;
+        landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         var min = bounds.require("min_chunk_xz");
@@ -86,6 +86,12 @@ final class TripWorld {
         int block = floor(n);
         return new int[]{block, Math.floorDiv(block, edge), Math.floorMod(block, edge)};
     }
+    String regionLabel() {
+        if (version<REGIONS) return "";
+        var region=landscape.at(floor(x),floor(z)).region();
+        return region.isEmpty() ? "" : "   |   "+region;
+    }
+
     int height(int x, int z) {
         if (landscape != null) return landscape.at(x,z).height();
         if (Math.abs(x) <= 20 && Math.abs(z) <= 2) return 6;
