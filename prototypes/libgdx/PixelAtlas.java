@@ -134,8 +134,8 @@ final class PixelAtlas {
                 int u=tile==Tile.STONE ? x : 15-x;
                 int ledge=(y+((u+3)/5)%2)&7;
                 int joint=(u+(y/8)*4+y/4)&7;
-                yield gray((ledge==0 && joint<6) || (joint==2 && ledge>4) ? 198
-                    : ledge==1 && joint<6 ? 255 : patch<74 ? 221 : n<120 ? 235 : 245);
+                yield gray((ledge==0 && joint<6) || (joint==2 && ledge>4) ? 220
+                    : ledge==1 && joint<6 ? 255 : patch<74 ? 229 : n<120 ? 235 : 245);
             }
             case SHALE -> {
                 int line=(y+x/6+(x>12 ? -1:0))&3;

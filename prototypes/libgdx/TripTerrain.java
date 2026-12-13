@@ -227,11 +227,7 @@ final class TripTerrain {
                     case 1 -> 0xc47b52ff;
                     default -> 0xd79c66ff;
                 } : 0xa5a1b6ff;
-            case TripWorld.STONE -> switch (Math.floorMod(x*13+y*7+z*17,3)) {
-                case 0 -> 0x717e83ff;
-                case 1 -> PlayerPack.MATERIAL[kind];
-                default -> 0x808b8fff;
-            };
+            case TripWorld.STONE -> PixelAtlas.fleck(x+z*7,y+z)<96 ? 0x88959aff : 0x828d94ff;
             case TripWorld.FLINT -> 0xf4dfb0ff;
             case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
             case TripWorld.BOX -> PlayerPack.MATERIAL[TripWorld.BOX];
