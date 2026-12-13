@@ -93,7 +93,7 @@ final class PixelAtlas {
         if (!crystal(t,x,y)) {
             if (crystal(t,x-1,y-1)) return 0x3c3842ff;
             int n=fleck(x/2,y/2);
-            if (t==Tile.AMBER) return n<65 ? 0x915331ff : 0xbb7635ff;
+            if (t==Tile.AMBER) return n<65 ? 0x995626ff : 0xd08229ff;
             return n<70 ? 0x5d636aff : n<170 ? 0x777d84ff : 0x878a8aff;
         }
         boolean shine=!crystal(t,x,y-1) || !crystal(t,x-1,y);
