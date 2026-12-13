@@ -1,10 +1,10 @@
 # Current state
 
-**Next step - review the [seven texture stages](specs/12-pixel-art.md).** Test the complete stack on `codex/living-world`. The owner handles merges. Merge from the last stage back to the first so each feature reaches its parent before that parent merges. PR #40 targets main.
+**Next step - review [sprint-jump motion](specs/12-pixel-art.md#sprint-jump-motion).** The branch `codex/smooth-hand-motion` targets main directly. PRs #40 through #46 all closed as merged, but only stage 1 reached main at `e1976c8`. Integration commit `3a54bbb` matches the complete texture tree at `71d8bba`. The following commit isolates the hand change. The owner handles merging.
 
-**Rendering.** The atlas, scene lighting, face art, pack, first-person models, skins and particles are presentation changes. The existing world and inventory rules still apply. The [verification notes](specs/12-pixel-art.md#verification-on-2026-12-13) cover reproducible checks and remaining human review.
+**Verification.** ART6-AC2 passed in the packaged desktop check. Peak movement fell from 10 pixels per frame to one for a held block. The pick also peaked at one pixel with batched position updates. Try sprinting and jumping with a block and a pick, then mining on landing. The camera and physics are unchanged.
 
-PRs #35 through #39 were merged into their respective bases. The first texture branch carries the complete expedition tree into the stack.
+**Suggested follow-up.** Run the [first-time ridgeglass session](specs/03-ridge-survival.md#first-time-session) with the refreshed art. Ask about motion comfort after the discovery task to avoid prompting the player.
 
 **Compatibility.** New expeditions use generator 8. Use matching client and host builds. Earlier builds cannot open the new solo format 11 or shared format 0x434D3508.
 

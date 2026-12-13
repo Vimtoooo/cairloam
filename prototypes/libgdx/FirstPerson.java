@@ -11,8 +11,8 @@ final class FirstPerson {
     private final ModelInstance arm;
     private final SkinSheet sheet=new SkinSheet(SkinSheet.Style.MINER);
     private final Matrix4 pivot=new Matrix4();
-    private float progress=1, phase;
-    private double lastX,lastZ;
+    private float progress=1, lift;
+    private double lastX=Double.NaN, lastZ, stride, phase;
     private boolean mining;
 
     FirstPerson(int seat) {
@@ -33,20 +33,40 @@ final class FirstPerson {
         arm=new ModelInstance(b.end());
     }
 
+    private float bob(TripWorld w,float dt) {
+        // A render frame may see zero, one or several simulation ticks. Smooth
+        // distance over time, treating a full sprint as 7.5 blocks per second.
+        double distance=Math.hypot(w.x-lastX,w.z-lastZ);
+        lastX=w.x;
+        lastZ=w.z;
+        double response=.12;
+        stride*=Math.exp(-dt/response);
+        if (distance>0 && distance<1 && w.blocked(w.x,w.y-.001,w.z))
+            stride+=distance/(7.5*response);
+
+        // Fade to a gentle idle motion in the air. Both models use one pivot.
+        double pace=Math.min(1,stride);
+        phase+=dt*(2+pace*9);
+        double target=(.006+.012*pace)*Math.sin(phase);
+        lift+=(float)((target-lift)*-Math.expm1(-dt/.045));
+        return lift;
+    }
+
     void swing(boolean mine) { progress=0; mining=mine; }
 
     void draw(TripWorld w,PixelAtlas atlas,ModelBatch batch) {
-        float dt=Math.min(.08f,Gdx.graphics.getDeltaTime());
+        draw(w,atlas,batch,Gdx.graphics.getDeltaTime());
+    }
+
+    void draw(TripWorld w,PixelAtlas atlas,ModelBatch batch,float elapsed) {
+        float dt=Math.min(.08f,elapsed);
         float edge=(float)Gdx.graphics.getWidth()/Math.max(1,Gdx.graphics.getHeight());
         camera.viewportWidth=edge*2; camera.viewportHeight=2;
         camera.position.set(0,0,4);
         camera.update();
         float scale=Math.min(1,edge*.77f);
         float arc=(float)Math.sin(progress*Math.PI);
-        float speed=(float)Math.min(1,Math.hypot(w.x-lastX,w.z-lastZ)*10);
-        lastX=w.x; lastZ=w.z;
-        phase+=dt*(2+speed*9);
-        float lift=(.009f+speed*.035f)*(float)Math.sin(phase);
+        float lift=bob(w,dt);
         pivot.setToTranslation(edge-.36f*scale-arc*.15f*scale,-.68f+lift-arc*.09f,0)
             .scale(scale,scale,scale).rotate(Vector3.Z,28+arc*42);
         arm.transform.set(pivot).rotate(Vector3.Y,-18);

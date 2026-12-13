@@ -26,6 +26,14 @@ On 2026-12-13 the owner approved original 16x16 art and seven rendering stages. 
 
 **ART6-AC1.** Select a block, a mineral and an empty slot with a pick. Inspect the lower right hand, turn and swing. The tool replaces the item during mining and the belt selection returns afterward. Opening the pack hides the hand. Compare both player seats. The overlay must leave the center aim and all world interactions alone.
 
+## Sprint-jump motion
+
+**ART6-AC2.** Sprint across the meadow and jump with a block or pick visible. Render at 120 FPS with positions arriving at 60 and 30 Hz. The hand and item should move slightly without snapping between updates. At 768 by 576, check that the visible top edge moves at most two pixels per frame through takeoff and landing, and that motion remains visible. Keep aim, player movement and action swings unchanged.
+
+The former renderer sized each frame's bob directly from the change in position. Frames between simulation ticks therefore alternated between sprint and idle heights. [FirstPerson](../../prototypes/libgdx/FirstPerson.java) now averages grounded travel over roughly 120 ms, fades toward idle in the air and eases the wrist toward its target over roughly 45 ms. The hand and held model share that transform. No movement, collision, camera or network rules changed.
+
+On 2026-12-13 the packaged [pixel check](../../tests/PixelCheck.java) drove the normal sprint and jump simulation on the meadow and measured the top edge of the rendered overlay against a fixed background. Before smoothing, the wood block moved up to 10 pixels between frames over a 25-pixel range. After smoothing, both the block at 60 Hz and the copper pick at 30 Hz moved up to one pixel between frames over a seven-pixel range. The renderer received a fixed 1/120 second step for 168 frames per case. These are simulated update rates, not a live network timing measurement. Run the package and home commands below to repeat. Human comfort still needs a player.
+
 ## Skins and particles
 
 **ART7-AC1.** Inspect the two coats, gloved hands, grazer markings, beetle shell and moth wings. Mine a block near a torch or tree. Verify short-lived material chips and nearby sparks or leaves. A rejected hit must create no chips. Rejoining must not replay old debris.

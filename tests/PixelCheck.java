@@ -49,6 +49,42 @@ public class PixelCheck extends ApplicationAdapter {
         }
     }
 
+    // Keep the background fixed so a camera jump cannot hide jitter in the wrist.
+    void sprintJump(TripDesktop game,int updateHz,int kind) {
+        var w=game.world;
+        w.x=-16.5; w.y=7; w.z=.5; w.verticalSpeed=0;
+        w.pick=true; w.copperPick=true; w.chiselEquipped=false;
+        w.selectSlot(0);
+        if (kind==0) w.bag.take(w.bag.kind[0],w.bag.quantity[0],0);
+        else w.equip(kind);
+        var hands=new FirstPerson(updateHz==60 ? 1 : 2);
+        int previous=-1, peak=0, low=576, high=0;
+        boolean airborne=false;
+        try {
+            for (int frame=0;frame<168;frame++) {
+                if (frame%(120/updateHz)==0) {
+                    for (int tick=0;tick<60/updateHz;tick++)
+                        w.playerStep(1,0,0,true,false,frame==40 && tick==0);
+                }
+                airborne|=w.y>7.5;
+                Gdx.gl.glClearColor(0,0,0,1);
+                Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+                hands.draw(w,game.terrain.atlas(),game.models,1f/120);
+                var image=Pixmap.createFromFrameBuffer(384,0,384,360);
+                int top=0;
+                outer: for (int y=359;y>=0;y--) for (int x=0;x<384;x++)
+                    if ((image.getPixel(x,y)>>>8)!=0) { top=y; break outer; }
+                image.dispose();
+                if (previous>=0) peak=Math.max(peak,Math.abs(top-previous));
+                previous=top;
+                low=Math.min(low,top); high=Math.max(high,top);
+            }
+            System.out.println("Sprint jump "+updateHz+" Hz, peak "+peak+" px, travel "+(high-low)+" px");
+            TripReplay.check(airborne && w.y==7 && w.x>-7,"Missing sprint, jump or landing");
+            TripReplay.check(low>0 && high-low>=2 && peak<=2,"Held model jitter or missing motion");
+        } finally { hands.dispose(); }
+    }
+
     public void render() {
         var atlas=new PixelAtlas();
         var batch=new SpriteBatch();
@@ -134,6 +170,8 @@ public class PixelCheck extends ApplicationAdapter {
         for (int i=0;i<20;i++) game.dust.chips(w.flintCell,TripWorld.FLINT);
         TripReplay.check(game.dust.count()==64,"Particle budget");
         game.drawScene();
+        sprintJump(game,60,TripWorld.WOOD);
+        sprintJump(game,30,0);
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();
