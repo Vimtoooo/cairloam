@@ -105,6 +105,17 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         }
         walk(-16); edit(bench,true);
         TripReplay.check(solo.pack.open && bench.equals(solo.pack.container),"Workbench not opened");
+        if (!alternate) {
+            w.bag.add(TripWorld.WOOD,1);
+            w.bag.add(TripWorld.COBALT,1);
+            clickPack(510,269);
+            craft(1);
+            TripReplay.check(w.bag.count(TripWorld.PLANKS)==2,"Second page planks");
+            craft(3);
+            TripReplay.check(w.bag.count(TripWorld.LAMP)==1 && w.bag.count(TripWorld.PLANKS)==1,
+                "Second page lamp");
+            clickPack(510,269);
+        }
         clickPack(470,244-7*22);
         solo.pack.draw(solo.hud,solo.font,w);
         if (alternate) SupplyPreview.check(true,true,true);

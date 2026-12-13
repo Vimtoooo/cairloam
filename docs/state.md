@@ -1,6 +1,6 @@
 # Current state
 
-**Next step - expand the recipe catalog.** [Alder groves](specs/11-expeditions.md#alder-groves) is in review. The packaged ExpeditionCheck passed with seed -17. It sampled 25,600 columns, checked the starter crown, harvested and placed wood and reloaded both edits. The test excludes the deliberately placed block when checking the route. Leaves remain until harvested.
+**Next step - shape new landscapes.** [Woodcraft](specs/11-expeditions.md#woodcraft) is in review. ExpeditionCheck passed the partial-output rejection, shared patterns, lamp placement, illumination and removal checks. The packaged marker expedition clicked through both bench pages with supplied materials and continued to the original marker recipe. Recipe costs and the two-plank yield are initial tuning.
 
 PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 

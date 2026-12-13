@@ -6,6 +6,8 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 **Alder groves.** [Feature and checks](specs/11-expeditions.md#alder-groves) in review.
 
+**Woodcraft.** [Feature and checks](specs/11-expeditions.md#woodcraft) in review.
+
 **Settings.** [Independent preference recovery](specs/10-home-screen.md#settings-recovery) merged in PR #33. Players keep their valid display or mouse preference when the other value is invalid.
 
 **World picker.** [Recovery from unreadable metadata](specs/10-home-screen.md#world-picker-recovery) merged in PR #32 for Singleplayer and Host a world.

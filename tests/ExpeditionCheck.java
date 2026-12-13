@@ -14,7 +14,33 @@ public class ExpeditionCheck {
         Path root=Path.of(args[1]);
         minerals(fixture,root);
         trees(fixture,root);
+        woodcraft(fixture);
         System.out.println("Expedition checks passed.");
+    }
+
+    static void woodcraft(JsonValue fixture) {
+        var w=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        var bench=new TripWorld.Cell(0,7,0);
+        w.setTile(bench,TripWorld.BENCH);
+        var recipes=TripWorld.Recipe.shared.stream().filter(r->r.woodcraft()).toList();
+        check(recipes.size()==3,"Missing shared patterns");
+        w.bag.add(TripWorld.WOOD,3);
+        w.bag.add(TripWorld.PLANKS,31);
+        int filler=w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
+        check(!w.applyRecipe(bench,recipes.get(0)) && w.bag.count(TripWorld.WOOD)==3
+            && w.bag.count(TripWorld.PLANKS)==31,"Partial output took wood");
+        w.bag.take(TripWorld.SOIL,filler,0);
+        w.bag.take(TripWorld.PLANKS,31,0);
+        for (int i=0;i<3;i++) check(w.applyRecipe(bench,recipes.get(0)),"Saw wood");
+        check(w.applyRecipe(bench,recipes.get(1)) && w.bag.count(TripWorld.BOX)==1,"Timber box");
+        w.bag.add(TripWorld.COBALT,1);
+        check(w.applyRecipe(bench,recipes.get(2)) && w.bag.count(TripWorld.PLANKS)==1,"Lamp cost");
+        var lamp=new TripWorld.Cell(3,7,0);
+        check(w.place(lamp,TripWorld.LAMP),"Place lamp");
+        check(new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==7,"Dark lamp");
+        w.mine(lamp);
+        check(w.bag.count(TripWorld.LAMP)==1 && new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==0,
+            "Residual lamp light");
     }
 
     static void trees(JsonValue fixture,Path root) throws Exception {
