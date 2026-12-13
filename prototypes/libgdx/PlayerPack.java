@@ -14,6 +14,7 @@ final class PlayerPack {
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff};
     private final Texture pixel;
+    private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL)};
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
     private final Color tint = new Color();
@@ -287,13 +288,19 @@ final class PlayerPack {
                 String hint=feedback.isEmpty() ? (brush==0 ? "Right-click: belt swap" : "Drawing: "+TripWorld.BLOCK_NAMES[brush]) : feedback;
                 text(b,f,hint,x+18,y+102,MUTED);
             }
-            text(b,f,detail,x+390,y+41,CREAM);
+            int tool=ItemArt.tool(w);
+            if (tool!=0 && detail.equals(w.toolName())) {
+                b.setColor(Color.WHITE);
+                b.draw(tools[-tool],x+388,y+22,28,28);
+            }
+            text(b,f,detail,x+(tool!=0 && detail.equals(w.toolName()) ? 420 : 390),y+41,CREAM);
         }
         b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
     }
 
     void dispose() {
         pixel.dispose();
+        for (var tool:tools) if (tool!=null) tool.dispose();
         for (int i=1; i<icons.length; i++) icons[i].dispose();
     }
 }

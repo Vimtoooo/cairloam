@@ -22,6 +22,7 @@ public final class TripDesktop extends ApplicationAdapter {
     BitmapFont font;
     PlayerPack pack;
     LooseItems looseItems;
+    FirstPerson hands;
     final com.badlogic.gdx.math.Matrix4 hudProjection = new com.badlogic.gdx.math.Matrix4();
     final Path save;
     final String[] args;
@@ -95,6 +96,7 @@ public final class TripDesktop extends ApplicationAdapter {
             font = new BitmapFont();
             pack = new PlayerPack();
             looseItems = new LooseItems();
+            hands=new FirstPerson(1);
             Gdx.input.setInputProcessor(new InputAdapter() {
                 public boolean scrolled(float horizontal, float vertical) {
                     if (!pack.open && Gdx.input.isCursorCatched() && vertical != 0) {
@@ -125,6 +127,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     TripWorld.Cell edit(boolean place, int intent) {
+        hands.swing(!place);
         return targetBlock(place, false, intent);
     }
 
@@ -237,6 +240,7 @@ public final class TripDesktop extends ApplicationAdapter {
         drawScene();
         if (ridgeReplay != null) ridgeReplay.observe(this);
         if (replay != null) replay.verifyTerrainPixel();
+        if (!pack.open && replay==null && ridgeReplay==null) hands.draw(world,terrain.atlas());
         if (!pack.open) drawStatus();
         pack.draw(hud,font,world);
         if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
@@ -309,6 +313,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (font != null) font.dispose();
         if (pack != null) pack.dispose();
         if (looseItems != null) looseItems.dispose();
+        if (hands!=null) hands.dispose();
         if (grazer != null) grazer.model.model.dispose();
         if (watch!=null) watch.dispose();
         try { if (lockChannel != null) lockChannel.close(); }

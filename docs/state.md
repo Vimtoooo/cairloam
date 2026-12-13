@@ -1,6 +1,6 @@
 # Current state
 
-**Next step - review [Inventory and drops](specs/12-pixel-art.md).** Stage 5 of seven on `codex/pixel-items`. Use disposable worlds for visual checks. The owner handles merges.
+**Next step - review [First person](specs/12-pixel-art.md).** Stage 6 of seven on `codex/first-person`. Use disposable worlds for visual checks. The owner handles merges.
 
 PRs #35 through #39 were merged into their respective bases. The first texture branch carries the complete expedition tree into the stack.
 
