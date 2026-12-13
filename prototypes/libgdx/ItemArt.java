@@ -1,0 +1,96 @@
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.Vector3;
+
+/** One sixteen-pixel silhouette for belt, drops and held mineral pieces. */
+final class ItemArt {
+    static boolean sprite(int kind) {
+        return switch(kind) {
+            case TripWorld.FLINT, TripWorld.AMBER, TripWorld.COPPER, TripWorld.COBALT,
+                 TripWorld.RIDGEGLASS, TripWorld.VEINSTONE, TripWorld.TORCH, TripWorld.TRAIL_MARKER -> true;
+            default -> false;
+        };
+    }
+
+    static int shade(int rgba,float f) {
+        return Color.rgba8888(new Color(rgba).mul(f,f,f,1));
+    }
+
+    static int icon(int kind,int x,int y) {
+        int dx=Math.abs(2*x-15), dy=Math.abs(2*y-15);
+        if (kind==TripWorld.TORCH) {
+            if (y<7 && dx<=Math.min(5,2*y+1)) return dx<3 && y>1 ? 0xffed87ff : 0xff8824ff;
+            return dx<=2 && y<15 ? (x==7 ? 0xcd8647ff : 0x78402aff) : 0;
+        }
+        if (kind==TripWorld.TRAIL_MARKER) {
+            if (y<2 || y>14 || dx>(y<7 ? 5 : y<11 ? 9 : 13)) return 0;
+            return y<7 ? (y==2 ? 0xe2ffffff : 0x46ddf6ff) : y<11 ? 0x95a3a1ff : 0x536876ff;
+        }
+        if (sprite(kind)) {
+            boolean inside=switch(kind) {
+                case TripWorld.FLINT -> Math.abs(x+y/2-11)<Math.min(4,y/2+1) && y>=1 && y<15;
+                case TripWorld.AMBER -> dx*dx+dy*dy<145;
+                case TripWorld.COPPER -> Math.abs(x+y/3-10)<6 && y>=4 && y<=11;
+                case TripWorld.COBALT -> dx+dy<=12;
+                case TripWorld.RIDGEGLASS -> dx<=7 && dx+dy<=15;
+                default -> (x+y/3)%6<4 && dx+dy<17 && dy<12;
+            };
+            if (!inside) return 0;
+            int color=PlayerPack.MATERIAL[kind];
+            if (x+y<10 || x==6 && y<7) return Color.rgba8888(new Color(color).lerp(Color.WHITE,.55f));
+            return shade(color,x+y>=19 ? .56f : x>8 ? .78f : 1);
+        }
+        int offset=dx/4;
+        if (dx>13 || y<offset || y>15-offset) return 0;
+        boolean top=y<7-offset;
+        var tile=PixelAtlas.face(kind,top ? 1 : 0);
+        int rgb=PixelAtlas.pixel(tile,(x*2)&15,(y*2+offset)&15);
+        if (tile==PixelAtlas.Tile.GRASS || tile==PixelAtlas.Tile.STONE || tile==PixelAtlas.Tile.SHALE)
+            rgb=Color.rgba8888(new Color(rgb).mul(new Color(PlayerPack.MATERIAL[kind])));
+        return shade(rgb,top ? 1 : x<8 ? .86f : .64f);
+    }
+
+    static Texture texture(int kind) {
+        var p=new Pixmap(16,16,Pixmap.Format.RGBA8888);
+        p.setBlending(Pixmap.Blending.None);
+        for (int y=0;y<16;y++) for (int x=0;x<16;x++) p.drawPixel(x,y,icon(kind,x,y));
+        var texture=new Texture(p);
+        p.dispose();
+        return texture;
+    }
+
+    static ModelInstance model(int kind,PixelAtlas atlas) {
+        var builder=new ModelBuilder();
+        builder.begin();
+        if (sprite(kind)) {
+            var part=builder.part("item",GL20.GL_TRIANGLES,
+                VertexAttributes.Usage.Position|VertexAttributes.Usage.ColorUnpacked,new Material());
+            for (int y=0;y<16;y++) for (int x=0;x<16;x++) {
+                int color=icon(kind,x,y);
+                if ((color&255)==0) continue;
+                part.setColor(new Color(color));
+                part.box((x-7.5f)/16,(7.5f-y)/16,0,1f/16,1f/16,1f/16);
+            }
+        } else {
+            var part=builder.part("block",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,atlas.material);
+            for (var n:TripTerrain.NORMALS) {
+                var tile=PixelAtlas.face(kind,n[1]);
+                atlas.use(part,tile);
+                int tint=switch(tile) {
+                    case GRASS, STONE, SHALE -> PlayerPack.MATERIAL[kind];
+                    default -> 0xffffffff;
+                };
+                float light=n[1]==1 ? 1 : n[0]!=0 ? .74f : .87f;
+                part.setColor(new Color(tint).mul(light,light,light,1));
+                var normal=new Vector3(n[0],n[1],n[2]);
+                var u=n[1]!=0 ? new Vector3(Vector3.X) : new Vector3(n[2],0,-n[0]);
+                var v=new Vector3(normal).crs(u);
+                var a=new Vector3(normal).scl(.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
+                var b=new Vector3(a).add(u);
+                part.rect(a,b,new Vector3(b).add(v),new Vector3(a).add(v),normal);
+            }
+        }
+        return new ModelInstance(builder.end());
+    }
+}

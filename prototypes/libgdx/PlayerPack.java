@@ -33,31 +33,7 @@ final class PlayerPack {
         var dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         dot.setColor(Color.WHITE); dot.fill();
         pixel = new Texture(dot); dot.dispose();
-        for (int i = 1; i < icons.length; i++) {
-            var p = new Pixmap(32, 32, Pixmap.Format.RGBA8888);
-            Color tint = new Color(MATERIAL[i]);
-            p.setColor(tint);
-            p.fillTriangle(2,9,16,2,30,9); p.fillTriangle(2,9,30,9,16,16);
-            p.setColor(tint.mul(.8f,.8f,.8f,1));
-            p.fillTriangle(2,9,16,16,16,30); p.fillTriangle(2,9,16,30,2,23);
-            p.setColor(tint.mul(.74f,.74f,.74f,1));
-            p.fillTriangle(16,16,30,9,30,23); p.fillTriangle(16,16,30,23,16,30);
-            if (i == TripWorld.TORCH) {
-                p.setBlending(Pixmap.Blending.None);
-                p.setColor(0); p.fill();
-                p.setColor(0x965331ff); p.fillRectangle(13,12,6,19);
-                p.setColor(0xff902bff); p.fillRectangle(9,6,14,10);
-                p.setColor(0xffec83ff); p.fillRectangle(12,2,8,10);
-            }
-            if (i == TripWorld.TRAIL_MARKER) {
-                p.setColor(0); p.fill();
-                p.setColor(0x647b7dff); p.fillRectangle(3,21,26,8);
-                p.setColor(0x95a3a1ff); p.fillRectangle(6,14,20,7);
-                p.setColor(MATERIAL[i]); p.fillRectangle(10,4,12,10);
-                p.setColor(0xd3ffffff); p.fillRectangle(10,4,12,2);
-            }
-            icons[i] = new Texture(p); p.dispose();
-        }
+        for (int i=1;i<icons.length;i++) icons[i]=ItemArt.texture(i);
     }
 
     void toggleInventory() {

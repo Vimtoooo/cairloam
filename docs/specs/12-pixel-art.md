@@ -17,3 +17,7 @@ On 2026-12-13 the owner approved original 16x16 art and seven rendering stages. 
 ## Trees and workshops
 
 **ART4-AC1.** Inspect a trunk from the side and above. Check sky through leaf gaps and solid faces behind foliage. Compare plank joints, latched storage, the bench grid, lit lamp, torch and marker. These are visual changes only. Leaves retain their original collision and light blocking.
+
+## Inventory and drops
+
+**ART5-AC1.** Open the belt, pack and storage. Each material must have a transparent 16x16 icon. Drop a mineral and a building block. Both should bob and turn in place. Collection and storage still operate on the original cells.
