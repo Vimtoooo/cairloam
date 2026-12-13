@@ -1,10 +1,33 @@
 # Current state
 
-**Next step - review [sprint-jump motion](specs/12-pixel-art.md#sprint-jump-motion).** The branch `codex/smooth-hand-motion` targets main directly. PRs #40 through #46 all closed as merged, but only stage 1 reached main at `e1976c8`. Integration commit `3a54bbb` matches the complete texture tree at `71d8bba`. The following commit isolates the hand change. The owner handles merging.
+**Start with material sounds** when the owner asks for the next feature. The owner requested this priority list on 2026-12-13. The six items are proposed work and do not advance the project phase.
 
-**Verification.** ART6-AC2 passed in the packaged desktop check. Peak movement fell from 10 pixels per frame to one for a held block. The pick also peaked at one pixel with batched position updates. Try sprinting and jumping with a block and a pick, then mining on landing. The camera and physics are unchanged.
+## Recommended order
 
-**Suggested follow-up.** Run the [first-time ridgeglass session](specs/03-ridge-survival.md#first-time-session) with the refreshed art. Ask about motion comfort after the discovery task to avoid prompting the player.
+1. **Material sounds.** Make walking, mining and placing sound distinct on soil, stone and alder wood. Start with the checks below.
+2. **Environmental ambience.** Add wind, rustling leaves and nighttime creature calls. Check transitions at dusk, dawn and when returning to the title.
+3. **Progressive mining.** Show cracks as mining advances. Cancel without a drop when the target changes. Both players should see one completed break and one reward.
+4. **Water and swimming.** Introduce rivers and lakes, swimming and safe exits. Check shorelines across chunk boundaries and preserve existing worlds.
+5. **Weather.** Add rain and atmospheric changes. Keep weather consistent for both players and check shelter and indoor sound.
+6. **Food and hunger.** Define food sources, hunger and replenishment. Playtest the first expedition and verify persistence before tuning costs.
+
+## Starting the audio work
+
+Start from current `origin/main` on a scoped branch. Read the [roadmap](roadmap.md), [movement rules](specs/05-player-actions.md), [block interactions](specs/04-block-interactions.md) and [shared world checks](specs/08-shared-worlds.md). Write the proposed criteria below into an audio spec when work begins. Use original sounds and disposable worlds.
+
+- **AUD1-AC1.** Walk and sprint across soil, stone and wood. Footsteps follow the surface and actual grounded distance. Standing still, pushing against a wall and jumping through the air produce no steps.
+- **AUD1-AC2.** Mine and place each material. Each successful edit produces one matching sound. A missed swing, blocked placement, duplicate request or replay of saved edits produces none.
+- **AUD1-AC3.** Have two nearby players mine the same block. Each listener hears one break. Rejoining is silent until a new action. A client without an audio device can still play.
+
+**Entry points.** [HomeDesktop](../prototypes/libgdx/HomeDesktop.java), [TripDesktop](../prototypes/libgdx/TripDesktop.java) and [SharedDesktop](../prototypes/libgdx/SharedDesktop.java) currently call `disableAudio(true)`. Check the normal launcher as well as direct launches. Trace grounded movement in [TripWorld](../prototypes/libgdx/TripWorld.java), solo edits in `targetBlock` and incoming shared edits in `exchange`. The existing debris effect shows how to skip initial edit history.
+
+**Verification.** Test event counts with audio disabled, then listen in a disposable solo world and a two-client session. Existing desktop fixtures disable audio and cannot establish sound quality. Package with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` using JDK 25 and cached dependencies. Run `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_shared.py --rendered` and `python scripts/check_docs.py`. Prepare a focused draft PR targeting main. The owner handles merges.
+
+## Verified baseline
+
+PR #47 merged into main at `0c4848f`. Its tree matches `a8dd859`, including [all seven texture stages](specs/12-pixel-art.md) and [sprint-jump smoothing](specs/12-pixel-art.md#sprint-jump-motion). ART6-AC2 measured a drop from 10 pixels to one pixel of peak movement per frame for a held block. The pick also peaked at one pixel with batched position updates.
+
+The [first-time ridgeglass session](specs/03-ridge-survival.md#first-time-session) still needs a new player. Give only the stated goal. Ask about motion comfort after the discovery task.
 
 **Compatibility.** New expeditions use generator 8. Use matching client and host builds. Earlier builds cannot open the new solo format 11 or shared format 0x434D3508.
 
