@@ -30,6 +30,12 @@ Only the named creation menus changed. Existing generator versions, save formats
 
 **Verification on 2026-12-12.** Before the fix, giving Slate an invalid seed removed the Continue action for Fern in the packaged game. With JDK 25, run `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` then `python -u prototypes/libgdx/check_home.py`. Both passed using disposable worlds. Fern retained its edit, Slate returned after restoring its metadata, and opening Fern by name recovered from a malformed shortcut. A directory occupying the shortcut path triggered a warning while Fern remained playable. Copper reopened with player B first beside a missing-seed entry for both typed and random seeds. These checks cover menu metadata only. They do not establish recovery of corrupted simulation data.
 
+## Settings recovery
+
+**HOME-AC10.** Launch with an invalid sensitivity and a valid fullscreen request, then repeat with valid sensitivity and an invalid display flag. Apply the valid preference. Use 100% sensitivity for malformed or nonfinite numbers and windowed mode for an unknown display flag. Keep the existing 50% to 200% bounds for finite numbers. Show the affected preference in Settings. Reading preferences leaves the file intact. Changing a setting successfully saves both effective values and clears the warning.
+
+**Verification on 2026-12-13.** Before the fix, the packaged client launched windowed with `lookScale=invalid` and `fullscreen=true`. With JDK 25, `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` followed by `python -u prototypes/libgdx/check_home.py` passed after the fix. The [desktop check](../../tests/HomeDesktopCheck.java) launched fresh processes with disposable settings. Fullscreen survived invalid sensitivity, NaN produced a warning and an invalid display flag preserved 150% sensitivity. Each case checked file contents before and after increasing sensitivity and verified that the warning cleared. A file that cannot be parsed as properties still uses the existing file-level error path.
+
 ## Windows verification, 2026-12-06
 
 From the repository root, package with `mvn -q -ntp -f prototypes/libgdx/pom.xml package`. The following checks passed on JDK 25 with the RTX 3050 laptop GPU.

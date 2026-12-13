@@ -1,6 +1,10 @@
 # Current state
 
-**Next step — review [world picker recovery](specs/10-home-screen.md#world-picker-recovery).** On `codex/world-picker-recovery`, HOME-AC8 and HOME-AC9 passed in disposable solo and hosted menu checks. An unavailable entry should leave healthy worlds and creation accessible. Opening a world by name should still work if Continue fails. The owner handles merges.
+**Next step — review [settings recovery](specs/10-home-screen.md#settings-recovery).** HOME-AC10 passed on `codex/settings-recovery` with disposable preferences. Check that Settings identifies the invalid value, retains the valid preference and clears the warning after a successful change. The owner handles merges.
+
+## World picker
+
+PR #32 merged [world picker recovery](specs/10-home-screen.md#world-picker-recovery). HOME-AC8 and HOME-AC9 passed with disposable worlds. Healthy worlds remain accessible when a listing or Continue fails.
 
 ## World seeds
 
