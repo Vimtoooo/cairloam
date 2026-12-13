@@ -15,7 +15,55 @@ public class ExpeditionCheck {
         minerals(fixture,root);
         trees(fixture,root);
         woodcraft(fixture);
+        watch(fixture,root);
         System.out.println("Expedition checks passed.");
+    }
+
+    static void watch(JsonValue fixture,Path root) throws Exception {
+        var w=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        var beetle=TripWorld.Patrol.BEETLE;
+        var moth=TripWorld.Patrol.MOTH;
+        for (var patrol : TripWorld.Patrol.values()) {
+            w.timeOfDay=6*TripWorld.HOUR;
+            check(!patrol.active(w),"Patrol in daylight");
+            w.timeOfDay=19*TripWorld.HOUR;
+            w.x=patrol.x(w); w.z=2.5; w.y=w.standingY(TripWorld.floor(w.x),2);
+            w.graceTicks=0;
+            w.health=3;
+            w.playerStep(0,0,0,false,false,false);
+            check(w.health==2 && w.graceTicks==90 && w.lastContact.equals(patrol.name),"Missed night contact");
+            w.move(0,0,false);
+            check(w.health==2,"Ignored immunity");
+            if (patrol==beetle) {
+                for (int i=0;i<15;i++) w.move(0,0,i==0);
+                check(!beetle.touches(w),"Jump failed");
+                w.verticalSpeed=0;
+            } else {
+                w.graceTicks=0;
+                w.playerStep(0,0,0,false,true,false);
+                check(w.health==2 && !moth.touches(w),"Crouch failed");
+            }
+        }
+        w.bag.add(TripWorld.LAMP,2);
+        w.health=1;
+        w.playerStep(0,0,0,false,false,false);
+        check(w.x<0 && w.health==3 && w.bag.count(TripWorld.LAMP)==2,"Night respawn");
+        w.timeOfDay=0;
+        w.bag.add(TripWorld.RIDGEGLASS,1);
+        check(ExpeditionGuide.expedition(w)==null,"Lamp objective hid return home");
+        w.bag.take(TripWorld.RIDGEGLASS,1,0);
+        var peer=new TripWorld(fixture,w.seed,w.version,w.edits,w.boxes);
+        peer.timeOfDay=w.timeOfDay;
+        check(w.place(beetle.beacon(w),TripWorld.LAMP) && !beetle.active(peer) && moth.active(peer),"Wrong ward");
+        check(w.place(moth.beacon(w),TripWorld.LAMP) && !moth.active(peer),"Second ward");
+        var path=root.resolve("watch.save");
+        w.save(path,()->{});
+        var copy=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
+        copy.load(path);
+        copy.x=24; copy.z=0;
+        check(ExpeditionGuide.expedition(copy).contains("complete"),"Lost objective");
+        copy.mine(beetle.beacon(copy));
+        check(beetle.active(copy) && !moth.active(copy),"Patrol did not return");
     }
 
     static void woodcraft(JsonValue fixture) {
