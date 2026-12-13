@@ -1,11 +1,15 @@
 /** Generator 4. Every sample depends only on the signed seed and absolute block coordinates. */
 final class WildTerrain {
     private final long seed;
+    private final boolean regions;
     // Direct-mapped column cache. A collision only costs another sample.
     private final Column[] cache = new Column[256*256];
-    record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling) {}
+    record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling,String region) {}
 
-    WildTerrain(int seed) { this.seed=mix(seed); }
+    WildTerrain(int seed,boolean regions) {
+        this.seed=mix(seed);
+        this.regions=regions;
+    }
 
     private static long mix(long v) {
         v = (v ^ (v >>> 30))*0xbf58476d1ce4e5b9L;
@@ -16,6 +20,34 @@ final class WildTerrain {
     private double sample(int x,int z,int layer) {
         long value = seed + x*0x9e3779b97f4a7c15L + z*0xd1b54a32d192ed03L + layer*0x632be59bd9b4e019L;
         return (mix(value) >>> 11)*0x1.0p-53;
+    }
+
+    // Each nine-block plot owns one possible tree. A crown fits inside its plot
+    // even when it crosses a mesh boundary. Cache empty plots as well.
+    private record Alder(int plotX,int plotZ,int x,int z,int base,int trunk) {}
+    private final Alder[] plots=new Alder[128*128];
+
+    int tree(int x,int y,int z) {
+        int px=Math.floorDiv(x,9), pz=Math.floorDiv(z,9);
+        int slot=(px&127) | ((pz&127)<<7);
+        Alder a=plots[slot];
+        if (a==null || a.plotX!=px || a.plotZ!=pz) {
+            boolean starter=px==-2 && pz==0;
+            int cx=starter ? -14 : px*9+3+(int)(sample(px,pz,16)*3);
+            int cz=starter ? 5 : pz*9+3+(int)(sample(px,pz,17)*3);
+            var soil=at(cx,cz);
+            boolean grows=starter || (Math.abs(cz)>=7 && Math.abs(cx)<510 && Math.abs(cz)<510
+                && soil.material==TripWorld.SOIL && sample(px,pz,18)<.24+.65*noise(cx,cz,48,1));
+            int trunk=grows ? 4+(int)(sample(px,pz,19)*3) : 0;
+            plots[slot]=a=new Alder(px,pz,cx,cz,soil.height,trunk);
+        }
+        if (a.trunk==0) return 0;
+        int dx=Math.abs(x-a.x), dz=Math.abs(z-a.z), dy=y-a.base;
+        if (dx==0 && dz==0 && dy>0 && dy<=a.trunk) return TripWorld.WOOD;
+        int layer=dy-a.trunk;
+        if (layer < -1 || layer > 2) return 0;
+        int radius=layer==2 ? 1 : layer==1 ? 3 : 5;
+        return dx*dx+dz*dz<=radius ? TripWorld.LEAVES : 0;
     }
 
     int ore(int x,int y,int z) {
@@ -59,9 +91,29 @@ final class WildTerrain {
         double path=6+smooth((x-20)/79.0)*8
             + (noise(x,0,18,7)-.5)*5*smooth((x-20)/15.0)*smooth((98-x)/15.0);
         double away=Math.max(Math.abs(z)-2,Math.max(-20-x,x-108));
+        String region="";
+        if (regions && away>10) {
+            double district=noise(x,z,64,20);
+            double approach=smooth((away-10)/24);
+            if (district>.55) {
+                double strength=approach*smooth((district-.55)*5);
+                double shelf=12+4*Math.floor((hills*13+relief*18)/4);
+                wild=blend(wild,shelf,strength);
+                if (strength>.5) region="Sunstep Terraces";
+            } else if (district<.45) {
+                double strength=approach*smooth((.45-district)*5);
+                wild=blend(wild,3+4*hills+3*crags,strength);
+                if (strength>.5) region="Moss Hollow";
+            }
+        }
         int h=(int)Math.round(blend(path,wild,smooth(away/(16+moisture*26))));
         int grass=moisture<.34 ? 0xa5ac52ff : moisture<.61 ? 0x819e54ff : 0x478862ff;
         int kind=h>=17 || (x>=90 && x<=108 && Math.abs(z)<=2) ? TripWorld.SHALE : TripWorld.SOIL;
+        if (region.equals("Sunstep Terraces")) kind=TripWorld.SHALE;
+        if (region.equals("Moss Hollow")) {
+            kind=TripWorld.SOIL;
+            grass=hills>.5 ? 0x4c996cff : 0x367f62ff;
+        }
         if (away>3) {
             double seam=noise(x,z,4,8);
             if (seam>.9) kind=TripWorld.AMBER;
@@ -74,6 +126,6 @@ final class WildTerrain {
             h=hollow-1;
             kind=TripWorld.SHALE;
         }
-        return new Column(x,z,h,kind,grass,hollow,ceiling);
+        return new Column(x,z,h,kind,grass,hollow,ceiling,region);
     }
 }

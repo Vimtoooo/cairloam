@@ -8,6 +8,11 @@ final class TripTerrain {
     record Column(int x, int z) {}
     static final int[][] NORMALS = {{0,1,0},{0,-1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
     final TripWorld world;
+    private PixelAtlas sheet;
+    PixelAtlas atlas() {
+        if (sheet==null) sheet=new PixelAtlas();
+        return sheet;
+    }
     final int radius;
     final int meshEdge;
     final Map<Column, ModelInstance> loaded = new HashMap<>();
@@ -113,8 +118,8 @@ final class TripTerrain {
         pending.put(key, requested);
         var builder = new ModelBuilder();
         builder.begin();
-        int attributes = VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked;
-        var material = new Material();
+        int attributes = PixelAtlas.ATTRIBUTES;
+        var material = atlas().material;
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
         int faces = 0, partNumber = 0;
         for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
@@ -127,6 +132,7 @@ final class TripTerrain {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                             faces = 0;
                         }
+                        atlas().use(part,PixelAtlas.Tile.WHITE);
                         float level=light==null ? 1 : light.encoded(x,y,z);
                         if (kind == TripWorld.TORCH) {
                             paint(part,0x985032ff,level); part.box(x+.5f,y+.31f,z+.5f,.14f,.62f,.14f);
@@ -190,8 +196,10 @@ final class TripTerrain {
     }
 
     private void face(MeshPartBuilder part, int x, int y, int z, int kind, int[] n, float level) {
+        atlas().use(part,PixelAtlas.Tile.WHITE);
         var normal = new Vector3(n[0], n[1], n[2]);
-        var u = new Vector3(n[0] == 0 ? Vector3.X : Vector3.Y);
+        // Keep vertical faces upright on both axes.
+        var u = n[1]!=0 ? new Vector3(Vector3.X) : new Vector3(n[2],0,-n[0]);
         var v = new Vector3(normal).crs(u);
         var a = new Vector3(x+.5f,y+.5f,z+.5f).mulAdd(normal,.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
         if (kind == TripWorld.FOUNDATION) {
@@ -230,7 +238,13 @@ final class TripTerrain {
         var color = switch (kind) {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
-            case 4 -> 0xa5a1b6ff;
+            case TripWorld.SHALE -> world.version>=TripWorld.REGIONS
+                && world.landscape.at(x,z).region().equals("Sunstep Terraces")
+                ? switch (Math.floorMod(y,4)) {
+                    case 0 -> 0xa25b43ff;
+                    case 1 -> 0xc47b52ff;
+                    default -> 0xd79c66ff;
+                } : 0xa5a1b6ff;
             case TripWorld.STONE -> switch (Math.floorMod(x*13+y*7+z*17,3)) {
                 case 0 -> 0x717e83ff;
                 case 1 -> PlayerPack.MATERIAL[kind];
@@ -239,7 +253,9 @@ final class TripTerrain {
             case TripWorld.FLINT -> 0xf4dfb0ff;
             case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
             case TripWorld.BOX -> PlayerPack.MATERIAL[TripWorld.BOX];
-            case TripWorld.COPPER, TripWorld.COBALT, TripWorld.BENCH, TripWorld.VEINSTONE -> PlayerPack.MATERIAL[kind];
+            case TripWorld.WOOD -> n[1]==0 ? 0x87502eff : 0xd8a76aff;
+            case TripWorld.LEAVES -> Math.floorMod(x*5+y*7+z,3)==0 ? 0x669746ff : 0x42753eff;
+            case TripWorld.PLANKS, TripWorld.LAMP, TripWorld.COPPER, TripWorld.COBALT, TripWorld.BENCH, TripWorld.VEINSTONE -> PlayerPack.MATERIAL[kind];
             default -> n[1] != 1 ? 0x926f53ff : world.landscape == null
                 ? 0x75945cff : world.landscape.at(x,z).grass();
         };
@@ -254,6 +270,7 @@ final class TripTerrain {
 
     void dispose() {
         for (var instance : loaded.values()) instance.model.dispose();
+        if (sheet!=null) sheet.dispose();
         loaded.clear();
         pending.clear();
     }

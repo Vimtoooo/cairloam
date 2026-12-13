@@ -1,0 +1,7 @@
+# Pixel art overhaul
+
+On 2026-12-13 the owner approved original 16x16 art and seven rendering stages. No world data changes. Run the offline Maven package and the desktop checks in [the expedition guide](11-expeditions.md).
+
+## Pixel atlas
+
+**ART1-AC1.** Load the title, a solo world and a shared world. Atlas tiles use nearest magnification, mipmaps and duplicated gutters. Untiled faces stay white before tint. Switching worlds releases the atlas. A malformed optional override must fall back to built-in pixels.

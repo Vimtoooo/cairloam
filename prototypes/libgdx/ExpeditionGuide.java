@@ -2,7 +2,29 @@
 final class ExpeditionGuide {
     private ExpeditionGuide() {}
 
-    static String minerals(TripWorld w) {
+    static String expedition(TripWorld w) {
+        if (w.version>=TripWorld.REGIONS) {
+            var beetle=TripWorld.Patrol.BEETLE;
+            var moth=TripWorld.Patrol.MOTH;
+            if (Math.abs(w.z-2.5)<7) {
+                if (Math.abs(w.x-25)<6 && beetle.active(w))
+                    return "Jump over the rust beetle. Set a cobalt lamp at X 23, Z 1.";
+                if (Math.abs(w.x-37)<6 && moth.active(w))
+                    return "Crouch under the dusk moth. Set a cobalt lamp at X 35, Z 1.";
+            }
+            if (w.bag.count(TripWorld.RIDGEGLASS)>0 || w.bag.count(TripWorld.TRAIL_MARKER)>0) return null;
+            if (w.bag.count(TripWorld.LAMP)>0 && (!beetle.lit(w) || !moth.lit(w))) {
+                var spot=(!beetle.lit(w) ? beetle : moth).beacon(w);
+                return "Protect the crossing: place a lamp at "+destination(w,spot.x(),spot.z())+"  Y "+spot.y();
+            }
+            if (w.bag.count(TripWorld.COBALT)>0 && !beetle.lit(w) && !moth.lit(w))
+                return w.bag.count(TripWorld.WOOD)+w.bag.count(TripWorld.PLANKS)==0
+                    ? "Night watch: gather alder wood for lamp bases. Try X -14, Z 5."
+                    : "At a bench, make planks and place cobalt above a plank for a lamp.";
+            if (w.x>17 && w.x<44 && Math.abs(w.z)<8 && (beetle.lit(w) || moth.lit(w)))
+                return beetle.lit(w) && moth.lit(w) ? "Night watch complete. Both crossings are lit."
+                    : "One crossing protected. Light the other with a cobalt lamp.";
+        }
         if (w.version<TripWorld.ORES || !w.pick || w.chiselEquipped || w.bag.count(TripWorld.RIDGEGLASS)>0
                 || w.bag.count(TripWorld.TRAIL_MARKER)>0) return null;
         if (!w.copperPick && w.bag.count(TripWorld.COPPER)>0)

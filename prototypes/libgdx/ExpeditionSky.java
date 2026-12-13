@@ -90,12 +90,19 @@ final class ExpeditionSky {
         config.vertexShader=String.format(java.util.Locale.ROOT,"""
             attribute vec3 a_position;
             attribute vec4 a_color;
+            #ifdef diffuseTextureFlag
+            attribute vec2 a_texCoord0;
+            varying vec2 uv;
+            #endif
             uniform mat4 u_projViewTrans;
             uniform mat4 u_worldTrans;
             uniform vec2 u_twilight;
             uniform float u_modelLight;
             varying vec3 lit;
             void main() {
+                #ifdef diffuseTextureFlag
+                uv=a_texCoord0;
+                #endif
                 gl_Position = u_projViewTrans * u_worldTrans * vec4(a_position,1.0);
                 float code = u_modelLight + floor((1.0-a_color.a)*%1$d.0+0.5);
                 float sky = 1.0-floor(code/%2$d.0)/%3$d.0;
@@ -110,7 +117,19 @@ final class ExpeditionSky {
             """,BlockLight.MAX_CODE,BlockLight.RADIX,BlockLight.RANGE);
         config.fragmentShader="""
             varying vec3 lit;
-            void main() { gl_FragColor = vec4(lit,1.0); }
+            #ifdef diffuseTextureFlag
+            varying vec2 uv;
+            uniform sampler2D u_diffuseTexture;
+            #endif
+            void main() {
+                #ifdef diffuseTextureFlag
+                vec4 texel=texture2D(u_diffuseTexture,uv);
+                if (texel.a<0.5) discard;
+                gl_FragColor=vec4(lit*texel.rgb,1.0);
+                #else
+                gl_FragColor=vec4(lit,1.0);
+                #endif
+            }
             """;
         return new ModelBatch(new DefaultShaderProvider(config) {
             @Override protected Shader createShader(Renderable renderable) {

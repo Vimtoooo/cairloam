@@ -13,7 +13,9 @@ with tempfile.TemporaryDirectory() as folder:
     cp = os.pathsep.join(map(str, [folder, PACKAGE / "first-trip-1.0.jar", PACKAGE / "dependency/*"]))
     subprocess.run(["javac", "--release", "21", "-cp", cp, "-d", folder,
                     ROOT / "tests/SupplyPreview.java", ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java",
-                    ROOT / "tests/TrailMarkerDesktopCheck.java", ROOT / "tests/ExpeditionCheck.java"], check=True)
+                    ROOT / "tests/TrailMarkerDesktopCheck.java", ROOT / "tests/ExpeditionCheck.java", ROOT / "tests/PixelCheck.java"], check=True)
+    subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                    "PixelCheck", folder], check=True, timeout=90)
     subprocess.run(["java", "-cp", cp, "ExpeditionCheck", ROOT / "tests/fixtures/m1-trip.json", folder],
                    check=True, timeout=60)
     for scale, display in [("invalid", "true"), ("NaN", "false"), ("1.5", "invalid")]:

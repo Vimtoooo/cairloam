@@ -1,6 +1,10 @@
 # Current state
 
-**Next step - add harvestable trees.** [Copper pick](specs/11-expeditions.md#copper-pick) is in review. The packaged home suite and [expedition check](../tests/ExpeditionCheck.java) passed for the upgrade, solo reload and two-seat save round trip. Run `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` then `python prototypes/libgdx/check_home.py` with JDK 25. New expeditions write solo format 11 or shared 0x434D3508 with a material count. Older builds cannot open them. The model check supplies a station and isolates mining from travel.
+**Next step - review [Pixel atlas](specs/12-pixel-art.md).** Stage 1 of seven on `codex/pixel-atlas`. Use disposable worlds for visual checks. The owner handles merges.
+
+PRs #35 through #39 were merged into their respective bases. The first texture branch carries the complete expedition tree into the stack.
+
+**Compatibility.** New expeditions use generator 8. Use matching client and host builds. Earlier builds cannot open the new solo format 11 or shared format 0x434D3508.
 
 PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 
@@ -44,7 +48,7 @@ PR #25 merged into the stone branch after PR #24 reached main. PR #26 brought it
 
 ## Underground terrain
 
-[Stone and foundation](specs/04-block-interactions.md#stone-and-foundation) merged in PR #24. Fresh solo and shared expeditions use generator 5. Old worlds keep their terrain.
+[Stone and foundation](specs/04-block-interactions.md#stone-and-foundation) merged in PR #24. PR #24 introduced generator 5. Old worlds keep their terrain.
 
 - **Evidence.** A meadow shaft yielded 19 stone. The rendered floor and wall differed. Two seats agreed on one stone harvest after a retry and reverse-order restart.
 - **Playtest.** Review the depth and pick requirement in a fresh world.

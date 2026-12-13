@@ -28,6 +28,7 @@ public final class TripDesktop extends ApplicationAdapter {
     DesktopReplay replay;
     RidgeReplay ridgeReplay;
     RidgeGrazer grazer;
+    private NightWatch watch;
     boolean exploration;
     int seed = 41027;
     FileChannel lockChannel;
@@ -89,6 +90,7 @@ public final class TripDesktop extends ApplicationAdapter {
             if (exploration) sky = new ExpeditionSky();
             models = exploration ? sky.models(terrain) : new ModelBatch();
             if (exploration) grazer = new RidgeGrazer();
+            if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
             hud = new SpriteBatch();
             font = new BitmapFont();
             pack = new PlayerPack();
@@ -200,7 +202,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
-        if (world.health < previousHealth) message = "Grazer hit! Step away.";
+        if (world.health < previousHealth) message = world.lastContact+" hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
@@ -258,6 +260,7 @@ public final class TripDesktop extends ApplicationAdapter {
             grazer.position(world);
             models.render(grazer.model);
         }
+        if (watch!=null) watch.draw(models,world,terrain);
         models.end();
     }
 
@@ -270,14 +273,14 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,(exploration ? ExpeditionGuide.bearing(yaw)+"   " : "") + "x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
         font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
-        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()
+        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }
     String survivalHint() {
-        String progress=ExpeditionGuide.minerals(world);
+        String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;
         if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. T switches tools. Repair at your workbench.";
         if (world.bag.count(TripWorld.TRAIL_MARKER) > 0) return "Place your blue-capped trail marker where you want to find camp.";
@@ -307,6 +310,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (pack != null) pack.dispose();
         if (looseItems != null) looseItems.dispose();
         if (grazer != null) grazer.model.model.dispose();
+        if (watch!=null) watch.dispose();
         try { if (lockChannel != null) lockChannel.close(); }
         catch (IOException ex) { throw new UncheckedIOException(ex); }
     }

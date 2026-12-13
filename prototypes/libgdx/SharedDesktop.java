@@ -33,6 +33,7 @@ class SharedDesktop extends ApplicationAdapter {
     FieldMiner peer;
     private RidgeGrazer grazer;
     private SpriteBatch hud;
+    private NightWatch watch;
     private BitmapFont font;
     PlayerPack pack;
     private final Matrix4 projection = new Matrix4();
@@ -77,6 +78,7 @@ class SharedDesktop extends ApplicationAdapter {
         models = sky.models(terrain);
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
+        if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.near = .05f;
         camera.far = 180;
@@ -236,7 +238,7 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     String routeHint() {
-        String progress=ExpeditionGuide.minerals(world);
+        String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;
         if (world.bag.count(TripWorld.TRAIL_MARKER)>0) return "Place your blue marker at camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS)>0)
@@ -271,13 +273,14 @@ class SharedDesktop extends ApplicationAdapter {
         else peer.hide();
         grazer.position(world);
         models.render(grazer.model);
+        if (watch!=null) watch.draw(models,world,terrain);
         models.end();
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
-            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel(),14,top-14);
+            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel()+world.regionLabel(),14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
         if (!peer.covers(top-38)) font.draw(hud,ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
@@ -312,6 +315,7 @@ class SharedDesktop extends ApplicationAdapter {
     public void dispose() {
         closeSocket();
         terrain.dispose(); models.dispose(); peer.dispose(); grazer.model.model.dispose();
+        if (watch!=null) watch.dispose();
         sky.dispose(); hud.dispose(); font.dispose(); pack.dispose();
     }
 }
