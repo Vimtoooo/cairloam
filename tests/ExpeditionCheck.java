@@ -13,7 +13,112 @@ public class ExpeditionCheck {
         var fixture=new JsonReader().parse(Files.readString(Path.of(args[0])));
         Path root=Path.of(args[1]);
         minerals(fixture,root);
+        trees(fixture,root);
+        woodcraft(fixture);
+        watch(fixture,root);
         System.out.println("Expedition checks passed.");
+    }
+
+    static void watch(JsonValue fixture,Path root) throws Exception {
+        var w=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        var beetle=TripWorld.Patrol.BEETLE;
+        var moth=TripWorld.Patrol.MOTH;
+        for (var patrol : TripWorld.Patrol.values()) {
+            w.timeOfDay=6*TripWorld.HOUR;
+            check(!patrol.active(w),"Patrol in daylight");
+            w.timeOfDay=19*TripWorld.HOUR;
+            w.x=patrol.x(w); w.z=2.5; w.y=w.standingY(TripWorld.floor(w.x),2);
+            w.graceTicks=0;
+            w.health=3;
+            w.playerStep(0,0,0,false,false,false);
+            check(w.health==2 && w.graceTicks==90 && w.lastContact.equals(patrol.name),"Missed night contact");
+            w.move(0,0,false);
+            check(w.health==2,"Ignored immunity");
+            if (patrol==beetle) {
+                for (int i=0;i<15;i++) w.move(0,0,i==0);
+                check(!beetle.touches(w),"Jump failed");
+                w.verticalSpeed=0;
+            } else {
+                w.graceTicks=0;
+                w.playerStep(0,0,0,false,true,false);
+                check(w.health==2 && !moth.touches(w),"Crouch failed");
+            }
+        }
+        w.bag.add(TripWorld.LAMP,2);
+        w.health=1;
+        w.playerStep(0,0,0,false,false,false);
+        check(w.x<0 && w.health==3 && w.bag.count(TripWorld.LAMP)==2,"Night respawn");
+        w.timeOfDay=0;
+        w.bag.add(TripWorld.RIDGEGLASS,1);
+        check(ExpeditionGuide.expedition(w)==null,"Lamp objective hid return home");
+        w.bag.take(TripWorld.RIDGEGLASS,1,0);
+        var peer=new TripWorld(fixture,w.seed,w.version,w.edits,w.boxes);
+        peer.timeOfDay=w.timeOfDay;
+        check(w.place(beetle.beacon(w),TripWorld.LAMP) && !beetle.active(peer) && moth.active(peer),"Wrong ward");
+        check(w.place(moth.beacon(w),TripWorld.LAMP) && !moth.active(peer),"Second ward");
+        var path=root.resolve("watch.save");
+        w.save(path,()->{});
+        var copy=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
+        copy.load(path);
+        copy.x=24; copy.z=0;
+        check(ExpeditionGuide.expedition(copy).contains("complete"),"Lost objective");
+        copy.mine(beetle.beacon(copy));
+        check(beetle.active(copy) && !moth.active(copy),"Patrol did not return");
+    }
+
+    static void woodcraft(JsonValue fixture) {
+        var w=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        var bench=new TripWorld.Cell(0,7,0);
+        w.setTile(bench,TripWorld.BENCH);
+        var recipes=TripWorld.Recipe.shared.stream().filter(r->r.woodcraft()).toList();
+        check(recipes.size()==3,"Missing shared patterns");
+        w.bag.add(TripWorld.WOOD,3);
+        w.bag.add(TripWorld.PLANKS,31);
+        int filler=w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
+        check(!w.applyRecipe(bench,recipes.get(0)) && w.bag.count(TripWorld.WOOD)==3
+            && w.bag.count(TripWorld.PLANKS)==31,"Partial output took wood");
+        w.bag.take(TripWorld.SOIL,filler,0);
+        w.bag.take(TripWorld.PLANKS,31,0);
+        for (int i=0;i<3;i++) check(w.applyRecipe(bench,recipes.get(0)),"Saw wood");
+        check(w.applyRecipe(bench,recipes.get(1)) && w.bag.count(TripWorld.BOX)==1,"Timber box");
+        w.bag.add(TripWorld.COBALT,1);
+        check(w.applyRecipe(bench,recipes.get(2)) && w.bag.count(TripWorld.PLANKS)==1,"Lamp cost");
+        var lamp=new TripWorld.Cell(3,7,0);
+        check(w.place(lamp,TripWorld.LAMP),"Place lamp");
+        check(new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==7,"Dark lamp");
+        w.mine(lamp);
+        check(w.bag.count(TripWorld.LAMP)==1 && new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==0,
+            "Residual lamp light");
+    }
+
+    static void trees(JsonValue fixture,Path root) throws Exception {
+        var w=new TripWorld(fixture,-17,TripWorld.CURRENT);
+        var old=new TripWorld(fixture,w.seed,TripWorld.ORES);
+        var trunk=new TripWorld.Cell(-14,w.height(-14,5)+1,5);
+        check(w.tile(trunk)==TripWorld.WOOD && old.tile(trunk)==0,"Starter tree generation");
+        int crowns=0;
+        for (int y=trunk.y();y<trunk.y()+9;y++) {
+            if (w.tile(new TripWorld.Cell(-16,y,5))==TripWorld.LEAVES) crowns++;
+        }
+        check(crowns>0,"Missing crown");
+        w.mine(trunk);
+        var placed=new TripWorld.Cell(-12,7,0);
+        check(w.place(placed,TripWorld.WOOD),"Wood building");
+        Path path=root.resolve("alder.save");
+        w.save(path,()->{});
+        var other=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
+        other.load(path);
+        check(other.tile(trunk)==0 && other.tile(placed)==TripWorld.WOOD,"Tree edits lost");
+        int trees=0;
+        for (int x=-80;x<80;x++) for (int z=-80;z<80;z++) {
+            var c=new TripWorld.Cell(x,w.height(x,z)+1,z);
+            check(w.tile(c)==other.tile(c),"Grove drift");
+            if (!c.equals(placed) && w.tile(c)==TripWorld.WOOD) {
+                trees++;
+                check(Math.abs(z)>2,"Blocked teaching route");
+            }
+        }
+        check(trees>10,"No wild groves");
     }
 
     static void minerals(JsonValue fixture,Path root) throws Exception {

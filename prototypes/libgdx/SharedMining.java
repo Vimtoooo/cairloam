@@ -109,6 +109,7 @@ final class SharedMining {
         int phase = players[0].grazerPhase;
         for (int i = 0; i < players.length; i++) {
             players[i].grazerPhase = phase;
+            players[i].timeOfDay = players[0].timeOfDay;
             if (!present[i]) {
                 players[i].grazerPhase = (phase+1)%480;
                 continue;

@@ -230,7 +230,13 @@ final class TripTerrain {
         var color = switch (kind) {
             case 2 -> 0xdc9644ff;
             case 3 -> 0x679eabff;
-            case 4 -> 0xa5a1b6ff;
+            case TripWorld.SHALE -> world.version>=TripWorld.REGIONS
+                && world.landscape.at(x,z).region().equals("Sunstep Terraces")
+                ? switch (Math.floorMod(y,4)) {
+                    case 0 -> 0xa25b43ff;
+                    case 1 -> 0xc47b52ff;
+                    default -> 0xd79c66ff;
+                } : 0xa5a1b6ff;
             case TripWorld.STONE -> switch (Math.floorMod(x*13+y*7+z*17,3)) {
                 case 0 -> 0x717e83ff;
                 case 1 -> PlayerPack.MATERIAL[kind];
@@ -239,7 +245,9 @@ final class TripTerrain {
             case TripWorld.FLINT -> 0xf4dfb0ff;
             case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
             case TripWorld.BOX -> PlayerPack.MATERIAL[TripWorld.BOX];
-            case TripWorld.COPPER, TripWorld.COBALT, TripWorld.BENCH, TripWorld.VEINSTONE -> PlayerPack.MATERIAL[kind];
+            case TripWorld.WOOD -> n[1]==0 ? 0x87502eff : 0xd8a76aff;
+            case TripWorld.LEAVES -> Math.floorMod(x*5+y*7+z,3)==0 ? 0x669746ff : 0x42753eff;
+            case TripWorld.PLANKS, TripWorld.LAMP, TripWorld.COPPER, TripWorld.COBALT, TripWorld.BENCH, TripWorld.VEINSTONE -> PlayerPack.MATERIAL[kind];
             default -> n[1] != 1 ? 0x926f53ff : world.landscape == null
                 ? 0x75945cff : world.landscape.at(x,z).grass();
         };
