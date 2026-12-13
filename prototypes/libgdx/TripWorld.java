@@ -223,7 +223,7 @@ final class TripWorld {
         } else {
             y = nextY;
         }
-        if (version >= 2) tickGrazer();
+        if (version >= 2) tickEncounters();
     }
 
     double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
@@ -236,12 +236,49 @@ final class TripWorld {
         return top + 1;
     }
 
-    private void tickGrazer() {
+    enum Patrol {
+        BEETLE(23,360,"Rust beetle"), MOTH(35,240,"Dusk moth");
+        final int start, period;
+        final String name;
+        Patrol(int start,int period,String name) {
+            this.start=start;
+            this.period=period;
+            this.name=name;
+        }
+        Cell beacon(TripWorld w) { return new Cell(start,w.height(start,1)+1,1); }
+        boolean lit(TripWorld w) { return w.tile(beacon(w))==LAMP; }
+        boolean active(TripWorld w) {
+            return w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
+        }
+        double x(TripWorld w) {
+            int phase=w.timeOfDay%period;
+            return start+.5+8.0*Math.min(phase,period-phase)/period;
+        }
+        double y(TripWorld w) {
+            int feet=w.standingY(floor(x(w)),2);
+            return feet+(this==BEETLE ? .26 : 1.42+.12*Math.sin(w.timeOfDay*Math.PI/30));
+        }
+        boolean touches(TripWorld w) {
+            if (Math.abs(w.z-2.5)>=.75 || Math.abs(w.x-x(w))>=.8 || !active(w)) return false;
+            double center=y(w);
+            return w.y<center+.26 && w.y+w.bodyHeight()>center-.26;
+        }
+    }
+
+    String lastContact="Grazer";
+
+    private void tickEncounters() {
         grazerPhase = (grazerPhase + 1) % 480;
         if (graceTicks > 0) graceTicks--;
-        if (graceTicks > 0 || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
-        int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
-        if (y >= feet + 1 || y + bodyHeight() <= feet) return;
+        if (graceTicks > 0) return;
+        if (Patrol.BEETLE.touches(this)) lastContact=Patrol.BEETLE.name;
+        else if (Patrol.MOTH.touches(this)) lastContact=Patrol.MOTH.name;
+        else {
+            if (Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
+            int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
+            if (y >= feet + 1 || y + bodyHeight() <= feet) return;
+            lastContact="Grazer";
+        }
         graceTicks = 90;
         if (--health == 0) {
             x = -16.5;

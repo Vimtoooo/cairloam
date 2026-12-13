@@ -33,6 +33,33 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         return image;
     }
 
+    private void checkPatrols(TripDesktop game) {
+        var w=game.world;
+        w.timeOfDay=0;
+        for (var patrol : TripWorld.Patrol.values()) {
+            w.x=patrol.x(w); w.z=-.5;
+            do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
+            game.camera.position.set((float)w.x,(float)patrol.y(w),-.5f);
+            game.camera.direction.set(0,0,1);
+            game.camera.up.set(0,1,0);
+            game.camera.update();
+            game.drawScene();
+            var before=Pixmap.createFromFrameBuffer(0,0,800,450);
+            // Hold the terrain mesh fixed so only the patrol can change the center pixels.
+            var spot=patrol.beacon(w);
+            w.setTile(spot,TripWorld.LAMP);
+            game.drawScene();
+            var after=Pixmap.createFromFrameBuffer(0,0,800,450);
+            int changed=0;
+            for (int x=350;x<450;x++) for (int y=180;y<270;y++)
+                if (before.getPixel(x,y)!=after.getPixel(x,y)) changed++;
+            before.dispose(); after.dispose();
+            w.setTile(spot,0);
+            TripReplay.check(changed>100,patrol.name+" absent at midnight");
+            System.out.println(patrol.name+" changed "+changed+" center pixels.");
+        }
+    }
+
     private void checkDaylight(TripDesktop game) {
         var noon=view(game,12,Math.PI,0);
         var dusk=view(game,18,Math.PI,0);
@@ -261,6 +288,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
             w.timeOfDay=12*TripWorld.HOUR;
             checkShaft(game);
             checkLighting(game);
+            checkPatrols(game);
         }
         game.release();
         if (index==0) reference=pixels;
