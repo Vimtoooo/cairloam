@@ -9,3 +9,7 @@ On 2026-12-13 the owner approved original 16x16 art and seven rendering stages. 
 ## Terrain
 
 **ART2-AC1.** Look from the grass surface to a cut bank, shaft wall and shale ridge. Blades, pebble clusters, fracture lines and strata must read separately. Grass keeps regional color. Repeated coordinates keep their variant across streaming.
+
+## Minerals
+
+**ART3-AC1.** Compare the amber nodules, ivory flint shards, copper seams, blue cobalt clusters, violet veinstone and cyan ridgeglass. The foundation uses a single tiled dark face. Mining and relighting must preserve the remaining faces.
