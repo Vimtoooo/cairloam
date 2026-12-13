@@ -13,3 +13,7 @@ On 2026-12-13 the owner approved original 16x16 art and seven rendering stages. 
 ## Minerals
 
 **ART3-AC1.** Compare the amber nodules, ivory flint shards, copper seams, blue cobalt clusters, violet veinstone and cyan ridgeglass. The foundation uses a single tiled dark face. Mining and relighting must preserve the remaining faces.
+
+## Trees and workshops
+
+**ART4-AC1.** Inspect a trunk from the side and above. Check sky through leaf gaps and solid faces behind foliage. Compare plank joints, latched storage, the bench grid, lit lamp, torch and marker. These are visual changes only. Leaves retain their original collision and light blocking.
