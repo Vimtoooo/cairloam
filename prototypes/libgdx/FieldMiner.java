@@ -22,15 +22,20 @@ final class FieldMiner {
     boolean labelVisible;
     float labelX, labelY, stepAngle, swingAngle;
 
-    private static ModelInstance part(Consumer<MeshPartBuilder> build) {
+    private final SkinSheet sheet=new SkinSheet(SkinSheet.Style.MINER);
+    private int panel;
+
+    private ModelInstance part(Consumer<MeshPartBuilder> build) {
         var builder = new ModelBuilder();
         builder.begin();
         build.accept(builder.part("outfit", GL20.GL_TRIANGLES,
-            VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked, new Material()));
+            PixelAtlas.ATTRIBUTES,sheet.material));
         return new ModelInstance(builder.end());
     }
 
-    private static void block(MeshPartBuilder p,int color,float x,float y,float z,float w,float h,float d) {
+    private void block(MeshPartBuilder p,int color,float x,float y,float z,float w,float h,float d) {
+        int fabric=color==LEATHER ? 2 : color==INK || color==BRASS ? 1 : color==0xb9714fff || color==0xe7a16bff ? 3 : 0;
+        sheet.use(p,panel+fabric);
         p.setColor(new Color(color));
         p.box(x,y,z,w,h,d);
     }
@@ -54,6 +59,7 @@ final class FieldMiner {
                 block(p,BRASS,side*.15f,.37f,.185f,.064f,.05f,.02f);
             }
         });
+        panel=4;
         head = part(p -> {
             block(p,skin,0,.203f,0,.424f,.38f,.4f);
             block(p,LEATHER,0,.23f,-.13f,.44f,.31f,.18f);
@@ -69,11 +75,13 @@ final class FieldMiner {
             block(p,INK,0,.414f,.246f,.172f,.143f,.075f);
             block(p,0xffefacff,0,.414f,.29f,.112f,.094f,.035f);
         });
+        panel=8;
         arm = part(p -> {
             block(p,coat,0,-.15f,0,.169f,.43f,.22f);
             block(p,trim,0,-.31f,0,.178f,.061f,.23f);
             block(p,LEATHER,0,-.434f,0,.165f,.157f,.20f);
         });
+        panel=12;
         leg = part(p -> {
             block(p,INK,0,-.26f,0,.192f,.56f,.233f);
             block(p,LEATHER,0,-.57f,.024f,.201f,.22f,.322f);
@@ -150,6 +158,7 @@ final class FieldMiner {
     }
 
     void dispose() {
+        sheet.dispose();
         torso.model.dispose(); head.model.dispose(); arm.model.dispose(); leg.model.dispose(); pixel.dispose();
     }
 }
