@@ -41,6 +41,25 @@ public class PixelCheck extends ApplicationAdapter {
         capture("tiles");
         batch.dispose();
         atlas.dispose();
+        var game=new TripDesktop(new String[0],root.resolve("survey.save"));
+        game.exploration=true;
+        game.create();
+        game.resize(768,576);
+        var w=game.world;
+        w.x=-16.5; w.z=.5; w.y=7;
+        w.timeOfDay=12*TripWorld.HOUR;
+        game.yaw=1.05;
+        game.pitch=-.18;
+        game.updateCamera();
+        do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
+        game.drawScene();
+        capture("meadow");
+        var patch=Pixmap.createFromFrameBuffer(350,75,64,48);
+        var tones=new java.util.HashSet<Integer>();
+        for (int x=0;x<64;x++) for (int y=0;y<48;y++) tones.add(patch.getPixel(x,y));
+        patch.dispose();
+        TripReplay.check(tones.size()>2,"No grass texture on the ground");
+        game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();
     }
