@@ -59,6 +59,24 @@ public class PixelCheck extends ApplicationAdapter {
         for (int x=0;x<64;x++) for (int y=0;y<48;y++) tones.add(patch.getPixel(x,y));
         patch.dispose();
         TripReplay.check(tones.size()>2,"No grass texture on the ground");
+        for (int kind=1;kind<TripWorld.BLOCK_NAMES.length;kind++) {
+            int solid=0;
+            for (int y=0;y<16;y++) for (int x=0;x<16;x++)
+                if ((ItemArt.icon(kind,x,y)&255)!=0) solid++;
+            TripReplay.check(solid>10 && solid<256,"Invalid icon "+kind);
+            w.bag.add(kind,1);
+        }
+        game.pack.open=true;
+        game.pack.draw(game.hud,game.font,w);
+        capture("inventory");
+        game.pack.open=false;
+        for (int kind:new int[]{TripWorld.WOOD,TripWorld.COPPER}) {
+            w.equip(kind);
+            w.act(w.lastIntent+1,"drop",null);
+        }
+        game.drawScene();
+        w.collectAtFeet();
+        TripReplay.check(w.bag.count(TripWorld.COPPER)==1 && w.piles.isEmpty(),"Dropped material lost");
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();
