@@ -2,6 +2,8 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
+**Pixel art.** [Seven stages](specs/12-pixel-art.md) in review.
+
 **Copper pick.** [Feature and checks](specs/11-expeditions.md#copper-pick) in review.
 
 **Alder groves.** [Feature and checks](specs/11-expeditions.md#alder-groves) in review.

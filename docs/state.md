@@ -1,8 +1,8 @@
 # Current state
 
-**Next step - review the [five expedition features](specs/11-expeditions.md) in order.** The branches build on each other from copper pick through alder groves, woodcraft, highland terraces and night watch. Review the full game on `codex/night-watch` in a fresh world. The owner handles merges. Retarget each following PR to main after its parent merges.
+**Next step - review [Pixel atlas](specs/12-pixel-art.md).** Stage 1 of seven on `codex/pixel-atlas`. Use disposable worlds for visual checks. The owner handles merges.
 
-**Verification.** JDK 25 packaging, home checks, rendered replay and shared regressions passed. EX1 through EX5 cover tools, tree edits, recipe yields, terrain variation and night patrols. A human balance session and two players completing the lamp objective together remain open. Texture resolution and held-item art are deferred.
+PRs #35 through #39 were merged into their respective bases. The first texture branch carries the complete expedition tree into the stack.
 
 **Compatibility.** New expeditions use generator 8. Use matching client and host builds. Earlier builds cannot open the new solo format 11 or shared format 0x434D3508.
 
