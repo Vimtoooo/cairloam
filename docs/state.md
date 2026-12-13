@@ -1,6 +1,10 @@
 # Current state
 
-**Next step — review [settings recovery](specs/10-home-screen.md#settings-recovery).** HOME-AC10 passed on `codex/settings-recovery` with disposable preferences. Check that Settings identifies the invalid value, retains the valid preference and clears the warning after a successful change. The owner handles merges.
+**Next step — review [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass).** M3.2-AC2 passed on `codex/ridgeglass-recovery`. In a disposable solo expedition, drop the harvested ridgeglass, walk away and select Continue after saving. Follow the bearing and check that collecting the pile restores the meadow objective. The owner handles merges.
+
+## Settings
+
+PR #33 merged [settings recovery](specs/10-home-screen.md#settings-recovery). HOME-AC10 passed with disposable preferences.
 
 ## World picker
 

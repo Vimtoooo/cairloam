@@ -2,7 +2,7 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Settings.** [Independent preference recovery](specs/10-home-screen.md#settings-recovery) is in review. Players keep their valid display or mouse preference when the other value is invalid.
+**Settings.** [Independent preference recovery](specs/10-home-screen.md#settings-recovery) merged in PR #33. Players keep their valid display or mouse preference when the other value is invalid.
 
 **World picker.** [Recovery from unreadable metadata](specs/10-home-screen.md#world-picker-recovery) merged in PR #32 for Singleplayer and Host a world.
 
@@ -23,7 +23,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 | Story | Status | Observable outcome |
 |---|---|---|
 | M3.1 · Make the pick | Merged. [Guidance fix](specs/03-ridge-survival.md#flint-guidance) merged in PR #29 | Follow the nearest remaining seam and craft a permanent pick. |
-| M3.2 · Harvest ridgeglass | Merged | Harvest the gated deposit and return with progress saved. |
+| M3.2 · Harvest ridgeglass | Merged. [Dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass) in review | Harvest the gated deposit and return with progress saved. |
 | M3.3 · Survive the grazer | Merged | Avoid the patrol or recover in the meadow after three hits. |
 | M3.4 · First-time playtest | Session prepared; awaiting first-time player | A new player earns the pick and harvests ridgeglass using in-game cues. |
 

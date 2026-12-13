@@ -281,7 +281,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home. Open your workbench to find the trail marker pattern." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
             ? "Blue ridgeglass "+ExpeditionGuide.destination(world,world.glassCell.x(),world.glassCell.z())+"   |   Give the grazer room."
-            : "Build with ridgeglass, or mine it again with your pick.";
+            : ExpeditionGuide.missingRidgeglass(world);
         return ExpeditionGuide.flint(world,false);
     }
     public void resize(int width,int height) {
