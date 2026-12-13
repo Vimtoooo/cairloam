@@ -132,7 +132,7 @@ final class TripTerrain {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                             faces = 0;
                         }
-                        atlas().use(part,PixelAtlas.Tile.WHITE);
+                        atlas().use(part,PixelAtlas.face(kind,0));
                         float level=light==null ? 1 : light.encoded(x,y,z);
                         if (kind == TripWorld.TORCH) {
                             paint(part,0x985032ff,level); part.box(x+.5f,y+.31f,z+.5f,.14f,.62f,.14f);
@@ -151,10 +151,9 @@ final class TripTerrain {
                     for (var n : NORMALS) {
                         if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
                         int neighbor = tile(light,x+n[0],y+n[1],z+n[2]);
-                        if (neighbor == 0 || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
+                        if (neighbor == 0 || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
-                            int quads = kind == TripWorld.FOUNDATION ? 16
-                                : kind == TripWorld.BENCH && n[1] == 1 ? 5 : 1;
+                            int quads = 1;
                             if (faces + quads > 8192) {
                                 part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                                 faces = 0;
@@ -173,7 +172,10 @@ final class TripTerrain {
 
     int modelLight(Renderable model) {
         if (model.userData instanceof BlockLight.Interior) return 0; // Already encoded per face.
-        model.worldTransform.getTranslation(modelPosition);
+        // First-person meshes are camera-local. Sample the miner's eye cell instead.
+        if (model.userData==world)
+            modelPosition.set((float)world.x,(float)world.y+(world.crouched ? .78f : 1.6f),(float)world.z);
+        else model.worldTransform.getTranslation(modelPosition);
         int x=TripWorld.floor(modelPosition.x), z=TripWorld.floor(modelPosition.z);
         var mesh=loaded.get(column(x,z));
         if (mesh==null || !(mesh.userData instanceof BlockLight.Interior light)) return 0;
@@ -196,48 +198,24 @@ final class TripTerrain {
     }
 
     private void face(MeshPartBuilder part, int x, int y, int z, int kind, int[] n, float level) {
-        atlas().use(part,PixelAtlas.Tile.WHITE);
         var normal = new Vector3(n[0], n[1], n[2]);
         // Keep vertical faces upright on both axes.
         var u = n[1]!=0 ? new Vector3(Vector3.X) : new Vector3(n[2],0,-n[0]);
         var v = new Vector3(normal).crs(u);
         var a = new Vector3(x+.5f,y+.5f,z+.5f).mulAdd(normal,.5f).mulAdd(u,-.5f).mulAdd(v,-.5f);
-        if (kind == TripWorld.FOUNDATION) {
-            // Dark interlocking mineral flecks on the only reachable face.
-            int hash = x*73856093 ^ z*19349663 ^ world.seed;
-            for (int i=0;i<16;i++) {
-                int fleck = (hash >>> (2*i)) & 3;
-                paint(part,switch (fleck) {
-                    case 0 -> 0x171b29ff;
-                    case 1 -> 0x282b3fff;
-                    case 2 -> 0x404459ff;
-                    default -> 0x535569ff;
-                },level);
-                var start = new Vector3(a).mulAdd(u,(i%4)*.25f).mulAdd(v,(i/4)*.25f);
-                var end = new Vector3(start).mulAdd(u,.25f);
-                part.rect(start,end,new Vector3(end).mulAdd(v,.25f),new Vector3(start).mulAdd(v,.25f),normal);
-            }
-            return;
-        }
-        if (kind == TripWorld.BENCH && n[1]==1) {
-            // Two slate work surfaces set in a clay rim with an amber guide between them.
-            float[] edges={0,.09f,.39f,.43f,.91f,1};
-            int[] colors={0xac805eff,0x526c69ff,0xe4bb76ff,0x75908aff,0xac805eff};
-            for (int i=0;i<colors.length;i++) {
-                var near=new Vector3(a).mulAdd(u,edges[i]);
-                var far=new Vector3(a).mulAdd(u,edges[i+1]);
-                paint(part,colors[i],level);
-                part.rect(near,far,new Vector3(far).add(v),new Vector3(near).add(v),normal);
-            }
-            return;
-        }
         var b = new Vector3(a).add(u);
         var c = new Vector3(b).add(v);
         var d = new Vector3(a).add(v);
         float light = world.version >= 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
-        var color = switch (kind) {
-            case 2 -> 0xdc9644ff;
-            case 3 -> 0x679eabff;
+        boolean alt=PixelAtlas.fleck(x+z*7,y+z)<96;
+        var tile=PixelAtlas.face(kind,n[1]);
+        if (tile==PixelAtlas.Tile.STONE && alt) tile=PixelAtlas.Tile.STONE_B;
+        if (tile==PixelAtlas.Tile.GRASS && alt) tile=PixelAtlas.Tile.GRASS_B;
+        if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
+        atlas().use(part,tile);
+        int color=switch (kind) {
+            case TripWorld.SOIL -> n[1]!=1 ? 0xffffffff : world.landscape==null
+                ? 0x75945cff : world.landscape.at(x,z).grass();
             case TripWorld.SHALE -> world.version>=TripWorld.REGIONS
                 && world.landscape.at(x,z).region().equals("Sunstep Terraces")
                 ? switch (Math.floorMod(y,4)) {
@@ -245,19 +223,8 @@ final class TripTerrain {
                     case 1 -> 0xc47b52ff;
                     default -> 0xd79c66ff;
                 } : 0xa5a1b6ff;
-            case TripWorld.STONE -> switch (Math.floorMod(x*13+y*7+z*17,3)) {
-                case 0 -> 0x717e83ff;
-                case 1 -> PlayerPack.MATERIAL[kind];
-                default -> 0x808b8fff;
-            };
-            case TripWorld.FLINT -> 0xf4dfb0ff;
-            case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
-            case TripWorld.BOX -> PlayerPack.MATERIAL[TripWorld.BOX];
-            case TripWorld.WOOD -> n[1]==0 ? 0x87502eff : 0xd8a76aff;
-            case TripWorld.LEAVES -> Math.floorMod(x*5+y*7+z,3)==0 ? 0x669746ff : 0x42753eff;
-            case TripWorld.PLANKS, TripWorld.LAMP, TripWorld.COPPER, TripWorld.COBALT, TripWorld.BENCH, TripWorld.VEINSTONE -> PlayerPack.MATERIAL[kind];
-            default -> n[1] != 1 ? 0x926f53ff : world.landscape == null
-                ? 0x75945cff : world.landscape.at(x,z).grass();
+            case TripWorld.STONE -> alt ? 0x88959aff : 0x828d94ff;
+            default -> 0xffffffff;
         };
         var tint = new Color(color);
         part.setColor(tint.r*light, tint.g*light, tint.b*light, level);

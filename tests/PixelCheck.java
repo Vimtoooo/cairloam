@@ -2,7 +2,8 @@ import com.badlogic.gdx.*;
 import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import java.nio.file.*;
+import java.nio.file.Path;
+import java.nio.file.Files;
 
 /** Run only with a disposable root. The preview comes from the uploaded atlas. */
 public class PixelCheck extends ApplicationAdapter {
@@ -19,6 +20,69 @@ public class PixelCheck extends ApplicationAdapter {
         var image=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toString()),image,6,true);
         image.dispose();
+    }
+
+    void overrides(SpriteBatch batch,int size) throws java.io.IOException {
+        Path dir=Files.createTempDirectory(root,"pack-");
+        var file=Gdx.files.absolute(dir.resolve("grass.png").toString());
+        var color=new Pixmap(size,size,Pixmap.Format.RGBA8888);
+        color.setColor(0xdc23baff); color.fill();
+        PixmapIO.writePNG(file,color);
+        color.dispose();
+        Files.writeString(dir.resolve("stone.png"),"invalid");
+        String old=System.setProperty("cairloam.textures",dir.toString());
+        try {
+            var custom=new PixelAtlas();
+            batch.begin();
+            batch.draw(custom.region(PixelAtlas.Tile.GRASS),0,0,16,16);
+            batch.draw(custom.region(PixelAtlas.Tile.STONE),16,0,16,16);
+            batch.end();
+            var sample=Pixmap.createFromFrameBuffer(0,0,32,16);
+            int stone=sample.getPixel(24,8);
+            TripReplay.check(sample.getPixel(8,8)==0xdc23baff && (stone>>>24)>180
+                && (stone>>>24)==((stone>>>16)&255),"Override or fallback missing");
+            sample.dispose();
+            custom.dispose();
+        } finally {
+            if (old==null) System.clearProperty("cairloam.textures");
+            else System.setProperty("cairloam.textures",old);
+        }
+    }
+
+    // Keep the background fixed so a camera jump cannot hide jitter in the wrist.
+    void sprintJump(TripDesktop game,int updateHz,int kind) {
+        var w=game.world;
+        w.x=-16.5; w.y=7; w.z=.5; w.verticalSpeed=0;
+        w.pick=true; w.copperPick=true; w.chiselEquipped=false;
+        w.selectSlot(0);
+        if (kind==0) w.bag.take(w.bag.kind[0],w.bag.quantity[0],0);
+        else w.equip(kind);
+        var hands=new FirstPerson(updateHz==60 ? 1 : 2);
+        int previous=-1, peak=0, low=576, high=0;
+        boolean airborne=false;
+        try {
+            for (int frame=0;frame<168;frame++) {
+                if (frame%(120/updateHz)==0) {
+                    for (int tick=0;tick<60/updateHz;tick++)
+                        w.playerStep(1,0,0,true,false,frame==40 && tick==0);
+                }
+                airborne|=w.y>7.5;
+                Gdx.gl.glClearColor(0,0,0,1);
+                Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+                hands.draw(w,game.terrain.atlas(),game.models,1f/120);
+                var image=Pixmap.createFromFrameBuffer(384,0,384,360);
+                int top=0;
+                outer: for (int y=359;y>=0;y--) for (int x=0;x<384;x++)
+                    if ((image.getPixel(x,y)>>>8)!=0) { top=y; break outer; }
+                image.dispose();
+                if (previous>=0) peak=Math.max(peak,Math.abs(top-previous));
+                previous=top;
+                low=Math.min(low,top); high=Math.max(high,top);
+            }
+            System.out.println("Sprint jump "+updateHz+" Hz, peak "+peak+" px, travel "+(high-low)+" px");
+            TripReplay.check(airborne && w.y==7 && w.x>-7,"Missing sprint, jump or landing");
+            TripReplay.check(low>0 && high-low>=2 && peak<=2,"Held model jitter or missing motion");
+        } finally { hands.dispose(); }
     }
 
     public void render() {
@@ -39,8 +103,76 @@ public class PixelCheck extends ApplicationAdapter {
         }
         batch.end();
         capture("tiles");
+        try { overrides(batch,size); }
+        catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         batch.dispose();
         atlas.dispose();
+        var game=new TripDesktop(new String[0],root.resolve("survey.save"));
+        game.exploration=true;
+        game.create();
+        game.resize(768,576);
+        var w=game.world;
+        w.x=-16.5; w.z=.5; w.y=7;
+        w.timeOfDay=12*TripWorld.HOUR;
+        game.yaw=1.05;
+        game.pitch=-.18;
+        game.updateCamera();
+        do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
+        game.drawScene();
+        capture("meadow");
+        var patch=Pixmap.createFromFrameBuffer(350,75,64,48);
+        var tones=new java.util.HashSet<Integer>();
+        for (int x=0;x<64;x++) for (int y=0;y<48;y++) tones.add(patch.getPixel(x,y));
+        patch.dispose();
+        TripReplay.check(tones.size()>2,"No grass texture on the ground");
+        for (int kind=1;kind<TripWorld.BLOCK_NAMES.length;kind++) {
+            int solid=0;
+            for (int y=0;y<16;y++) for (int x=0;x<16;x++)
+                if ((ItemArt.icon(kind,x,y)&255)!=0) solid++;
+            TripReplay.check(solid>10 && solid<256,"Invalid icon "+kind);
+            w.bag.add(kind,1);
+        }
+        game.pack.open=true;
+        game.pack.draw(game.hud,game.font,w);
+        capture("inventory");
+        game.pack.open=false;
+        for (int kind:new int[]{TripWorld.WOOD,TripWorld.COPPER}) {
+            w.equip(kind);
+            w.act(w.lastIntent+1,"drop",null);
+        }
+        game.drawScene();
+        w.collectAtFeet();
+        TripReplay.check(w.bag.count(TripWorld.COPPER)==1 && w.piles.isEmpty(),"Dropped material lost");
+        for (int kind:new int[]{TripWorld.WOOD,TripWorld.COPPER,-1,-2,-3}) {
+            if (kind>0) w.equip(kind);
+            else {
+                w.pick=true;
+                w.copperPick=kind==-2;
+                w.chiselEquipped=kind==-3;
+                game.hands.swing(true);
+            }
+            game.drawScene();
+            var original=Pixmap.createFromFrameBuffer(0,0,768,576);
+            game.hands.draw(w,game.terrain.atlas(),game.models);
+            var drawn=Pixmap.createFromFrameBuffer(0,0,768,576);
+            int pixels=0;
+            for (int x=440;x<768;x++) for (int y=0;y<288;y++)
+                if (original.getPixel(x,y)!=drawn.getPixel(x,y)) pixels++;
+            TripReplay.check(pixels>500 && original.getPixel(384,288)==drawn.getPixel(384,288),"Hand or aim "+kind);
+            original.dispose(); drawn.dispose();
+            capture("held"+kind);
+        }
+        int old=game.dust.count();
+        game.dust.chips(w.flintCell,0);
+        TripReplay.check(game.dust.count()==old,"Empty cell emitted debris");
+        game.dust.chips(w.flintCell,TripWorld.FLINT);
+        TripReplay.check(game.dust.count()==old+8,"Lost chips");
+        for (int i=0;i<20;i++) game.dust.chips(w.flintCell,TripWorld.FLINT);
+        TripReplay.check(game.dust.count()==64,"Particle budget");
+        game.drawScene();
+        sprintJump(game,60,TripWorld.WOOD);
+        sprintJump(game,30,0);
+        game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();
     }

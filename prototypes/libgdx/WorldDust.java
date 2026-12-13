@@ -1,0 +1,116 @@
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.Vector3;
+
+/** Bounded client-only billboards. No particle state enters the simulation. */
+final class WorldDust {
+    private static final int LIMIT=64;
+    private final Texture sheet;
+    private final ModelInstance[] shapes=new ModelInstance[TripWorld.BLOCK_NAMES.length];
+    private final Particle[] particles=new Particle[LIMIT];
+    private int cursor, scan;
+    private float timer;
+
+    private static final class Particle {
+        final Vector3 pos=new Vector3(), velocity=new Vector3();
+        int kind;
+        float life, gravity, size;
+    }
+
+    WorldDust() {
+        for (int i=0;i<LIMIT;i++) particles[i]=new Particle();
+        var pixels=new Pixmap(32,8,Pixmap.Format.RGBA8888);
+        pixels.setBlending(Pixmap.Blending.None);
+        for (int i=0;i<3;i++) for (int x=0;x<8;x++) for (int y=0;y<8;y++) {
+            int dx=Math.abs(7-2*x), dy=Math.abs(7-2*y);
+            boolean inside=switch(i) {
+                case 1 -> dx+dy<7;
+                case 2 -> Math.abs(x+y-7)<3 && dx+dy<=10;
+                default -> dx+dy<11 && x+y>3;
+            };
+            pixels.drawPixel(i*8+x,y,inside ? PixelAtlas.gray(y<3 ? 255 : x<4 ? 203 : 160) : 0);
+        }
+        sheet=new Texture(pixels);
+        pixels.dispose();
+    }
+
+    private ModelInstance shape(int k) {
+        if (shapes[k]==null) {
+            var builder=new ModelBuilder();
+            builder.begin();
+            var part=builder.part("dust",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,
+                new Material(TextureAttribute.createDiffuse(sheet)));
+            int tile=k==TripWorld.TORCH ? 1 : k==TripWorld.LEAVES ? 2 : 0;
+            part.setUVRange(tile*.25f,0,(tile+1)*.25f,1);
+            part.setColor(new Color(k==TripWorld.TORCH ? 0xffce52ff : PlayerPack.MATERIAL[k]));
+            part.rect(-.5f,-.5f,0,.5f,-.5f,0,.5f,.5f,0,-.5f,.5f,0,0,0,1);
+            shapes[k]=new ModelInstance(builder.end());
+        }
+        return shapes[k];
+    }
+
+    private Particle spawn(int k,float x,float y,float z,float life,float gravity,float size) {
+        var p=particles[cursor];
+        cursor=(cursor+1)%LIMIT;
+        p.kind=k; p.life=life; p.gravity=gravity; p.size=size;
+        p.pos.set(x,y,z);
+        return p;
+    }
+
+    void chips(TripWorld.Cell c,int k) {
+        if (k<=0 || k>=shapes.length) return;
+        for (int i=0;i<8;i++) {
+            float angle=i*.7853982f;
+            var p=spawn(k,c.x()+.5f,c.y()+.65f,c.z()+.5f,.42f,10,.11f);
+            p.velocity.set((float)Math.cos(angle)*1.4f,1+i%3*.6f,(float)Math.sin(angle)*1.4f);
+        }
+    }
+
+    private void ambient(TripWorld w) {
+        // Visit a slice of the local volume each time, independent of the number of edits.
+        for (int i=0;i<110;i++) {
+            scan=(scan+137)%1210;
+            int x=TripWorld.floor(w.x)+scan%11-5, z=TripWorld.floor(w.z)+scan/11%11-5;
+            int y=TripWorld.floor(w.y)+scan/121-2;
+            int k=w.tile(new TripWorld.Cell(x,y,z));
+            if (k==TripWorld.TORCH) {
+                spawn(k,x+.5f,y+.92f,z+.5f,.64f,.2f,.085f).velocity.set(.09f,.73f,-.08f);
+            } else if (k==TripWorld.LEAVES && w.tile(new TripWorld.Cell(x,y-1,z))==0) {
+                spawn(k,x+.5f,y-.05f,z+.5f,2.2f,.26f,.16f).velocity.set(.27f,-.57f,.08f);
+                return;
+            }
+        }
+    }
+
+    void draw(ModelBatch batch,Camera camera,TripWorld w) {
+        float dt=Math.min(.08f,Gdx.graphics.getDeltaTime());
+        timer-=dt;
+        if (timer<=0) { timer=.1f; ambient(w); }
+        for (var p:particles) {
+            if (p.life<=0) continue;
+            p.life=Math.max(0,p.life-dt);
+            p.velocity.y-=dt*p.gravity;
+            p.pos.mulAdd(p.velocity,dt);
+            float s=p.size*Math.min(1,p.life*6);
+            var item=shape(p.kind);
+            item.transform.setToTranslation(p.pos).rotate(Vector3.Y,
+                (float)Math.toDegrees(Math.atan2(-camera.direction.x,-camera.direction.z)))
+                .rotate(Vector3.Z,p.life*175).scale(s,s,s);
+            batch.render(item);
+        }
+    }
+
+    int count() {
+        int count=0;
+        for (var p:particles) if (p.life>0) count++;
+        return count;
+    }
+
+    void dispose() {
+        for (var item:shapes) if (item!=null) item.model.dispose();
+        sheet.dispose();
+    }
+}
