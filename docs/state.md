@@ -1,6 +1,8 @@
 # Current state
 
-**Next step — review [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass).** M3.2-AC2 passed on `codex/ridgeglass-recovery`. In a disposable solo expedition, drop the harvested ridgeglass, walk away and select Continue after saving. Follow the bearing and check that collecting the pile restores the meadow objective. The owner handles merges.
+**Next step - add harvestable trees.** [Copper pick](specs/11-expeditions.md#copper-pick) is in review. The packaged home suite and [expedition check](../tests/ExpeditionCheck.java) passed for the upgrade, solo reload and two-seat save round trip. Run `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` then `python prototypes/libgdx/check_home.py` with JDK 25. New expeditions write solo format 11 or shared 0x434D3508 with a material count. Older builds cannot open them. The model check supplies a station and isolates mining from travel.
+
+PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 
 ## Settings
 

@@ -156,7 +156,8 @@ public final class TripDesktop extends ApplicationAdapter {
             if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
             terrain.refresh(target);
         } else if (!place && target.y() == world.minY) message = "Solid foundation.";
-        else if (!place && world.needsPick(before) && (!world.pick || world.chiselEquipped)) message = world.pick ? "Press T to equip the flint pick." : "A flint pick is required.";
+        else if (!place && before==TripWorld.COBALT && !world.copperPick) message="Upgrade to a copper pick at a bench.";
+        else if (!place && world.needsPick(before) && (!world.pick || world.chiselEquipped)) message = world.pick ? "Press T to equip your pick." : "A flint pick is required.";
         else if (!place && before == TripWorld.VEINSTONE && (!world.chiselEquipped || world.chiselUses<=0)) message = world.chiselUses == 0
             ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
         else if (!place) message = "Pack full. Free a slot to harvest.";
@@ -276,11 +277,13 @@ public final class TripDesktop extends ApplicationAdapter {
         hud.end();
     }
     String survivalHint() {
+        String progress=ExpeditionGuide.minerals(world);
+        if (progress!=null) return progress;
         if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. T switches tools. Repair at your workbench.";
         if (world.bag.count(TripWorld.TRAIL_MARKER) > 0) return "Place your blue-capped trail marker where you want to find camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home. Open your workbench to find the trail marker pattern." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
-            ? "Blue ridgeglass "+ExpeditionGuide.destination(world,world.glassCell.x(),world.glassCell.z())+"   |   Give the grazer room."
+            ? "Blue ridgeglass "+ExpeditionGuide.destination(world,world.glassCell.x(),world.glassCell.z())+(world.version>=TripWorld.ORES && !world.copperPick ? "   |   Copper: X 24, Z 2" : "   |   Give the grazer room.")
             : ExpeditionGuide.missingRidgeglass(world);
         return ExpeditionGuide.flint(world,false);
     }

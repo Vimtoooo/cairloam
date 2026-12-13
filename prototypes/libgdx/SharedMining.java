@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
-    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08;
+    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
@@ -66,7 +66,7 @@ final class SharedMining {
 
     SharedMining(SharedSave save, Integer seed) throws IOException {
         this.save = save;
-        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.STRATA)
+        var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.CURRENT)
             : save.settings(seed);
         try (var source = SharedMining.class.getResourceAsStream("/m1-trip.json")) {
             if (source == null) throw new IOException("Missing world fixture");
@@ -206,7 +206,7 @@ final class SharedMining {
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);
-            int last = (capabilities & LIGHT) != 0 ? TripWorld.TORCH : w.lastMaterial();
+            int last = (capabilities & ORES)!=0 ? w.materialLimit() : (capabilities & LIGHT) != 0 ? TripWorld.TORCH : w.lastMaterial();
             if (box != null) for (int k=1; k<=last; k++) snapshot.writeInt(box[k]);
         }
         if (action == CRAFT_FRAME) snapshot.writeBoolean(crafted);
@@ -220,6 +220,7 @@ final class SharedMining {
         snapshot.writeInt(w.health);
         snapshot.writeInt(w.grazerPhase);
         if ((capabilities & EXPLORER) != 0) snapshot.writeBoolean(w.pick);
+        if ((capabilities & ORES)!=0) snapshot.writeBoolean(w.copperPick);
         if ((capabilities & CLOCK) != 0) snapshot.writeInt(players[0].timeOfDay);
         if ((capabilities & CHARACTERS) != 0) {
             int other = 1-player;
@@ -274,7 +275,7 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
-            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK | LIGHT);
+            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
             boolean explorer = (capabilities & EXPLORER) != 0;
             player = admit(request & ~capabilities);
             out.writeByte(player + 1);

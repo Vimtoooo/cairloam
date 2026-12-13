@@ -6,7 +6,7 @@ public class StrataCheck {
     public static void main(String[] args) throws Exception {
         var fixture = new JsonReader().parse(Files.readString(Path.of(args[0])));
         var path = Path.of(args[1]);
-        var w = new TripWorld(fixture, 41027, TripWorld.soloGenerator(path));
+        var w = new TripWorld(fixture, 41027, TripWorld.STRATA);
         TripReplay.check(w.minY == -16, "Wrong foundation depth");
         var floor = new TripWorld.Cell(3,w.minY,0);
         for (int y=6;y>=4;y--) w.mine(new TripWorld.Cell(3,y,0));
