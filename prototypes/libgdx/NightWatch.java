@@ -6,17 +6,21 @@ import com.badlogic.gdx.math.Vector3;
 
 /** Patrol positions and warding lamps come from the simulation in both modes. */
 final class NightWatch {
-    private final ModelInstance beetle=build(false), moth=build(true);
+    private final SkinSheet shell=new SkinSheet(SkinSheet.Style.BEETLE);
+    private final SkinSheet wings=new SkinSheet(SkinSheet.Style.MOTH);
+    private final ModelInstance beetle=build(false,shell), moth=build(true,wings);
 
-    private static ModelInstance build(boolean flying) {
+    private static ModelInstance build(boolean flying,SkinSheet sheet) {
         var builder=new ModelBuilder();
         builder.begin();
         var p=builder.part("patrol",GL20.GL_TRIANGLES,
-            VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked,new Material());
+            PixelAtlas.ATTRIBUTES,sheet.material);
+        sheet.use(p,0);
         p.setColor(.18f,.11f,.23f,1);
         p.box(0,0,0,.72f,.26f,.32f);
         p.box(.36f,.03f,0,.25f,.28f,.37f);
         for (int side : new int[]{-1,1}) {
+            sheet.use(p,side<0 ? 1 : 2);
             if (flying) {
                 p.setColor(.47f,.32f,.86f,1);
                 p.box(-.12f,.04f,side*.32f,.46f,.08f,.4f);
@@ -32,6 +36,7 @@ final class NightWatch {
                 p.setColor(1,.61f,.18f,1);
                 p.box(-.1f,.11f,side*.15f,.095f,.3f,.29f);
             }
+            sheet.use(p,3);
             p.setColor(1,.91f,.45f,1);
             p.box(.48f,.08f,side*.12f,.06f,.09f,.07f);
         }
@@ -50,5 +55,5 @@ final class NightWatch {
         batch.render(actor);
     }
 
-    void dispose() { beetle.model.dispose(); moth.model.dispose(); }
+    void dispose() { shell.dispose(); wings.dispose(); beetle.model.dispose(); moth.model.dispose(); }
 }

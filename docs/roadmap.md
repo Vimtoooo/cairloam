@@ -2,17 +2,9 @@
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
-**Pixel art.** [Seven stages](specs/12-pixel-art.md) in review.
+**Pixel art.** [Seven stages](specs/12-pixel-art.md) in review. The final branch includes the full expedition tree and original 16x16 rendering.
 
-**Copper pick.** [Feature and checks](specs/11-expeditions.md#copper-pick) in review.
-
-**Alder groves.** [Feature and checks](specs/11-expeditions.md#alder-groves) in review.
-
-**Woodcraft.** [Feature and checks](specs/11-expeditions.md#woodcraft) in review.
-
-**Highland terraces.** [Feature and checks](specs/11-expeditions.md#highland-terraces) in review.
-
-**Night watch.** [Feature and checks](specs/11-expeditions.md#night-watch) in review.
+**Expedition features.** [Copper and cobalt, alder groves, woodcraft, highland terraces and night watch](specs/11-expeditions.md) merged into their feature bases in PRs #35 through #39. PR #40 carries the combined changes to main.
 
 **Settings.** [Independent preference recovery](specs/10-home-screen.md#settings-recovery) merged in PR #33. Players keep their valid display or mouse preference when the other value is invalid.
 

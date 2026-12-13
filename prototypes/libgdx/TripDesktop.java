@@ -22,6 +22,7 @@ public final class TripDesktop extends ApplicationAdapter {
     BitmapFont font;
     PlayerPack pack;
     LooseItems looseItems;
+    FirstPerson hands;
     final com.badlogic.gdx.math.Matrix4 hudProjection = new com.badlogic.gdx.math.Matrix4();
     final Path save;
     final String[] args;
@@ -29,6 +30,7 @@ public final class TripDesktop extends ApplicationAdapter {
     RidgeReplay ridgeReplay;
     RidgeGrazer grazer;
     private NightWatch watch;
+    WorldDust dust;
     boolean exploration;
     int seed = 41027;
     FileChannel lockChannel;
@@ -91,10 +93,12 @@ public final class TripDesktop extends ApplicationAdapter {
             models = exploration ? sky.models(terrain) : new ModelBatch();
             if (exploration) grazer = new RidgeGrazer();
             if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
+            dust=new WorldDust();
             hud = new SpriteBatch();
             font = new BitmapFont();
             pack = new PlayerPack();
             looseItems = new LooseItems();
+            hands=new FirstPerson(1);
             Gdx.input.setInputProcessor(new InputAdapter() {
                 public boolean scrolled(float horizontal, float vertical) {
                     if (!pack.open && Gdx.input.isCursorCatched() && vertical != 0) {
@@ -125,6 +129,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     TripWorld.Cell edit(boolean place, int intent) {
+        hands.swing(!place);
         return targetBlock(place, false, intent);
     }
 
@@ -156,6 +161,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.tile(target) != before) {
             message = "";
             if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
+            if (!place) dust.chips(target,before);
             terrain.refresh(target);
         } else if (!place && target.y() == world.minY) message = "Solid foundation.";
         else if (!place && before==TripWorld.COBALT && !world.copperPick) message="Upgrade to a copper pick at a bench.";
@@ -237,6 +243,7 @@ public final class TripDesktop extends ApplicationAdapter {
         drawScene();
         if (ridgeReplay != null) ridgeReplay.observe(this);
         if (replay != null) replay.verifyTerrainPixel();
+        if (!pack.open && replay==null && ridgeReplay==null) hands.draw(world,terrain.atlas(),models);
         if (!pack.open) drawStatus();
         pack.draw(hud,font,world);
         if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
@@ -260,6 +267,7 @@ public final class TripDesktop extends ApplicationAdapter {
             grazer.position(world);
             models.render(grazer.model);
         }
+        dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         models.end();
     }
@@ -309,8 +317,10 @@ public final class TripDesktop extends ApplicationAdapter {
         if (font != null) font.dispose();
         if (pack != null) pack.dispose();
         if (looseItems != null) looseItems.dispose();
-        if (grazer != null) grazer.model.model.dispose();
+        if (hands!=null) hands.dispose();
+        if (grazer != null) grazer.dispose();
         if (watch!=null) watch.dispose();
+        if (dust!=null) dust.dispose();
         try { if (lockChannel != null) lockChannel.close(); }
         catch (IOException ex) { throw new UncheckedIOException(ex); }
     }

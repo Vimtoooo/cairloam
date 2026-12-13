@@ -82,5 +82,5 @@ final class MeadowView {
         models.end();
     }
 
-    void dispose() { terrain.dispose(); models.dispose(); grazer.model.model.dispose(); cedars.model.dispose(); sky.dispose(); }
+    void dispose() { terrain.dispose(); models.dispose(); grazer.dispose(); cedars.model.dispose(); sky.dispose(); }
 }

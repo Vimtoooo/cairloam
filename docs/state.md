@@ -1,6 +1,8 @@
 # Current state
 
-**Next step - review [Pixel atlas](specs/12-pixel-art.md).** Stage 1 of seven on `codex/pixel-atlas`. Use disposable worlds for visual checks. The owner handles merges.
+**Next step - review the [seven texture stages](specs/12-pixel-art.md).** Test the complete stack on `codex/living-world`. The owner handles merges. Merge from the last stage back to the first so each feature reaches its parent before that parent merges. PR #40 targets main.
+
+**Rendering.** The atlas, scene lighting, face art, pack, first-person models, skins and particles are presentation changes. The existing world and inventory rules still apply. The [verification notes](specs/12-pixel-art.md#verification-on-2026-12-13) cover reproducible checks and remaining human review.
 
 PRs #35 through #39 were merged into their respective bases. The first texture branch carries the complete expedition tree into the stack.
 
