@@ -25,7 +25,8 @@ final class BlockLight {
                 int i = index(x,y,z);
                 int kind = w.tile(new TripWorld.Cell(x,y,z));
                 kinds[i] = (byte)kind;
-                if (kind == TripWorld.TORCH) {
+                if (kind == TripWorld.TORCH || kind == TripWorld.LAMP) {
+                    if (kind == TripWorld.LAMP) { exposed=false; sky[i]=-1; }
                     torch[i] = RANGE;
                     queue[count++] = i;
                 } else if (kind != 0 && kind != TripWorld.TRAIL_MARKER) {

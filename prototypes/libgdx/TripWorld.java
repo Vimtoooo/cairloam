@@ -11,8 +11,8 @@ final class TripWorld {
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
     // Foundation is terrain only, outside the inventory material range.
-    static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, WOOD = 15, LEAVES = 16, FOUNDATION = 127;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves"};
+    static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, WOOD = 15, LEAVES = 16, PLANKS = 17, LAMP = 18, FOUNDATION = 127;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -287,11 +287,12 @@ final class TripWorld {
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
+            for (var recipe : catalog) if (recipe.woodcraft()) patterns.add(recipe);
             return List.copyOf(patterns);
         }
 
         final String title, purpose;
-        final int output;
+        final int output, amount;
         final boolean bench;
         final int[][] rows;
         final int[] cost = new int[BLOCK_NAMES.length];
@@ -302,8 +303,18 @@ final class TripWorld {
         }
 
         private Recipe(String title,int output,boolean bench,String purpose,int[][] rows) {
+            this(title,output,bench,purpose,rows,1);
+        }
+
+        private Recipe(String title,int output,boolean bench,String purpose,int[][] rows,int amount) {
+            if (amount<1 || amount>FieldBag.LIMIT) throw new IllegalArgumentException("Invalid output count");
+            this.amount=amount;
             this.title=title; this.output=output; this.bench=bench; this.purpose=purpose; this.rows=rows;
             for (int[] row : rows) for (int kind : row) if (kind!=0) cost[kind]++;
+        }
+
+        boolean woodcraft() {
+            return cost[WOOD]>0 || cost[PLANKS]>0;
         }
 
         private static List<Recipe> loadCatalog() {
@@ -312,8 +323,11 @@ final class TripWorld {
                 if (source == null) throw new IllegalStateException("Missing workbench-recipes.json");
                 for (var entry : new com.badlogic.gdx.utils.JsonReader().parse(source)) recipes.add(fromData(entry));
             } catch (IOException ex) { throw new UncheckedIOException(ex); }
-            recipes.add(LIGHT);
-            recipes.add(UPGRADE);
+            // Keep the original marker and torch shortcuts on the first page.
+            int start=recipes.size();
+            for (int i=0;i<recipes.size();i++) if (recipes.get(i).woodcraft()) { start=i; break; }
+            recipes.add(start,LIGHT);
+            recipes.add(start+1,UPGRADE);
             return List.copyOf(recipes);
         }
 
@@ -336,7 +350,7 @@ final class TripWorld {
                 }
             }
             if (!occupied) throw new IllegalArgumentException("Empty pattern for " + title);
-            return new Recipe(title,material(entry.getString("output")),true,entry.getString("purpose"),rows);
+            return new Recipe(title,material(entry.getString("output")),true,entry.getString("purpose"),rows,entry.getInt("amount",1));
         }
 
         private static int material(String name) {
@@ -368,6 +382,7 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
+            if (woodcraft() && w.version<GROVES) return "Needs alder groves";
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
             if (this==UPGRADE && w.copperPick) return "Already upgraded";
             if (this==LIGHT && w.version<2) return "Expeditions only";
@@ -385,7 +400,7 @@ final class TripWorld {
             var result=new FieldBag();
             result.copyFrom(w.bag);
             for (int k=1;k<cost.length;k++) if (cost[k]>0) result.take(k,cost[k],w.hand);
-            return output==0 || result.add(output,1)==1 ? result : null;
+            return output==0 || result.add(output,amount)==amount ? result : null;
         }
     }
 

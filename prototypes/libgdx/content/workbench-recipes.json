@@ -7,5 +7,24 @@
       ["Ridgeglass"],
       ["Masonry"]
     ]
+  },
+  {
+    "title": "Alder planks",
+    "output": "Planks",
+    "amount": 2,
+    "purpose": "Saw one log into two planks.",
+    "pattern": [["Alder wood"]]
+  },
+  {
+    "title": "Timber box",
+    "output": "Box",
+    "purpose": "Store supplies at camp.",
+    "pattern": [["Planks", "Planks"], ["Planks", "Planks"]]
+  },
+  {
+    "title": "Cobalt lamp",
+    "output": "Cobalt lamp",
+    "purpose": "Light a path with a solid block.",
+    "pattern": [["Cobalt"], ["Planks"]]
   }
 ]

@@ -15,3 +15,9 @@ The packaged home suite and [expedition check](../../tests/ExpeditionCheck.java)
 **EX2-AC1.** In a new generator 7 world, find the first alder at X -14, Z 5. Mine the trunk by hand, build with the wood, and reopen. Both the gap and the new block persist. Crowns extend across columns. The same seed repeats the grove layout. Older worlds retain open air and the teaching route remains clear. Leaves are separate harvestable building blocks.
 
 The packaged ExpeditionCheck passed with seed -17. It sampled 25,600 columns, checked the starter crown, harvested and placed wood and reloaded both edits. The test excludes the deliberately placed block when checking the route. Leaves remain until harvested.
+
+## Woodcraft
+
+**EX3-AC1.** Open a bench in an alder world. Cycle the pattern list and turn one alder wood into two planks. Use four planks in a square for a storage box, or cobalt above a plank for a solid light source. Reject a craft if the full result cannot fit. Confirm light beside a placed lamp, then mine it. Solo and shared benches use the same patterns.
+
+ExpeditionCheck passed the partial-output rejection, shared patterns, lamp placement, illumination and removal checks. The packaged marker expedition clicked through both bench pages with supplied materials and continued to the original marker recipe. Recipe costs and the two-plank yield are initial tuning.

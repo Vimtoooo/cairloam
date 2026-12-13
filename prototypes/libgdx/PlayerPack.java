@@ -12,7 +12,7 @@ final class PlayerPack {
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff,
         ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff};
     private final Texture pixel;
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -74,12 +74,13 @@ final class PlayerPack {
 
     private static final int W=622, H=354, STEP=39;
     private final int[] grid=new int[9];
-    private int brush;
+    private static final int PAGE_SIZE=9;
+    private int brush, page;
     private String feedback="";
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { java.util.Arrays.fill(grid,0); brush=0; feedback=""; }
+    void resetPattern() { page=0; java.util.Arrays.fill(grid,0); brush=0; feedback=""; }
     private boolean bench(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BENCH; }
     private boolean storage(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BOX; }
     private static float sx(int i) { return i<FieldBag.QUICK ? 18+i*STEP : 18+(i-FieldBag.QUICK)%3*STEP; }
@@ -105,11 +106,18 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
+        if (r.woodcraft() && w.version<TripWorld.GROVES) return false;
         if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
         return (!r.bench || bench(w)) && (w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT));
     }
     private java.util.List<TripWorld.Recipe> patterns() {
         return shared ? TripWorld.Recipe.shared : TripWorld.Recipe.catalog;
+    }
+
+    private int pageCount(TripWorld w) {
+        int count=0;
+        for (var r : patterns()) if (available(w,r)) count++;
+        return Math.max(1,(count+PAGE_SIZE-1)/PAGE_SIZE);
     }
 
     void requestPick() {
@@ -166,8 +174,14 @@ final class PlayerPack {
             grid[i]=right ? 0 : brush;
             return;
         }
-        int row=0;
+        if (inside(x,y,439,258,165,22)) {
+            page=(page+1)%pageCount(w);
+            return;
+        }
+        int row=-page*PAGE_SIZE;
         for (var r : patterns()) if (available(w,r)) {
+            if (row<0) { row++; continue; }
+            if (row>=PAGE_SIZE) break;
             if (inside(x,y,439,235-row*22,165,21)) { stencil(r,edge); return; }
             row++;
         }
@@ -258,23 +272,27 @@ final class PlayerPack {
                 int[] stored=w.boxes.get(container);
                 for (int i=1;i<stored.length;i++)
                     slot(b,f,x+234+(i-1)%6*58,y+199-(i-1)/6*52,stored[i]>0 ? i : 0,stored[i],false);
-                text(b,f,"Click to transfer all. Right-click for half.",x+234,y+108,MUTED);
+                text(b,f,"Click to transfer all. Right-click for half.",x+234,y+84,MUTED);
                 if (shared) {
-                    text(b,f,"Empty the box before breaking it.",x+234,y+86,MUTED);
+                    text(b,f,"Empty the box before breaking it.",x+234,y+65,MUTED);
                     text(b,f,feedback,x+18,y+102,GOLD);
                 }
             } else {
                 int edge=bench(w) ? 3 : 2;
                 text(b,f,bench(w) ? "Bench pattern" : "Hand pattern",x+234,y+271,GOLD);
-                text(b,f,"Patterns",x+439,y+271,GOLD);
+                int pages=pageCount(w);
+                if (pages>1) box(b,x+439,y+258,165,22,INK);
+                text(b,f,pages==1 ? "Patterns" : "Patterns  "+(page+1)+"/"+pages+"    Next >",x+441,y+274,GOLD);
                 for (int i=0;i<edge*edge;i++) {
                     int gx=234+i%edge*STEP, gy=205-i/edge*STEP;
                     slot(b,f,x+gx,y+gy,grid[i],0,false);
                     if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
                 }
                 var r=match(w,edge);
-                int row=0;
+                int row=-page*PAGE_SIZE;
                 for (var option : patterns()) if (available(w,option)) {
+                    if (row<0) { row++; continue; }
+                    if (row>=PAGE_SIZE) break;
                     float by=y+235-row++*22;
                     boolean active=option==r;
                     box(b,x+439,by,165,20,active ? INK : SLOT);
@@ -286,7 +304,7 @@ final class PlayerPack {
                     detail=supplies(b,f,r,w.bag,x,y,mx,my,detail);
                     float label=x+240;
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
-                    text(b,f,r.title,label,y+104,CREAM);
+                    text(b,f,r.title+(r.amount>1 ? " x"+r.amount : ""),label,y+104,CREAM);
                     String why=r.blockedReason(w);
                     text(b,f,why.isEmpty() ? "Take result" : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
                 } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
