@@ -18,6 +18,34 @@ final class WildTerrain {
         return (mix(value) >>> 11)*0x1.0p-53;
     }
 
+    // Each nine-block plot owns one possible tree. A crown fits inside its plot
+    // even when it crosses a mesh boundary. Cache empty plots as well.
+    private record Alder(int plotX,int plotZ,int x,int z,int base,int trunk) {}
+    private final Alder[] plots=new Alder[128*128];
+
+    int tree(int x,int y,int z) {
+        int px=Math.floorDiv(x,9), pz=Math.floorDiv(z,9);
+        int slot=(px&127) | ((pz&127)<<7);
+        Alder a=plots[slot];
+        if (a==null || a.plotX!=px || a.plotZ!=pz) {
+            boolean starter=px==-2 && pz==0;
+            int cx=starter ? -14 : px*9+3+(int)(sample(px,pz,16)*3);
+            int cz=starter ? 5 : pz*9+3+(int)(sample(px,pz,17)*3);
+            var soil=at(cx,cz);
+            boolean grows=starter || (Math.abs(cz)>=7 && Math.abs(cx)<510 && Math.abs(cz)<510
+                && soil.material==TripWorld.SOIL && sample(px,pz,18)<.24+.65*noise(cx,cz,48,1));
+            int trunk=grows ? 4+(int)(sample(px,pz,19)*3) : 0;
+            plots[slot]=a=new Alder(px,pz,cx,cz,soil.height,trunk);
+        }
+        if (a.trunk==0) return 0;
+        int dx=Math.abs(x-a.x), dz=Math.abs(z-a.z), dy=y-a.base;
+        if (dx==0 && dz==0 && dy>0 && dy<=a.trunk) return TripWorld.WOOD;
+        int layer=dy-a.trunk;
+        if (layer < -1 || layer > 2) return 0;
+        int radius=layer==2 ? 1 : layer==1 ? 3 : 5;
+        return dx*dx+dz*dz<=radius ? TripWorld.LEAVES : 0;
+    }
+
     int ore(int x,int y,int z) {
         if (y!=-4 && y!=-11) return 0;
         double vein=sample(Math.floorDiv(x,3),Math.floorDiv(z,2),y);

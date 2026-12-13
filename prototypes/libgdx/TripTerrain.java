@@ -239,6 +239,8 @@ final class TripTerrain {
             case TripWorld.FLINT -> 0xf4dfb0ff;
             case TripWorld.RIDGEGLASS -> 0x39c8e6ff;
             case TripWorld.BOX -> PlayerPack.MATERIAL[TripWorld.BOX];
+            case TripWorld.WOOD -> n[1]==0 ? 0x87502eff : 0xd8a76aff;
+            case TripWorld.LEAVES -> Math.floorMod(x*5+y*7+z,3)==0 ? 0x669746ff : 0x42753eff;
             case TripWorld.COPPER, TripWorld.COBALT, TripWorld.BENCH, TripWorld.VEINSTONE -> PlayerPack.MATERIAL[kind];
             default -> n[1] != 1 ? 0x926f53ff : world.landscape == null
                 ? 0x75945cff : world.landscape.at(x,z).grass();
