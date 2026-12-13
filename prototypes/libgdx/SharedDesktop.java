@@ -34,6 +34,7 @@ class SharedDesktop extends ApplicationAdapter {
     private RidgeGrazer grazer;
     private SpriteBatch hud;
     private NightWatch watch;
+    WorldDust dust;
     private FirstPerson hands;
     private BitmapFont font;
     PlayerPack pack;
@@ -81,6 +82,7 @@ class SharedDesktop extends ApplicationAdapter {
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
+        dust=new WorldDust();
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.near = .05f;
         camera.far = 180;
@@ -180,6 +182,8 @@ class SharedDesktop extends ApplicationAdapter {
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
             var edit = SharedEdit.read(in,true);
+            // The first exchange applies history before graphical resources exist.
+            if (dust!=null && edit.kind()==0) dust.chips(edit.cell(),world.tile(edit.cell()));
             world.setTile(edit.cell(),edit.kind());
             terrain.refresh(edit.cell());
             revision++;
@@ -276,9 +280,10 @@ class SharedDesktop extends ApplicationAdapter {
         else peer.hide();
         grazer.position(world);
         models.render(grazer.model);
+        dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         models.end();
-        if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas());
+        if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas(),models);
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
@@ -318,8 +323,9 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void dispose() {
         closeSocket();
-        terrain.dispose(); models.dispose(); peer.dispose(); grazer.model.model.dispose();
+        terrain.dispose(); models.dispose(); peer.dispose(); grazer.dispose();
         if (watch!=null) watch.dispose();
+        if (dust!=null) dust.dispose();
         if (hands!=null) hands.dispose();
         sky.dispose(); hud.dispose(); font.dispose(); pack.dispose();
     }

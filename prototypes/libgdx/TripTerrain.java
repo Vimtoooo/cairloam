@@ -172,7 +172,10 @@ final class TripTerrain {
 
     int modelLight(Renderable model) {
         if (model.userData instanceof BlockLight.Interior) return 0; // Already encoded per face.
-        model.worldTransform.getTranslation(modelPosition);
+        // First-person meshes are camera-local. Sample the miner's eye cell instead.
+        if (model.userData==world)
+            modelPosition.set((float)world.x,(float)world.y+(world.crouched ? .78f : 1.6f),(float)world.z);
+        else model.worldTransform.getTranslation(modelPosition);
         int x=TripWorld.floor(modelPosition.x), z=TripWorld.floor(modelPosition.z);
         var mesh=loaded.get(column(x,z));
         if (mesh==null || !(mesh.userData instanceof BlockLight.Interior light)) return 0;

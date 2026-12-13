@@ -6,10 +6,10 @@ import com.badlogic.gdx.math.*;
 
 /** A local camera keeps the hand independent of world scale and collision. */
 final class FirstPerson {
-    private final ModelBatch batch=new ModelBatch();
     private final OrthographicCamera camera=new OrthographicCamera();
     private final ModelInstance[] held=new ModelInstance[TripWorld.BLOCK_NAMES.length+3];
     private final ModelInstance arm;
+    private final SkinSheet sheet=new SkinSheet(SkinSheet.Style.MINER);
     private final Matrix4 pivot=new Matrix4();
     private float progress=1, phase;
     private double lastX,lastZ;
@@ -19,11 +19,13 @@ final class FirstPerson {
         var b=new ModelBuilder();
         b.begin();
         var p=b.part("sleeve",GL20.GL_TRIANGLES,
-            VertexAttributes.Usage.Position|VertexAttributes.Usage.ColorUnpacked,new Material());
+            PixelAtlas.ATTRIBUTES,sheet.material);
+        sheet.use(p,8);
         p.setColor(new Color(seat==2 ? 0xb44932ff : 0x218b8aff));
         p.box(0,-.4f,0,.245f,.59f,.26f);
         p.setColor(new Color(seat==2 ? 0xffbd53ff : 0x62e4c3ff));
         p.box(0,-.17f,0,.255f,.06f,.27f);
+        sheet.use(p,10);
         p.setColor(new Color(0x613d30ff));
         p.box(0,-.045f,0,.23f,.2f,.23f);
         p.setColor(new Color(0x99603dff));
@@ -33,7 +35,7 @@ final class FirstPerson {
 
     void swing(boolean mine) { progress=0; mining=mine; }
 
-    void draw(TripWorld w,PixelAtlas atlas) {
+    void draw(TripWorld w,PixelAtlas atlas,ModelBatch batch) {
         float dt=Math.min(.08f,Gdx.graphics.getDeltaTime());
         float edge=(float)Gdx.graphics.getWidth()/Math.max(1,Gdx.graphics.getHeight());
         camera.viewportWidth=edge*2; camera.viewportHeight=2;
@@ -52,6 +54,7 @@ final class FirstPerson {
         if ((progress<1 && mining || kind==0) && ItemArt.tool(w)!=0) kind=ItemArt.tool(w);
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
         batch.begin(camera);
+        arm.userData=w;
         batch.render(arm);
         if (kind!=0) {
             int slot=kind+3;
@@ -67,6 +70,7 @@ final class FirstPerson {
                 item.transform.set(pivot).translate(0,.22f,0).rotate(Vector3.Z,-24)
                     .rotate(Vector3.X,22).rotate(Vector3.Y,-36).scale(.39f,.39f,.39f);
             }
+            item.userData=w;
             batch.render(item);
         }
         batch.end();
@@ -75,7 +79,7 @@ final class FirstPerson {
 
     void dispose() {
         for (var item:held) if (item!=null) item.model.dispose();
+        sheet.dispose();
         arm.model.dispose();
-        batch.dispose();
     }
 }
