@@ -54,14 +54,30 @@ class HomeDesktop extends ApplicationAdapter {
         meadow = new MeadowView();
         menu = new HomeMenu();
         try {
-            var preferences = WorldLibrary.read(preferences());
-            double scale = Double.parseDouble(preferences.getProperty("lookScale","1"));
-            if (Double.isFinite(scale)) lookScale = Math.clamp(scale,.5,2);
-            if (Boolean.parseBoolean(preferences.getProperty("fullscreen","false"))
-                    && !Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()))
-                settingsError = "Fullscreen is unavailable on this display.";
+            applySettings(WorldLibrary.read(preferences()));
         } catch (IOException | IllegalArgumentException ex) { settingsError = "Could not load settings: " + ex.getMessage(); }
         title();
+    }
+
+    private void applySettings(java.util.Properties values) {
+        var warnings = new java.util.ArrayList<String>();
+        try {
+            double scale = Double.parseDouble(values.getProperty("lookScale","1").strip());
+            if (!Double.isFinite(scale)) throw new NumberFormatException();
+            lookScale = Math.clamp(scale,.5,2);
+        } catch (NumberFormatException ex) {
+            lookScale = 1;
+            warnings.add("Invalid mouse sensitivity. Using 100%.");
+        }
+
+        String display = values.getProperty("fullscreen","false").strip();
+        if (display.equalsIgnoreCase("true")) {
+            if (!Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()))
+                warnings.add("Fullscreen is unavailable on this display.");
+        } else if (!display.equalsIgnoreCase("false")) {
+            warnings.add("Invalid display mode. Using windowed mode.");
+        }
+        settingsError = warnings.isEmpty() ? null : String.join(" ",warnings);
     }
 
     void title() {

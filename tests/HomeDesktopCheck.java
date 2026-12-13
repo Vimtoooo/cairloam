@@ -10,6 +10,7 @@ import java.nio.file.Path;
 public class HomeDesktopCheck extends HomeDesktop {
     int frames;
     boolean reopening;
+    String savedScale, savedDisplay;
     HomeDesktopCheck(Path directory) { super(directory); }
 
     public static void main(String[] args) {
@@ -17,7 +18,11 @@ public class HomeDesktopCheck extends HomeDesktop {
         config.setWindowedMode(960,600);
         config.disableAudio(true);
         var game = new HomeDesktopCheck(Path.of(args[0]));
-        game.reopening = args.length > 1;
+        game.reopening = args.length > 1 && args[1].equals("reopen");
+        if (args.length > 1 && args[1].equals("settings")) {
+            game.savedScale=args[2];
+            game.savedDisplay=args[3];
+        }
         new Lwjgl3Application(game,config);
     }
 
@@ -183,11 +188,37 @@ public class HomeDesktopCheck extends HomeDesktop {
         Files.writeString(directory.resolve("expected-seed.txt"),Integer.toString(drawnSeed));
     }
 
+    void checkSettingsRecovery() throws java.io.IOException {
+        boolean badDisplay=savedDisplay.equals("invalid");
+        double expected=badDisplay ? 1.5 : 1;
+        boolean fullscreen=savedDisplay.equals("true");
+        TripReplay.check(lookScale==expected && Gdx.graphics.isFullscreen()==fullscreen,
+            "A broken setting changed the other preference");
+        choose("Settings");
+        String warning=badDisplay ? "Invalid display mode" : "Invalid mouse sensitivity";
+        expectNote(warning);
+        Path file=directory.resolve("settings.properties");
+        TripReplay.check(Files.readAllLines(file).equals(java.util.List.of("lookScale="+savedScale,"fullscreen="+savedDisplay)),
+            "Opening settings rewrote preferences");
+        choose("Increase sensitivity");
+        var saved=WorldLibrary.read(file);
+        TripReplay.check(Double.toString(expected+.25).equals(saved.getProperty("lookScale"))
+            && Boolean.toString(fullscreen).equals(saved.getProperty("fullscreen")),"Corrected settings lost");
+        for (Actor actor : menu.rows.getChildren()) if (actor instanceof Label label)
+            TripReplay.check(!label.getText().toString().startsWith(warning),"Stale settings warning");
+    }
+
     void renderHome() { super.render(); }
 
     public void render() {
         renderHome();
         if (++frames == 120) {
+            if (savedScale != null) {
+                try { checkSettingsRecovery(); }
+                catch (java.io.IOException ex) { throw new RuntimeException(ex); }
+                Gdx.app.exit();
+                return;
+            }
             if (reopening) {
                 TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
                 choose("Settings"); choose("Display: Fullscreen");

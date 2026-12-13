@@ -14,6 +14,14 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run(["javac", "--release", "21", "-cp", cp, "-d", folder,
                     ROOT / "tests/SupplyPreview.java", ROOT / "tests/HomeDesktopCheck.java", ROOT / "tests/HomeSharedCheck.java",
                     ROOT / "tests/TrailMarkerDesktopCheck.java"], check=True)
+    for scale, display in [("invalid", "true"), ("NaN", "false"), ("1.5", "invalid")]:
+        preferences = Path(folder) / "preferences"
+        preferences.mkdir(exist_ok=True)
+        (preferences / "settings.properties").write_text(
+            f"lookScale={scale}\nfullscreen={display}\n", encoding="utf-8")
+        subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                        "HomeDesktopCheck", str(preferences), "settings", scale, display], check=True, timeout=120)
+    print("Settings recovery passed for malformed sensitivity, NaN and invalid display mode.")
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
                     "HomeDesktopCheck", str(Path(folder) / "worlds")], check=True, timeout=120)
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
