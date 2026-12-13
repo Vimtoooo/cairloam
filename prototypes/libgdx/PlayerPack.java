@@ -12,7 +12,7 @@ final class PlayerPack {
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff,
         ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff};
     private final Texture pixel;
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -105,6 +105,7 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
+        if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
         return (!r.bench || bench(w)) && (w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT));
     }
     private java.util.List<TripWorld.Recipe> patterns() {

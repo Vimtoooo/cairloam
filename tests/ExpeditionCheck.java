@@ -1,0 +1,70 @@
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import java.nio.file.*;
+import java.util.*;
+
+public class ExpeditionCheck {
+    static void check(boolean ok,String why) { TripReplay.check(ok,why); }
+    static TripWorld.Cell surface(TripWorld w,int x,int z) {
+        return new TripWorld.Cell(x,w.height(x,z),z);
+    }
+
+    public static void main(String[] args) throws Exception {
+        var fixture=new JsonReader().parse(Files.readString(Path.of(args[0])));
+        Path root=Path.of(args[1]);
+        minerals(fixture,root);
+        System.out.println("Expedition checks passed.");
+    }
+
+    static void minerals(JsonValue fixture,Path root) throws Exception {
+        var w=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        var copper=surface(w,24,2);
+        var cobalt=surface(w,36,2);
+        w.mine(copper);
+        check(w.tile(copper)==TripWorld.COPPER,"Bare copper harvest");
+        w.mine(w.flintCell);
+        w.craft(1,null,TripWorld.Recipe.PICK);
+        w.mine(cobalt);
+        check(w.tile(cobalt)==TripWorld.COBALT,"Flint bypassed cobalt");
+        w.mine(copper);
+        w.mine(surface(w,25,2));
+        var bench=new TripWorld.Cell(1,7,0);
+        w.setTile(bench,TripWorld.BENCH);
+        var upgrade=TripWorld.Recipe.UPGRADE;
+        check(!w.applyRecipe(bench,upgrade) && w.bag.count(TripWorld.COPPER)==2,"Short upgrade consumed copper");
+        w.mine(new TripWorld.Cell(1,2,0));
+        check(!w.applyRecipe(null,upgrade) && w.applyRecipe(bench,upgrade),"Upgrade station");
+        check(w.copperPick && !w.applyRecipe(bench,upgrade) && w.bag.count(TripWorld.COPPER)==0,"Upgrade cost");
+        w.mine(cobalt);
+        w.mine(surface(w,26,2));
+        var box=new TripWorld.Cell(2,7,0);
+        w.bag.add(TripWorld.BOX,1);
+        check(w.place(box,TripWorld.BOX),"Box placement");
+        w.depositSlot(3,box,w.bag.first(TripWorld.COPPER),false);
+        var path=root.resolve("metals.save");
+        w.save(path,()->{});
+        var copy=new TripWorld(fixture,w.seed,TripWorld.soloGenerator(path));
+        copy.load(path);
+        check(copy.copperPick && copy.tile(cobalt)==0 && copy.bag.count(TripWorld.COBALT)==1
+            && copy.boxes.get(box)[TripWorld.COPPER]==1,"Solo ore restart");
+        var legacy=new TripWorld(fixture,w.seed,TripWorld.STRATA);
+        check(legacy.tile(copper)!=TripWorld.COPPER,"Retroactive copper");
+        boolean found=false;
+        for (int x=-100;x<100;x++) {
+            var cell=new TripWorld.Cell(x,-11,10);
+            check(legacy.tile(cell)==TripWorld.STONE,"Retroactive cobalt");
+            if (w.tile(cell)==TripWorld.COBALT) found=true;
+        }
+        check(found,"Missing underground cobalt");
+        try (var save=new SharedSave(root.resolve("metals.shared"),n->{})) {
+            var second=new TripWorld(fixture,w.seed,w.version);
+            save.commit(new TripWorld[]{w,second},new int[2],
+                List.of(new SharedEdit(cobalt,0),new SharedEdit(box,TripWorld.BOX)));
+            var a=new TripWorld(fixture,w.seed,w.version);
+            var b=new TripWorld(fixture,w.seed,w.version,a.edits,a.boxes);
+            save.open(new TripWorld[]{a,b},new int[2],new ArrayList<>());
+            check(a.copperPick && !b.copperPick && b.tile(cobalt)==0 && b.boxes.get(box)[TripWorld.COPPER]==1,
+                "Shared tools or storage leaked");
+        }
+    }
+}

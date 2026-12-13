@@ -58,7 +58,7 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT);
+            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT | SharedMining.ORES);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
@@ -142,7 +142,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (box) {
             if (in.readBoolean()) {
                 int[] contents = world.boxes.computeIfAbsent(pack.container, cell -> new int[TripWorld.BLOCK_NAMES.length]);
-                for (int k=1; k<=TripWorld.TORCH; k++) contents[k] = in.readInt();
+                for (int k=1; k<=world.materialLimit(); k++) contents[k] = in.readInt();
                 pack.boxReply(contents);
             } else {
                 pack.pendingTransfer = null;
@@ -166,6 +166,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.health = in.readInt();
         world.grazerPhase = in.readInt();
         world.pick = in.readBoolean();
+        world.copperPick = in.readBoolean();
         world.timeOfDay = TripWorld.readTime(in);
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();
@@ -235,12 +236,14 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     String routeHint() {
+        String progress=ExpeditionGuide.minerals(world);
+        if (progress!=null) return progress;
         if (world.bag.count(TripWorld.TRAIL_MARKER)>0) return "Place your blue marker at camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS)>0)
             return "Camp "+destination(0,0)+"   |   Bench: ridgeglass + masonry makes a marker.";
         if (!world.pick) return ExpeditionGuide.flint(world,true);
         return world.tile(world.glassCell)==TripWorld.RIDGEGLASS
-            ? "Ridgeglass "+destination(world.glassCell.x(),world.glassCell.z())+"   |   Watch the grazer."
+            ? "Ridgeglass "+destination(world.glassCell.x(),world.glassCell.z())+(world.version>=TripWorld.ORES && !world.copperPick ? "   |   Copper: X 24, Z 2" : "   |   Watch the grazer.")
             : "Ridgeglass collected. Bring shale to a bench for masonry.";
     }
 

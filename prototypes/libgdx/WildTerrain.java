@@ -18,6 +18,12 @@ final class WildTerrain {
         return (mix(value) >>> 11)*0x1.0p-53;
     }
 
+    int ore(int x,int y,int z) {
+        if (y!=-4 && y!=-11) return 0;
+        double vein=sample(Math.floorDiv(x,3),Math.floorDiv(z,2),y);
+        return vein<.12 ? (y==-4 ? TripWorld.COPPER : TripWorld.COBALT) : 0;
+    }
+
     private static double smooth(double t) {
         t=Math.clamp(t,0,1);
         return t*t*(3-2*t);

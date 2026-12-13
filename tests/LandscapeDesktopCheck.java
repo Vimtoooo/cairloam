@@ -234,7 +234,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         game.create();
         game.resize(800,450);
         var w=game.world;
-        TripReplay.check(w.version==TripWorld.STRATA,"Unexpected generator");
+        TripReplay.check(w.version==TripWorld.CURRENT,"Unexpected generator");
         w.x=8.5; w.z=12.5; w.y=35;
         game.yaw=.92; game.pitch=-.57;
         game.updateCamera();

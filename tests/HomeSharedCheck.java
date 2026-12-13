@@ -133,7 +133,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
     }
     public void render() {
         renderHome();
-        if (shared != null) TripReplay.check(shared.world.seed == expectedSeed && shared.world.version == TripWorld.STRATA && shared.world.minX == -512
+        if (shared != null) TripReplay.check(shared.world.seed == expectedSeed && shared.world.version == TripWorld.CURRENT && shared.world.minX == -512
             && shared.world.maxX == 511, "Seed or exploration bounds changed");
         if (System.nanoTime()>deadline) throw new AssertionError("Step " + step + " on " + page);
         try { if (owner) playOwner(); else playGuest(); }

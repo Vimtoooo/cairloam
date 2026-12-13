@@ -11,8 +11,8 @@ final class TripWorld {
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
     // Foundation is terrain only, outside the inventory material range.
-    static final int STONE = 11, TORCH = 12, FOUNDATION = 13;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch"};
+    static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, FOUNDATION = 127;
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -35,10 +35,10 @@ final class TripWorld {
     int milestone, lastIntent;
     static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
     int health = MAX_HEALTH, graceTicks, grazerPhase;
-    boolean pick;
+    boolean pick, copperPick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, CURRENT = ORES;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -56,7 +56,7 @@ final class TripWorld {
         this.edits = edits;
         this.seed = seed;
         this.version = version;
-        if (version < 1 || version > STRATA) throw new IllegalArgumentException("Unsupported generator " + version);
+        if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
         landscape = version >= WILD ? new WildTerrain(seed) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
@@ -115,9 +115,17 @@ final class TripWorld {
     }
 
     private int generatedTile(Cell c) {
+        if (version >= ORES && c.y < 0 && c.y > minY && Math.abs(c.z)>3) {
+            int ore=landscape.ore(c.x,c.y,c.z);
+            if (ore!=0) return ore;
+        }
         if (version >= STRATA && c.y <= 0) return c.y == minY ? FOUNDATION : STONE;
         int surface = height(c.x, c.z);
         if (c.y > surface) return 0;
+        if (version >= ORES && c.z==2 && c.y==surface) {
+            if (c.x>=24 && c.x<=26) return COPPER;
+            if (c.x>=36 && c.x<=38) return COBALT;
+        }
         if (resources.contains(c)) return 2;
         if (version >= 2 && (c.equals(flintCell) || c.equals(secondFlint))) return FLINT;
         if (version >= 2 && c.equals(glassCell)) return RIDGEGLASS;
@@ -250,10 +258,11 @@ final class TripWorld {
     // Legacy terrain has no stone. Keep its network box width for returning clients.
     int lastMaterial() { return version >= STRATA ? STONE : TRAIL_MARKER; }
 
-    boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE; }
+    boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
+        if (copperPick) return "Copper pick";
         return pick ? "Flint pick" : "Bare hands";
     }
 
@@ -266,6 +275,7 @@ final class TripWorld {
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
+        static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -273,6 +283,7 @@ final class TripWorld {
             var patterns = new ArrayList<>(List.of(MASON,TABLE,CRATE,PICK,CUT));
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
+            patterns.add(UPGRADE);
             return List.copyOf(patterns);
         }
 
@@ -299,6 +310,7 @@ final class TripWorld {
                 for (var entry : new com.badlogic.gdx.utils.JsonReader().parse(source)) recipes.add(fromData(entry));
             } catch (IOException ex) { throw new UncheckedIOException(ex); }
             recipes.add(LIGHT);
+            recipes.add(UPGRADE);
             return List.copyOf(recipes);
         }
 
@@ -353,6 +365,8 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
+            if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
+            if (this==UPGRADE && w.copperPick) return "Already upgraded";
             if (this==LIGHT && w.version<2) return "Expeditions only";
             if (this==PICK && (w.version<2 || w.pick)) return "Pick unavailable";
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
@@ -381,6 +395,7 @@ final class TripWorld {
     boolean applyRecipe(Cell station,Recipe recipe) {
         if ((recipe.bench && (station==null || tile(station)!=BENCH)) || !recipe.blockedReason(this).isEmpty()) return false;
         bag.copyFrom(recipe.trial(this));
+        if (recipe==Recipe.UPGRADE) { copperPick=true; chiselEquipped=false; }
         if (recipe==Recipe.PICK) pick=true;
         if (recipe==Recipe.MASON || recipe==Recipe.CUT) milestone=1;
         if (recipe==Recipe.CHISEL || recipe==Recipe.REPAIR) { chiselUses=CHISEL_USES; chiselEquipped=true; }
@@ -437,6 +452,7 @@ final class TripWorld {
     void mine(Cell cell) {
         int kind = tile(cell);
         if (kind == 0 || cell.y == minY || (needsPick(kind) && (!pick || chiselEquipped))) return;
+        if (kind == COBALT && !copperPick) return;
         if (kind == VEINSTONE && (!chiselEquipped || chiselUses <= 0)) return;
         if (bag.add(kind,1)==0) return;
         if (kind==VEINSTONE) chiselUses--;
@@ -490,12 +506,20 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
+    int materialLimit() { return version>=ORES ? BLOCK_NAMES.length-1 : TORCH; }
+
+    static int readLimit(DataInput in) throws IOException {
+        int limit=in.readUnsignedByte();
+        if (limit<COBALT || limit>=BLOCK_NAMES.length) throw new IOException("Unknown material catalog");
+        return limit;
+    }
+
     void writeStacks(DataOutputStream out, Map<Cell,int[]> locations) throws IOException {
         out.writeInt(locations.size());
         for (var entry : locations.entrySet()) {
             var c = entry.getKey();
             out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z);
-            for (int i=1; i<BLOCK_NAMES.length; i++) out.writeInt(entry.getValue()[i]);
+            for (int i=1; i<=materialLimit(); i++) out.writeInt(entry.getValue()[i]);
         }
     }
 
@@ -517,7 +541,8 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(10); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version>=ORES ? 11 : 10); out.writeInt(seed); out.writeInt(version);
+            if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -538,6 +563,10 @@ final class TripWorld {
             out.writeInt(bag.count(TRAIL_MARKER));
             out.writeInt(bag.count(STONE));
             out.writeInt(bag.count(TORCH));
+            if (version>=ORES) {
+                out.writeBoolean(copperPick);
+                for (int k=COPPER;k<=materialLimit();k++) out.writeInt(bag.count(k));
+            }
             out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             file.getFD().sync();
@@ -546,12 +575,12 @@ final class TripWorld {
         Files.move(staged, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
     static int soloGenerator(Path path) throws IOException {
-        if (Files.notExists(path)) return STRATA;
+        if (Files.notExists(path)) return CURRENT;
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             in.readInt(); // load checks format and seed before applying edits
             in.readInt();
             int generator = in.readInt();
-            if (generator != 2 && generator != WILD && generator != STRATA) throw new IOException("Unknown solo generator");
+            if (generator != 2 && (generator < WILD || generator > CURRENT)) throw new IOException("Unknown solo generator");
             return generator;
         }
     }
@@ -560,9 +589,9 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 10 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 11 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            int lastKind = format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
+            int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
@@ -610,6 +639,9 @@ final class TripWorld {
             if (format >= 7) stacks[TRAIL_MARKER] = in.readInt();
             if (format >= 8) stacks[STONE] = in.readInt();
             if (format >= 10) stacks[TORCH] = in.readInt();
+            copperPick = format>=11 && in.readBoolean();
+            if (copperPick && !pick) throw new IOException("Missing base pick");
+            for (int k=COPPER;k<=lastKind;k++) stacks[k]=in.readInt();
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {

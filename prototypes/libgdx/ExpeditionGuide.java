@@ -2,6 +2,16 @@
 final class ExpeditionGuide {
     private ExpeditionGuide() {}
 
+    static String minerals(TripWorld w) {
+        if (w.version<TripWorld.ORES || !w.pick || w.chiselEquipped || w.bag.count(TripWorld.RIDGEGLASS)>0
+                || w.bag.count(TripWorld.TRAIL_MARKER)>0) return null;
+        if (!w.copperPick && w.bag.count(TripWorld.COPPER)>0)
+            return "Bench upgrade: 2 copper + 1 stone. Copper at X 24-26, Z 2.";
+        if (w.copperPick && w.bag.count(TripWorld.COBALT)==0 && w.tile(new TripWorld.Cell(36,w.height(36,2),2))==TripWorld.COBALT)
+            return "Mine blue cobalt at X 36, Z 2. Ridgeglass lies east at X 102.";
+        return null;
+    }
+
     static String flint(TripWorld world,boolean shared) {
         if (world.bag.count(TripWorld.FLINT)>0) return "Press U to make a flint pick.";
         var seam=world.tile(world.flintCell)==TripWorld.FLINT ? world.flintCell : null;

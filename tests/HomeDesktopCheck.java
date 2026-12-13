@@ -87,7 +87,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         choose("Create and play");
         TripReplay.check(solo.world.seed==19 && draws==0,"Typed seed replaced");
         TripReplay.check(solo.lookSensitivity == .002 * 1.25,"Solo sensitivity");
-        TripReplay.check(solo.world.version==TripWorld.STRATA,"New solo world used old terrain");
+        TripReplay.check(solo.world.version==TripWorld.CURRENT,"New solo world used old terrain");
         var landmark = solo.world.landscape.at(-151,93);
         solo.world.mine(solo.world.resources.get(0));
         Path first = solo.save;
