@@ -9,7 +9,8 @@ import java.util.Locale;
 /** One GPU sheet per scene. The middle half of each cell is artwork. */
 final class PixelAtlas {
     enum Tile {
-        WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR
+        WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
+        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
@@ -107,10 +108,75 @@ final class PixelAtlas {
         };
     }
 
+    static Tile face(int kind,int up) {
+        return switch (kind) {
+            case TripWorld.SOIL -> up>0 ? Tile.GRASS : up==0 ? Tile.BANK : Tile.LOAM;
+            case TripWorld.STONE -> Tile.STONE;
+            case TripWorld.SHALE -> Tile.SHALE;
+            case TripWorld.AMBER -> Tile.AMBER;
+            case TripWorld.FLINT -> Tile.FLINT;
+            case TripWorld.COPPER -> Tile.COPPER;
+            case TripWorld.COBALT -> Tile.COBALT;
+            case TripWorld.VEINSTONE -> Tile.VEIN;
+            case TripWorld.RIDGEGLASS -> Tile.GLASS;
+            case TripWorld.FOUNDATION -> Tile.FLOOR;
+            case TripWorld.WOOD -> up==0 ? Tile.BARK : Tile.RINGS;
+            case TripWorld.LEAVES -> Tile.LEAF;
+            case TripWorld.PLANKS -> Tile.PLANKS;
+            case TripWorld.BOX -> up==0 ? Tile.CRATE : Tile.LID;
+            case TripWorld.BENCH -> up==1 ? Tile.TABLE : Tile.BENCH;
+            case TripWorld.LAMP -> Tile.LAMP;
+            case TripWorld.MASONRY -> Tile.MASONRY;
+            case TripWorld.TORCH -> Tile.WICK;
+            case TripWorld.TRAIL_MARKER -> Tile.CAP;
+            default -> Tile.WHITE;
+        };
+    }
+
     static int pixel(Tile tile,int x,int y) {
         int n=fleck(x,y), patch=fleck(x/2,y/2);
         return switch (tile) {
             case WHITE -> 0xffffffff;
+            case BARK -> {
+                int grain=(x+fleck(x/4,y/5)%2)&3;
+                yield grain==0 ? 0x573327ff : grain==1 ? 0xa1693aff
+                    : patch<110 ? 0x79432cff : n<25 ? 0xc48952ff : 0x905734ff;
+            }
+            case RINGS -> {
+                int edge=Math.min(Math.min(x,y),Math.min(15-x,15-y));
+                int ring=(int)Math.hypot(x-8,y-7);
+                yield edge==0 ? 0x71452fff : ring%3==0 ? 0xb6753eff : n<100 ? 0xebb967ff : 0xd9a362ff;
+            }
+            case LEAF -> {
+                if (patch<32 && n<180) yield 0x3c693600;
+                yield n<36 ? 0x85ad53ff : fleck(x-1,y-1)<36 ? 0x315636ff
+                    : patch<90 ? 0x416f39ff : patch<160 ? 0x568641ff : 0x639447ff;
+            }
+            case PLANKS -> {
+                int joint=(x+y/4*5)&15;
+                yield y%4==3 || joint==0 ? 0x784329ff : y%4==0 ? 0xe7b775ff
+                    : fleck(x/4,y)<90 ? 0xb57945ff : n<55 ? 0xd69758ff : 0xc7864bff;
+            }
+            case MASONRY -> y%5==0 || (x+y/5*4)%8==0 ? 0x436477ff : y%5==1 ? 0x789fafff
+                : patch<130 ? 0x608b9dff : 0x6996a8ff;
+            case CRATE, LID, TABLE, BENCH -> {
+                boolean rim=x<2 || x>13 || y<2 || y>13;
+                if (rim) yield x==0 || y==15 ? 0x533627ff : 0x935735ff;
+                if (tile==Tile.TABLE) yield (x-1)%4==0 || (y-1)%4==0 ? 0xe8bb68ff
+                    : n<80 ? 0x61837bff : 0x47665fff;
+                if (tile==Tile.CRATE && x>=6 && x<=9 && y>=4 && y<=9)
+                    yield y==4 ? 0xffdf83ff : y>6 && x==7 ? 0x4c3725ff : 0xe59a3bff;
+                if (tile==Tile.CRATE && y==6 || tile==Tile.LID && (x==3 || x==12)) yield 0x413533ff;
+                if (tile==Tile.BENCH && y<6) yield y==5 ? 0x233938ff : 0x60827cff;
+                if (tile==Tile.BENCH && Math.abs(x-y)<2) yield 0x875339ff;
+                yield pixel(Tile.PLANKS,x,y);
+            }
+            case LAMP -> {
+                int r=Math.abs(x*2-15)+Math.abs(y*2-15);
+                yield x==0 || y==0 || x==15 || y==15 ? 0x554134ff : r>20 ? 0xb67d49ff
+                    : r>15 ? 0x275787ff : r>10 ? 0x48c6e3ff : r>5 ? 0x94faffff : 0xeaffffff;
+            }
+            case WICK, CAP -> gray(patch<50 ? 192 : n<80 ? 230 : 255);
             case AMBER, FLINT, COPPER, COBALT, VEIN, GLASS -> mineral(tile,x,y);
             case FLOOR -> {
                 int seam=(y+x/3+fleck(x/4,0)%3)&7;
@@ -134,8 +200,8 @@ final class PixelAtlas {
                 int u=tile==Tile.STONE ? x : 15-x;
                 int ledge=(y+((u+3)/5)%2)&7;
                 int joint=(u+(y/8)*4+y/4)&7;
-                yield gray((ledge==0 && joint<6) || (joint==2 && ledge>4) ? 198
-                    : ledge==1 && joint<6 ? 255 : patch<74 ? 221 : n<120 ? 235 : 245);
+                yield gray((ledge==0 && joint<6) || (joint==2 && ledge>4) ? 220
+                    : ledge==1 && joint<6 ? 255 : patch<74 ? 229 : n<120 ? 235 : 245);
             }
             case SHALE -> {
                 int line=(y+x/6+(x>12 ? -1:0))&3;

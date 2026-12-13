@@ -1,6 +1,6 @@
 # Current state
 
-**Next step - review [Minerals](specs/12-pixel-art.md).** Stage 3 of seven on `codex/mineral-textures`. Use disposable worlds for visual checks. The owner handles merges.
+**Next step - review [Trees and workshops](specs/12-pixel-art.md).** Stage 4 of seven on `codex/workshop-textures`. Use disposable worlds for visual checks. The owner handles merges.
 
 PRs #35 through #39 were merged into their respective bases. The first texture branch carries the complete expedition tree into the stack.
 
