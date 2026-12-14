@@ -30,11 +30,23 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 ## Stage B survival
 
-Planning began on 2026-12-14 at the owner's request. The following work is proposed. Keep F3 and F4 independently reviewable.
+**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. The following sequence and tuning are proposals. No Stage B implementation has started.
 
-1. **F3 food production.** Measure the [greens baseline](specs/18-food.md) first. Add foraging, then planting and growth, then cooking. Verify that a full pack leaves the resource available, a crop survives reopening mid-growth and competing harvests produce one award.
-2. **F4 passive animals.** Add one roaming species with shared positions and renewable resources. Preserve the [ridge encounter](specs/03-ridge-survival.md). Test water and solid barriers now. Add fence-specific checks when F7 supplies fences.
-3. **Release checks.** Keep world changes host-authoritative. Verify older saves, reconnects in reverse order, duplicate requests and interruption during saves. Record gameplay balance separately from automated correctness.
+### F3 food production
+
+1. **F3-AC1 · Forage and eat.** Gather berries in open ground and mushrooms under trees. Use G to eat the selected food, keeping two-leaf greens as the fallback when no edible item is selected. Keep the existing six-point food cap and drain rate. Verify that a full player spends nothing and a full pack leaves the harvest available. Keep food out of ordinary block placement.
+2. **F3-AC2 · Grow a crop.** Plant one wild seed on soil with space above. Show sprout, growing and ripe stages. Advance once per active world tick, including outside visible chunks. Save mid-growth and verify the remaining time after reopening. A ripe harvest yields grain and a replacement seed exactly once. A failed harvest preserves the plant.
+3. **F3-AC3 · Cook at camp.** Craft and place a campfire from local wood and stone. Open it to preview a grain and mushroom meal. Consume ingredients only when the player takes the cooked result. Reject insufficient supplies, a missing station or an output that cannot fit. Start with immediate cooking and defer fuel and queues.
+
+### F4 passive animals and hunting
+
+4. **F4-AC1 · Roam.** Start with one original meadow species. It wanders on dry ground, avoids solid barriers and flees when threatened. Keep the [ridge grazer](specs/03-ridge-survival.md) and its patrol separate. Add fence-specific checks when F7 supplies fences.
+5. **F4-AC2 · Hunt and gather.** A successful hunt yields raw meat. If two players claim the same animal, the host resolves one defeat and one reward. Preserve uncollected meat when the pack is full. Save animal identity, remaining population and recovery timers so reconnecting cannot duplicate rewards.
+6. **F4-AC3 · Eat the catch.** Use the F3 food action for meat and the campfire to cook it. Propose a smaller benefit from raw meat and a larger benefit from cooked meat. Compare the time and food gained from hunting, farming and [greens](specs/18-food.md) before tuning.
+
+### Stage B verification
+
+Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. Use separate draft PRs in the order above, each targeting main once its dependencies land.
 
 ## Future feature proposals
 
@@ -45,8 +57,8 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Merged with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
 | A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Verified face cracks, tool timing, dull picks, sharpening and per-seat wear. Belt and pack feedback checked. Verify integration against the tested tree. Playtest maintenance costs and mining feel. |
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
-| B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
-| B · Survival | F4 · Passive animals | Observe roaming around water and fences. Have two players gather the same animal resource and verify one award and consistent recovery. |
+| B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
+| B · Survival | F4 · Passive animals | Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
 | C · World | F5 · Dynamic water | Extend the current six-cell flow, render transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
 | C · World | F6 · Expanded weather | Compare storm, fog and lightning timing for both clients. Confirm gameplay effects with the owner before adding hazards. Check cover and the transition back to clear skies. |
 | C · World | F7 · Building pieces | Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
