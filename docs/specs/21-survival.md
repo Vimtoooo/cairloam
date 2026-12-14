@@ -13,3 +13,9 @@ Focused package checks passed harvest, rejection, eating and save recovery. Pres
 Right-click under pale wild seed heads, select a seed and right-click clear soil. One seed produces a sprout, green stalks after 2,700 active ticks and golden grain after 5,400. Use the same action to harvest one grain and one seed. Mining the supporting soil clears the plant. The shared host distinguishes planting from harvesting to prevent a second harvester spending a seed on a stale target.
 
 Focused checks passed mid-growth reopening, early harvest rejection, a full pack and final yield.
+
+## F3-AC3 · Cook at camp
+
+In the hand grid place two alder wood side by side above two stone. Place the campfire and open it with right-click. Select Mushroom stew, using grain to the left of a mushroom. Cook and take spends one of each for a four-point meal. There is no fuel, waiting period or automatic consumption.
+
+Packaged checks passed crafting, placement, reopening, inventory capacity, missing station and nutrition. The station filters available recipes and shared crafting revalidates the ray and intervening station edits.

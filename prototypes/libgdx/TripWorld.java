@@ -14,8 +14,9 @@ final class TripWorld {
     static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, WOOD = 15, LEAVES = 16, PLANKS = 17, LAMP = 18, FOUNDATION = 127;
     static final int BERRIES=19, MUSHROOM=20;
     static final int SEED=21, GRAIN=22;
+    static final int CAMPFIRE=23, STEW=24;
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -44,6 +45,7 @@ final class TripWorld {
     static int nutrition(int kind) {
         return switch(kind) {
             case BERRIES,MUSHROOM -> 1;
+            case STEW -> 4;
             default -> 0;
         };
     }
@@ -547,6 +549,9 @@ final class TripWorld {
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
+        static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
+        static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
+        boolean cooking() { return this==SOUP; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -557,6 +562,7 @@ final class TripWorld {
             patterns.add(UPGRADE);
             for (var recipe : catalog) if (recipe.woodcraft()) patterns.add(recipe);
             patterns.add(SHARPEN);
+            patterns.add(FIRE); patterns.add(SOUP);
             return List.copyOf(patterns);
         }
 
@@ -583,7 +589,7 @@ final class TripWorld {
         }
 
         boolean woodcraft() {
-            return cost[WOOD]>0 || cost[PLANKS]>0;
+            return this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
         }
 
         private static List<Recipe> loadCatalog() {
@@ -598,6 +604,7 @@ final class TripWorld {
             recipes.add(start,LIGHT);
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
+            recipes.add(FIRE); recipes.add(SOUP);
             return List.copyOf(recipes);
         }
 
@@ -652,6 +659,7 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
+            if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
             if (this==UPGRADE && w.copperPick) return "Already upgraded";
@@ -683,7 +691,9 @@ final class TripWorld {
     }
 
     boolean applyRecipe(Cell station,Recipe recipe) {
-        if ((recipe.bench && (station==null || tile(station)!=BENCH)) || !recipe.blockedReason(this).isEmpty()) return false;
+        int at=station==null ? 0 : tile(station);
+        if (recipe.cooking()!=(at==CAMPFIRE) || (recipe.bench && !recipe.cooking() && at!=BENCH)
+                || !recipe.blockedReason(this).isEmpty()) return false;
         bag.copyFrom(recipe.trial(this));
         if (recipe==Recipe.UPGRADE) { copperPick=true; chiselEquipped=false; }
         if (recipe==Recipe.PICK) pick=true;
@@ -788,7 +798,7 @@ final class TripWorld {
         }
     }
     boolean place(Cell cell,int material) {
-        if (material<=0 || material>LAMP || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);

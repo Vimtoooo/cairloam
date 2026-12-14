@@ -101,7 +101,7 @@ class SharedDesktop extends ApplicationAdapter {
         var ray = action==Interaction.MINE || action==Interaction.PLACE ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
         if (action == Interaction.PLACE && ray != null && !world.crouched
-                && (world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX)) {
+                && (world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX || world.tile(ray.cell())==TripWorld.CAMPFIRE)) {
             pack.resetPattern();
             pack.container = ray.cell();
             pack.toggleInventory();
@@ -202,7 +202,7 @@ class SharedDesktop extends ApplicationAdapter {
             revision++;
         }
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
-        if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH)
+        if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
             leaveContainer();
     }
 

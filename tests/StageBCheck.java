@@ -17,6 +17,25 @@ public class StageBCheck {
             return restored;
         } finally { Files.deleteIfExists(path); }
     }
+    static void cooking() throws Exception {
+        var w=world();
+        var fire=new TripWorld.Cell(2,7,0);
+        w.bag.add(TripWorld.WOOD,2); w.bag.add(TripWorld.STONE,2);
+        check(w.applyRecipe(null,TripWorld.Recipe.FIRE) && w.place(fire,TripWorld.CAMPFIRE),"Campfire");
+        w=reopen(w);
+        w.bag.add(TripWorld.GRAIN,2); w.bag.add(TripWorld.MUSHROOM,2);
+        var soup=TripWorld.Recipe.SOUP;
+        check(!w.applyRecipe(null,soup),"Missing fire");
+        w.bag.add(TripWorld.SOIL,999);
+        check(!w.applyRecipe(fire,soup) && w.bag.count(TripWorld.GRAIN)==2,"Output full");
+        w.bag.take(TripWorld.SOIL,32,0);
+        check(w.applyRecipe(fire,soup) && w.bag.count(TripWorld.MUSHROOM)==1,"Cook");
+        w.selectSlot(w.bag.first(TripWorld.STEW)); w.food=1;
+        check(w.eat() && w.food==5,"Stew");
+        w.setTile(fire,0);
+        check(!w.applyRecipe(fire,soup),"Stale fire");
+    }
+
     static void crops() throws Exception {
         var w=world();
         var seed=w.meadow.patches.entrySet().stream().filter(e->e.getValue().kind()==TripWorld.SEED).findFirst().orElseThrow().getKey();
@@ -60,6 +79,7 @@ public class StageBCheck {
             check(saved.meadow.gather(saved,c),"Regrowth");
         }
         crops();
+        cooking();
         System.out.println("Stage B checks passed");
     }
 }

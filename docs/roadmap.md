@@ -30,7 +30,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 ## Stage B survival
 
-**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. Implementation approved in six feature PRs. Foraging and crops are in review. Tuning remains provisional.
+**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. Implementation approved in six feature PRs. F3 is in review. Tuning remains provisional.
 
 ### F3 food production
 
