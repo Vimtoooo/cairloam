@@ -1,6 +1,6 @@
 # Current state
 
-**In review.** [Material sounds](specs/13-material-sounds.md) is the latest proposed change in the stacked gameplay series. Next, check listening quality and environmental ambience. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
+**In review.** [Environmental ambience](specs/14-ambience.md) is the latest proposed change in the stacked gameplay series. Next, verify transitions by ear and review progressive mining. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
 
 ## Recommended order
 

@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**In review.** [Material sounds](specs/13-material-sounds.md) is the latest proposed change in the stacked gameplay series. Next, check listening quality and environmental ambience. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
+**In review.** [Environmental ambience](specs/14-ambience.md) is the latest proposed change in the stacked gameplay series. Next, verify transitions by ear and review progressive mining. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 

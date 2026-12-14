@@ -44,6 +44,15 @@ public class MaterialAudioCheck {
         audio.edit(cell,0,0,w);
         audio.edit(cell,TripWorld.AMBER,0,w);
         require(events.equals(List.of("wood-step","stone-place","stone-break")));
+        require(Ambience.night(0)==1 && Ambience.night(TripWorld.MORNING)==0);
+        require(Ambience.night(19*TripWorld.HOUR)>Ambience.night(18*TripWorld.HOUR));
+        require(Ambience.night(5*TripWorld.HOUR)>Ambience.night(6*TripWorld.HOUR));
+        require(!Ambience.foliageNear(w));
+        var above=new TripWorld.Cell(TripWorld.floor(w.x),TripWorld.floor(w.y)+3,TripWorld.floor(w.z));
+        w.setTile(above,TripWorld.LEAVES);
+        require(Ambience.foliageNear(w) && !w.sheltered());
+        w.setTile(above,TripWorld.STONE);
+        require(!Ambience.foliageNear(w) && w.sheltered());
         audio.close();
         System.out.println("Material samples, gait, occluded movement, snapshot baseline and edit counts passed.");
     }

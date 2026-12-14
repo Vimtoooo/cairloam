@@ -19,6 +19,14 @@ final class TripWorld {
     static final int HOUR = 30*60, DAY = 24*HOUR, MORNING = 9*HOUR;
     int timeOfDay = MORNING;
 
+    boolean sheltered() {
+        for (int by=floor(y+bodyHeight());by<=maxY;by++) {
+            int kind=tile(new Cell(floor(x),by,floor(z)));
+            if (kind!=0 && kind!=LEAVES && kind!=TORCH) return true;
+        }
+        return false;
+    }
+
     void advanceClock() { timeOfDay = (timeOfDay+1)%DAY; }
 
     static int readTime(DataInput in) throws IOException {
