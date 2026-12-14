@@ -135,6 +135,11 @@ final class HomeMenu {
         if (controls.size() == 1) focus(0);
     }
 
+    int focusIndex() { return controls.indexOf(stage.getKeyboardFocus()); }
+    void restoreFocus(int index) {
+        if (index>=0 && index<controls.size()) focus(index);
+    }
+
     private void focus(int index) {
         Actor actor = controls.get(index);
         stage.setKeyboardFocus(actor);

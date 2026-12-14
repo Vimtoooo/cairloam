@@ -86,14 +86,28 @@ public class HomeDesktopCheck extends HomeDesktop {
         seed.setText(" 19 ");
         choose("Create and play");
         TripReplay.check(solo.world.seed==19 && draws==0,"Typed seed replaced");
-        TripReplay.check(solo.lookSensitivity == .002 * 1.25,"Solo sensitivity");
+        TripReplay.check(solo.prefs.sensitivity() == .002 * 1.25,"Solo sensitivity");
         TripReplay.check(solo.world.version==TripWorld.CURRENT,"New solo world used old terrain");
         var landmark = solo.world.landscape.at(-151,93);
         solo.world.mine(solo.world.resources.get(0));
         Path first = solo.save;
         pauseSolo();
+        int pausedTime=solo.world.timeOfDay;
+        var session=solo;
+        choose("Controls guide");
+        menu.stage.keyDown(Input.Keys.ESCAPE);
+        choose("Settings"); choose("Controls"); choose("Increase sensitivity");
+        renderHome();
+        TripReplay.check(solo==session && solo.world.timeOfDay==pausedTime && solo.prefs.sensitivity()==.003,"Solo changed while paused");
+        choose("Decrease sensitivity");
+        menu.stage.keyDown(Input.Keys.ESCAPE);
+        menu.stage.keyDown(Input.Keys.ESCAPE);
+        TripReplay.check(page.equals("pause"),"Settings returned to title");
+        choose("Save now"); expectNote("Saved.");
+        TripReplay.check(solo==session && page.equals("pause"),"Save now closed session");
         Path stage = first.resolveSibling("world.save.tmp");
         Files.createDirectory(stage);
+        choose("Save now"); expectNote("Save failed");
         choose("Save and return to title");
         TripReplay.check(solo != null && page.equals("pause"),"Save failure lost world");
         Files.delete(stage);
@@ -192,7 +206,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         boolean badDisplay=savedDisplay.equals("invalid");
         double expected=badDisplay ? 1.5 : 1;
         boolean fullscreen=savedDisplay.equals("true");
-        TripReplay.check(lookScale==expected && Gdx.graphics.isFullscreen()==fullscreen,
+        TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY)==expected && Gdx.graphics.isFullscreen()==fullscreen,
             "A broken setting changed the other preference");
         choose("Settings");
         String warning=badDisplay ? "Invalid display mode" : "Invalid mouse sensitivity";
@@ -200,7 +214,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         Path file=directory.resolve("settings.properties");
         TripReplay.check(Files.readAllLines(file).equals(java.util.List.of("lookScale="+savedScale,"fullscreen="+savedDisplay)),
             "Opening settings rewrote preferences");
-        choose("Increase sensitivity");
+        choose("Controls"); choose("Increase sensitivity");
         var saved=WorldLibrary.read(file);
         TripReplay.check(Double.toString(expected+.25).equals(saved.getProperty("lookScale"))
             && Boolean.toString(fullscreen).equals(saved.getProperty("fullscreen")),"Corrected settings lost");
@@ -220,8 +234,8 @@ public class HomeDesktopCheck extends HomeDesktop {
                 return;
             }
             if (reopening) {
-                TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
-                choose("Settings"); choose("Display: Fullscreen");
+                TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY) == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
+                choose("Settings"); choose("Video"); choose("Display: Fullscreen"); choose("Back");
                 TripReplay.check(!Gdx.graphics.isFullscreen(),"Could not restore windowed mode");
                 choose("Back");
                 choose("Singleplayer");
@@ -255,9 +269,9 @@ public class HomeDesktopCheck extends HomeDesktop {
             TripReplay.check(page.equals("Multiplayer"),"Title keyboard navigation");
             menu.stage.keyDown(Input.Keys.ESCAPE);
             choose("Settings");
-            choose("Increase sensitivity");
-            choose("Display: Windowed");
-            TripReplay.check(lookScale == 1.25 && Gdx.graphics.isFullscreen(),"Settings not applied");
+            choose("Controls"); choose("Increase sensitivity");
+            choose("Back"); choose("Video"); choose("Display: Windowed"); choose("Back");
+            TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY) == 1.25 && Gdx.graphics.isFullscreen(),"Settings not applied");
             choose("Back");
             TripReplay.check(page.equals("title"),"Return to title");
             try { soloTrip(); randomTrip(); }

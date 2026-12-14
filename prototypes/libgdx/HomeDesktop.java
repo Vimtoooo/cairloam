@@ -16,9 +16,9 @@ class HomeDesktop extends ApplicationAdapter {
     MenuHost host;
     int port = 41027;
     private boolean busy, activating;
-    double lookScale = 1;
-    private String settingsError;
-    private Path preferences() { return directory.resolve("settings.properties"); }
+    final PlayerSettings prefs=new PlayerSettings();
+    private SettingsMenu settingsMenu;
+    private String[] startup=new String[0];
     private InputProcessor worldInput;
 
     HomeDesktop(Path directory) {
@@ -26,11 +26,14 @@ class HomeDesktop extends ApplicationAdapter {
         library = new WorldLibrary(directory);
     }
 
-    static void launch(Path directory) {
+    static void launch(Path directory,String[] args) {
         var home = new HomeDesktop(directory);
+        home.startup=args;
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
-        config.setWindowedMode(1280,720);
+        boolean joining=args.length>0 && args[0].equals("--join-world");
+        if (joining) config.setWindowedMode(960,600);
+        else config.setWindowedMode(1280,720);
         config.useVsync(true);
         config.setWindowListener(new Lwjgl3WindowAdapter() {
             public boolean closeRequested() { return home.closeRequested(); }
@@ -52,31 +55,16 @@ class HomeDesktop extends ApplicationAdapter {
     public void create() {
         meadow = new MeadowView();
         menu = new HomeMenu();
-        try {
-            applySettings(WorldLibrary.read(preferences()));
-        } catch (IOException | IllegalArgumentException ex) { settingsError = "Could not load settings: " + ex.getMessage(); }
-        title();
-    }
-
-    private void applySettings(java.util.Properties values) {
-        var warnings = new java.util.ArrayList<String>();
-        try {
-            double scale = Double.parseDouble(values.getProperty("lookScale","1").strip());
-            if (!Double.isFinite(scale)) throw new NumberFormatException();
-            lookScale = Math.clamp(scale,.5,2);
-        } catch (NumberFormatException ex) {
-            lookScale = 1;
-            warnings.add("Invalid mouse sensitivity. Using 100%.");
+        settingsMenu=new SettingsMenu(menu,prefs,directory.resolve("settings.properties"));
+        settingsMenu.load();
+        if (startup.length==0) title();
+        else if (startup[0].equals("--seed")) {
+            int seed=Integer.parseInt(startup[1]);
+            enterSolo(new WorldLibrary.Entry(directory.resolve("ridge-"+seed+".save"),"Ridge "+seed,seed,true,0));
+        } else {
+            if (startup.length>1) port=Integer.parseInt(startup[1]);
+            connect(null,startup.length==3?SharedMining.requestedSeat(startup[2]):0);
         }
-
-        String display = values.getProperty("fullscreen","false").strip();
-        if (display.equalsIgnoreCase("true")) {
-            if (!Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()))
-                warnings.add("Fullscreen is unavailable on this display.");
-        } else if (!display.equalsIgnoreCase("false")) {
-            warnings.add("Invalid display mode. Using windowed mode.");
-        }
-        settingsError = warnings.isEmpty() ? null : String.join(" ",warnings);
     }
 
     void title() {
@@ -166,7 +154,7 @@ class HomeDesktop extends ApplicationAdapter {
         var game = new TripDesktop(new String[0],entry.save());
         game.exploration = entry.ridge();
         game.seed = entry.seed();
-        game.lookSensitivity = .002 * lookScale;
+        game.prefs=prefs;
         try {
             game.create();
             game.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
@@ -192,6 +180,12 @@ class HomeDesktop extends ApplicationAdapter {
         menu.page("Paused",this::resumeSolo);
         if (solo.exploration) menu.note("Seed " + solo.world.seed);
         menu.button("Resume",this::resumeSolo);
+        pauseTools();
+        menu.button("Save now",()->{
+            solo.persist();
+            pauseSolo();
+            menu.note(solo.message);
+        });
         menu.button("Save and return to title",() -> {
             if (!solo.persist()) { menu.note(solo.message); return; }
             solo.release();
@@ -253,7 +247,7 @@ class HomeDesktop extends ApplicationAdapter {
                     if (owned != null) host = owned;
                     busy = false;
                     shared = client;
-                    shared.lookSensitivity = .002 * lookScale;
+                    shared.prefs=prefs;
                     activating = true;
                     shared.create();
                     shared.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
@@ -277,7 +271,9 @@ class HomeDesktop extends ApplicationAdapter {
         page = "shared pause";
         menu.page("Shared meadow",this::resumeShared);
         menu.note("Seed " + shared.world.seed);
+        menu.note("The shared world keeps running.");
         menu.button("Resume",this::resumeShared);
+        pauseTools();
         menu.button("Leave session",this::leaveShared);
     }
 
@@ -315,29 +311,36 @@ class HomeDesktop extends ApplicationAdapter {
             if (quit) Gdx.app.exit(); else title();
         });
     }
-    void settings() {
-        section("Settings");
-        menu.note("Mouse sensitivity   " + Math.round(lookScale * 100) + "%");
-        menu.button("Decrease sensitivity",() -> saveSettings(Math.max(.5,lookScale-.25)));
-        menu.button("Increase sensitivity",() -> saveSettings(Math.min(2,lookScale+.25)));
-        menu.button(Gdx.graphics.isFullscreen() ? "Display: Fullscreen" : "Display: Windowed",() -> {
-            boolean changed = Gdx.graphics.isFullscreen() ? Gdx.graphics.setWindowedMode(1280,720)
-                : Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
-            if (changed) saveSettings(lookScale);
-            else menu.note("That display mode is unavailable.");
-        });
-        if (settingsError != null) menu.note(settingsError);
-        menu.button("Back",this::title);
+    private void returnToMenu() {
+        if (solo!=null) pauseSolo();
+        else if (shared!=null) pauseShared();
+        else title();
     }
 
-    private void saveSettings(double scale) {
-        lookScale = scale;
-        var values = new java.util.Properties();
-        values.setProperty("lookScale",Double.toString(scale));
-        values.setProperty("fullscreen",Boolean.toString(Gdx.graphics.isFullscreen()));
-        try { WorldLibrary.write(preferences(),values); settingsError = null; }
-        catch (IOException ex) { settingsError = "Could not save settings: " + ex.getMessage(); }
-        settings();
+    void settings() {
+        page="Settings";
+        settingsMenu.open(this::returnToMenu);
+    }
+
+    private void pauseTools() {
+        menu.button("Settings",this::settings);
+        menu.button("Controls guide",()->{
+            page="guide";
+            menu.page("Controls guide",this::returnToMenu);
+            menu.note("WASD   Move     Mouse   Look");
+            menu.note("Left Ctrl   Sprint     Shift   Crouch or dive");
+            menu.note("Space   Jump, surface or climb out");
+            menu.note("Hold left mouse to mine. Release or aim away to cancel.");
+            menu.note("Right mouse   Place or open");
+            menu.note("1-9   Belt slot     E   Field pack");
+            menu.note("U   Craft pick     G   Eat greens");
+            if (solo!=null) {
+                menu.note("Q   Drop     F   Collect     T   Switch tool");
+                menu.note("F5   Save now");
+            }
+            menu.note("Esc   Close pack, pause or go back");
+            menu.button("Back",this::returnToMenu);
+        });
     }
 
     public void render() {
