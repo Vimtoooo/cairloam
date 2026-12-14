@@ -1,6 +1,6 @@
 # Current state
 
-**In review.** [Progressive mining](specs/15-progressive-mining.md) is the latest proposed change in the stacked gameplay series. Next, check mining feel and flowing water. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
+**In review.** [Flowing water and swimming](specs/16-waterways.md) is the latest proposed change in the stacked gameplay series. Next, inspect the lake exit and rain under shelter. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
 
 ## Recommended order
 

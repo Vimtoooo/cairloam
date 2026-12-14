@@ -294,7 +294,7 @@ public final class TripDesktop extends ApplicationAdapter {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
         dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
-        String objective = exploration ? survivalHint()
+        String objective = world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
         font.draw(hud,(exploration ? ExpeditionGuide.bearing(yaw)+"   " : "") + "x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)

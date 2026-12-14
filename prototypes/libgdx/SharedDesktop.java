@@ -255,6 +255,7 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     String routeHint() {
+        if (world.swimming()) return "Swimming   |   Space to surface or climb out   |   Shift to dive";
         String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;
         if (world.bag.count(TripWorld.TRAIL_MARKER)>0) return "Place your blue marker at camp.";
