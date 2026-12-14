@@ -207,7 +207,8 @@ final class SharedMining {
                 }
             } else if (action == CRAFT_FRAME) {
                 lastIntent[player] = intent;
-                if (expected == null || (hit && w.tile(expected) == TripWorld.BENCH))
+                if (expected == null || (hit && (w.tile(expected)==TripWorld.BENCH || w.tile(expected)==TripWorld.CAMPFIRE)
+                        && changes.subList(since,changes.size()).stream().noneMatch(e->e.cell().equals(expected))))
                     crafted = pattern.craft(w,expected);
             } else if (action == SWAP_FRAME) {
                 lastIntent[player] = intent;

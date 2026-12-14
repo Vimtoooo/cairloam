@@ -12,7 +12,7 @@ final class PlayerPack {
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff,
         ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff};
     private final Texture pixel;
     private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL)};
     private final Texture[] icons = new Texture[MATERIAL.length];
@@ -59,7 +59,8 @@ final class PlayerPack {
     private float bottom() { return (height-H)/2; }
 
     void resetPattern() { page=0; java.util.Arrays.fill(grid,0); brush=0; feedback=""; }
-    private boolean bench(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BENCH; }
+    private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
+    private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     private boolean storage(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BOX; }
     private static float sx(int i) { return i<FieldBag.QUICK ? 18+i*STEP : 18+(i-FieldBag.QUICK)%3*STEP; }
     private static float sy(int i) { return i<FieldBag.QUICK ? 18 : 205-(i-FieldBag.QUICK)/3*STEP; }
@@ -84,6 +85,8 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
+        if (r.cooking()!=fire(w)) return false;
+        if ((r.cooking() || r==TripWorld.Recipe.FIRE) && w.version<TripWorld.HOMESTEAD) return false;
         if (r.woodcraft() && w.version<TripWorld.GROVES) return false;
         if (r==TripWorld.Recipe.SHARPEN && w.version<2) return false;
         if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
@@ -260,7 +263,7 @@ final class PlayerPack {
             box(b,0,0,width,height,0x101916c9);
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
-            text(b,f,bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
+            text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
             text(b,f,"E / Esc   Close",x+484,y+327,MUTED);
             text(b,f,"Carry slots",x+18,y+271,GOLD);
             text(b,f,"Quick belt",x+18,y+80,GOLD);
@@ -284,7 +287,7 @@ final class PlayerPack {
                 }
             } else {
                 int edge=bench(w) ? 3 : 2;
-                text(b,f,bench(w) ? "Bench pattern" : "Hand pattern",x+234,y+271,GOLD);
+                text(b,f,fire(w) ? "Ingredients" : bench(w) ? "Bench pattern" : "Hand pattern",x+234,y+271,GOLD);
                 int pages=pageCount(w);
                 if (pages>1) box(b,x+439,y+258,165,22,INK);
                 text(b,f,pages==1 ? "Patterns" : "Patterns  "+(page+1)+"/"+pages+"    Next >",x+441,y+274,GOLD);
@@ -311,7 +314,7 @@ final class PlayerPack {
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
                     text(b,f,r.title+(r.amount>1 ? " x"+r.amount : ""),label,y+104,CREAM);
                     String why=r.blockedReason(w);
-                    text(b,f,why.isEmpty() ? "Take result" : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
+                    text(b,f,why.isEmpty() ? (r.cooking() ? "Cook and take" : "Take result") : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
                 } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
                 String hint=feedback.isEmpty() ? (brush==0 ? "Right-click: belt swap" : "Drawing: "+TripWorld.BLOCK_NAMES[brush]) : feedback;
                 text(b,f,hint,x+18,y+102,MUTED);
