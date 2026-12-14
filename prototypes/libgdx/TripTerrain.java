@@ -126,7 +126,21 @@ final class TripTerrain {
             for (int z = key.z * meshEdge; z < (key.z+1) * meshEdge; z++)
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = tile(light,x,y,z);
-                    if (kind == 0) continue;
+                    if (kind == 0) {
+                        if (y<=6 && world.water(x,y,z)) {
+                            if (faces+6>8192) {
+                                part=builder.part("water-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                                faces=0;
+                            }
+                            for (var n:NORMALS) {
+                                int nx=x+n[0],ny=y+n[1],nz=z+n[2];
+                                if (tile(light,nx,ny,nz)!=0 || world.water(nx,ny,nz)) continue;
+                                face(part,x,y,z,0,n,light.encoded(nx,ny,nz));
+                                faces++;
+                            }
+                        }
+                        continue;
+                    }
                     if (kind == TripWorld.TRAIL_MARKER || kind == TripWorld.TORCH) {
                         if (faces + 18 > 8192) {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
@@ -208,12 +222,13 @@ final class TripTerrain {
         var d = new Vector3(a).add(v);
         float light = world.version >= 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
         boolean alt=PixelAtlas.fleck(x+z*7,y+z)<96;
-        var tile=PixelAtlas.face(kind,n[1]);
+        var tile=kind==0?PixelAtlas.Tile.WATER:PixelAtlas.face(kind,n[1]);
         if (tile==PixelAtlas.Tile.STONE && alt) tile=PixelAtlas.Tile.STONE_B;
         if (tile==PixelAtlas.Tile.GRASS && alt) tile=PixelAtlas.Tile.GRASS_B;
         if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
         atlas().use(part,tile);
         int color=switch (kind) {
+            case 0 -> alt?0x95e8ffff:0xb7f3ffff;
             case TripWorld.SOIL -> n[1]!=1 ? 0xffffffff : world.landscape==null
                 ? 0x75945cff : world.landscape.at(x,z).grass();
             case TripWorld.SHALE -> world.version>=TripWorld.REGIONS

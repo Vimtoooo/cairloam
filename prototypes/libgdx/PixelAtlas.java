@@ -10,7 +10,7 @@ import java.util.Locale;
 final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
-        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP
+        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
@@ -136,6 +136,7 @@ final class PixelAtlas {
     static int pixel(Tile tile,int x,int y) {
         int n=fleck(x,y), patch=fleck(x/2,y/2);
         return switch (tile) {
+            case WATER -> (y==3 && x>=3 && x<=8 || y==11 && x>=10 && x<=13) ? 0x87cedeFF : (y/3)%2==0 ? 0x3686aeff : 0x327ca4ff;
             case WHITE -> 0xffffffff;
             case BARK -> {
                 int grain=(x+fleck(x/4,y/5)%2)&3;

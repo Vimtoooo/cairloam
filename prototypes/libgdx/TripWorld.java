@@ -46,7 +46,7 @@ final class TripWorld {
     boolean pick, copperPick;
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, CURRENT = REGIONS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, CURRENT = WATERWAYS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -65,7 +65,7 @@ final class TripWorld {
         this.seed = seed;
         this.version = version;
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
-        landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS) : null;
+        landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         var min = bounds.require("min_chunk_xz");
@@ -198,6 +198,40 @@ final class TripWorld {
     Step stepSound = new Step(0,0,0,0,0,false);
     double stride;
 
+    // Full sources refill naturally. An opened channel carries water up to six cells
+    // from a source. Search upstream only through excavations, never through a dam.
+    boolean water(int bx,int by,int bz) {
+        if (version<WATERWAYS || Math.abs(bz)<6 || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
+        if (edits.isEmpty() && by<=height(bx,bz)) return false;
+        var pos=new Cell(bx,by,bz);
+        if (source(pos)) return true;
+        if (!Objects.equals(edits.get(pos),0)) return false;
+        var seen=new HashSet<Cell>();
+        var queue=new ArrayDeque<Cell>();
+        queue.add(pos);
+        seen.add(pos);
+        for (int hop=1;hop<=6 && !queue.isEmpty();hop++) {
+            for (int count=queue.size();count>0;count--) {
+                var c=queue.remove();
+                for (var d:UPSTREAM) {
+                    var n=new Cell(c.x+d[0],c.y+d[1],c.z+d[2]);
+                    if (n.y>6 || !inside(n) || !seen.add(n)) continue;
+                    if (source(n)) return true;
+                    if (Objects.equals(edits.get(n),0)) queue.add(n);
+                }
+            }
+        }
+        return false;
+    }
+
+    private static final int[][] UPSTREAM={{0,1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
+    private boolean source(Cell c) {
+        var col=landscape.at(c.x,c.z);
+        return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake")) && tile(c)==0;
+    }
+
+    boolean swimming() { return water(floor(x),floor(y+.08),floor(z)); }
+
     int support() {
         int by = floor(y-.001);
         int center = tile(new Cell(floor(x),by,floor(z)));
@@ -215,7 +249,7 @@ final class TripWorld {
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
         double startX=x, startZ=z;
-        boolean grounded = verticalSpeed==0 && blocked(x,y-.001,z);
+        boolean grounded = !swimming() && verticalSpeed==0 && blocked(x,y-.001,z);
         move(step * (forward*Math.cos(yaw) - right*Math.sin(yaw)),
             step * (forward*Math.sin(yaw) + right*Math.cos(yaw)), jump);
         double distance=Math.hypot(x-startX,z-startZ);
@@ -246,11 +280,21 @@ final class TripWorld {
     }
 
     void move(double dx, double dz, boolean jump) {
-        boolean guardEdge = crouched && !jump && blocked(x, y - .001, z);
+        boolean wet=swimming();
+        if (wet) {
+            dx*=.56;
+            dz*=.56;
+            if (landscape.at(floor(x),floor(z)).region().equals("River")) dx+=.012;
+        }
+        boolean guardEdge = !wet && crouched && !jump && blocked(x, y - .001, z);
         if (!blocked(x + dx, y, z) && (!guardEdge || blocked(x + dx, y - .001, z))) x += dx;
         if (!blocked(x, y, z + dz) && (!guardEdge || blocked(x, y - .001, z + dz))) z += dz;
-        if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
-        verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
+        if (wet) {
+            verticalSpeed=jump?6.8:crouched?-2:water(floor(x),floor(y+1.2),floor(z))?2:0;
+        } else {
+            if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
+            verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
+        }
         double nextY = y + verticalSpeed / 60;
         if (blocked(x, nextY, z)) {
             y = verticalSpeed < 0 ? Math.floor(y) : Math.ceil(y + bodyHeight()) - bodyHeight();

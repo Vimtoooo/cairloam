@@ -1,12 +1,13 @@
 /** Generator 4. Every sample depends only on the signed seed and absolute block coordinates. */
 final class WildTerrain {
     private final long seed;
-    private final boolean regions;
+    private final boolean regions, waterways;
     // Direct-mapped column cache. A collision only costs another sample.
     private final Column[] cache = new Column[256*256];
     record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling,String region) {}
 
-    WildTerrain(int seed,boolean regions) {
+    WildTerrain(int seed,boolean regions,boolean waterways) {
+        this.waterways=waterways;
         this.seed=mix(seed);
         this.regions=regions;
     }
@@ -37,7 +38,7 @@ final class WildTerrain {
             int cz=starter ? 5 : pz*9+3+(int)(sample(px,pz,17)*3);
             var soil=at(cx,cz);
             boolean grows=starter || (Math.abs(cz)>=7 && Math.abs(cx)<510 && Math.abs(cz)<510
-                && soil.material==TripWorld.SOIL && sample(px,pz,18)<.24+.65*noise(cx,cz,48,1));
+                && !soil.region.equals("River") && !soil.region.equals("Lake") && soil.material==TripWorld.SOIL && sample(px,pz,18)<.24+.65*noise(cx,cz,48,1));
             int trunk=grows ? 4+(int)(sample(px,pz,19)*3) : 0;
             plots[slot]=a=new Alder(px,pz,cx,cz,soil.height,trunk);
         }
@@ -125,6 +126,20 @@ final class WildTerrain {
         if (h>=hollow && h<ceiling) {
             h=hollow-1;
             kind=TripWorld.SHALE;
+        }
+        if (waterways && Math.abs(z)>=12) {
+            double river=Math.abs(z-29-12*(noise(x,0,40,24)-.5));
+            double lake=Math.hypot((x-16)*.72,z+32)+2*(noise(x,z,6,25)-.5);
+            double shore=Math.min(river-3.5,lake-10);
+            if (shore<6) {
+                h=(int)Math.round(blend(6,h,smooth((shore-1)/5)));
+                if (shore<0) {
+                    region=river<4?"River":"Lake";
+                    h=shore>-1.5?5:shore>-3?4:3;
+                }
+                kind=TripWorld.SOIL;
+                ceiling=hollow;
+            }
         }
         return new Column(x,z,h,kind,grass,hollow,ceiling,region);
     }
