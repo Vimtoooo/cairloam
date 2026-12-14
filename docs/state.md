@@ -1,6 +1,10 @@
 # Current state
 
-**In review.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) form six stacked draft changes above the planning handoff. Review in order. The owner handles merges and phase changes. Next, playtest a disposable generator 9 expedition for sound quality, movement feel and hunger balance.
+**Merged on 2026-12-13.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) reached main in PRs #48 through #54. The merged tree at `d9a2fa6` matches the tested feature branch at `9e71a50`. Next, playtest a disposable generator 9 expedition for sound quality, movement feel and hunger balance.
+
+**Merge permission.** On 2026-12-13 the owner authorized the remaining gameplay merges. For future work, [ask after development and verification](../AGENTS.md#delivery-loop) and wait for explicit approval of the PR or stack. Deployment stays with the owner.
+
+**Post-merge checks.** On `d9a2fa6`, the JDK 25 offline package, rendered shared sessions, mesh replay and home-screen checks passed using the [documented commands](specs/18-food.md#verification-on-2026-12-13). Human listening and balance observations remain open.
 
 ## Recommended order
 
@@ -29,7 +33,7 @@ PR #47 merged into main at `0c4848f`. Its tree matches `a8dd859`, including [all
 
 The [first-time ridgeglass session](specs/03-ridge-survival.md#first-time-session) still needs a new player. Give only the stated goal. Ask about motion comfort after the discovery task.
 
-**Compatibility.** The draft stack creates generator 9 expeditions. Use matching client and host builds. Older generators retain their terrain. Generator 9 saves upgrade on write to solo format 12 or shared format 0x434D3509. Earlier builds cannot reopen those saves. See the [proposed state decision](adr/0005-expedition-state.md).
+**Compatibility.** New expeditions use generator 9. Use matching client and host builds. Older generators retain their terrain. Generator 9 saves upgrade on write to solo format 12 or shared format 0x434D3509. Earlier builds cannot reopen those saves. See the [proposed state decision](adr/0005-expedition-state.md).
 
 PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 
@@ -55,7 +59,7 @@ PR #29 merged the [nearest-seam guide](specs/03-ridge-survival.md#flint-guidance
 
 ## Lighting performance
 
-PR #28 merged the [benchmark](specs/02-exploration.md#corner-edit-measurements) and shared scan. The two runs measured p95 edit times of 5.17–5.41 ms after sharing one terrain scan across adjacent meshes. LT-AC6 and LT-AC7 cover repeated edits and partially loaded neighbors. The owner handles merges.
+PR #28 merged the [benchmark](specs/02-exploration.md#corner-edit-measurements) and shared scan. The two runs measured p95 edit times of 5.17–5.41 ms after sharing one terrain scan across adjacent meshes. LT-AC6 and LT-AC7 cover repeated edits and partially loaded neighbors.
 
 ## Torchlight
 
@@ -83,4 +87,4 @@ PR #25 merged into the stone branch after PR #24 reached main. PR #26 brought it
 
 **Seeded landscapes.** Merged in PR #23. The original solo and shared worlds used [generator 4](specs/02-exploration.md#seeded-landscapes). Earlier saves keep their generator. The [generation decision](adr/0003-seeded-landscapes.md) is proposed.
 
-**Generator 4 evidence.** Two fresh worlds with seed 41027 and one with 41028 were compared southeast of the meadow. The automated comparison matched all 360,000 pixels for the first pair. Changing the seed changed 294,014 pixels. The owner handles merges.
+**Generator 4 evidence.** Two fresh worlds with seed 41027 and one with 41028 were compared southeast of the meadow. The automated comparison matched all 360,000 pixels for the first pair. Changing the seed changed 294,014 pixels.
