@@ -49,8 +49,11 @@ public class HomeDesktopCheck extends HomeDesktop {
             b.pick=true;
             b.pickWear=64;
             b.bag.add(TripWorld.SHALE,2);
+            b.bag.add(TripWorld.RAW_MEAT,1);
+            b.food=2;
+            var fire=new SharedEdit(new TripWorld.Cell(2,7,-1),TripWorld.CAMPFIRE);
             var bench=new SharedEdit(new TripWorld.Cell(0,7,1),TripWorld.BENCH);
-            save.commit(new TripWorld[]{a,b},new int[2],java.util.List.of(bench));
+            save.commit(new TripWorld[]{a,b},new int[2],java.util.List.of(bench,fire));
         }
         return entry;
     }
@@ -76,6 +79,18 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(w.pickRemaining()==64 && w.bag.count(TripWorld.SHALE)==0,"Host sharpening failed");
         shared.pack.toggleInventory();
         shared.pack.container=null;
+        shared.yaw=0;
+        shared.exchange(0,SharedDesktop.Interaction.PLACE);
+        TripReplay.check(shared.pack.open && w.tile(shared.pack.container)==TripWorld.CAMPFIRE,"Open guest fire");
+        clickBench(480,223);
+        clickBench(280,85);
+        TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.GRILL,"Roasting menu");
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.bag.count(TripWorld.RAW_MEAT)==0 && w.bag.count(TripWorld.ROAST)==1,"Guest cooking");
+        shared.pack.toggleInventory();
+        shared.pack.container=null;
+        shared.exchange(0,SharedDesktop.Interaction.EAT);
+        TripReplay.check(w.food==5 && w.bag.count(TripWorld.ROAST)==0,"Guest ate roast");
     }
 
     int draws, drawnSeed;

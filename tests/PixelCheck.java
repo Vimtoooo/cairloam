@@ -22,6 +22,36 @@ public class PixelCheck extends ApplicationAdapter {
         image.dispose();
     }
 
+    void survivalScene(TripDesktop game) {
+        var w=game.world;
+        w.x=.5; w.z=.5; w.y=7;
+        game.yaw=0; game.pitch=-.35;
+        w.timeOfDay=TripWorld.HOUR*12;
+        game.updateCamera();
+        w.meadow.patches.clear();
+        var h=w.meadow.hares[0];
+        for (var other:w.meadow.hares) if (other!=h) other.returnsAt=10800;
+        h.x=4; h.y=7; h.z=0; h.heading=2; h.steps=0;
+        int[] kinds={TripWorld.BERRIES,TripWorld.MUSHROOM,0,TripWorld.SEED,TripWorld.GRAIN};
+        for (int i=0;i<kinds.length;i++) if (kinds[i]!=0) {
+            var soil=new TripWorld.Cell(4,6,i-2);
+            w.setTile(soil,TripWorld.SOIL);
+            w.meadow.patches.put(soil,new Meadow.Patch(kinds[i],0));
+        }
+        w.setTile(new TripWorld.Cell(6,7,1),TripWorld.CAMPFIRE);
+        game.terrain.refresh(new TripWorld.Cell(6,7,1));
+        do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
+        game.drawScene();
+        capture("survival");
+        game.yaw=Math.atan2(-2,4);
+        game.pitch=Math.atan2(-1.61,Math.hypot(4,2));
+        game.updateCamera();
+        int before=w.bag.count(TripWorld.BERRIES);
+        w.bag.take(TripWorld.SOIL,w.bag.count(TripWorld.SOIL),0);
+        game.edit(true,w.lastIntent+1);
+        TripReplay.check(w.bag.count(TripWorld.BERRIES)==before+1,"Forage through interaction ray");
+    }
+
     void overrides(SpriteBatch batch,int size) throws java.io.IOException {
         Path dir=Files.createTempDirectory(root,"pack-");
         var file=Gdx.files.absolute(dir.resolve("grass.png").toString());
@@ -198,6 +228,7 @@ public class PixelCheck extends ApplicationAdapter {
         game.drawScene();
         sprintJump(game,60,TripWorld.WOOD);
         sprintJump(game,30,0);
+        survivalScene(game);
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();

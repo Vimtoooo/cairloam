@@ -16,8 +16,9 @@ final class TripWorld {
     static final int SEED=21, GRAIN=22;
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
+    static final int ROAST=26;
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -45,7 +46,8 @@ final class TripWorld {
 
     static int nutrition(int kind) {
         return switch(kind) {
-            case BERRIES,MUSHROOM -> 1;
+            case BERRIES,MUSHROOM,RAW_MEAT -> 1;
+            case ROAST -> 3;
             case STEW -> 4;
             default -> 0;
         };
@@ -557,7 +559,8 @@ final class TripWorld {
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
-        boolean cooking() { return this==SOUP; }
+        static final Recipe GRILL = new Recipe("Roast meat",ROAST,true,"Restores three food.",new int[][]{{RAW_MEAT}});
+        boolean cooking() { return this==SOUP || this==GRILL; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -568,7 +571,7 @@ final class TripWorld {
             patterns.add(UPGRADE);
             for (var recipe : catalog) if (recipe.woodcraft()) patterns.add(recipe);
             patterns.add(SHARPEN);
-            patterns.add(FIRE); patterns.add(SOUP);
+            patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL);
             return List.copyOf(patterns);
         }
 
@@ -610,7 +613,7 @@ final class TripWorld {
             recipes.add(start,LIGHT);
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
-            recipes.add(FIRE); recipes.add(SOUP);
+            recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL);
             return List.copyOf(recipes);
         }
 

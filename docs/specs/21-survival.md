@@ -31,3 +31,18 @@ Packaged checks passed a nearby player's approach, a newly blocked path, dry foo
 Aim at a visible reed hare within four blocks and press H. The host checks sight, range, seat intent and animal identity. A successful hunt grants one raw meat. With a full pack, a portion remains in the world. Aim at it and press H after freeing space. Recovery begins at collection and takes 10,800 active ticks.
 
 The packaged loopback test submits competing claims and restarts with B first. The first player retained the only meat and the animal stayed absent. The solo check passed a blocking wall, a full pack, reloading an uncollected portion and timed recovery.
+
+## F4-AC3 · Eat the catch
+
+Select raw meat and press G for one food point, or use the campfire's Roast meat pattern and take one cooked portion for three points. Preserve the six-point cap. The focused nutrition test and direct guest cooking test passed. Both cooking paths spend the input only on successful collection.
+
+## Verification on 2026-12-14
+
+After the offline JDK 25 package, run these commands from the repository root with disposable worlds.
+
+- `python prototypes/libgdx/check_shared.py --rendered` passed two-client recovery, personal crafting, equipment, storage and interrupted publication. A workbench compatibility regression was fixed by restricting the new station history check to campfires. The final non-rendered rerun included a stale crop harvest with a seed selected, competing meat claims and reverse-order rejoining.
+- `python prototypes/libgdx/check_home.py` passed the guest campfire menu, consumption and the [rendered scene](../../tests/PixelCheck.java) including right-click harvesting. Storage now uses three rows to keep meat and food slots clear of the belt.
+- `python prototypes/libgdx/check_replay.py --mesh-order` passed the legacy and generator 10 routes and desktop agreement with headless play. The full replay and rendered shared runs preceded the final texture pass. Home checks and the benchmark were repeated afterward.
+- `python prototypes/libgdx/check_playtest.py` passed the observer workflow. Human evidence for discovery, balance, hunting feel and multiplayer visibility is pending.
+
+The [expedition benchmark](../benchmarks/expedition-stability.md) on the RTX 3050 with audio produced grove, rain and swim p95 times of 7.19, 7.22 and 7.18 ms on the first run and 7.22, 7.20 and 7.17 ms on the second. Worst frame was 10.71 ms. Peak working sets were 343.0 and 341.9 MiB. The [F1 runs](20-mining-depth.md#tool-feedback-and-verification) peaked near 336 MiB. These short samples do not establish long-term costs or measure a full 256-patch farm.

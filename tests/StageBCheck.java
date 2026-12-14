@@ -46,6 +46,10 @@ public class StageBCheck {
         a.x=-.5; b.x=1.5; a.z=b.z=-1.0; a.y=b.y=7;
         var h=a.meadow.hares[0];
         h.x=0; h.y=7; h.z=2;
+        var ripe=new TripWorld.Cell(0,6,0);
+        a.meadow.patches.put(ripe,new Meadow.Patch(TripWorld.GRAIN,0));
+        var planted=new TripWorld.Cell(2,6,0);
+        b.bag.add(TripWorld.SEED,1);
         try (var save=new SharedSave(path,n->{})) {
             save.commit(new TripWorld[]{a,b},new int[2],List.of());
         }
@@ -67,7 +71,21 @@ public class StageBCheck {
                             check(seat.world.meadow.targetId(seat.world,seat.yaw,seat.pitch)==0,"Shared aim");
                         }
                         for (var seat:List.of(first,second)) seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                        // Both clients still see ripe grain. B has seed selected and must not replant it.
+                        for (var seat:List.of(first,second)) {
+                            seat.yaw=Math.atan2(1.5,.5-seat.world.x);
+                            seat.pitch=Math.atan2(-1.61,Math.hypot(1.5,.5-seat.world.x));
+                            seat.exchange(0,SharedDesktop.Interaction.PLACE);
+                        }
+                        check(second.world.bag.count(TripWorld.SEED)==1 && !second.world.meadow.patches.containsKey(ripe),
+                            "Stale harvest replanted");
+                        second.yaw=Math.atan2(1.5,1);
+                        second.exchange(0,SharedDesktop.Interaction.PLACE);
+                        first.exchange(0,SharedDesktop.Interaction.LOOK);
                     }
+                    check(first.world.bag.count(TripWorld.GRAIN)==1 && second.world.bag.count(TripWorld.GRAIN)==0
+                        && second.world.bag.count(TripWorld.SEED)==0 && first.world.meadow.patches.containsKey(planted)
+                        && second.world.meadow.patches.containsKey(planted),"Shared crops or restart");
                     check(first.world.bag.count(TripWorld.RAW_MEAT)==1 && second.world.bag.count(TripWorld.RAW_MEAT)==0
                         && !second.world.meadow.hares[0].alive(),"Shared duplicate or restart");
                 } finally { first.closeSocket(); second.closeSocket(); }
@@ -112,6 +130,14 @@ public class StageBCheck {
         check(w.applyRecipe(fire,soup) && w.bag.count(TripWorld.MUSHROOM)==1,"Cook");
         w.selectSlot(w.bag.first(TripWorld.STEW)); w.food=1;
         check(w.eat() && w.food==5,"Stew");
+        w.bag.take(TripWorld.SOIL,64,0);
+        w.bag.add(TripWorld.RAW_MEAT,2);
+        w.selectSlot(w.bag.first(TripWorld.RAW_MEAT));
+        w.food=1;
+        check(w.eat() && w.food==2,"Raw meat");
+        check(!w.applyRecipe(null,TripWorld.Recipe.GRILL) && w.applyRecipe(fire,TripWorld.Recipe.GRILL),"Grill");
+        w.selectSlot(w.bag.first(TripWorld.ROAST));
+        check(w.eat() && w.food==5 && w.bag.count(TripWorld.RAW_MEAT)==0,"Roast meat");
         w.setTile(fire,0);
         check(!w.applyRecipe(fire,soup),"Stale fire");
     }

@@ -6,10 +6,14 @@ import java.util.*;
 final class MeadowView3D {
     private final Map<Integer,ModelInstance> shapes=new HashMap<>();
 
+    private SkinSheet sheet;
+
     private ModelInstance build(int kind) {
+        if (sheet==null) sheet=new SkinSheet(SkinSheet.Style.MEADOW);
         var builder=new ModelBuilder();
         builder.begin();
-        var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,new Material());
+        var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
+        sheet.use(part,kind==-3?0:kind==TripWorld.BERRIES?1:2);
         if (kind==-4) {
             part.setColor(.8f,.25f,.21f,1); part.box(0,.12f,0,.36f,.19f,.25f);
             part.setColor(1,.75f,.58f,1); part.box(.06f,.205f,0,.17f,.04f,.2f);
@@ -20,6 +24,8 @@ final class MeadowView3D {
             part.setColor(.98f,.82f,.55f,1);
             part.box(-.31f,.29f,0,.16f,.16f,.16f);
             part.box(.36f,.405f,0,.13f,.12f,.18f);
+            sheet.use(part,3);
+            part.setColor(.31f,.12f,.09f,1); part.box(.43f,.43f,0,.032f,.045f,.067f);
             for (int side:new int[]{-1,1}) {
                 part.setColor(.71f,.42f,.24f,1);
                 part.box(.16f,.71f,side*.09f,.105f,.32f,.076f);
@@ -28,6 +34,10 @@ final class MeadowView3D {
                 part.box(.18f,.055f,side*.11f,.18f,.105f,.09f);
                 part.setColor(.16f,.085f,.06f,1);
                 part.box(.31f,.49f,side*.16f,.063f,.065f,.03f);
+                part.box(.39f,.496f,side*.104f,.028f,.069f,.053f);
+                part.setColor(.95f,.55f,.41f,1);
+                part.box(.216f,.72f,side*.09f,.012f,.21f,.044f);
+                part.setColor(.16f,.085f,.06f,1);
                 part.box(.16f,.88f,side*.09f,.105f,.055f,.076f);
             }
         } else if (kind==TripWorld.SEED || kind==TripWorld.GRAIN || kind<0) {
@@ -78,5 +88,8 @@ final class MeadowView3D {
         }
     }
 
-    void dispose() { for (var shape:shapes.values()) shape.model.dispose(); }
+    void dispose() {
+        for (var shape:shapes.values()) shape.model.dispose();
+        if (sheet!=null) sheet.dispose();
+    }
 }
