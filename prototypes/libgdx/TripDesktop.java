@@ -143,6 +143,14 @@ public final class TripDesktop extends ApplicationAdapter {
         if (ray == null) return null;
         var hit = ray.cell();
         var previous = ray.previous();
+        if (place && (world.tile(hit)==TripWorld.DOOR && !world.crouched ||
+                world.tile(hit)==TripWorld.SLAB && world.selected==TripWorld.SLAB && world.pieces.at(hit)!=Pieces.TOP)) {
+            if (intent>world.lastIntent) {
+                world.lastIntent=intent;
+                message=world.pieces.interact(world,hit,null)?"":"Move clear of the block.";
+            }
+            return hit;
+        }
         if (place && !world.crouched && world.meadow.handles(world,hit)) {
             if (intent>world.lastIntent) {
                 world.lastIntent=intent;
@@ -168,7 +176,10 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         var target = place ? previous : hit;
         int before = world.tile(target);
-        world.act(intent, place ? "place" : "mine", target);
+        if (place && intent>world.lastIntent) {
+            world.lastIntent=intent;
+            world.place(target,world.selected,yaw,target.y()<hit.y());
+        } else if (!place) world.act(intent,"mine",target);
         if (world.tile(target) != before) {
             message = "";
             if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();

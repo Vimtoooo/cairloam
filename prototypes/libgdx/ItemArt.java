@@ -39,7 +39,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
-        if (kind<0 || kind>=TripWorld.BERRIES && kind!=TripWorld.CAMPFIRE) return true;
+        if (kind<0 || kind>=TripWorld.BERRIES && kind<=TripWorld.ROAST && kind!=TripWorld.CAMPFIRE) return true;
         return switch(kind) {
             case TripWorld.FLINT, TripWorld.AMBER, TripWorld.COPPER, TripWorld.COBALT,
                  TripWorld.RIDGEGLASS, TripWorld.VEINSTONE, TripWorld.TORCH, TripWorld.TRAIL_MARKER -> true;

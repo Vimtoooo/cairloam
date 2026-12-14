@@ -4,7 +4,7 @@
 
 **Merged - [Stage B survival](specs/21-survival.md).** PRs #65 through #70 merged in order on 2026-12-14. Main at d1b8104 matched the meals tree 432ed02. Food balance and discovery still need player feedback.
 
-**In review - [Stage C](specs/22-world-expansion.md).** F5 water and F6 weather. Next implement F7 building pieces. Use matching generator 11 builds and disposable worlds. Each draft targets main and includes preceding dependencies. Wait for separate merge permission.
+**In review - [Stage C](specs/22-world-expansion.md).** F5 water, F6 weather and F7 building pieces. Next implement F8 navigation. Use matching generator 11 builds and disposable worlds. Each draft targets main and includes preceding dependencies. Wait for separate merge permission.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
