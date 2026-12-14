@@ -1,33 +1,33 @@
 # Current state
 
-**Merged on 2026-12-13.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) reached main in PRs #48 through #54. The merged tree at `d9a2fa6` matches the tested feature branch at `9e71a50`. Next, playtest a disposable generator 9 expedition for sound quality, movement feel and hunger balance.
+**Active work · Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. The code and automated evidence are ready for review. M3.4 and FOOD-AC4 remain open. No phase change or new feature batch has been approved.
 
-**Merge permission.** On 2026-12-13 the owner authorized the remaining gameplay merges. For future work, [ask after development and verification](../AGENTS.md#delivery-loop) and wait for explicit approval of the PR or stack. Deployment stays with the owner.
+**Next action.** Use the [first-time session](specs/03-ridge-survival.md#first-time-session) with a player new to Cairloam. Build first, use a fresh directory and read only “Bring ridgeglass home.” Keep the worksheet private. Record time to leaves, food remaining, hints, deaths and the return outcome. Ask about movement, sound and swimming only after discovery. Summarize anonymously. Use a separate two-player session for nearby sound and mining.
 
-**Post-merge checks.** On `d9a2fa6`, the JDK 25 offline package, rendered shared sessions, mesh replay and home-screen checks passed using the [documented commands](specs/18-food.md#verification-on-2026-12-13). Human listening and balance observations remain open.
+## Stabilization handoff
+
+| Priority | Implemented and checked | Remaining observation |
+|---|---|---|
+| Audio | [Independent take selection and outdoor fades](specs/13-material-sounds.md#listening-pass) | Compare soil, stone and alder, indoor rain, underwater sound and nearby steps by ear. |
+| Mining | [Immediate tool hints and continuous swings](specs/15-progressive-mining.md#feedback-and-release) | Try changing targets and releasing early with physical controls. |
+| Water | [Surface control and headroom](specs/16-waterways.md#surface-control) | Judge visibility and river drift. Try the bank at X 16 near Z -22 on seed 41027. |
+| Survival | [Starvation countdown and rain feedback](specs/18-food.md#survival-feedback) | Check whether a newcomer can find food before health loss. Preserve costs until observed. |
+| M3.4 | [Observer worksheet](../prototypes/libgdx/playtest.py) with build fingerprint and a separate guided follow-up | Recruit a new player. The launcher check cannot establish discovery. |
+| Performance | [Six measured runs](benchmarks/expedition-stability.md) including main and candidate | Recheck isolated spikes on a longer route before optimizing. |
+
+**Verification.** JDK 25 offline package, rendered shared sessions, home, mesh replay, headless checks and `python prototypes/libgdx/check_playtest.py` passed. The [reproduction commands](specs/18-food.md#verification-on-2026-12-13) use disposable worlds. No save or protocol change is required. On 2026-12-13 the owner authorized the gameplay stack and required [explicit permission after review](../AGENTS.md#delivery-loop) for each future PR or stack. Deployment stays with the owner.
 
 ## Recommended order
 
-1. **Material sounds.** Make walking, mining and placing sound distinct on soil, stone and alder wood. Start with the checks below.
-2. **Environmental ambience.** Add wind, rustling leaves and nighttime creature calls. Check transitions at dusk, dawn and when returning to the title.
-3. **Progressive mining.** Show cracks as mining advances. Cancel without a drop when the target changes. Both players should see one completed break and one reward.
-4. **Water and swimming.** Introduce rivers and lakes, swimming and safe exits. Check shorelines across chunk boundaries and preserve existing worlds.
-5. **Weather.** Add rain and atmospheric changes. Keep weather consistent for both players and check shelter and indoor sound.
-6. **Food and hunger.** Define food sources, hunger and replenishment. Playtest the first expedition and verify persistence before tuning costs.
+The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
 
-## Audio verification
-
-See the [roadmap](roadmap.md), [movement rules](specs/05-player-actions.md), [block interactions](specs/04-block-interactions.md) and [shared world checks](specs/08-shared-worlds.md). Use disposable worlds. The [audio specification](specs/13-material-sounds.md) includes nearby footsteps.
-
-- **AUD1-AC1.** Walk and sprint across soil, stone and wood. Footsteps follow the surface and actual grounded distance. Standing still, pushing against a wall and jumping through the air produce no steps.
-- **AUD1-AC2.** Mine and place each material. Each successful edit produces one matching sound. A missed swing, blocked placement, duplicate request or replay of saved edits produces none.
-- **AUD1-AC3.** Have two nearby players mine the same block. Each listener hears one break. Rejoining is silent until a new action. A client without an audio device can still play.
-
-**Entry points.** [HomeDesktop](../prototypes/libgdx/HomeDesktop.java), [TripDesktop](../prototypes/libgdx/TripDesktop.java) and [SharedDesktop](../prototypes/libgdx/SharedDesktop.java) now enable gameplay audio. Check the normal launcher as well as direct launches. Trace grounded movement in [TripWorld](../prototypes/libgdx/TripWorld.java), solo edits in `targetBlock` and incoming shared edits in `exchange`. The existing debris effect shows how to skip initial edit history.
-
-**Verification.** Test event counts with audio disabled, then listen in a disposable solo world and a two-client session. Existing desktop fixtures disable audio and cannot establish sound quality. Package with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` using JDK 25 and cached dependencies. Run `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_shared.py --rendered` and `python scripts/check_docs.py`. The [complete verification record](specs/18-food.md#verification-on-2026-12-13) includes the audio-enabled desktop smoke test.
+1. **A · Polish.** F1 block-face cracks, tool speed and durability. F2 independent master, ambience and effects controls. Use the benchmark to guide any performance work.
+2. **B · Survival.** F3 berries, mushrooms, farming and cooking. F4 passive animals, roaming and resource gathering.
+3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
 
 ## Verified baseline
+
+**Merged on 2026-12-13.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) reached main in PRs #48 through #54. The merged tree at `d9a2fa6` matches the tested feature branch at `9e71a50`.
 
 PR #47 merged into main at `0c4848f`. Its tree matches `a8dd859`, including [all seven texture stages](specs/12-pixel-art.md) and [sprint-jump smoothing](specs/12-pixel-art.md#sprint-jump-motion). ART6-AC2 measured a drop from 10 pixels to one pixel of peak movement per frame for a held block. The pick also peaked at one pixel with batched position updates.
 
