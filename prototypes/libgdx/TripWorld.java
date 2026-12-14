@@ -466,6 +466,24 @@ final class TripWorld {
 
     boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
+    enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL }
+
+    Tool equippedTool() {
+        if (chiselEquipped) return Tool.CHISEL;
+        if (copperPick) return Tool.COPPER_PICK;
+        return pick ? Tool.FLINT_PICK : Tool.HANDS;
+    }
+
+    // Eligibility is checked separately so a failed attempt can explain the missing tool.
+    int miningMillis(int kind) {
+        if (!needsPick(kind)) return kind==SOIL || kind==LEAVES ? 300 : 500;
+        return switch (kind) {
+            case RIDGEGLASS -> copperPick ? 650 : 1000;
+            case COBALT -> 800;
+            default -> copperPick ? 500 : 800;
+        };
+    }
+
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
         if (copperPick) return "Copper pick";

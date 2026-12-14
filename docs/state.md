@@ -1,6 +1,6 @@
 # Current state
 
-**Active work · [F1 mining depth](specs/20-mining-depth.md).** Face cracks passed the rendered check. Next, implement tool timing.
+**Active work · [F1 mining depth](specs/20-mining-depth.md).** Face cracks and tool speed passed focused checks. Next, add pick condition and sharpening.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
