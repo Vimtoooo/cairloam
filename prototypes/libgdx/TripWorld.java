@@ -13,8 +13,9 @@ final class TripWorld {
     // Foundation is terrain only, outside the inventory material range.
     static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, WOOD = 15, LEAVES = 16, PLANKS = 17, LAMP = 18, FOUNDATION = 127;
     static final int BERRIES=19, MUSHROOM=20;
+    static final int SEED=21, GRAIN=22;
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -35,7 +36,8 @@ final class TripWorld {
         else if (food<FULL && hints) label+=bag.count(LEAVES)>=2
             ? (reminders?"   G eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
         if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
-        if (version>=HOMESTEAD && hints && reminders) label+="   Right-click soil under berries or mushrooms";
+        if (version>=HOMESTEAD && hints && reminders) label+=bag.kind[hand]==SEED
+            ? "   Right-click clear soil to plant" : "   Right-click soil under plants to gather";
         return label;
     }
 
@@ -241,6 +243,7 @@ final class TripWorld {
     }
 
     void setTile(Cell c, int kind) {
+        if (kind!=SOIL) meadow.patches.remove(c);
         if (kind == generatedTile(c)) edits.remove(c);
         else edits.put(c, kind);
     }
@@ -787,6 +790,10 @@ final class TripWorld {
     boolean place(Cell cell,int material) {
         if (material<=0 || material>LAMP || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || grazerOccupies(cell)) return false;
+        var below=new Cell(cell.x,cell.y-1,cell.z);
+        var patch=meadow.patches.get(below);
+        if (patch!=null && meadow.stage(patch)!=0) return false;
+        meadow.patches.remove(below);
         setTile(cell,material);
         if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
         bag.take(material,1,hand);

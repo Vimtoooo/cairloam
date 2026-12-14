@@ -118,8 +118,9 @@ class SharedDesktop extends ApplicationAdapter {
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
         boolean transfer = box && pack.pendingTransfer != null;
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
+        boolean plant=gather && !world.meadow.patches.containsKey(ray.cell());
         int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
-            : action==Interaction.EAT ? SharedMining.EAT_FRAME : gather ? SharedMining.GATHER_FRAME : action==Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
+            : action==Interaction.EAT ? SharedMining.EAT_FRAME : plant ? SharedMining.PLANT_FRAME : gather ? SharedMining.GATHER_FRAME : action==Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
         out.writeByte(frame);
         out.writeInt(frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);

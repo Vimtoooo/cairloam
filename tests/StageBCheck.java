@@ -17,6 +17,27 @@ public class StageBCheck {
             return restored;
         } finally { Files.deleteIfExists(path); }
     }
+    static void crops() throws Exception {
+        var w=world();
+        var seed=w.meadow.patches.entrySet().stream().filter(e->e.getValue().kind()==TripWorld.SEED).findFirst().orElseThrow().getKey();
+        check(w.meadow.gather(w,seed),"Wild seed");
+        var c=new TripWorld.Cell(2,6,0);
+        w.selectSlot(w.bag.first(TripWorld.SEED));
+        check(w.meadow.gather(w,c) && !w.meadow.gather(w,c),"Plant once");
+        check(w.meadow.stage(w.meadow.patches.get(c))==-1,"Sprout");
+        for (int i=0;i<Meadow.GROW/2;i++) w.advanceClock();
+        w=reopen(w);
+        check(w.meadow.stage(w.meadow.patches.get(c))==-2,"Mid-growth");
+        for (int i=0;i<Meadow.GROW/2;i++) w.advanceClock();
+        var bag=new FieldBag();
+        bag.copyFrom(w.bag);
+        w.bag.add(TripWorld.SOIL,999);
+        check(!w.meadow.gather(w,c) && w.meadow.patches.containsKey(c),"Full pack lost crop");
+        w.bag.copyFrom(bag);
+        check(w.meadow.gather(w,c) && !w.meadow.patches.containsKey(c) &&
+            w.bag.count(TripWorld.GRAIN)==1 && w.bag.count(TripWorld.SEED)==1,"Ripe yield");
+    }
+
     public static void main(String[] args) throws Exception {
         check(reopen(world(9)).meadow.patches.isEmpty(),"Old world changed");
         var w=world();
@@ -35,6 +56,7 @@ public class StageBCheck {
             for (int i=0;i<7200;i++) saved.advanceClock();
             check(saved.meadow.gather(saved,c),"Regrowth");
         }
+        crops();
         System.out.println("Stage B checks passed");
     }
 }

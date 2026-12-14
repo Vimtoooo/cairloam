@@ -10,7 +10,18 @@ final class MeadowView3D {
         var builder=new ModelBuilder();
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,new Material());
-        if (kind==TripWorld.MUSHROOM) {
+        if (kind==TripWorld.SEED || kind==TripWorld.GRAIN || kind<0) {
+            float h=kind==-1?.15f:kind==-2?.38f:kind==TripWorld.SEED?.48f:.7f;
+            for (int i=-1;i<=1;i++) {
+                float x=i*.18f,z=i==0?.14f:-.08f;
+                part.setColor(.46f,.64f,.17f,1); part.box(x,h/2,z,.06f,h,.06f);
+                part.box(x+.075f,h*.63f,z,.17f,.07f,.08f);
+                if (kind>0) {
+                    part.setColor(1,kind==TripWorld.GRAIN?.72f:.93f,kind==TripWorld.GRAIN?.13f:.62f,1);
+                    part.box(x,h,z,.12f,.2f,.12f);
+                }
+            }
+        } else if (kind==TripWorld.MUSHROOM) {
             for (int i=0;i<2;i++) {
                 float x=i*.35f-.18f,h=.17f+i*.11f;
                 part.setColor(.98f,.81f,.55f,1); part.box(x,h/2,0,.11f,h,.11f);
@@ -32,8 +43,8 @@ final class MeadowView3D {
         for (var entry:w.meadow.patches.entrySet()) {
             var c=entry.getKey();
             var p=entry.getValue();
-            if (Math.abs(w.x-c.x())>32 || Math.abs(w.z-c.z())>32 || p.ready()>w.meadow.ticks || !Meadow.clear(w,c)) continue;
-            var model=shapes.computeIfAbsent(p.kind(),this::build);
+            if (Math.abs(w.x-c.x())>32 || Math.abs(w.z-c.z())>32 || w.meadow.stage(p)==0 || !Meadow.clear(w,c)) continue;
+            var model=shapes.computeIfAbsent(w.meadow.stage(p),this::build);
             model.transform.setToTranslation(c.x()+.5f,c.y()+1,c.z()+.5f);
             batch.render(model);
         }

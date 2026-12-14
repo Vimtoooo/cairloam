@@ -146,7 +146,8 @@ public final class TripDesktop extends ApplicationAdapter {
         if (place && !world.crouched && world.meadow.handles(world,hit)) {
             if (intent>world.lastIntent) {
                 world.lastIntent=intent;
-                message=world.meadow.gather(world,hit) ? "Gathered." : "Not ready or pack full.";
+                boolean planting=!world.meadow.patches.containsKey(hit);
+                message=world.meadow.gather(world,hit) ? (planting?"Planted.":"Gathered.") : "Not ready or pack full.";
             }
             return hit;
         }

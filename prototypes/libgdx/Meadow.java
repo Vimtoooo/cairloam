@@ -6,7 +6,7 @@ final class Meadow {
     record Patch(int kind,long ready) {}
     final Map<TripWorld.Cell,Patch> patches=new LinkedHashMap<>();
     long ticks;
-    static final int LIMIT=256;
+    static final int LIMIT=256, GROW=5400;
 
     void populate(TripWorld w) {
         if (w.version<TripWorld.HOMESTEAD) return;
@@ -20,7 +20,8 @@ final class Meadow {
             for (int dy=2;dy<=9;dy++)
                 if (w.tile(new TripWorld.Cell(x,c.y()+dy,z))==TripWorld.LEAVES) canopy=true;
             if (canopy ? caps>=12 : berries>=18) continue;
-            patches.put(c,new Patch(canopy?TripWorld.MUSHROOM:TripWorld.BERRIES,0));
+            int kind=canopy ? TripWorld.MUSHROOM : berries%3==2 ? TripWorld.SEED : TripWorld.BERRIES;
+            patches.put(c,new Patch(kind,0));
             if (canopy) caps++; else berries++;
         }
     }
@@ -32,17 +33,40 @@ final class Meadow {
     }
 
     boolean handles(TripWorld w,TripWorld.Cell c) {
-        return w.version>=TripWorld.HOMESTEAD && patches.containsKey(c);
+        return w.version>=TripWorld.HOMESTEAD && (patches.containsKey(c)
+            || w.bag.kind[w.hand]==TripWorld.SEED && w.tile(c)==TripWorld.SOIL);
     }
 
     boolean gather(TripWorld w,TripWorld.Cell c) {
         if (!clear(w,c)) return false;
         var patch=patches.get(c);
-        if (patch==null || ticks<patch.ready) return false;
+        if (patch==null) {
+            if (w.bag.kind[w.hand]!=TripWorld.SEED || patches.size()>=LIMIT) return false;
+            w.bag.take(TripWorld.SEED,1,w.hand);
+            patches.put(c,new Patch(TripWorld.GRAIN,ticks+GROW));
+            w.selectSlot(w.hand);
+            return true;
+        }
+        if (ticks<patch.ready) return false;
+        if (patch.kind==TripWorld.GRAIN) {
+            var trial=new FieldBag();
+            trial.copyFrom(w.bag);
+            if (trial.add(TripWorld.GRAIN,1)!=1 || trial.add(TripWorld.SEED,1)!=1) return false;
+            w.bag.copyFrom(trial);
+            w.selectSlot(w.hand);
+            patches.remove(c);
+            return true;
+        }
         if (w.bag.add(patch.kind,1)!=1) return false;
         patches.put(c,new Patch(patch.kind,ticks+7200));
         w.selectSlot(w.hand);
         return true;
+    }
+
+    int stage(Patch p) {
+        if (ticks>=p.ready) return p.kind;
+        if (p.kind!=TripWorld.GRAIN) return 0;
+        return p.ready-ticks>GROW/2 ? -1 : -2;
     }
 
     void write(DataOutput out) throws IOException {
@@ -67,7 +91,7 @@ final class Meadow {
             var c=new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt());
             int kind=in.readUnsignedByte();
             long ready=in.readLong();
-            if (!w.inside(c) || ready<0 || (kind!=TripWorld.BERRIES && kind!=TripWorld.MUSHROOM)
+            if (!w.inside(c) || ready<0 || (kind<TripWorld.BERRIES || kind>TripWorld.GRAIN)
                 || patches.put(c,new Patch(kind,ready))!=null) throw new IOException("Invalid forage patch");
         }
     }
