@@ -1,8 +1,8 @@
 # Cairloam development roadmap
 
-The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
+**In review.** [Material sounds](specs/13-material-sounds.md) is the latest proposed change in the stacked gameplay series. Next, check listening quality and environmental ambience. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
 
-**Next proposal.** Start with [material sounds and acceptance checks](state.md#starting-the-audio-work). The [recommended order](state.md#recommended-order) lists the remaining gameplay priorities.
+The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
 **Pixel art.** PR #47 brought all [seven stages](specs/12-pixel-art.md) from PRs #40 through #46 and [smoother sprint-jump motion](specs/12-pixel-art.md#sprint-jump-motion) to main.
 

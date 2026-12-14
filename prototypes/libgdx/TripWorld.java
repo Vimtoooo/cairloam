@@ -185,12 +185,39 @@ final class TripWorld {
     boolean crouched;
     double bodyHeight() { return crouched ? .95 : 1.8; }
 
+    // Transient gait state. Only resolved horizontal motion can produce a step.
+    record Step(long number, int material, double x, double y, double z, boolean quiet) {}
+    Step stepSound = new Step(0,0,0,0,0,false);
+    double stride;
+
+    int support() {
+        int by = floor(y-.001);
+        int center = tile(new Cell(floor(x),by,floor(z)));
+        if (center != 0) return center;
+        for (int bx=floor(x-.3); bx<=floor(x+.3-1e-8); bx++)
+            for (int bz=floor(z-.3); bz<=floor(z+.3-1e-8); bz++) {
+                int kind = tile(new Cell(bx,by,bz));
+                if (kind!=0) return kind;
+            }
+        return 0;
+    }
+
     void playerStep(int forward, int right, double yaw, boolean sprint, boolean sneak, boolean jump) {
         crouched = sneak || blocked(x, y, z, 1.8);
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
+        double startX=x, startZ=z;
+        boolean grounded = verticalSpeed==0 && blocked(x,y-.001,z);
         move(step * (forward*Math.cos(yaw) - right*Math.sin(yaw)),
             step * (forward*Math.sin(yaw) + right*Math.cos(yaw)), jump);
+        double distance=Math.hypot(x-startX,z-startZ);
+        if (!grounded || verticalSpeed!=0 || distance>.126) {
+            stride=0;
+        } else if (distance>0 && (stride+=distance)>=1.8-1e-9) {
+            stride-=1.8;
+            int surface=support();
+            if (surface!=0) stepSound=new Step(stepSound.number()+1,surface,x,y,z,crouched);
+        }
     }
 
     boolean overlaps(Cell c) {

@@ -31,7 +31,6 @@ class HomeDesktop extends ApplicationAdapter {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
         config.setWindowedMode(1280,720);
-        config.disableAudio(true);
         config.useVsync(true);
         config.setWindowListener(new Lwjgl3WindowAdapter() {
             public boolean closeRequested() { return home.closeRequested(); }

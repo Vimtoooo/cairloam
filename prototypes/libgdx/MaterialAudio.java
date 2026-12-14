@@ -1,0 +1,84 @@
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Sound;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** One listener per desktop world. No audio resources on the simulation host. */
+final class MaterialAudio {
+    interface Sink { void play(String key, float volume); }
+    Sink sink=this::play;
+    private final Map<String,Sound[]> samples=new HashMap<>();
+    private final long[] heard=new long[3];
+
+    void load() {
+        if (Gdx.audio==null) return;
+        try {
+            for (String material : List.of("soil","stone","wood"))
+                for (String action : List.of("step","break","place")) {
+                    String key=material+"-"+action;
+                    Sound[] variants=new Sound[3];
+                    samples.put(key,variants);
+                    for (int i=0;i<3;i++)
+                        variants[i]=Gdx.audio.newSound(Gdx.files.classpath("sounds/"+key+i+".wav"));
+                }
+        } catch (RuntimeException unavailable) {
+            close();
+            Gdx.app.log("Audio","Material sounds unavailable");
+        }
+    }
+
+    private void play(String key,float volume) {
+        var variants=samples.get(key);
+        if (variants==null) return;
+        var rng=ThreadLocalRandom.current();
+        variants[rng.nextInt(3)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
+    }
+
+    void close() {
+        for (var variants : samples.values())
+            for (Sound sound : variants) if (sound!=null) {
+                sound.stop();
+                sound.dispose();
+            }
+        samples.clear();
+    }
+
+    private void emit(int kind,String action,double x,double y,double z,float gain,TripWorld listener) {
+        String family=switch (kind) {
+            case TripWorld.SOIL -> "soil";
+            case TripWorld.STONE -> "stone";
+            case TripWorld.WOOD,TripWorld.PLANKS -> "wood";
+            default -> null;
+        };
+        if (family==null) return;
+        double distance=Math.hypot(Math.hypot(x-listener.x,z-listener.z),y-listener.y);
+        if (distance<16) sink.play(family+"-"+action,gain*(float)(1-distance/16));
+    }
+
+    void step(int seat,TripWorld.Step step,TripWorld listener,boolean live) {
+        if (step.number()<=heard[seat]) return;
+        heard[seat]=step.number();
+        if (live) emit(step.material(),"step",step.x(),step.y(),step.z(),step.quiet()?.13f:.34f,listener);
+    }
+
+    void edit(TripWorld.Cell cell,int before,int after,TripWorld listener) {
+        if (before==after) return;
+        emit(after==0?before:after,after==0?"break":"place",
+             cell.x()+.5,cell.y()+.5,cell.z()+.5,.62f,listener);
+    }
+
+    static void write(DataOutput out,TripWorld.Step step) throws IOException {
+        out.writeLong(step.number());
+        out.writeByte(step.material());
+        out.writeDouble(step.x());
+        out.writeDouble(step.y());
+        out.writeDouble(step.z());
+        out.writeBoolean(step.quiet());
+    }
+
+    static TripWorld.Step read(DataInput in) throws IOException {
+        return new TripWorld.Step(in.readLong(),in.readUnsignedByte(),in.readDouble(),
+                                  in.readDouble(),in.readDouble(),in.readBoolean());
+    }
+}

@@ -31,6 +31,7 @@ public final class TripDesktop extends ApplicationAdapter {
     RidgeGrazer grazer;
     private NightWatch watch;
     WorldDust dust;
+    final MaterialAudio audio=new MaterialAudio();
     boolean exploration;
     int seed = 41027;
     FileChannel lockChannel;
@@ -68,7 +69,7 @@ public final class TripDesktop extends ApplicationAdapter {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
         config.setWindowedMode(1280,720);
-        config.disableAudio(true);
+        config.disableAudio(!interactive);
         config.useVsync(true);
         var game = new TripDesktop(args, save);
         game.exploration = exploration;
@@ -114,6 +115,7 @@ public final class TripDesktop extends ApplicationAdapter {
             if (args.length < 3) Gdx.input.setCursorCatched(true);
             else if (exploration) ridgeReplay = new RidgeReplay(fixture, Path.of(args[2]));
             else replay = new DesktopReplay(fixture, args[0], Path.of(args[2]));
+            if (args.length<3) audio.load();
             ready = true;
             System.out.println("Graphics: " + Gdx.gl.glGetString(GL20.GL_RENDERER) + " / " + Gdx.gl.glGetString(GL20.GL_VERSION));
         } catch (IOException ex) { throw new UncheckedIOException(ex); }
@@ -161,6 +163,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.tile(target) != before) {
             message = "";
             if (replay != null && replay.profile) replay.acceptedNs = System.nanoTime();
+            audio.edit(target,before,world.tile(target),world);
             if (!place) dust.chips(target,before);
             terrain.refresh(target);
         } else if (!place && target.y() == world.minY) message = "Solid foundation.";
@@ -204,6 +207,7 @@ public final class TripDesktop extends ApplicationAdapter {
         while (accumulator >= 1.0/60) {
             if (exploration) world.advanceClock();
             world.playerStep(forward,right,yaw,key(Input.Keys.CONTROL_LEFT),key(Input.Keys.SHIFT_LEFT),key(Input.Keys.SPACE));
+            audio.step(1,world.stepSound,world,true);
             accumulator -= 1.0/60;
         }
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
@@ -310,6 +314,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     void release() {
+        audio.close();
         if (terrain != null) terrain.dispose();
         if (models != null) models.dispose();
         if (sky != null) sky.dispose();
