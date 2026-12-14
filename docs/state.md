@@ -2,7 +2,9 @@
 
 **Merged · [F1 mining depth](specs/20-mining-depth.md).** PR #64 merged into main at `71e3781` on 2026-12-14. Its tree matched the reviewed branch and its gameplay and tests matched `9f19b26`. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
 
-**In review · [Stage B survival](specs/21-survival.md).** On 2026-12-14 the owner approved development of six features. Review in order from foraging through farming, campfires, roaming, hunting and meals. All branches target main and include preceding dependencies. Use merge commits in sequence after explicit owner approval. Compare the final tree with the meals branch. Test discovery and food balance on a new generator 10 expedition with matching clients. Older expeditions retain their existing rules. Confirm F5 scope after review.
+**Merged - [Stage B survival](specs/21-survival.md).** PRs #65 through #70 merged in order on 2026-12-14. Main at d1b8104 matched the meals tree 432ed02. Food balance and discovery still need player feedback.
+
+**In review - [Stage C](specs/22-world-expansion.md).** F5 water. Next implement F6 weather. Use matching generator 11 builds and disposable worlds. Each draft targets main and includes preceding dependencies. Wait for separate merge permission.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
