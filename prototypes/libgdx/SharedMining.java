@@ -84,6 +84,7 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        players[1].runoff=players[0].runoff;
         players[1].meadow=players[0].meadow;
         if (save != null) save.open(players, lastIntent, changes);
         for (int i=0; i<changes.size(); i++)
@@ -275,6 +276,7 @@ final class SharedMining {
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
         if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
+        if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) w.runoff.write(snapshot);
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.
