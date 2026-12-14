@@ -24,3 +24,10 @@ The packaged [timing checks](../../tests/MaterialAudioCheck.java) passed with sy
 - **F1-AC8.** Load an older save with an unlocked pick. Start sharp and preserve existing inventory and terrain. Reject wear above capacity.
 
 [Pick checks](../../tests/PickCheck.java) passed for crafting, speed, shortages, rejected harvests, saved condition, a malformed counter and format 12 migration. The [strata fixture](../../tests/StrataCheck.java) now removes the format 13 trailer before reconstructing older layouts. The mesh replay suite passed on 2026-12-14.
+
+## Shared mining
+
+- **F1-AC9.** Hold on the same stone from both seats. Confirm one drop and one charge on the same seat.
+- **F1-AC10.** Harvest ridgeglass as A, restart the host and join as B first. A retains the worn pick and B keeps independent equipment. No partial hold survives.
+
+The [condition record](../adr/0006-pick-condition.md) describes migration and protocol limits. The packaged `python prototypes/libgdx/check_shared.py --rendered` passed both checks with disposable loopback worlds.
