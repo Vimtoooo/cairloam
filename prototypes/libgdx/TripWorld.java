@@ -17,6 +17,7 @@ final class TripWorld {
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
     static final int ROAST=26;
+    Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat"};
@@ -39,6 +40,8 @@ final class TripWorld {
             label+=(reminders?"   G eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
         else if (food<FULL && hints) label+=bag.count(LEAVES)>=2
             ? (reminders?"   G eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
+        if (Storm.fog(this)>.1f) label+="   Fog";
+        if (Storm.heavy(this)) label+="   Thunderstorm";
         if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
         if (version>=HOMESTEAD && hints && reminders) label+=bag.kind[hand]==SEED
             ? "   Right-click clear soil to plant" : "   Right-click soil under plants to gather";
@@ -110,7 +113,10 @@ final class TripWorld {
 
     void advanceClock(TripWorld first,TripWorld second) {
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
-        if (version>=EXPANSION) runoff.tick(this);
+        if (version>=EXPANSION) {
+            runoff.tick(this);
+            storm.tick(this,first,second);
+        }
         timeOfDay=(timeOfDay+1)%DAY;
     }
 
@@ -255,9 +261,12 @@ final class TripWorld {
     }
 
     void setTile(Cell c, int kind) {
-        if (version>=EXPANSION) runoff.edit(c,kind);
+        if (version>=EXPANSION) {
+            runoff.edit(c,kind);
+            storm.fires.remove(c);
+        }
         if (kind!=SOIL) meadow.patches.remove(c);
-        if (kind == generatedTile(c)) edits.remove(c);
+        if (kind == generatedTile(c) && (version<EXPANSION || kind==0)) edits.remove(c);
         else edits.put(c, kind);
     }
     record RayHit(Cell cell, Cell previous) {}
@@ -351,7 +360,7 @@ final class TripWorld {
         crouched = sneak || blocked(x, y, z, 1.8);
         boolean wet=swimming();
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
-        if (speed>5 && !wet && rain()>0 && !sheltered()) speed-=1.5*rain();
+        if (speed>5 && !wet && rain()>0 && !sheltered()) speed-=(Storm.heavy(this)?2.3:1.5)*rain();
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
         double startX=x, startZ=z;
         boolean grounded = !wet && verticalSpeed==0 && blocked(x,y-.001,z);
@@ -483,7 +492,7 @@ final class TripWorld {
         damage();
     }
 
-    private void damage() {
+    void damage() {
         graceTicks = 90;
         if (--health == 0) {
             food=FULL;
@@ -900,7 +909,7 @@ final class TripWorld {
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
-            if (version>=EXPANSION) runoff.write(out);
+            if (version>=EXPANSION) { runoff.write(out); storm.write(out); }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1001,7 +1010,7 @@ final class TripWorld {
             if (format>=12) readFood(in);
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
-            if (version>=EXPANSION) runoff.read(in,this);
+            if (version>=EXPANSION) { runoff.read(in,this); storm.read(in,this); }
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);

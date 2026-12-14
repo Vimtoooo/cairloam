@@ -84,6 +84,7 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        players[1].storm=players[0].storm;
         players[1].runoff=players[0].runoff;
         players[1].meadow=players[0].meadow;
         if (save != null) save.open(players, lastIntent, changes);
@@ -110,6 +111,7 @@ final class SharedMining {
         if (failed || (!present[0] && !present[1])) return;
         // One world tick regardless of seat count or client frame rate.
         players[0].advanceClock(present[0]?players[0]:null,present[1]?players[1]:null);
+        for (var c:players[0].storm.burned) changes.add(new SharedEdit(c,0));
         // Use one patrol clock even if a seat was offline. Only active miners take damage.
         int phase = players[0].grazerPhase;
         for (int i = 0; i < players.length; i++) {
@@ -276,7 +278,7 @@ final class SharedMining {
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
         if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
-        if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) w.runoff.write(snapshot);
+        if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.runoff.write(snapshot); w.storm.write(snapshot); }
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.
