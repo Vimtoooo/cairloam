@@ -3,7 +3,7 @@ import java.util.*;
 /** Preferences belong to this desktop, independently of the world and the host. */
 final class PlayerSettings {
     enum Group {
-        VIDEO("Video"), CONTROLS("Controls"), ACCESSIBILITY("Accessibility"), INTERFACE("Interface");
+        VIDEO("Video"), AUDIO("Audio"), CONTROLS("Controls"), ACCESSIBILITY("Accessibility"), INTERFACE("Interface");
         final String label;
         Group(String label) { this.label=label; }
     }
@@ -11,6 +11,9 @@ final class PlayerSettings {
     enum Option {
         FULLSCREEN(Group.VIDEO,"fullscreen","Display",false),
         FOV(Group.VIDEO,"fieldOfView","Field of view",70,50,110,5),
+        MASTER(Group.AUDIO,"masterVolume","Master volume",100,0,100,10),
+        EFFECTS(Group.AUDIO,"effectsVolume","Effects volume",100,0,100,10),
+        AMBIENCE(Group.AUDIO,"ambienceVolume","Ambience volume",100,0,100,10),
         SENSITIVITY(Group.CONTROLS,"lookScale","Mouse sensitivity",1,.5,2,.25),
         INVERT(Group.CONTROLS,"invertY","Invert Y",false),
         BOB(Group.ACCESSIBILITY,"handBob","Hand bobbing",true),
@@ -55,6 +58,8 @@ final class PlayerSettings {
     boolean enabled(Option option) { return value(option)!=0; }
     double sensitivity() { return .002*value(Option.SENSITIVITY); }
 
+    float effectsGain() { return (float)(value(Option.MASTER)*value(Option.EFFECTS)/10000); }
+    float ambienceGain() { return (float)(value(Option.MASTER)*value(Option.AMBIENCE)/10000); }
     double verticalSensitivity() { return enabled(Option.INVERT)?-sensitivity():sensitivity(); }
     float fieldOfView() { return (float)value(Option.FOV); }
     boolean bobbing() { return enabled(Option.BOB) && !enabled(Option.REDUCED); }

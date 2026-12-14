@@ -110,11 +110,13 @@ final class HomeMenu {
         rows.add(label).width(302).padBottom(6).row();
     }
 
-    void button(String label,Runnable action) {
+    void button(String label,Runnable action) { button(label,action,43); }
+
+    void button(String label,Runnable action,int height) {
         var button = new TextButton(label,skin);
         button.getLabel().setAlignment(Align.left);
         button.padLeft(16);
-        rows.add(button).minHeight(43).row();
+        rows.add(button).minHeight(height).row();
         button.addListener(new ChangeListener() {
             public void changed(ChangeEvent event,Actor actor) { action.run(); }
         });

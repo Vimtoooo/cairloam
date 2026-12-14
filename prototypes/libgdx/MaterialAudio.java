@@ -6,6 +6,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** One listener per desktop world. No audio resources on the simulation host. */
 final class MaterialAudio {
+    PlayerSettings prefs=new PlayerSettings();
     interface Sink { void play(String key, float volume); }
     Sink sink=this::play;
     private final Map<String,Sound[]> samples=new HashMap<>();
@@ -44,6 +45,11 @@ final class MaterialAudio {
         variants[variation(key)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
     }
 
+    void refreshMix() {
+        if (prefs.effectsGain()==0)
+            for (var variants:samples.values()) for (Sound sound:variants) sound.stop();
+    }
+
     void close() {
         for (var variants : samples.values())
             for (Sound sound : variants) if (sound!=null) {
@@ -55,6 +61,8 @@ final class MaterialAudio {
     }
 
     private void emit(int kind,String action,double x,double y,double z,float gain,TripWorld listener) {
+        gain*=prefs.effectsGain();
+        if (gain==0) return;
         String family=switch (kind) {
             case TripWorld.SOIL -> "soil";
             case TripWorld.STONE -> "stone";
