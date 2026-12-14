@@ -13,7 +13,7 @@ final class SharedMining {
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11, GATHER_FRAME = 12;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11, GATHER_FRAME = 12, PLANT_FRAME = 13;
     private final Dig[] digging={new Dig(),new Dig()};
     private int lastPlacementRevision;
 
@@ -183,9 +183,10 @@ final class SharedMining {
             if (action==EAT_FRAME) {
                 lastIntent[player]=intent;
                 w.eat();
-            } else if (action==GATHER_FRAME) {
+            } else if (action==GATHER_FRAME || action==PLANT_FRAME) {
                 lastIntent[player]=intent;
-                if (hit && w.meadow.handles(w,expected)) w.meadow.gather(w,expected);
+                if (hit && (action==GATHER_FRAME)==w.meadow.patches.containsKey(expected)
+                        && w.meadow.handles(w,expected)) w.meadow.gather(w,expected);
             } else if (action==HOLD_FRAME) {
                 if (!hit || !w.miningHint(w.tile(expected)).isEmpty() || changes.subList(since,changes.size()).stream().anyMatch(e->e.cell().equals(expected)))
                     dig.cancel();
@@ -335,7 +336,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action>=FRAME && action<=GATHER_FRAME;
+                boolean frameRequest=action>=FRAME && action<=PLANT_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
