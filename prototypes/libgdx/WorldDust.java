@@ -11,6 +11,7 @@ final class WorldDust {
     private final Texture sheet;
     private final ModelInstance[] shapes=new ModelInstance[TripWorld.BLOCK_NAMES.length];
     private final Particle[] particles=new Particle[LIMIT];
+    boolean weather=true;
     private int cursor, scan;
     private float timer;
 
@@ -70,8 +71,12 @@ final class WorldDust {
     }
 
     private void ambient(TripWorld w) {
+        for (var c:w.storm.fires.keySet()) {
+            if (Math.hypot(c.x()-w.x,c.z()-w.z)>34) continue;
+            spawn(TripWorld.TORCH,c.x()+.5f,c.y()+1,c.z()+.5f,.55f,0,.32f).velocity.set(0,weather?1:0,0);
+        }
         int spray=0;
-        for (var c:w.runoff.wet) {
+        if (weather) for (var c:w.runoff.wet) {
             if (Math.abs(c.x()-w.x)>16 || Math.abs(c.z()-w.z)>16 ||
                 !w.water(c.x(),c.y()+1,c.z()) || w.tile(new TripWorld.Cell(c.x(),c.y()-1,c.z()))==0) continue;
             float angle=w.timeOfDay*.4f+spray;

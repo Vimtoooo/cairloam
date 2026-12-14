@@ -40,7 +40,16 @@ final class ExpeditionSky {
             && point.y>=-100 && point.y<=camera.viewportHeight+100;
     }
 
-    void precipitation(SpriteBatch batch,TripWorld w) {
+    void precipitation(SpriteBatch batch,TripWorld w,PlayerSettings prefs) {
+        boolean reduced=prefs.enabled(PlayerSettings.Option.REDUCED);
+        long age=w.meadow.ticks-w.storm.struck;
+        if (!reduced && w.storm.impact!=null && age>=0 && age<9) {
+            batch.begin();
+            batch.setColor(.85f,.92f,1,(9-age)/900f*(float)prefs.value(PlayerSettings.Option.FLASH));
+            batch.draw(pixel,0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+            batch.setColor(Color.WHITE);
+            batch.end();
+        }
         float intensity=w.rain();
         boolean submerged=w.submerged();
         if (!submerged && (intensity==0 || w.sheltered())) return;
@@ -53,7 +62,7 @@ final class ExpeditionSky {
             batch.setColor(.19f,.26f,.38f,.15f*intensity);
             batch.draw(pixel,0,0,width,height);
             batch.setColor(.75f,.87f,1,.44f*intensity);
-            for (int i=0;i<width*height/3600;i++) {
+            if (!reduced && prefs.enabled(PlayerSettings.Option.PARTICLES)) for (int i=0;i<width*height/3600;i++) {
                 int t=w.timeOfDay;
                 int x=Math.floorMod(i*7919+t*2,width);
                 int y=Math.floorMod(i*3137-t*(10+i%5),height);
@@ -145,6 +154,7 @@ final class ExpeditionSky {
             }
             """,BlockLight.MAX_CODE,BlockLight.RADIX,BlockLight.RANGE);
         config.fragmentShader="""
+            uniform float u_fog;
             varying vec3 lit;
             varying vec3 position;
             #ifdef diffuseTextureFlag
@@ -162,6 +172,8 @@ final class ExpeditionSky {
                 #else
                 gl_FragColor=vec4(lit,1.0);
                 #endif
+                gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.54,.62,.68),
+                    u_fog*smoothstep(4.0,28.0,1.0/gl_FragCoord.w));
             }
             """;
         return new ModelBatch(new DefaultShaderProvider(config) {
@@ -169,6 +181,7 @@ final class ExpeditionSky {
                 return new DefaultShader(renderable,config) {
                     @Override public void begin(Camera camera,RenderContext context) {
                         super.begin(camera,context);
+                        program.setUniformf("u_fog",Storm.fog(terrain.world));
                         program.setUniformf("u_twilight",darkness,warmth);
                     }
                     @Override public void render(Renderable model,Attributes attributes) {

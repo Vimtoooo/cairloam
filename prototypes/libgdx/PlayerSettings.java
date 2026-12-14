@@ -17,6 +17,8 @@ final class PlayerSettings {
         SENSITIVITY(Group.CONTROLS,"lookScale","Mouse sensitivity",1,.5,2,.25),
         INVERT(Group.CONTROLS,"invertY","Invert Y",false),
         BOB(Group.ACCESSIBILITY,"handBob","Hand bobbing",true),
+        FLASH(Group.ACCESSIBILITY,"lightningFlash","Lightning flash",40,0,100,10),
+        PARTICLES(Group.VIDEO,"weatherParticles","Weather particles",true),
         REDUCED(Group.ACCESSIBILITY,"reducedMotion","Reduced motion",false),
         CROSSHAIR(Group.INTERFACE,"crosshair","Crosshair",true),
         COORDINATES(Group.INTERFACE,"coordinates","Coordinates",true),

@@ -6,7 +6,9 @@ final class Ambience {
     PlayerSettings prefs=new PlayerSettings();
     private float rainfall,callVolume;
     private long calling=-1;
-    private Sound wind, leaves, call, rain;
+    private Sound wind, leaves, call, rain, thunder;
+    private long played=-1,rumble=-1;
+    private float thunderLevel;
     private long breeze, rustle, shower;
     private float scan, delay=4, cover, foliage, targetCover, targetFoliage;
 
@@ -25,6 +27,7 @@ final class Ambience {
             leaves=sample("leaves");
             call=sample("call");
             rain=sample("rain");
+            thunder=sample("thunder");
             shower=rain.loop(0);
             breeze=wind.loop(0);
             rustle=leaves.loop(0);
@@ -54,7 +57,18 @@ final class Ambience {
         }
         cover=fade(cover,w.submerged()?.08f:targetCover,delta);
         foliage=fade(foliage,targetFoliage,delta);
-        rainfall=(float)w.rain();
+        rainfall=w.rain();
+        var s=w.storm;
+        if (s.impact!=null && played!=s.struck) {
+            double distance=Math.hypot(w.x-s.impact.x(),w.z-s.impact.z());
+            long age=w.meadow.ticks-s.struck;
+            int lag=3+(int)(distance*1.3);
+            if (age>=lag) {
+                played=s.struck;
+                thunderLevel=(float)(.8/(1+distance/24));
+                if (age<lag+20) rumble=thunder.play(thunderLevel*prefs.ambienceGain());
+            }
+        }
         mixLoops();
         if ((delay-=delta)<=0) {
             callVolume=.12f*night(w.timeOfDay)*cover;
@@ -75,14 +89,15 @@ final class Ambience {
     void refreshMix() {
         if (wind==null) return;
         mixLoops();
+        if (rumble!=-1) thunder.setVolume(rumble,thunderLevel*prefs.ambienceGain());
         if (calling!=-1) call.setVolume(calling,callVolume*prefs.ambienceGain());
     }
 
     void close() {
-        for (var s : new Sound[]{wind,leaves,call,rain}) if (s!=null) {
+        for (var s : new Sound[]{wind,leaves,call,rain,thunder}) if (s!=null) {
             s.stop();
             s.dispose();
         }
-        wind=leaves=call=rain=null;
+        wind=leaves=call=rain=thunder=null;
     }
 }

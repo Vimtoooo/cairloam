@@ -302,11 +302,12 @@ public final class TripDesktop extends ApplicationAdapter {
             models.render(grazer.model);
         }
         meadowView.draw(models,world);
+        dust.weather=prefs.enabled(PlayerSettings.Option.PARTICLES) && !prefs.enabled(PlayerSettings.Option.REDUCED);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         if (!pack.open) dig.draw(models);
         models.end();
-        if (sky!=null) sky.precipitation(hud,world);
+        if (sky!=null) sky.precipitation(hud,world,prefs);
     }
 
     private void drawStatus() {

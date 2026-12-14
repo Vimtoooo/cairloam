@@ -51,7 +51,7 @@ final class SettingsMenu {
                 menu.button(option.label+": "+state,()->adjust(option,1));
             } else {
                 boolean sensitivity=option==PlayerSettings.Option.SENSITIVITY;
-                boolean volume=group==PlayerSettings.Group.AUDIO;
+                boolean volume=group==PlayerSettings.Group.AUDIO || option==PlayerSettings.Option.FLASH;
                 String name=sensitivity?"sensitivity":option.label.toLowerCase(java.util.Locale.ROOT);
                 String value=sensitivity?Math.round(prefs.value(option)*100)+"%":Math.round(prefs.value(option))+(volume?"%":" degrees");
                 menu.note(option.label+"   "+value);
