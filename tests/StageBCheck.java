@@ -18,6 +18,9 @@ public class StageBCheck {
         } finally { Files.deleteIfExists(path); }
     }
     public static void main(String[] args) throws Exception {
+        for (int k=1;k<TripWorld.BLOCK_NAMES.length;k++) {
+            check(PlayerPack.storedX(k)+36<=622 && PlayerPack.storedY(k)>84,"Storage slot bounds");
+        }
         check(reopen(world(9)).meadow.patches.isEmpty(),"Old world changed");
         var w=world();
         for (int kind:new int[]{TripWorld.BERRIES,TripWorld.MUSHROOM}) {
