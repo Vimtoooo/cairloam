@@ -1,0 +1,118 @@
+import java.io.*;
+import java.util.*;
+
+/** Directions run east, south, west, north. Bit 4 opens a door or raises a slab.
+ * Bit 8 marks the top of a door or a doubled slab. */
+final class Pieces {
+    final Map<TripWorld.Cell,Integer> state=new HashMap<>();
+    final Set<TripWorld.Cell> dirty=new HashSet<>();
+    static final int OPEN=4, TOP=8;
+
+    static boolean shaped(int k) { return k>=TripWorld.DOOR && k<=TripWorld.SLAB; }
+    int at(TripWorld.Cell c) { return state.getOrDefault(c,0); }
+    static TripWorld.Cell above(TripWorld.Cell c) { return new TripWorld.Cell(c.x(),c.y()+1,c.z()); }
+    TripWorld.Cell other(TripWorld.Cell c) {
+        return (at(c)&TOP)==0?above(c):new TripWorld.Cell(c.x(),c.y()-1,c.z());
+    }
+    boolean porous(int k,TripWorld.Cell c) {
+        return k==TripWorld.FENCE || k==TripWorld.DOOR && (at(c)&OPEN)!=0;
+    }
+
+    record Box(float x,float y,float z,float a,float b,float d) {
+        Box turn(int direction) {
+            if ((direction&3)==0) return this;
+            return new Box(1-d,y,x,1-z,b,a).turn((direction&3)-1);
+        }
+        boolean hit(TripWorld.Cell c,float[] p,float[] v,float range) {
+            double lo=0,hi=range;
+            float[] start={x+c.x(),y+c.y(),z+c.z()},end={a+c.x(),b+c.y(),d+c.z()};
+            for (int i=0;i<3;i++) {
+                if (v[i]==0) {
+                    if (p[i]<start[i] || p[i]>end[i]) return false;
+                } else {
+                    double t=(start[i]-p[i])/v[i],u=(end[i]-p[i])/v[i];
+                    lo=Math.max(lo,Math.min(t,u));
+                    hi=Math.min(hi,Math.max(t,u));
+                }
+            }
+            return lo<=hi;
+        }
+    }
+
+    List<Box> boxes(TripWorld w,TripWorld.Cell c,int k) {
+        int s=at(c);
+        return switch(k) {
+            case TripWorld.DOOR -> List.of(((s&OPEN)==0?new Box(0,0,0,.14f,1,1):
+                new Box(0,0,0,1,1,.14f)).turn(s));
+            case TripWorld.WINDOW -> List.of(new Box(.42f,0,0,.58f,1,1).turn(s));
+            case TripWorld.STAIRS -> List.of(new Box(0,0,0,1,.5f,1),new Box(.5f,.5f,0,1,1,1).turn(s));
+            case TripWorld.SLAB -> List.of(new Box(0,s==OPEN?.5f:0,0,1,s==0?.5f:1,1));
+            case TripWorld.FENCE -> {
+                var rails=new ArrayList<Box>();
+                rails.add(new Box(.38f,0,.38f,.62f,1,.62f));
+                for (int[] dir:Runoff.sides) {
+                    var n=new TripWorld.Cell(c.x()+dir[0],c.y(),c.z()+dir[1]);
+                    if (w.tile(n)==0) continue;
+                    int turn=dir[0]>0?0:dir[0]<0?2:dir[1]>0?1:3;
+                    for (float y:new float[]{.27f,.71f})
+                        rails.add(new Box(.5f,y,.43f,1,y+.17f,.57f).turn(turn));
+                }
+                yield rails;
+            }
+            default -> List.of(new Box(0,0,0,1,1,1));
+        };
+    }
+    boolean solid(TripWorld w,TripWorld.Cell c,double x,double y,double z,double height) {
+        int k=w.tile(c);
+        if (!shaped(k)) return k!=0;
+        for (var b:boxes(w,c,k))
+            if (x+.3>c.x()+b.x && x-.3<c.x()+b.a && y+height>c.y()+b.y &&
+                y<c.y()+b.b && z+.3>c.z()+b.z && z-.3<c.z()+b.d) return true;
+        return false;
+    }
+
+    boolean interact(TripWorld w,TripWorld.Cell c,TripWorld peer) {
+        int k=w.tile(c);
+        if (k==TripWorld.DOOR && !w.crouched) {
+            var n=other(c);
+            if (w.overlaps(c)||w.overlaps(n)||peer!=null && (peer.overlaps(c)||peer.overlaps(n))) return false;
+            for (var part:List.of(c,n)) {
+                state.put(part,at(part)^OPEN);
+                dirty.add(part);
+                w.runoff.edit(part,porous(k,part)?0:k);
+            }
+            return true;
+        }
+        if (k==TripWorld.SLAB && w.bag.kind[w.hand]==k && at(c)!=TOP && !w.overlaps(c)
+                && (peer==null || !peer.overlaps(c))) {
+            state.put(c,TOP);
+            dirty.add(c);
+            w.bag.take(k,1,w.hand);
+            return true;
+        }
+        return false;
+    }
+
+    void write(DataOutput out) throws IOException {
+        out.writeInt(state.size());
+        for (var e:state.entrySet()) { Runoff.put(out,e.getKey()); out.writeByte(e.getValue()); }
+    }
+    void read(DataInput in,TripWorld w) throws IOException {
+        int count=in.readInt();
+        if (count<0 || count>w.edits.size()) throw new IOException("Structure size");
+        var next=new HashMap<TripWorld.Cell,Integer>();
+        for (int i=0;i<count;i++) {
+            var c=Runoff.get(in,w);
+            int s=in.readUnsignedByte(),k=w.tile(c);
+            if (!shaped(k) || s>15 || (k==TripWorld.SLAB?s!=0 && s!=4 && s!=8:k!=TripWorld.DOOR && s>3)
+                || next.put(c,s)!=null) throw new IOException("Structure state");
+            if (!Objects.equals(state.get(c),s)) dirty.add(c);
+        }
+        state.clear();
+        state.putAll(next);
+        for (var e:state.entrySet()) if (w.tile(e.getKey())==TripWorld.DOOR) {
+            var n=other(e.getKey());
+            if (w.tile(n)!=TripWorld.DOOR || at(n)!=(e.getValue()^TOP)) throw new IOException("Door pair");
+        }
+    }
+}

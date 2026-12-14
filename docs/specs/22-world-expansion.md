@@ -19,3 +19,12 @@ The owner chose storm damage and fires restricted to natural vegetation on 2026-
 - F6-AC3. Check delayed thunder with ambience muted, fog visibility and flash intensity at zero. Reduced motion disables moving rain and flashes. Settings never prevent damage.
 
 StageCCheck passed exposure, shelter, active fire recovery, wild wood removal, replanted wood protection, rain and crop safety. The [rendered shared regression](../../prototypes/libgdx/check_shared.py) passed on F5 including rejoin and restart.
+
+## F7 construction
+
+- F7-AC1. Mine sand from a riverbed and fire it at a campfire. At a workbench use glass and planks for windows, planks for doors, wood and planks for fences and stone for stairs and slabs.
+- F7-AC2. Place a two-cell door across from a slab on the chunk boundary. Right click either door half with room to swing. Mine either half for one door. Aim at a ceiling for an upper slab. Place another on the same slab to combine and recover both when mined.
+- F7-AC3. Face uphill to place stairs. Check half-step movement, window light and targeting through empty portions. Connected rails obstruct hares. Water passes fences and open doors. Slabs and stairs seal their cell.
+- F7-AC4. Reopen from seat B first. Verify the door, canal and latest strike agree for both seats.
+
+StageCCheck passed paired removal, saved hinge, slab recovery, rail connection, orientation and glass crafting. A loopback host and two clients passed the reverse join check.

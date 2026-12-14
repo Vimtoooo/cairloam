@@ -84,6 +84,7 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        players[1].pieces=players[0].pieces;
         players[1].storm=players[0].storm;
         players[1].runoff=players[0].runoff;
         players[1].meadow=players[0].meadow;
@@ -141,7 +142,9 @@ final class SharedMining {
         int before = w.tile(cell);
         // Shared sessions have no loose-pile pickup. Keep stored items recoverable.
         if (before == TripWorld.BOX && Arrays.stream(w.boxes.get(cell)).anyMatch(n -> n > 0)) return;
+        var partner=before==TripWorld.DOOR?w.pieces.other(cell):null;
         w.mine(cell);
+        if (partner!=null && w.tile(cell)==0) changes.add(new SharedEdit(partner,0));
         if (w.tile(cell) != before) changes.add(new SharedEdit(cell,w.tile(cell)));
     }
 
@@ -225,10 +228,16 @@ final class SharedMining {
             else {
                 lastIntent[player] = intent;
                 var cell = placement.destination();
-                if (hit && ray.previous().equals(cell) && w.tile(expected)==placement.supportKind()
+                boolean valid=hit && ray.previous().equals(cell) && w.tile(expected)==placement.supportKind()
+                    && changes.subList(since,changes.size()).stream().noneMatch(e->e.cell().equals(expected));
+                if (valid && (w.tile(expected)==TripWorld.DOOR && !w.crouched ||
+                        w.tile(expected)==TripWorld.SLAB && placement.material()==TripWorld.SLAB && w.pieces.at(expected)!=Pieces.TOP)) {
+                    if (w.pieces.interact(w,expected,players[1-player])) gestures[player]++;
+                } else if (valid && (placement.material()!=TripWorld.DOOR || !players[1-player].overlaps(Pieces.above(cell)))
                         && w.bag.kind[w.hand]==placement.material() && !players[1-player].overlaps(cell)
-                        && w.place(cell,placement.material())) {
+                        && w.place(cell,placement.material(),yaw,cell.y()<expected.y())) {
                     changes.add(new SharedEdit(cell,placement.material()));
+                    if (placement.material()==TripWorld.DOOR) changes.add(new SharedEdit(Pieces.above(cell),TripWorld.DOOR));
                     lastPlacementRevision = changes.size();
                 }
             }
@@ -278,7 +287,7 @@ final class SharedMining {
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
         if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
-        if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.runoff.write(snapshot); w.storm.write(snapshot); }
+        if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.pieces.write(snapshot); w.runoff.write(snapshot); w.storm.write(snapshot); }
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.

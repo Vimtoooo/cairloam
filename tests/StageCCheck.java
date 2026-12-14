@@ -81,9 +81,83 @@ public class StageCCheck {
         check(!Storm.fuel(w,c),"planted grain");
     }
 
+    static void build() throws Exception {
+        var w=world();
+        var c=new TripWorld.Cell(15,17,1);
+        w.bag.add(TripWorld.DOOR,1);
+        check(w.place(c,TripWorld.DOOR),"door");
+        check(w.blocked(15.25,17,1.5),"closed");
+        check(w.pieces.interact(w,c,null) && !w.blocked(15.25,17,1.5),"hinge");
+        var slab=new TripWorld.Cell(16,17,1);
+        w.bag.add(TripWorld.SLAB,2);
+        w.equip(TripWorld.SLAB);
+        check(w.place(slab,TripWorld.SLAB) && !w.blocked(16.5,17.5,1.5),"half step");
+        check(w.pieces.interact(w,slab,null),"combine");
+        w=reopen(w);
+        check(w.blocked(16.5,17.5,1.5) && !w.blocked(15.25,17,1.5),"reopened structure");
+        w.mine(Pieces.above(c));
+        check(w.tile(c)==0 && w.bag.count(TripWorld.DOOR)==1,"paired removal");
+        w.mine(slab);
+        check(w.bag.count(TripWorld.SLAB)==2,"recover slabs");
+        w.bag.add(TripWorld.STAIRS,1);
+        check(w.place(c,TripWorld.STAIRS,Math.PI/2,false) && w.pieces.at(c)==1,"stair orientation");
+        w.bag.add(TripWorld.FENCE,2);
+        check(w.place(slab,TripWorld.FENCE) && w.pieces.boxes(w,slab,TripWorld.FENCE).size()>1,"rail");
+        w.setTile(new TripWorld.Cell(14,17,1),TripWorld.CAMPFIRE);
+        w.bag.add(TripWorld.SAND,1);
+        check(w.applyRecipe(new TripWorld.Cell(14,17,1),TripWorld.Recipe.SMELT),"glass");
+    }
+
+    static void shared() throws Exception {
+        var dir=Files.createTempDirectory("canal-session-");
+        var path=dir.resolve("game.shared");
+        var a=world(); var b=world();
+        var door=new TripWorld.Cell(15,a.height(15,0)+1,0);
+        a.x=13.5; a.y=door.y(); a.z=.5;
+        b.x=-12.5; b.y=b.standingY(-13,0); b.z=.5;
+        a.bag.add(TripWorld.DOOR,1);
+        check(a.place(door,TripWorld.DOOR),"shared doorway");
+        int z=-32;
+        while (a.water(16,6,z)) z++;
+        var inlet=new TripWorld.Cell(16,6,z);
+        a.setTile(inlet,0);
+        for (int i=0;i<12;i++) a.advanceClock();
+        check(a.water(16,6,z),"inlet");
+        a.storm.strike(a,13,0,a);
+        var changes=List.of(new SharedEdit(door,TripWorld.DOOR),new SharedEdit(Pieces.above(door),TripWorld.DOOR),
+            new SharedEdit(inlet,0));
+        try (var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{a,b},new int[2],changes);
+        }
+        var entry=new WorldLibrary.Entry(path,"Canal",41027,true,0);
+        for (int pass=0;pass<2;pass++) {
+            try (var host=new MenuHost(entry,0)) {
+                var first=new SharedDesktop(host.port(),1);
+                var second=new SharedDesktop(host.port(),2);
+                try {
+                    if (pass==0) { first.prepare(); second.prepare(); }
+                    else { second.prepare(); first.prepare(); }
+                    first.yaw=first.pitch=0;
+                    first.exchange(0,pass==0?SharedDesktop.Interaction.PLACE:SharedDesktop.Interaction.LOOK);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    for (var seat:List.of(first,second)) {
+                        check(seat.world.water(16,6,z),"shared stream");
+                        check(seat.world.storm.struck==a.storm.struck,"shared strike");
+                        check(seat.world.pieces.at(door)==Pieces.OPEN,"shared hinge");
+                    }
+                } finally { first.closeSocket(); second.closeSocket(); }
+            }
+        }
+        Files.deleteIfExists(path);
+        Files.deleteIfExists(dir.resolve("game.shared.lock"));
+        Files.delete(dir);
+    }
+
     public static void main(String[] args) throws Exception {
         water();
         weather();
+        build();
+        shared();
         System.out.println("Stage C passed");
     }
 }
