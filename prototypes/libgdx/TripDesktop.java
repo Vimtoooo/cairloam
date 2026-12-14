@@ -211,6 +211,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) world.act(world.lastIntent+1,"switchTool",null);
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
@@ -226,7 +227,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 else if (!dig.blocked(world,ray.cell())) {
                     dig.face=ray;
                     hands.holdStroke();
-                    if (dig.hold(ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
+                    if (dig.hold(world,ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
                         targetBlock(false,false,world.lastIntent+1);
                         dig.cancel();
                     }
@@ -236,7 +237,6 @@ public final class TripDesktop extends ApplicationAdapter {
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) world.act(world.lastIntent+1,"craft",null);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) world.act(world.lastIntent+1,"switchTool",null);
         if (exploration && Gdx.input.isKeyJustPressed(Input.Keys.U)) {
             world.act(world.lastIntent+1,"upgrade",null);
             message = world.pick ? "Tool: " + world.toolName() : "A pick needs one flint.";

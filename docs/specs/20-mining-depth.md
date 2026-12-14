@@ -7,3 +7,11 @@ The owner approved this iteration on 2026-12-13. Keep [continuous contact and ho
 **F1-AC1.** Start a valid hold and move across a block. Keep elapsed time as the visible face changes. Draw eight increasingly fractured stages on that face only. Removing the old screen-space spokes keeps the fracture attached to the world even when the crosshair is hidden. Other players see the mining swing.
 
 The packaged seeded [desktop test](../../tests/CrackCheck.java) passed on JDK 25. Read back the framebuffer for all six face normals and eight stages. A nearer depth value hides the marks. Run with `python prototypes/libgdx/check_home.py` after packaging.
+
+## Timing
+
+- **F1-AC2.** Release, lose contact for over 300 ms, switch tools or target another block. The next hold starts fresh without an edit or award.
+- **F1-AC3.** Time a stone hold with flint and then copper. Stone, copper and shale take 800 and 500 ms respectively. Ridgeglass takes 1000 and 650 ms. Cobalt takes 800 ms with copper. Soil and leaves stay at 300 ms and remaining eligible blocks at 500 ms.
+- **F1-AC4.** Try bare hands on stone and flint on cobalt. Reject both before starting cracks. The chisel still gates veinstone.
+
+The packaged [timing checks](../../tests/MaterialAudioCheck.java) passed with synthetic contact timestamps, tool changes and cancellation. Both clients use the same simulation rule, with the host timing shared holds.

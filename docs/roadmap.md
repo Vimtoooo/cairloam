@@ -35,7 +35,7 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | Stage | ID and feature | Proposed first check |
 |---|---|---|
 | A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Merged with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
-| A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Face cracks verified. Compare break times with two valid tools. Cancel without spending durability or awarding a drop. Keep dull picks usable. |
+| A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Face cracks and tool timings verified. Cancel without spending durability or awarding a drop. Keep dull picks usable. |
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
 | B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
 | B · Survival | F4 · Passive animals | Observe roaming around water and fences. Have two players gather the same animal resource and verify one award and consistent recovery. |
