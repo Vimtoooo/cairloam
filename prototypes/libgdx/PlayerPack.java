@@ -61,6 +61,9 @@ final class PlayerPack {
     void resetPattern() { page=0; java.util.Arrays.fill(grid,0); brush=0; feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
+    static int storedX(int k) { return 234+(k-1)%9*STEP; }
+    static int storedY(int k) { return 199-(k-1)/9*52; }
+
     private boolean storage(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BOX; }
     private static float sx(int i) { return i<FieldBag.QUICK ? 18+i*STEP : 18+(i-FieldBag.QUICK)%3*STEP; }
     private static float sy(int i) { return i<FieldBag.QUICK ? 18 : 205-(i-FieldBag.QUICK)/3*STEP; }
@@ -140,7 +143,7 @@ final class PlayerPack {
         }
         if (storage(w)) {
             int[] stored=w.boxes.get(container);
-            for (int k=1;k<stored.length;k++) if (inside(x,y,234+(k-1)%6*58,199-(k-1)/6*52,54,46) && stored[k]>0) {
+            for (int k=1;k<=w.materialLimit();k++) if (inside(x,y,storedX(k),storedY(k),36,36) && stored[k]>0) {
                 if (shared) {
                     pendingTransfer = new SharedMining.Transfer(-1,k,stored[k],right);
                     return;
@@ -278,8 +281,8 @@ final class PlayerPack {
             if (storage(w)) {
                 text(b,f,shared ? "Shared materials" : "Stored materials",x+234,y+271,GOLD);
                 int[] stored=w.boxes.get(container);
-                for (int i=1;i<stored.length;i++)
-                    slot(b,f,x+234+(i-1)%6*58,y+199-(i-1)/6*52,stored[i]>0 ? i : 0,stored[i],false);
+                for (int i=1;i<=w.materialLimit();i++)
+                    slot(b,f,x+storedX(i),y+storedY(i),stored[i]>0 ? i : 0,stored[i],false);
                 text(b,f,"Click to transfer all. Right-click for half.",x+234,y+84,MUTED);
                 if (shared) {
                     text(b,f,"Empty the box before breaking it.",x+234,y+65,MUTED);
