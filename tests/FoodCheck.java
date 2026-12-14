@@ -10,14 +10,17 @@ public class FoodCheck {
         return new TripWorld(new JsonReader().parse(FoodCheck.class.getResourceAsStream("/m1-trip.json")),41027,9);
     }
 
-    static void checkSession(Path path) throws Exception {
+    static void checkSession(Path path,boolean stone) throws Exception {
         var a=world();
         var b=world();
         a.x=-1.5; b.x=.5; a.z=b.z=-.5;
         a.food=1;
         a.bag.add(TripWorld.LEAVES,4);
         try (var save=new SharedSave(path,n->{})) {
-            save.commit(new TripWorld[]{a,b},new int[2],List.of());
+            var target=new TripWorld.Cell(-1,6,0);
+            a.pick=b.pick=stone;
+            var edits=stone ? List.of(new SharedEdit(target,0),new SharedEdit(target,TripWorld.STONE)) : List.<SharedEdit>of();
+            save.commit(new TripWorld[]{a,b},new int[2],edits);
             var host=new SharedMining(save);
             var server=new ServerSocket(0,2,InetAddress.getLoopbackAddress());
             var running=new FutureTask<Void>(()->{host.host(server); return null;});
@@ -40,14 +43,18 @@ public class FoodCheck {
                     client.yaw=Math.atan2(1,dx);
                     client.pitch=Math.atan2(-1.61,Math.hypot(dx,1));
                 }
-                for (int i=0;i<30 && first.revision==0 && second.revision==0;i++) {
+                for (int i=0;i<50 && first.revision==edits.size() && second.revision==edits.size();i++) {
                     first.exchange(0,SharedDesktop.Interaction.MINE);
                     second.exchange(0,SharedDesktop.Interaction.MINE);
                     Thread.sleep(35);
                 }
                 for (var client:List.of(first,second)) client.exchange(0,SharedDesktop.Interaction.LOOK);
-                if (!heardA.equals(List.of("soil-break")) || !heardB.equals(heardA)
-                        || first.world.bag.count(TripWorld.SOIL)+second.world.bag.count(TripWorld.SOIL)!=1)
+                int material=stone?TripWorld.STONE:TripWorld.SOIL;
+                if (stone && (first.world.pickWear!=first.world.bag.count(material) ||
+                              second.world.pickWear!=second.world.bag.count(material)))
+                    throw new AssertionError("Wear charged to wrong seat");
+                if (!heardA.equals(List.of(stone?"stone-break":"soil-break")) || !heardB.equals(heardA)
+                        || first.world.bag.count(material)+second.world.bag.count(material)!=1)
                     throw new AssertionError("Contested sound or award "+heardA+heardB);
             } finally {
                 first.closeSocket();
@@ -59,6 +66,7 @@ public class FoodCheck {
         try (var save=new SharedSave(path,n->{})) {
             var seats=new TripWorld[]{world(),world()};
             save.open(seats,new int[2],new ArrayList<>());
+            if (seats[0].pickWear+seats[1].pickWear!=(stone?1:0)) throw new AssertionError("Lost seat wear");
             if (seats[0].food!=3 || seats[0].bag.count(TripWorld.LEAVES)!=2 || seats[1].food!=6)
                 throw new AssertionError("Host meal restart");
         }
@@ -108,7 +116,8 @@ public class FoodCheck {
         }
         if (seats[0].food!=0 || seats[0].hungerTicks!=1799 || seats[1].food!=2 || seats[1].hungerTicks!=1800)
             throw new AssertionError("Food transferred between seats");
-        checkSession(root.resolve("food-host.shared"));
+        checkSession(root.resolve("food-host.shared"),false);
+        checkSession(root.resolve("stone-host.shared"),true);
         System.out.println("Food harvest, costs, hunger damage, respawn and both save formats passed.");
     }
 }

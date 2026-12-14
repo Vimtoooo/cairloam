@@ -22,7 +22,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         config.setWindowedMode(960,600);
         Path directory=Path.of(args[0]);
         if (args.length>1 && args[1].equals("join")) {
-            try (var server=new MenuHost(new WorldLibrary(directory).create("Quartz",123,true),0)) {
+            try (var server=new MenuHost(benchWorld(directory),0)) {
                 new Lwjgl3Application(new HomeDesktopCheck(directory,"--join-world",Integer.toString(server.port()),"B"),config);
             } catch (java.io.IOException ex) { throw new RuntimeException(ex); }
             return;
@@ -36,6 +36,46 @@ public class HomeDesktopCheck extends HomeDesktop {
             game.savedDisplay=args[3];
         }
         new Lwjgl3Application(game,config);
+    }
+
+    private static WorldLibrary.Entry benchWorld(Path directory) throws java.io.IOException {
+        var entry=new WorldLibrary(directory).create("Quartz",123,true);
+        try (var save=new SharedSave(entry.save(),n->{});
+             var source=HomeDesktopCheck.class.getResourceAsStream("/m1-trip.json")) {
+            var fixture=new com.badlogic.gdx.utils.JsonReader().parse(source);
+            var a=new TripWorld(fixture,123,TripWorld.CURRENT);
+            var b=new TripWorld(fixture,123,TripWorld.CURRENT);
+            a.x=-1.5; b.x=.5; a.z=b.z=-.5; a.y=b.y=7;
+            b.pick=true;
+            b.pickWear=64;
+            b.bag.add(TripWorld.SHALE,2);
+            var bench=new SharedEdit(new TripWorld.Cell(0,7,1),TripWorld.BENCH);
+            save.commit(new TripWorld[]{a,b},new int[2],java.util.List.of(bench));
+        }
+        return entry;
+    }
+
+    void clickBench(int x,int y) {
+        float scale=Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
+        shared.pack.click(shared.world,Math.round(Gdx.graphics.getWidth()/2f+(x-311)*scale),
+            Math.round(Gdx.graphics.getHeight()/2f-(y-177)*scale),false);
+    }
+
+    void sharpenGuestPick() throws java.io.IOException {
+        var w=shared.world;
+        TripReplay.check(w.dull(),"Guest did not recover dull pick");
+        shared.yaw=Math.PI/2;
+        shared.pitch=Math.atan2(-1.1,2);
+        shared.exchange(0,SharedDesktop.Interaction.PLACE);
+        TripReplay.check(shared.pack.open,"Bench not reachable");
+        clickBench(480,269); // next page
+        clickBench(480,201); // sharpen after timber box and cobalt lamp
+        clickBench(280,85);
+        TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.SHARPEN,"Missing sharpening pattern");
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.pickRemaining()==64 && w.bag.count(TripWorld.SHALE)==0,"Host sharpening failed");
+        shared.pack.toggleInventory();
+        shared.pack.container=null;
     }
 
     int draws, drawnSeed;
@@ -280,10 +320,14 @@ public class HomeDesktopCheck extends HomeDesktop {
             if (direct) {
                 if (solo!=null) {
                     TripReplay.check(solo.world.seed==123,"Direct seed");
+                    prefs.adjust(PlayerSettings.Option.CROSSHAIR,1);
+                    prefs.adjust(PlayerSettings.Option.REDUCED,1);
                     CrackCheck.check(solo.models);
                     pauseSolo();
                 } else {
                     TripReplay.check(shared!=null && shared.player==2 && shared.world.seed==123,"Direct join");
+                    try { sharpenGuestPick(); }
+                    catch (java.io.IOException ex) { throw new RuntimeException(ex); }
                     pauseShared();
                 }
                 choose("Settings"); choose("Audio");

@@ -23,6 +23,7 @@ final class PlayerPack {
     TripWorld.Cell container;
 
     private final boolean shared;
+    PlayerSettings prefs=new PlayerSettings();
     int pendingSwap = -1;
     SharedMining.Transfer pendingTransfer;
     TripWorld.Recipe pendingRecipe;
@@ -78,12 +79,13 @@ final class PlayerPack {
     }
 
     void craftReply(boolean accepted) {
-        feedback = accepted ? "Made: "+pendingRecipe.title : "Craft declined";
+        feedback = accepted ? crafted(pendingRecipe) : "Craft declined";
         pendingRecipe = null;
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
         if (r.woodcraft() && w.version<TripWorld.GROVES) return false;
+        if (r==TripWorld.Recipe.SHARPEN && w.version<2) return false;
         if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
         return (!r.bench || bench(w)) && (w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT));
     }
@@ -169,7 +171,7 @@ final class PlayerPack {
                     if (shared) { pendingRecipe=r; return; }
                     w.craft(w.lastIntent+1,container,r);
                     w.selectSlot(w.hand);
-                    feedback="Made: "+r.title;
+                    feedback=crafted(r);
                 }
             }
         }
@@ -219,6 +221,29 @@ final class PlayerPack {
         return detail;
     }
 
+    private static String crafted(TripWorld.Recipe r) {
+        return r==TripWorld.Recipe.SHARPEN ? "Pick sharpened" : "Made: "+r.title;
+    }
+
+    private void condition(SpriteBatch b,BitmapFont f,TripWorld w,float beltX) {
+        int tool=ItemArt.tool(w);
+        if (tool==0) return;
+        int left=w.chiselEquipped ? w.chiselUses : w.pickRemaining();
+        int max=w.chiselEquipped ? TripWorld.CHISEL_USES : w.pickCapacity();
+        float x=beltX-48;
+        box(b,x,10,40,36,INK);
+        b.setColor(Color.WHITE);
+        b.draw(tools[-tool],x+8,20,24,24);
+        if (left==0) box(b,x+3,13,34,6,SHORT);
+        box(b,x+4,14,32,4,SLOT);
+        if (left>0) box(b,x+4,14,Math.max(1,32f*left/max),4,left*5<=max ? GOLD : ENOUGH);
+        String warning=w.conditionWarning();
+        if (!warning.isEmpty()) {
+            box(b,beltX-48,74,444,24,INK);
+            text(b,f,warning,beltX-40,92,left==0 ? SHORT : GOLD);
+        }
+    }
+
     void draw(SpriteBatch b,BitmapFont f,TripWorld w) {
         b.setProjectionMatrix(projection); b.begin();
         if (!open) {
@@ -227,7 +252,9 @@ final class PlayerPack {
                 slot(b,f,x+i*STEP,10,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
             text(b,f,held,x,67,CREAM);
-            text(b,f,"E  Field pack",x+240,67,MUTED);
+            if (prefs.enabled(PlayerSettings.Option.REMINDERS))
+                text(b,f,"E  Field pack",x+240,67,MUTED);
+            condition(b,f,w,x);
         } else {
             float x=left(), y=bottom();
             box(b,0,0,width,height,0x101916c9);
@@ -238,7 +265,8 @@ final class PlayerPack {
             text(b,f,"Carry slots",x+18,y+271,GOLD);
             text(b,f,"Quick belt",x+18,y+80,GOLD);
             float mx=Gdx.input.getX()/scale-x, my=height-Gdx.input.getY()/scale-y;
-            String detail=w.toolName();
+            String equipment=w.equipmentDetail();
+            String detail=equipment;
             for (int i=0;i<FieldBag.SIZE;i++) {
                 slot(b,f,x+sx(i),y+sy(i),w.bag.kind[i],w.bag.quantity[i],i==w.hand);
                 if (w.bag.kind[i]!=0 && inside(mx,my,sx(i),sy(i),36,36))
@@ -289,11 +317,11 @@ final class PlayerPack {
                 text(b,f,hint,x+18,y+102,MUTED);
             }
             int tool=ItemArt.tool(w);
-            if (tool!=0 && detail.equals(w.toolName())) {
+            if (tool!=0 && detail.equals(equipment)) {
                 b.setColor(Color.WHITE);
                 b.draw(tools[-tool],x+388,y+22,28,28);
             }
-            text(b,f,detail,x+(tool!=0 && detail.equals(w.toolName()) ? 420 : 390),y+41,CREAM);
+            text(b,f,detail,x+(tool!=0 && detail.equals(equipment) ? 420 : 390),y+41,CREAM);
         }
         b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
     }

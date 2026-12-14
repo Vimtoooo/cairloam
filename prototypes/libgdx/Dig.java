@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.g3d.ModelBatch;
 final class Dig {
     TripWorld.Cell cell;
     int material;
+    private TripWorld.Tool tool;
     float progress;
     String hint="";
 
@@ -20,19 +21,16 @@ final class Dig {
 
     void cancel() { face=null; cell=null; progress=0; hint=""; }
 
-    float hold(TripWorld.Cell hit,int kind,long now) {
+    float hold(TripWorld world,TripWorld.Cell hit,int kind,long now) {
         if (hit==null || kind==0) { cancel(); return 0; }
-        if (!hit.equals(cell) || kind!=material || now-last>300_000_000L) {
+        if (!hit.equals(cell) || kind!=material || tool!=world.equippedTool() || now-last>300_000_000L) {
             cell=hit;
             material=kind;
+            tool=world.equippedTool();
             start=now;
         }
         last=now;
-        int millis=switch(kind) {
-            case TripWorld.SOIL,TripWorld.LEAVES -> 300;
-            case TripWorld.STONE,TripWorld.SHALE,TripWorld.COBALT -> 800;
-            default -> 500;
-        };
+        int millis=world.miningMillis(kind);
         return progress=Math.max(.001f,Math.min(1,(now-start)/(millis*1_000_000f)));
     }
 

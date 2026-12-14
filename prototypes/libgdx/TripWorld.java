@@ -97,6 +97,17 @@ final class TripWorld {
     static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
     int health = MAX_HEALTH, graceTicks, grazerPhase;
     boolean pick, copperPick;
+    int pickWear; // Successful pick harvests since crafting or sharpening.
+
+    int pickCapacity() { return copperPick ? 128 : pick ? 64 : 0; }
+    int pickRemaining() { return pickCapacity()-pickWear; }
+    boolean dull() { return pick && pickRemaining()==0; }
+
+    void readWear(DataInput in) throws IOException {
+        int wear=in.readUnsignedByte();
+        if (wear>pickCapacity()) throw new IOException("Invalid pick condition");
+        pickWear=wear;
+    }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
     static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, CURRENT = WATERWAYS;
@@ -466,6 +477,37 @@ final class TripWorld {
 
     boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
+    enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL }
+
+    Tool equippedTool() {
+        if (chiselEquipped) return Tool.CHISEL;
+        if (copperPick) return Tool.COPPER_PICK;
+        return pick ? Tool.FLINT_PICK : Tool.HANDS;
+    }
+
+    // Eligibility is checked separately so a failed attempt can explain the missing tool.
+    int miningMillis(int kind) {
+        if (!needsPick(kind)) return kind==SOIL || kind==LEAVES ? 300 : 500;
+        int duration=switch (kind) {
+            case RIDGEGLASS -> copperPick ? 650 : 1000;
+            case COBALT -> 800;
+            default -> copperPick ? 500 : 800;
+        };
+        return dull() ? duration*2 : duration;
+    }
+
+    String equipmentDetail() {
+        return pick && !chiselEquipped ? toolName()+" "+pickRemaining()+"/"+pickCapacity() : toolName();
+    }
+
+    String conditionWarning() {
+        if (chiselEquipped)
+            return chiselUses==0 ? "Chisel depleted. Repair with one shale at a bench." : "";
+        if (!pick || pickRemaining()*5>pickCapacity()) return "";
+        return dull() ? "Dull pick. Mining takes twice as long. Sharpen at a bench."
+                      : "Pick nearly dull. Sharpen with two shale at a bench.";
+    }
+
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
         if (copperPick) return "Copper pick";
@@ -479,6 +521,7 @@ final class TripWorld {
         static final Recipe CRATE = new Recipe("Storage box", BOX, true, "101","030");
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
+        static final Recipe SHARPEN = new Recipe("Sharpen pick",0,true,"Restore all pick uses.",new int[][]{{SHALE,SHALE}});
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
@@ -491,6 +534,7 @@ final class TripWorld {
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
             for (var recipe : catalog) if (recipe.woodcraft()) patterns.add(recipe);
+            patterns.add(SHARPEN);
             return List.copyOf(patterns);
         }
 
@@ -531,6 +575,7 @@ final class TripWorld {
             for (int i=0;i<recipes.size();i++) if (recipes.get(i).woodcraft()) { start=i; break; }
             recipes.add(start,LIGHT);
             recipes.add(start+1,UPGRADE);
+            recipes.add(SHARPEN);
             return List.copyOf(recipes);
         }
 
@@ -590,6 +635,8 @@ final class TripWorld {
             if (this==UPGRADE && w.copperPick) return "Already upgraded";
             if (this==LIGHT && w.version<2) return "Expeditions only";
             if (this==PICK && (w.version<2 || w.pick)) return "Pick unavailable";
+            if (this==SHARPEN && !w.pick) return "Craft a pick first";
+            if (this==SHARPEN && w.pickWear==0) return "Already sharp";
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
             if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";
@@ -618,6 +665,7 @@ final class TripWorld {
         bag.copyFrom(recipe.trial(this));
         if (recipe==Recipe.UPGRADE) { copperPick=true; chiselEquipped=false; }
         if (recipe==Recipe.PICK) pick=true;
+        if (recipe==Recipe.PICK || recipe==Recipe.UPGRADE || recipe==Recipe.SHARPEN) pickWear=0;
         if (recipe==Recipe.MASON || recipe==Recipe.CUT) milestone=1;
         if (recipe==Recipe.CHISEL || recipe==Recipe.REPAIR) { chiselUses=CHISEL_USES; chiselEquipped=true; }
         return true;
@@ -685,6 +733,7 @@ final class TripWorld {
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
         if (bag.add(kind,1)==0) return;
         if (kind==VEINSTONE) chiselUses--;
+        if (needsPick(kind) && !dull()) pickWear++;
         setTile(cell, 0);
         spill(cell, boxes.remove(cell));
         spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
@@ -770,7 +819,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(13); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -799,6 +848,7 @@ final class TripWorld {
             out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
+            out.writeByte(pickWear);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -819,8 +869,11 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 12 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 13 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
+            // Format 13 extends the generator-specific layout with one wear byte.
+            boolean hasWear=format==13;
+            if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
@@ -894,6 +947,7 @@ final class TripWorld {
             }
             timeOfDay = format>=9 ? readTime(in) : MORNING;
             if (format>=12) readFood(in);
+            if (hasWear) readWear(in); else pickWear=0;
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);

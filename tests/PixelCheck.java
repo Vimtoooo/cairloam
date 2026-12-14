@@ -162,6 +162,32 @@ public class PixelCheck extends ApplicationAdapter {
             original.dispose(); drawn.dispose();
             capture("held"+kind);
         }
+        w.chiselEquipped=false;
+        game.prefs.adjust(PlayerSettings.Option.HINTS,1);
+        game.prefs.adjust(PlayerSettings.Option.CROSSHAIR,1);
+        game.prefs.adjust(PlayerSettings.Option.REDUCED,1);
+        game.prefs.adjust(PlayerSettings.Option.REMINDERS,1);
+        for (int wear:new int[]{0,52,64}) {
+            w.pickWear=wear;
+            game.drawScene();
+            game.pack.draw(game.hud,game.font,w);
+            capture("condition-"+wear);
+            float scale=Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
+            int left=Math.round(Gdx.graphics.getWidth()/2f-(9*39/2f+48)*scale);
+            var bar=Pixmap.createFromFrameBuffer(left+Math.round(6*scale),Math.round(16*scale),1,1);
+            int color=wear==0?0xa9e5bb:wear==52?0xe9b75d:0x35443f;
+            TripReplay.check((bar.getPixel(0,0)>>>8)==color,"Belt condition "+wear);
+            bar.dispose();
+            if (wear>0) {
+                var banner=Pixmap.createFromFrameBuffer(left,Math.round(74*scale),400,Math.round(24*scale));
+                int letters=0;
+                for (int u=0;u<banner.getWidth();u++) for (int v=0;v<banner.getHeight();v++)
+                    if ((banner.getPixel(u,v)>>>24)>200) letters++;
+                banner.dispose();
+                TripReplay.check(letters>100,"Hidden condition warning");
+            }
+        }
+        w.pickWear=0;
         int old=game.dust.count();
         game.dust.chips(w.flintCell,0);
         TripReplay.check(game.dust.count()==old,"Empty cell emitted debris");

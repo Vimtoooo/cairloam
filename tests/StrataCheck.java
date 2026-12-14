@@ -44,6 +44,9 @@ public class StrataCheck {
             && copy.tile(floor)==TripWorld.FOUNDATION && copy.tile(step)==0 && copy.pick,"Shaft restart");
         TripReplay.check(copy.timeOfDay==1,"Lost the saved time");
         byte[] bytes=Files.readAllBytes(path);
+        // Remove format 13 wear before deriving the older generator's layout.
+        TripReplay.check(bytes[3]==13 && bytes[bytes.length-1]==w.pickWear,"Wear trailer");
+        bytes=Arrays.copyOf(bytes,bytes.length-1);
         // Strip the final box kind and pack aggregate added in format 10.
         int hand=bytes.length-4-2*FieldBag.SIZE-1;
         int afterBox=hand-4*7-1; // empty pile count, bench, vein, chisel, flag, marker, stone, torch

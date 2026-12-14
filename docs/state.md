@@ -1,10 +1,12 @@
 # Current state
 
-**Active work · [F1 mining depth](specs/20-mining-depth.md).** Face cracks passed the rendered check. Next, implement tool timing.
+**Integration · [F1 mining depth](specs/20-mining-depth.md).** On 2026-12-14, main at `b1fb743` included #60. GitHub merged #61 through #63 into their parent branches. The integration branch `codex/integrate-mining-depth` brings tool timing, sharpening, per-seat wear and equipment feedback from the tested `9f19b26` tree to main. Verify the merged gameplay and tests against that tree before starting feature work. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
+
+**Planning · [Stage B survival](roadmap.md#stage-b-survival).** The owner requested planning on 2026-12-14. The owner chose a dedicated campfire for F3 and clarified that F4 players should hunt passive animals for food. Plan for gathering meat, cooking it and eating it. Stage B implementation awaits owner direction. Keep the first-time hunger baseline separate from new food sources.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
-**Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. The code and automated evidence are ready for review. M3.4 and FOOD-AC4 remain open. F9 includes F2. Further feature scope awaits approval.
+**Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. PR #56 merged. M3.4 and FOOD-AC4 still need player evidence.
 
 **Pending playtest.** Use the [first-time session](specs/03-ridge-survival.md#first-time-session) with a player new to Cairloam. Build first, use a fresh directory and read only “Bring ridgeglass home.” Keep the worksheet private. Record time to leaves, food remaining, hints, deaths and the return outcome. Ask about movement, sound and swimming only after discovery. Summarize anonymously. Use a separate two-player session for nearby sound and mining.
 
@@ -25,8 +27,8 @@
 
 The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
 
-1. **A · Polish.** Complete F1 with a permanent pick that slows when dull. Use the benchmark to guide any performance work.
-2. **B · Survival.** F3 berries, mushrooms, farming and cooking. F4 passive animals, roaming and resource gathering.
+1. **A · Polish.** Finish F1 integration and playtest mining feel, sharpening discovery and maintenance cost.
+2. **B · Survival.** F3 foraging, crops and campfire cooking. F4 roaming animals, hunting and meat as food.
 3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
 
 ## Verified baseline

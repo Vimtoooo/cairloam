@@ -281,7 +281,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         TripReplay.check(world.seed==-3 && world.tile(world.secondFlint)==TripWorld.FLINT, "Wrong map");
         if (returning && step==0 && stoppedAt==0) {
             stoppedAt=System.nanoTime();
-            TripReplay.check(world.pick==(player==1) && world.tile(world.glassCell)==0
+            TripReplay.check(world.pickWear==(player==1?1:0) && world.pick==(player==1) && world.tile(world.glassCell)==0
                 && world.tile(bench)==TripWorld.BENCH && (player==1 ? world.x>99 : world.x<1)
                 && world.bag.count(TripWorld.RIDGEGLASS)==(player==1 ? 1 : 0), "Lost expedition state");
             if (player==2) {
@@ -342,7 +342,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                 }
                 default -> {
                     super.render();
-                    TripReplay.check(world.bag.count(TripWorld.RIDGEGLASS)==1,"Missed ridgeglass at "+world.x);
+                    TripReplay.check(world.pickWear==1 && world.bag.count(TripWorld.RIDGEGLASS)==1,"Missed ridgeglass at "+world.x);
                     if (world.tile(bench)==TripWorld.BENCH) Gdx.app.exit();
                     return;
                 }
