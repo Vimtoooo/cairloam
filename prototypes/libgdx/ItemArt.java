@@ -39,7 +39,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
-        if (kind<0) return true;
+        if (kind<0 || kind>=TripWorld.BERRIES) return true;
         return switch(kind) {
             case TripWorld.FLINT, TripWorld.AMBER, TripWorld.COPPER, TripWorld.COBALT,
                  TripWorld.RIDGEGLASS, TripWorld.VEINSTONE, TripWorld.TORCH, TripWorld.TRAIL_MARKER -> true;
@@ -64,6 +64,8 @@ final class ItemArt {
         }
         if (sprite(kind)) {
             boolean inside=switch(kind) {
+                case TripWorld.BERRIES -> (dx-5)*(dx-5)+(dy-4)*(dy-4)<32;
+                case TripWorld.MUSHROOM -> y>=2 && (y<=8 && dx<=y+5 || y<14 && dx<=3);
                 case TripWorld.FLINT -> Math.abs(x+y/2-11)<Math.min(4,y/2+1) && y>=1 && y<15;
                 case TripWorld.AMBER -> dx*dx+dy*dy<145;
                 case TripWorld.COPPER -> Math.abs(x+y/3-10)<6 && y>=4 && y<=11;

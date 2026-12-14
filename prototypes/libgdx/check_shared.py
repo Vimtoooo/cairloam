@@ -45,7 +45,7 @@ def connect(stack, port, seat, characters=False, clock=False):
         peer.sendall(bytes([seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
-            assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9)
+            assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10)
             return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
@@ -539,9 +539,10 @@ def main():
         javac = args.jdk / "bin/javac" if args.jdk else "javac"
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
-                        tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
+                        tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
+        subprocess.run([java, "-cp", runtime, "StageBCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "PickCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "FoodCheck", folder], check=True)
         subprocess.run([java, "-cp", runtime, "MaterialAudioCheck"], check=True)

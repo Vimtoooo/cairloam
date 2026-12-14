@@ -12,7 +12,9 @@ final class TripWorld {
     static final int BOX = 7, BENCH = 8, VEINSTONE = 9, TRAIL_MARKER = 10, CHISEL_USES = 4;
     // Foundation is terrain only, outside the inventory material range.
     static final int STONE = 11, TORCH = 12, COPPER = 13, COBALT = 14, WOOD = 15, LEAVES = 16, PLANKS = 17, LAMP = 18, FOUNDATION = 127;
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp"};
+    static final int BERRIES=19, MUSHROOM=20;
+    Meadow meadow=new Meadow();
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -28,17 +30,33 @@ final class TripWorld {
         if (version<WATERWAYS) return "";
         String label="Food "+food+"/"+FULL;
         if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
-        if (food<FULL && hints) label+=bag.count(LEAVES)>=2
+        if (food<FULL && hints && nutrition(bag.kind[hand])>0)
+            label+=(reminders?"   G eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
+        else if (food<FULL && hints) label+=bag.count(LEAVES)>=2
             ? (reminders?"   G eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
         if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        if (version>=HOMESTEAD && hints && reminders) label+="   Right-click soil under berries or mushrooms";
         return label;
     }
 
+    static int nutrition(int kind) {
+        return switch(kind) {
+            case BERRIES,MUSHROOM -> 1;
+            default -> 0;
+        };
+    }
+
     boolean eat() {
-        if (version<WATERWAYS || food==FULL || bag.count(LEAVES)<2) return false;
-        bag.take(LEAVES,2,hand);
+        if (version<WATERWAYS || food==FULL) return false;
+        int kind=bag.kind[hand],gain=nutrition(kind);
+        if (gain>0) bag.take(kind,1,hand);
+        else {
+            if (bag.count(LEAVES)<2) return false;
+            bag.take(LEAVES,2,hand);
+            gain=2;
+        }
         selectSlot(hand);
-        food=Math.min(FULL,food+2);
+        food=Math.min(FULL,food+gain);
         hungerTicks=0;
         return true;
     }
@@ -80,7 +98,7 @@ final class TripWorld {
         return false;
     }
 
-    void advanceClock() { timeOfDay = (timeOfDay+1)%DAY; }
+    void advanceClock() { meadow.ticks++; timeOfDay = (timeOfDay+1)%DAY; }
 
     static int readTime(DataInput in) throws IOException {
         int tick = in.readInt();
@@ -110,7 +128,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, CURRENT = WATERWAYS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, CURRENT = HOMESTEAD;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -151,6 +169,7 @@ final class TripWorld {
         flintCell = new Cell(14, height(14, 1), 1);
         secondFlint = version >= EXPEDITION ? new Cell(16,height(16,1),1) : null;
         glassCell = new Cell(102, height(102, 2), 2);
+        meadow.populate(this);
     }
 
     static int floor(double n) { return (int)Math.floor(n); }
@@ -766,7 +785,7 @@ final class TripWorld {
         }
     }
     boolean place(Cell cell,int material) {
-        if (material<=0 || material>=BLOCK_NAMES.length || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || material>LAMP || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || grazerOccupies(cell)) return false;
         setTile(cell,material);
         if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
@@ -784,7 +803,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int materialLimit() { return version>=ORES ? BLOCK_NAMES.length-1 : TORCH; }
+    int materialLimit() { return version>=HOMESTEAD ? BLOCK_NAMES.length-1 : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();
@@ -849,6 +868,7 @@ final class TripWorld {
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
+            if (version>=HOMESTEAD) meadow.write(out);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -948,6 +968,7 @@ final class TripWorld {
             timeOfDay = format>=9 ? readTime(in) : MORNING;
             if (format>=12) readFood(in);
             if (hasWear) readWear(in); else pickWear=0;
+            if (version>=HOMESTEAD) meadow.read(in,this);
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);

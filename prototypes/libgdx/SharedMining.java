@@ -13,7 +13,7 @@ final class SharedMining {
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11, GATHER_FRAME = 12;
     private final Dig[] digging={new Dig(),new Dig()};
     private int lastPlacementRevision;
 
@@ -84,6 +84,7 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        players[1].meadow=players[0].meadow;
         if (save != null) save.open(players, lastIntent, changes);
         for (int i=0; i<changes.size(); i++)
             if (changes.get(i).kind()!=0) lastPlacementRevision=i+1;
@@ -182,6 +183,9 @@ final class SharedMining {
             if (action==EAT_FRAME) {
                 lastIntent[player]=intent;
                 w.eat();
+            } else if (action==GATHER_FRAME) {
+                lastIntent[player]=intent;
+                if (hit && w.meadow.handles(w,expected)) w.meadow.gather(w,expected);
             } else if (action==HOLD_FRAME) {
                 if (!hit || !w.miningHint(w.tile(expected)).isEmpty() || changes.subList(since,changes.size()).stream().anyMatch(e->e.cell().equals(expected)))
                     dig.cancel();
@@ -263,6 +267,7 @@ final class SharedMining {
         if (action==HOLD_FRAME) snapshot.writeFloat(dig.progress);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
+        if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.
@@ -330,7 +335,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action>=FRAME && action<=EAT_FRAME;
+                boolean frameRequest=action>=FRAME && action<=GATHER_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
