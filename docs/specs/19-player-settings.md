@@ -13,3 +13,11 @@ The owner requested expanded settings on 2026-12-13 as the first Stage A feature
 Run the [desktop menu checks](../../prototypes/libgdx/check_home.py) after packaging. Use disposable preferences and worlds. A shared seat cannot save the host's world from this menu.
 
 On JDK 25 the offline package, `python prototypes/libgdx/check_home.py` and `python scripts/check_docs.py` passed. The solo test checked time, identity and failed Save now. The guest remained connected while changing sensitivity.
+
+## Camera and readability
+
+- **F9-AC2.** In either mode change vertical field of view (50–110 degrees, default 70), sensitivity (50–200%, default 100%) and vertical inversion (default off). Resume and check projection and look direction. With hand bob on, reduced motion suppresses bob and softens swings while keeping mining progress visible. Reduced motion defaults off.
+- **F9-AC4.** Toggle crosshair, coordinates, gameplay hints and control reminders separately. All default on. With all off, health, hunger, starvation and errors remain visible.
+- **F9-AC5.** Exit and reopen with the same preferences directory. Check saved values and category reset isolation.
+
+The packaged home checks passed with solo and guest camera changes, cancellation and confirmation of a category reset and restart. Visual comfort and HUD readability still need a player check.

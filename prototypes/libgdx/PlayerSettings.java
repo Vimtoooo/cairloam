@@ -3,14 +3,22 @@ import java.util.*;
 /** Preferences belong to this desktop, independently of the world and the host. */
 final class PlayerSettings {
     enum Group {
-        VIDEO("Video"), CONTROLS("Controls");
+        VIDEO("Video"), CONTROLS("Controls"), ACCESSIBILITY("Accessibility"), INTERFACE("Interface");
         final String label;
         Group(String label) { this.label=label; }
     }
 
     enum Option {
         FULLSCREEN(Group.VIDEO,"fullscreen","Display",false),
-        SENSITIVITY(Group.CONTROLS,"lookScale","Mouse sensitivity",1,.5,2,.25);
+        FOV(Group.VIDEO,"fieldOfView","Field of view",70,50,110,5),
+        SENSITIVITY(Group.CONTROLS,"lookScale","Mouse sensitivity",1,.5,2,.25),
+        INVERT(Group.CONTROLS,"invertY","Invert Y",false),
+        BOB(Group.ACCESSIBILITY,"handBob","Hand bobbing",true),
+        REDUCED(Group.ACCESSIBILITY,"reducedMotion","Reduced motion",false),
+        CROSSHAIR(Group.INTERFACE,"crosshair","Crosshair",true),
+        COORDINATES(Group.INTERFACE,"coordinates","Coordinates",true),
+        HINTS(Group.INTERFACE,"gameplayHints","Gameplay hints",true),
+        REMINDERS(Group.INTERFACE,"controlReminders","Control reminders",true);
 
         final Group group;
         final String key,label;
@@ -46,6 +54,11 @@ final class PlayerSettings {
     double value(Option option) { return values.getOrDefault(option,option.initial); }
     boolean enabled(Option option) { return value(option)!=0; }
     double sensitivity() { return .002*value(Option.SENSITIVITY); }
+
+    double verticalSensitivity() { return enabled(Option.INVERT)?-sensitivity():sensitivity(); }
+    float fieldOfView() { return (float)value(Option.FOV); }
+    boolean bobbing() { return enabled(Option.BOB) && !enabled(Option.REDUCED); }
+    float swingScale() { return enabled(Option.REDUCED)?.25f:1; }
 
     void adjust(Option option,int direction) {
         double next=option.step==0 ? 1-value(option) : value(option)+direction*option.step;

@@ -100,9 +100,28 @@ public class HomeDesktopCheck extends HomeDesktop {
         renderHome();
         TripReplay.check(solo==session && solo.world.timeOfDay==pausedTime && solo.prefs.sensitivity()==.003,"Solo changed while paused");
         choose("Decrease sensitivity");
+        choose("Invert Y: Off");
+        TripReplay.check(solo.prefs.verticalSensitivity()<0,"Invert Y ignored");
+        choose("Back"); choose("Video"); choose("Increase field of view");
+        choose("Back"); choose("Accessibility");
+        choose("Reduced motion: Off");
+        TripReplay.check(!solo.hands.prefs.bobbing() && solo.hands.prefs.swingScale()==.25f,"Reduced motion");
+        choose("Restore defaults"); choose("Cancel");
+        TripReplay.check(!prefs.bobbing(),"Cancelled reset changed motion");
+        choose("Restore defaults"); choose("Restore defaults");
+        TripReplay.check(prefs.bobbing() && prefs.fieldOfView()==75 && prefs.verticalSensitivity()<0,"Cross-category reset");
+        choose("Back"); choose("Interface");
+        choose("Coordinates: On"); choose("Crosshair: On");
+        choose("Gameplay hints: On"); choose("Control reminders: On");
+        TripReplay.check(!prefs.enabled(PlayerSettings.Option.HINTS) && !prefs.enabled(PlayerSettings.Option.REMINDERS)
+            && !prefs.enabled(PlayerSettings.Option.COORDINATES) && !prefs.enabled(PlayerSettings.Option.CROSSHAIR),"Interface toggles");
+        choose("Restore defaults"); choose("Restore defaults");
         menu.stage.keyDown(Input.Keys.ESCAPE);
         menu.stage.keyDown(Input.Keys.ESCAPE);
         TripReplay.check(page.equals("pause"),"Settings returned to title");
+        choose("Resume"); solo.updateCamera();
+        TripReplay.check(solo.camera.fieldOfView==75 && Gdx.input.isCursorCatched(),"Camera or capture lost");
+        pauseSolo();
         choose("Save now"); expectNote("Saved.");
         TripReplay.check(solo==session && page.equals("pause"),"Save now closed session");
         Path stage = first.resolveSibling("world.save.tmp");
@@ -235,6 +254,7 @@ public class HomeDesktopCheck extends HomeDesktop {
             }
             if (reopening) {
                 TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY) == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
+                TripReplay.check(prefs.fieldOfView()==75 && prefs.verticalSensitivity()<0,"Comfort preferences lost on restart");
                 choose("Settings"); choose("Video"); choose("Display: Fullscreen"); choose("Back");
                 TripReplay.check(!Gdx.graphics.isFullscreen(),"Could not restore windowed mode");
                 choose("Back");

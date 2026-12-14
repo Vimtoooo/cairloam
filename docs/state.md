@@ -1,6 +1,6 @@
 # Current state
 
-**Active work · [F9 player settings](specs/19-player-settings.md).** Stage A starts with pause navigation, a Controls guide and solo Save now. Next, add video, controls, accessibility and interface preferences, then integrate F2 audio. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
+**Active work · [F9 player settings](specs/19-player-settings.md).** Stage A starts with pause navigation, a Controls guide and solo Save now. Video, controls, accessibility and interface preferences passed the home checks. Next, integrate F2 audio. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
 **Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. The code and automated evidence are ready for review. M3.4 and FOOD-AC4 remain open. No phase change or new feature batch has been approved.
 

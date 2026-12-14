@@ -22,12 +22,14 @@ final class TripWorld {
     static final int FULL=6, MEAL_TICKS=3600, STARVE_TICKS=1800;
     int food=FULL, hungerTicks;
 
-    String foodLabel() {
+    String foodLabel() { return foodLabel(true,true); }
+
+    String foodLabel(boolean hints,boolean reminders) {
         if (version<WATERWAYS) return "";
         String label="Food "+food+"/"+FULL;
         if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
-        if (food<FULL) label+=bag.count(LEAVES)>=2
-            ? "   G eat greens (2 leaves)" : "   Gather 2 alder leaves";
+        if (food<FULL && hints) label+=bag.count(LEAVES)>=2
+            ? (reminders?"   G eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
         if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
         return label;
     }
