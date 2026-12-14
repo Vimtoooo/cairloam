@@ -114,6 +114,9 @@ class SharedDesktop extends ApplicationAdapter {
             keys = 0;
             action = Interaction.LOOK;
         }
+        if (action==Interaction.MINE && ray!=null) {
+            if (dig.blocked(world,ray.cell())) ray=null;
+        } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
         boolean swap = pack != null && pack.pendingSwap >= 0;
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
@@ -241,14 +244,17 @@ class SharedDesktop extends ApplicationAdapter {
         if (captured && !click && !rightClick && Gdx.input.isKeyJustPressed(Input.Keys.U)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
         boolean eat=captured && Gdx.input.isKeyJustPressed(Input.Keys.G);
-        if (!eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
+        boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
+        boolean released=!holding && (dig.progress>0 || !dig.hint.isEmpty());
+        if (!released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
         try {
             Interaction action = Interaction.LOOK;
             if (eat) action=Interaction.EAT;
-            else if (captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT)) action = Interaction.MINE;
+            else if (holding) action = Interaction.MINE;
             else if (captured && rightClick) action = Interaction.PLACE;
-            if (action==Interaction.MINE || action==Interaction.PLACE) hands.swing(action==Interaction.MINE);
+            if (action==Interaction.PLACE) hands.swing(false);
             exchange(keys,action);
+            if (dig.progress>0) hands.holdStroke();
             nextPoll = System.nanoTime() + 16_666_667L;
         } catch (IOException ex) {
             disconnected = "Host disconnected. Close this window to leave.";
@@ -258,6 +264,7 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     String routeHint() {
+        if (!dig.hint.isEmpty()) return dig.hint;
         if (world.swimming()) return "Swimming   |   Space to surface or climb out   |   Shift to dive";
         String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;

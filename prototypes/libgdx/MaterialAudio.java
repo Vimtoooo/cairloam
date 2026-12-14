@@ -9,6 +9,7 @@ final class MaterialAudio {
     interface Sink { void play(String key, float volume); }
     Sink sink=this::play;
     private final Map<String,Sound[]> samples=new HashMap<>();
+    private final Map<String,Integer> previous=new HashMap<>();
     private final long[] heard=new long[3];
 
     void load() {
@@ -28,11 +29,19 @@ final class MaterialAudio {
         }
     }
 
+    int variation(String key) {
+        int last=previous.getOrDefault(key,-1);
+        var rng=ThreadLocalRandom.current();
+        int next=last<0 ? rng.nextInt(3) : (last+1+rng.nextInt(2))%3;
+        previous.put(key,next);
+        return next;
+    }
+
     private void play(String key,float volume) {
         var variants=samples.get(key);
         if (variants==null) return;
         var rng=ThreadLocalRandom.current();
-        variants[rng.nextInt(3)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
+        variants[variation(key)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
     }
 
     void close() {
@@ -41,6 +50,7 @@ final class MaterialAudio {
                 sound.stop();
                 sound.dispose();
             }
+        previous.clear();
         samples.clear();
     }
 

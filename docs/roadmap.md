@@ -1,6 +1,8 @@
 # Cairloam development roadmap
 
-**Merged on 2026-12-13.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) reached main in PRs #48 through #54. The merged tree at `d9a2fa6` matches the tested feature branch at `9e71a50`. Next, playtest a disposable generator 9 expedition for sound quality, movement feel and hunger balance.
+**Current iteration · Stabilization in review.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
+
+**Merged on 2026-12-13.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) reached main in PRs #48 through #54. The merged tree at `d9a2fa6` matches the tested feature branch at `9e71a50`.
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
@@ -23,6 +25,23 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 **Phase 2 follow-up.** The [ridgeglass discovery](specs/03-ridge-survival.md) and [workbench balance](specs/07-craft-and-harvest.md) sessions still await human observations.
 
 **B1 · Build with the terrain.** Merged. Mine available materials, select a stack and place blocks under the world, tool and occupancy rules. See the [specification and checks](specs/04-block-interactions.md).
+
+## Future feature proposals
+
+Requested for handoff on 2026-12-13. Each row is a proposed player outcome and first acceptance check. These rows do not advance phases. Choose one outcome after reviewing human evidence and confirming product scope with the owner. Keep feature PRs separate and follow the [merge rule](../AGENTS.md#delivery-loop).
+
+| Stage | ID and feature | Proposed first check |
+|---|---|---|
+| A · Polish | F1 · Mining depth | Anchor cracks to the hit face. Compare break times with two valid tools. Cancel without spending durability or awarding a drop. Resolve how wear fits the existing permanent pick before changing saves. |
+| A · Polish | F2 · Audio settings | Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
+| B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
+| B · Survival | F4 · Passive animals | Observe roaming around water and fences. Have two players gather the same animal resource and verify one award and consistent recovery. |
+| C · World | F5 · Dynamic water | Extend the current six-cell flow, render transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
+| C · World | F6 · Expanded weather | Compare storm, fog and lightning timing for both clients. Confirm gameplay effects with the owner before adding hazards. Check cover and the transition back to clear skies. |
+| C · World | F7 · Building pieces | Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
+| C · World | F8 · Navigation | Explore, mark a landmark, place a waypoint and return after reopening. Verify unexplored terrain stays hidden. Decide map sharing before adding shared persistence. |
+
+Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. The [current state](state.md#recommended-order) lists the same sequence.
 
 ## Milestone 3 · Ridge survival
 

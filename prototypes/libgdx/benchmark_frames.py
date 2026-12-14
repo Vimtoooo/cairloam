@@ -12,6 +12,28 @@ HERE = Path(__file__).resolve().parent
 PACKAGE = HERE / "build/desktop"
 
 
+def expedition(args, java, classpath):
+    javac = args.jdk / "bin/javac" if args.jdk else "javac"
+    subprocess.run([javac, "--release", "21", "-cp", classpath, "-d", args.output,
+                    HERE.parents[1] / "tests/ExpeditionProfile.java"], check=True)
+    for name in ("run1", "run2"):
+        folder = args.output / name
+        memory = folder / "memory.json"
+        prefix = [sys.executable, HERE.parents[1] / "scripts/measure_windows_memory.py",
+                  memory] if args.memory else []
+        result = subprocess.run([*prefix, java, "--enable-native-access=ALL-UNNAMED",
+                                 "-cp", os.pathsep.join((classpath, str(args.output))),
+                                 "ExpeditionProfile", folder], text=True, capture_output=True, timeout=180)
+        (args.output / f"{name}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
+        result.check_returncode()
+        if not any(line.startswith("Graphics: ") and args.adapter.lower() in line.lower()
+                   for line in result.stdout.splitlines()):
+            sys.exit(f"Unexpected graphics adapter in {name}")
+        print(name, result.stdout, end="")
+        if args.memory:
+            print(memory.read_text(encoding="utf-8"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory for disposable saves and raw timings")
@@ -19,10 +41,13 @@ def main():
     parser.add_argument("--adapter", default="", help="expected substring in the reported OpenGL renderer")
     parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
     parser.add_argument("--profile", action="store_true", help="measure movement ticks and visible edits")
+    parser.add_argument("--expedition", action="store_true", help="profile mining, weather, food and swimming with audio")
     parser.add_argument("--ridge", action="store_true", help="repeat the M2 out-and-back route twice")
     parser.add_argument("--mesh-edge", type=int, choices=(8, 16), help="ridge terrain mesh width in blocks")
     parser.add_argument("--cull", action="store_true", help="skip ridge columns outside the camera frustum")
     args = parser.parse_args()
+    if args.expedition and (args.profile or args.ridge):
+        parser.error("Choose only one benchmark route")
     if (args.mesh_edge or args.cull) and not args.ridge:
         parser.error("--mesh-edge and --cull require --ridge")
     jar = PACKAGE / "first-trip-1.0.jar"
@@ -31,6 +56,8 @@ def main():
     java = args.jdk / "bin/java" if args.jdk else "java"
     classpath = os.pathsep.join(map(str, [jar, PACKAGE / "dependency/*"]))
     args.output.mkdir(parents=True, exist_ok=False)
+    if args.expedition:
+        return expedition(args, java, classpath)
     graphics = None
     if args.ridge and args.profile:
         parser.error("--profile measures the first trip")

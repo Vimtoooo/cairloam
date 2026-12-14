@@ -8,6 +8,16 @@ public class MaterialAudioCheck {
     public static void main(String[] args) throws Exception {
         var fixture=new JsonReader().parse(MaterialAudioCheck.class.getResourceAsStream("/m1-trip.json"));
         var audio=new MaterialAudio();
+        int last=audio.variation("soil-step");
+        for (int i=0;i<128;i++) {
+            audio.variation("stone-place");
+            int next=audio.variation("soil-step");
+            require(next>=0 && next<3 && next!=last);
+            last=next;
+        }
+        float fade=Ambience.fade(1,.15f,.05f);
+        require(fade<1 && fade>.15f && Ambience.fade(fade,1,.05f)>fade);
+        require(Math.abs(Ambience.fade(fade,.15f,.05f)-Ambience.fade(1,.15f,.1f))<.0001);
         audio.load(); // headless
         var events=new ArrayList<String>();
         audio.sink=(key,gain)->events.add(key);
@@ -61,6 +71,14 @@ public class MaterialAudioCheck {
         require(dig.hold(above,TripWorld.SOIL,500_000_000)<.01);
         require(dig.hold(above,TripWorld.SOIL,800_000_000)==1);
         require(dig.hold(above,TripWorld.SOIL,1_200_000_000)<.01);
+        w.setTile(above,TripWorld.STONE);
+        require(dig.blocked(w,above) && dig.progress==0 && dig.hint.contains("pick"));
+        w.pick=true;
+        require(!dig.blocked(w,above) && dig.hint.isEmpty());
+        require(dig.hold(above,TripWorld.STONE,1_500_000_000)<.01);
+        require(dig.hold(above,TripWorld.STONE,1_750_000_000)<.5);
+        require(dig.hold(above,TripWorld.STONE,2_000_000_000)<1);
+        require(dig.hold(above,TripWorld.STONE,2_300_000_000L)==1);
         var lake=new TripWorld(fixture,41027,TripWorld.WATERWAYS);
         require(lake.water(15,6,-32) && lake.water(16,6,-32));
         require(!new TripWorld(fixture,41027,8).water(16,6,-32));
@@ -82,7 +100,19 @@ public class MaterialAudioCheck {
         lake.x=16.5; lake.y=4; lake.z=-31.5;
         for (int i=0;i<90;i++) lake.playerStep(0,0,0,false,false,false);
         require(lake.swimming() && lake.y>5.7 && lake.stepSound.number()==0);
-        for (int i=0;i<220 && lake.z<bank+.5;i++) lake.playerStep(1,0,Math.PI/2,false,false,true);
+        for (int i=0;i<150;i++) {
+            lake.playerStep(0,0,0,false,false,true);
+            require(lake.swimming() && lake.y<7);
+        }
+        require(lake.y>=6.5 && !lake.submerged());
+        for (int i=0;i<65;i++) lake.playerStep(0,0,0,false,true,false);
+        require(lake.submerged() && lake.y>=4);
+        var lintel=new TripWorld.Cell(16,8,bank);
+        lake.setTile(lintel,TripWorld.STONE);
+        for (int i=0;i<260;i++) lake.playerStep(1,0,Math.PI/2,false,false,true);
+        require(lake.z<bank && lake.y<7 && !lake.blocked(lake.x,lake.y,lake.z));
+        lake.setTile(lintel,0);
+        for (int i=0;i<260 && lake.z<bank+.5;i++) lake.playerStep(1,0,Math.PI/2,false,false,true);
         for (int i=0;i<60;i++) lake.playerStep(0,0,0,false,false,false);
         require(!lake.swimming() && lake.y==7 && lake.z>bank && lake.verticalSpeed==0);
         var rain=new TripWorld(fixture,41027,TripWorld.CURRENT);
@@ -98,6 +128,8 @@ public class MaterialAudioCheck {
             guest.playerStep(1,0,0,true,false,false);
         }
         require(Math.abs(guest.x-rain.x-1.5)<1e-6);
+        require(guest.foodLabel().contains("Sheltered") && rain.foodLabel().contains("Rain slows sprint"));
+        require(guest.hungerTicks==rain.hungerTicks && rain.hungerTicks==60);
         rain.timeOfDay+=2*TripWorld.HOUR;
         require(rain.rain()==0);
         audio.close();

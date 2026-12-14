@@ -24,8 +24,12 @@ final class TripWorld {
 
     String foodLabel() {
         if (version<WATERWAYS) return "";
-        return "Food "+food+"/"+FULL+"   "+(food==FULL?"":bag.count(LEAVES)>=2
-            ?"G eat alder greens (2 leaves)": "Gather 2 alder leaves for greens");
+        String label="Food "+food+"/"+FULL;
+        if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
+        if (food<FULL) label+=bag.count(LEAVES)>=2
+            ? "   G eat greens (2 leaves)" : "   Gather 2 alder leaves";
+        if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        return label;
     }
 
     boolean eat() {
@@ -277,6 +281,8 @@ final class TripWorld {
         return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake")) && tile(c)==0;
     }
 
+    boolean submerged() { return water(floor(x),floor(y+(crouched?.78:1.6)),floor(z)); }
+
     boolean swimming() { return water(floor(x),floor(y+.08),floor(z)); }
 
     int support() {
@@ -293,13 +299,14 @@ final class TripWorld {
 
     void playerStep(int forward, int right, double yaw, boolean sprint, boolean sneak, boolean jump) {
         crouched = sneak || blocked(x, y, z, 1.8);
+        boolean wet=swimming();
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
-        if (speed>5 && rain()>0 && !sheltered() && !swimming()) speed-=1.5*rain();
+        if (speed>5 && !wet && rain()>0 && !sheltered()) speed-=1.5*rain();
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
         double startX=x, startZ=z;
-        boolean grounded = !swimming() && verticalSpeed==0 && blocked(x,y-.001,z);
+        boolean grounded = !wet && verticalSpeed==0 && blocked(x,y-.001,z);
         move(step * (forward*Math.cos(yaw) - right*Math.sin(yaw)),
-            step * (forward*Math.sin(yaw) + right*Math.cos(yaw)), jump);
+            step * (forward*Math.sin(yaw) + right*Math.cos(yaw)), jump, wet);
         double distance=Math.hypot(x-startX,z-startZ);
         if (!grounded || verticalSpeed!=0 || distance>.126) {
             stride=0;
@@ -328,17 +335,33 @@ final class TripWorld {
     }
 
     void move(double dx, double dz, boolean jump) {
-        boolean wet=swimming();
+        move(dx,dz,jump,swimming());
+    }
+
+    private void move(double dx,double dz,boolean jump,boolean wet) {
         if (wet) {
             dx*=.56;
             dz*=.56;
-            if (landscape.at(floor(x),floor(z)).region().equals("River")) dx+=.012;
+            // Only lift onto a bank when moving against a clear, supported lip.
+            double lip=floor(y+.08)+1;
+            if (jump && lip-y<=.5 && (dx!=0 || dz!=0) && blocked(x+dx,y,z+dz)
+                    && !blocked(x,lip,z) && !blocked(x+dx,lip,z+dz)
+                    && blocked(x+dx,lip-.001,z+dz)) {
+                y=lip;
+                verticalSpeed=0;
+                wet=false;
+                jump=false;
+            }
+            if (wet && landscape.at(floor(x),floor(z)).region().equals("River")) dx+=.012;
         }
         boolean guardEdge = !wet && crouched && !jump && blocked(x, y - .001, z);
         if (!blocked(x + dx, y, z) && (!guardEdge || blocked(x + dx, y - .001, z))) x += dx;
         if (!blocked(x, y, z + dz) && (!guardEdge || blocked(x, y - .001, z + dz))) z += dz;
         if (wet) {
-            verticalSpeed=jump?6.8:crouched?-2:water(floor(x),floor(y+1.2),floor(z))?2:0;
+            // Stop just below the surface, including in a single flooded cell.
+            if (jump) verticalSpeed=water(floor(x),floor(y+.45),floor(z))?3:0;
+            else if (crouched) verticalSpeed=-2;
+            else verticalSpeed=water(floor(x),floor(y+1.2),floor(z))?2:0;
         } else {
             if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
             verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
@@ -645,11 +668,19 @@ final class TripWorld {
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
+    String miningHint(int kind) {
+        if (kind==FOUNDATION) return "Solid foundation.";
+        if (kind==COBALT && !copperPick) return "Upgrade to a copper pick at a bench.";
+        if (needsPick(kind) && (!pick || chiselEquipped))
+            return pick ? "Press T to equip your pick." : "A flint pick is required.";
+        if (kind==VEINSTONE && (!chiselEquipped || chiselUses<=0))
+            return chiselUses==0 ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
+        return "";
+    }
+
     void mine(Cell cell) {
         int kind = tile(cell);
-        if (kind == 0 || cell.y == minY || (needsPick(kind) && (!pick || chiselEquipped))) return;
-        if (kind == COBALT && !copperPick) return;
-        if (kind == VEINSTONE && (!chiselEquipped || chiselUses <= 0)) return;
+        if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
         if (bag.add(kind,1)==0) return;
         if (kind==VEINSTONE) chiselUses--;
         setTile(cell, 0);

@@ -168,11 +168,7 @@ public final class TripDesktop extends ApplicationAdapter {
             audio.edit(target,before,world.tile(target),world);
             if (!place) dust.chips(target,before);
             terrain.refresh(target);
-        } else if (!place && target.y() == world.minY) message = "Solid foundation.";
-        else if (!place && before==TripWorld.COBALT && !world.copperPick) message="Upgrade to a copper pick at a bench.";
-        else if (!place && world.needsPick(before) && (!world.pick || world.chiselEquipped)) message = world.pick ? "Press T to equip your pick." : "A flint pick is required.";
-        else if (!place && before == TripWorld.VEINSTONE && (!world.chiselEquipped || world.chiselUses<=0)) message = world.chiselUses == 0
-            ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
+        } else if (!place && !world.miningHint(before).isEmpty()) message=world.miningHint(before);
         else if (!place) message = "Pack full. Free a slot to harvest.";
         else if (place) message = world.bag.count(world.selected) == 0 ? "Selected stack is empty." : "No room to place here.";
         return target;
@@ -215,13 +211,13 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
-        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Starving! Eat alder greens." : world.lastContact+" hit! Step away.";
+        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.G)) world.eat();
+            if (Gdx.input.isKeyJustPressed(Input.Keys.G) && world.eat()) message="";
             if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
                 key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
             if (Gdx.input.isKeyJustPressed(Input.Keys.F)) world.act(world.lastIntent+1,"collect",null);
@@ -230,9 +226,12 @@ public final class TripDesktop extends ApplicationAdapter {
                 var d=camera.direction;
                 var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
                 if (ray==null) dig.cancel();
-                else if (dig.hold(ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
-                    edit(false,world.lastIntent+1);
-                    dig.cancel();
+                else if (!dig.blocked(world,ray.cell())) {
+                    hands.holdStroke();
+                    if (dig.hold(ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
+                        targetBlock(false,false,world.lastIntent+1);
+                        dig.cancel();
+                    }
                 }
             } else dig.cancel();
             if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) edit(true,world.lastIntent+1);
@@ -296,7 +295,7 @@ public final class TripDesktop extends ApplicationAdapter {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
         dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
-        String objective = world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
+        String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
         font.draw(hud,(exploration ? ExpeditionGuide.bearing(yaw)+"   " : "") + "x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)

@@ -7,3 +7,7 @@ The owner chose hold-to-mine on 2026-12-13. Hold the left mouse button over a bl
 - **DIG-AC3.** Reopen an interrupted hold. Progress is transient. Existing console and replay commands still exercise individual committed actions.
 
 JDK 25 offline packaging, [timing checks](../../tests/MaterialAudioCheck.java) and `python prototypes/libgdx/check_shared.py --rendered` passed. The crack is a screen-space indicator on the aiming point. Visual feel still needs review.
+
+## Feedback and release
+
+**DIG-AC4.** Hold on stone with bare hands. Show the pick requirement immediately, with no cracking or harvest. Equip the pick and start fresh. The 800 ms hold still applies. During a valid hold, successive local swings must finish between strokes even when the shared client polls many times. Releasing sends a cancellation on the next input frame. [Headless checks](../../tests/MaterialAudioCheck.java) passed tool gating and timing. Physical feel remains open.

@@ -1,5 +1,6 @@
 """Start an observed M3 or B4 ridge session with a fresh, isolated save on Windows."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -15,6 +16,9 @@ OBSERVATIONS = {
         "Flint discovered and mined",
         "Pick crafted and used on ridgeglass",
         "Returned to the meadow with ridgeglass",
+        "Time to first leaves and first meal, if reached",
+        "Food remaining at return or stop, unintended deaths and their causes",
+        "Any pauses at the hunger warning, weather cue or tool requirement",
     ),
     "b4": (
         "Bench crafted, placed and opened (time and soil trips)",
@@ -26,10 +30,10 @@ OBSERVATIONS = {
 }
 
 
-def prepare_session(task, folder, seed):
+def prepare_session(task, folder, seed, build=""):
     folder.mkdir(parents=True, exist_ok=False)
     notes = [
-        f"# {task.upper()} ridge playtest", "", f"Seed: {seed}", "Build revision:",
+        f"# {task.upper()} ridge playtest", "", f"Seed: {seed}", "Build revision:", f"Packaged JAR SHA-256: {build}",
         "Prior experience with Cairloam:", "", "## Goal to read to the player",
         "", PROMPTS[task], "", "## Observer notes", "",
         "For each step record elapsed time, the cue or action observed, and any hint given.",
@@ -37,6 +41,21 @@ def prepare_session(task, folder, seed):
         "",
     ]
     notes.extend(f"- {item}:" for item in OBSERVATIONS[task])
+    if task == "m3":
+        notes.extend([
+            "", "## After the discovery task only", "",
+            "Finish recording the unaided outcome before asking questions. Keep names out of notes.",
+            "- What felt comfortable or uncomfortable about the camera and movement?",
+            "- What did you expect when you released the mining button or changed targets?",
+            "- Which sounds helped, repeated too often or masked another action?",
+            "- What did you notice about food, health and changes in speed?",
+            "", "## Separate guided follow-up", "",
+            "Mark skipped checks as unobserved. Keep these results separate from discovery.",
+            "- Compare walking, digging and placing soil, stone and alder. Record confusing pairs.",
+            "- Compare rain in the open, under a roof and underwater. Return to title and check silence.",
+            "- Try the lake at X 16, Z -32. Record visibility, diving, surfacing and exit attempts.",
+            "- Cross the river around Z 29. Record drift, control and any trapped positions.",
+        ])
     (folder / "observations.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
 
 
@@ -55,7 +74,9 @@ def main():
         parser.error("Package the Java desktop client with Maven first")
     folder = args.session.resolve()
     try:
-        prepare_session(args.task, folder, args.seed)
+        with jar.open("rb") as source:
+            build = hashlib.sha256(source.read()).hexdigest()
+        prepare_session(args.task, folder, args.seed, build)
     except FileExistsError:
         parser.error("session directory already exists; choose a new directory")
     print(PROMPTS[args.task], flush=True)

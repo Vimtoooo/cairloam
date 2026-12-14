@@ -52,6 +52,9 @@ final class FirstPerson {
         return lift;
     }
 
+    // A continuous hold starts the next stroke only after the last arc finishes.
+    void holdStroke() { if (progress>=1) swing(true); }
+
     void swing(boolean mine) { progress=0; mining=mine; }
 
     void draw(TripWorld w,PixelAtlas atlas,ModelBatch batch) {

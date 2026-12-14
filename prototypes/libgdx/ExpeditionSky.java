@@ -42,7 +42,7 @@ final class ExpeditionSky {
 
     void precipitation(SpriteBatch batch,TripWorld w) {
         float intensity=w.rain();
-        boolean submerged=w.water(TripWorld.floor(w.x),TripWorld.floor(w.y+(w.crouched?.78:1.6)),TripWorld.floor(w.z));
+        boolean submerged=w.submerged();
         if (!submerged && (intensity==0 || w.sheltered())) return;
         int width=Gdx.graphics.getWidth(),height=Gdx.graphics.getHeight();
         batch.begin();
