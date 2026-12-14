@@ -187,6 +187,7 @@ class HomeDesktop extends ApplicationAdapter {
     }
 
     void pauseSolo() {
+        solo.dig.cancel();
         page = "pause";
         menu.page("Paused",this::resumeSolo);
         if (solo.exploration) menu.note("Seed " + solo.world.seed);

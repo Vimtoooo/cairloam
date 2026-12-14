@@ -31,6 +31,7 @@ public final class TripDesktop extends ApplicationAdapter {
     RidgeGrazer grazer;
     private NightWatch watch;
     WorldDust dust;
+    final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
     final MaterialAudio audio=new MaterialAudio();
     boolean exploration;
@@ -183,6 +184,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
             pack.resetPattern();
             pack.container = null;
+            dig.cancel();
             pack.toggleInventory();
             accumulator = 0;
             return;
@@ -216,12 +218,22 @@ public final class TripDesktop extends ApplicationAdapter {
         if (world.health < previousHealth) message = world.lastContact+" hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
+        if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
                 key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
             if (Gdx.input.isKeyJustPressed(Input.Keys.F)) world.act(world.lastIntent+1,"collect",null);
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) edit(false,world.lastIntent+1);
+            if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+                var p=camera.position;
+                var d=camera.direction;
+                var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
+                if (ray==null) dig.cancel();
+                else if (dig.hold(ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
+                    edit(false,world.lastIntent+1);
+                    dig.cancel();
+                }
+            } else dig.cancel();
             if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) edit(true,world.lastIntent+1);
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
@@ -281,6 +293,7 @@ public final class TripDesktop extends ApplicationAdapter {
     private void drawStatus() {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
+        dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         String objective = exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
@@ -316,6 +329,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     void release() {
+        dig.dispose();
         ambience.close();
         audio.close();
         if (terrain != null) terrain.dispose();

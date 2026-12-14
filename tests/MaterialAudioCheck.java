@@ -53,6 +53,14 @@ public class MaterialAudioCheck {
         require(Ambience.foliageNear(w) && !w.sheltered());
         w.setTile(above,TripWorld.STONE);
         require(!Ambience.foliageNear(w) && w.sheltered());
+        var dig=new Dig();
+        dig.hold(cell,TripWorld.SOIL,0);
+        require(dig.hold(cell,TripWorld.SOIL,250_000_000)<1);
+        require(dig.hold(above,TripWorld.SOIL,310_000_000)<.01);
+        dig.cancel();
+        require(dig.hold(above,TripWorld.SOIL,500_000_000)<.01);
+        require(dig.hold(above,TripWorld.SOIL,800_000_000)==1);
+        require(dig.hold(above,TripWorld.SOIL,1_200_000_000)<.01);
         audio.close();
         System.out.println("Material samples, gait, occluded movement, snapshot baseline and edit counts passed.");
     }

@@ -35,6 +35,7 @@ class SharedDesktop extends ApplicationAdapter {
     private SpriteBatch hud;
     private NightWatch watch;
     WorldDust dust;
+    final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
     final MaterialAudio audio=new MaterialAudio();
     private boolean live;
@@ -118,7 +119,7 @@ class SharedDesktop extends ApplicationAdapter {
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
         boolean transfer = box && pack.pendingTransfer != null;
         int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
-            : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : SharedMining.EDIT_FRAME;
+            : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
         out.writeByte(frame);
         out.writeInt(transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
@@ -186,6 +187,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.selectSlot(belt);
         for (int seat=1; seat<=2; seat++)
             audio.step(seat,MaterialAudio.read(in),world,live && (seat==player || peerPresent));
+        dig.progress=frame==SharedMining.HOLD_FRAME ? in.readFloat() : 0;
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
             var edit = SharedEdit.read(in,true);
@@ -240,7 +242,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
         try {
             Interaction action = Interaction.LOOK;
-            if (captured && click) action = Interaction.MINE;
+            if (captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT)) action = Interaction.MINE;
             else if (captured && rightClick) action = Interaction.PLACE;
             if (action!=Interaction.LOOK) hands.swing(action==Interaction.MINE);
             exchange(keys,action);
@@ -295,6 +297,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas(),models);
         hud.setProjectionMatrix(projection);
         hud.begin();
+        if (!pack.open) dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
@@ -333,6 +336,7 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     public void dispose() {
+        dig.dispose();
         ambience.close();
         audio.close();
         closeSocket();
