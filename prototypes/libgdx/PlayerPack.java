@@ -84,6 +84,7 @@ final class PlayerPack {
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
         if (r.woodcraft() && w.version<TripWorld.GROVES) return false;
+        if (r==TripWorld.Recipe.SHARPEN && w.version<2) return false;
         if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
         return (!r.bench || bench(w)) && (w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT));
     }
