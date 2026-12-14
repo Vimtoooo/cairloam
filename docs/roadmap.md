@@ -30,7 +30,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 ## Stage B survival
 
-**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. Implementation approved in six feature PRs. All six features are implemented. Integration checks are in progress. Tuning remains provisional.
+**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. Implementation approved in six feature PRs. Six draft changes are ready for review. Gameplay balance and discovery still need player feedback. Tuning remains provisional.
 
 ### F3 food production
 
@@ -46,7 +46,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 ### Stage B verification
 
-Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. Use separate draft PRs in the order above, each targeting main once its dependencies land.
+Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. The six drafts target main directly. Review and merge them in order so each diff narrows as its dependencies land.
 
 ## Future feature proposals
 
@@ -57,8 +57,8 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Merged with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
 | A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Verified face cracks, tool timing, dull picks, sharpening and per-seat wear. Belt and pack feedback checked. Merged and verified. Playtest maintenance costs and mining feel. |
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
-| B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
-| B · Survival | F4 · Passive animals | Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
+| B · Survival | [F3 · Food production](specs/21-survival.md) | In review. Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
+| B · Survival | [F4 · Passive animals](specs/21-survival.md) | In review. Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
 | C · World | F5 · Dynamic water | Extend the current six-cell flow, render transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
 | C · World | F6 · Expanded weather | Compare storm, fog and lightning timing for both clients. Confirm gameplay effects with the owner before adding hazards. Check cover and the transition back to clear skies. |
 | C · World | F7 · Building pieces | Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
