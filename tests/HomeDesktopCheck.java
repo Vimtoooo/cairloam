@@ -280,6 +280,7 @@ public class HomeDesktopCheck extends HomeDesktop {
             if (direct) {
                 if (solo!=null) {
                     TripReplay.check(solo.world.seed==123,"Direct seed");
+                    CrackCheck.check(solo.models);
                     pauseSolo();
                 } else {
                     TripReplay.check(shared!=null && shared.player==2 && shared.world.seed==123,"Direct join");

@@ -107,6 +107,7 @@ class SharedDesktop extends ApplicationAdapter {
         }
         if (action==Interaction.MINE && ray!=null) {
             if (dig.blocked(world,ray.cell())) ray=null;
+            else { dig.face=ray; dig.cell=ray.cell(); }
         } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
         boolean swap = pack != null && pack.pendingSwap >= 0;
@@ -296,12 +297,12 @@ class SharedDesktop extends ApplicationAdapter {
         models.render(grazer.model);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
+        if (!pack.open) dig.draw(models);
         models.end();
         if (sky!=null) sky.precipitation(hud,world);
         if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas(),models);
         hud.setProjectionMatrix(projection);
         hud.begin();
-        if (!pack.open) dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health

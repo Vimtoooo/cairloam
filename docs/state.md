@@ -1,6 +1,8 @@
 # Current state
 
-**Active work · [F9 player settings](specs/19-player-settings.md).** Stage A settings including F2 audio are ready for review on top of expedition stabilization. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
+**Active work · [F1 mining depth](specs/20-mining-depth.md).** Face cracks passed the rendered check. Next, implement tool timing.
+
+**Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
 **Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. The code and automated evidence are ready for review. M3.4 and FOOD-AC4 remain open. F9 includes F2. Further feature scope awaits approval.
 
@@ -23,7 +25,7 @@
 
 The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
 
-1. **A · Polish.** After F9 review, specify F1 block-face cracks, tool speed and durability. Resolve how wear interacts with the permanent pick before changing saves. Use the benchmark to guide any performance work.
+1. **A · Polish.** Complete F1 with a permanent pick that slows when dull. Use the benchmark to guide any performance work.
 2. **B · Survival.** F3 berries, mushrooms, farming and cooking. F4 passive animals, roaming and resource gathering.
 3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
 

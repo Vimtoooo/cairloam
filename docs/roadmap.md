@@ -1,8 +1,8 @@
 # Cairloam development roadmap
 
-**Current iteration · [F9 player settings](specs/19-player-settings.md).** The owner prioritized F9 on 2026-12-13. Stage A pause navigation and settings, including F2 audio, are ready for review. Keep F1 mining depth next.
+**Current iteration · [F1 mining depth](specs/20-mining-depth.md).** The owner approved face cracks, tool speed and repairable wear on 2026-12-13. F9 and F2 merged in PRs #57 through #59.
 
-**Stabilization in review.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
+**Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
 **Merged on 2026-12-13.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) reached main in PRs #48 through #54. The merged tree at `d9a2fa6` matches the tested feature branch at `9e71a50`.
 
@@ -34,8 +34,8 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 
 | Stage | ID and feature | Proposed first check |
 |---|---|---|
-| A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Ready for review with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
-| A · Polish | F1 · Mining depth | Anchor cracks to the hit face. Compare break times with two valid tools. Cancel without spending durability or awarding a drop. Resolve how wear fits the existing permanent pick before changing saves. |
+| A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Merged with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
+| A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Face cracks verified. Compare break times with two valid tools. Cancel without spending durability or awarding a drop. Keep dull picks usable. |
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
 | B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
 | B · Survival | F4 · Passive animals | Observe roaming around water and fences. Have two players gather the same animal resource and verify one award and consistent recovery. |

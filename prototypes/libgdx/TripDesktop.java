@@ -224,6 +224,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
                 if (ray==null) dig.cancel();
                 else if (!dig.blocked(world,ray.cell())) {
+                    dig.face=ray;
                     hands.holdStroke();
                     if (dig.hold(ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
                         targetBlock(false,false,world.lastIntent+1);
@@ -284,6 +285,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
+        if (!pack.open) dig.draw(models);
         models.end();
         if (sky!=null) sky.precipitation(hud,world);
     }
@@ -291,7 +293,6 @@ public final class TripDesktop extends ApplicationAdapter {
     private void drawStatus() {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
-        dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
             : "Mine the two amber blocks near x = 0, craft once, then place the block.";
         if (!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
