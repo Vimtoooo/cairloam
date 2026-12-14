@@ -31,6 +31,7 @@ public final class TripDesktop extends ApplicationAdapter {
     RidgeGrazer grazer;
     private NightWatch watch;
     WorldDust dust;
+    final Ambience ambience=new Ambience();
     final MaterialAudio audio=new MaterialAudio();
     boolean exploration;
     int seed = 41027;
@@ -115,7 +116,7 @@ public final class TripDesktop extends ApplicationAdapter {
             if (args.length < 3) Gdx.input.setCursorCatched(true);
             else if (exploration) ridgeReplay = new RidgeReplay(fixture, Path.of(args[2]));
             else replay = new DesktopReplay(fixture, args[0], Path.of(args[2]));
-            if (args.length<3) audio.load();
+            if (args.length<3) { audio.load(); ambience.start(); }
             ready = true;
             System.out.println("Graphics: " + Gdx.gl.glGetString(GL20.GL_RENDERER) + " / " + Gdx.gl.glGetString(GL20.GL_VERSION));
         } catch (IOException ex) { throw new UncheckedIOException(ex); }
@@ -257,6 +258,7 @@ public final class TripDesktop extends ApplicationAdapter {
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         hud.setProjectionMatrix(hudProjection);
+        ambience.update(world,Gdx.graphics.getDeltaTime());
         if (sky != null) sky.draw(hud,camera,world.timeOfDay);
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet()) {
@@ -314,6 +316,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     void release() {
+        ambience.close();
         audio.close();
         if (terrain != null) terrain.dispose();
         if (models != null) models.dispose();

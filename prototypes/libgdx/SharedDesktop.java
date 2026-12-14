@@ -35,6 +35,7 @@ class SharedDesktop extends ApplicationAdapter {
     private SpriteBatch hud;
     private NightWatch watch;
     WorldDust dust;
+    final Ambience ambience=new Ambience();
     final MaterialAudio audio=new MaterialAudio();
     private boolean live;
     private FirstPerson hands;
@@ -85,6 +86,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
         dust=new WorldDust();
         audio.load();
+        ambience.start();
         live=true;
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.near = .05f;
@@ -278,6 +280,7 @@ class SharedDesktop extends ApplicationAdapter {
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         hud.setProjectionMatrix(projection);
+        ambience.update(world,Gdx.graphics.getDeltaTime());
         if (sky != null) sky.draw(hud,camera,world.timeOfDay);
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet())
@@ -330,6 +333,7 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     public void dispose() {
+        ambience.close();
         audio.close();
         closeSocket();
         terrain.dispose(); models.dispose(); peer.dispose(); grazer.dispose();
