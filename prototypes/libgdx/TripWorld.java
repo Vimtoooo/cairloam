@@ -17,6 +17,7 @@ final class TripWorld {
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
+    final Survey survey=new Survey();
     Pieces pieces=new Pieces();
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
@@ -117,6 +118,8 @@ final class TripWorld {
         if (version>=EXPANSION) {
             runoff.tick(this);
             storm.tick(this,first,second);
+            if (first!=null) first.survey.explore(first);
+            if (second!=null) second.survey.explore(second);
         }
         timeOfDay=(timeOfDay+1)%DAY;
     }
@@ -946,7 +949,7 @@ final class TripWorld {
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
-            if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); }
+            if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1047,7 +1050,7 @@ final class TripWorld {
             if (format>=12) readFood(in);
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
-            if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); }
+            if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);

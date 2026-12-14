@@ -140,6 +140,17 @@ public class StageCCheck {
                     first.yaw=first.pitch=0;
                     first.exchange(0,pass==0?SharedDesktop.Interaction.PLACE:SharedDesktop.Interaction.LOOK);
                     second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    if (pass==0) {
+                        first.command=new Survey.Command(Survey.ADD,0,13,0,"");
+                        first.exchange(0,SharedDesktop.Interaction.LOOK);
+                        second.exchange(0,SharedDesktop.Interaction.LOOK);
+                        check(second.world.survey.pins.isEmpty(),"private pin");
+                        first.command=new Survey.Command(Survey.SHARE,1,0,0,"");
+                        first.exchange(0,SharedDesktop.Interaction.LOOK);
+                        second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    }
+                    check(second.world.survey.pins.size()==1 && !second.world.survey.known(second.world,13,0),
+                        "share only the pin");
                     for (var seat:List.of(first,second)) {
                         check(seat.world.water(16,6,z),"shared stream");
                         check(seat.world.storm.struck==a.storm.struck,"shared strike");
@@ -153,11 +164,28 @@ public class StageCCheck {
         Files.delete(dir);
     }
 
+    static void survey() throws Exception {
+        var w=world();
+        w.advanceClock();
+        int x=TripWorld.floor(w.x);
+        w.survey.apply(w,new Survey.Command(Survey.ADD,0,400,400,""),null);
+        check(w.survey.pins.isEmpty(),"unknown region");
+        w.survey.apply(w,new Survey.Command(Survey.ADD,0,x,0,""),null);
+        for (int op:new int[]{Survey.RENAME,Survey.COLOR,Survey.TRACK})
+            w.survey.apply(w,new Survey.Command(op,1,0,0,"Camp"),null);
+        w=reopen(w);
+        var p=w.survey.pins.get(1);
+        check(p.name().equals("Camp") && p.track() && p.color()==1 && w.survey.known(w,x,0),"saved pin");
+        w.survey.apply(w,new Survey.Command(Survey.DELETE,1,0,0,""),null);
+        check(w.survey.pins.isEmpty(),"remove pin");
+    }
+
     public static void main(String[] args) throws Exception {
         water();
         weather();
         build();
         shared();
+        survey();
         System.out.println("Stage C passed");
     }
 }

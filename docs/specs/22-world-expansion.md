@@ -28,3 +28,13 @@ StageCCheck passed exposure, shelter, active fire recovery, wild wood removal, r
 - F7-AC4. Reopen from seat B first. Verify the door, canal and latest strike agree for both seats.
 
 StageCCheck passed paired removal, saved hinge, slab recovery, rail connection, orientation and glass crafting. A loopback host and two clients passed the reverse join check.
+
+## F8 navigation
+
+On 2026-12-14 the owner selected private exploration and explicit waypoint sharing.
+
+- F8-AC1. Explore with one seat. Open M and pan with arrows. Use plus or minus to zoom and Home to recenter. Only surveyed regions show terrain and landmarks. Check north, facing and position.
+- F8-AC2. Center the cursor on known ground. Add, rename, recolor, track and delete a waypoint. A tracked pin shows direction and horizontal distance. Reopen and check the survey and pins.
+- F8-AC3. Share one pin with B. The host copies the name, color and coordinates. The recipient keeps an independent copy. Other pins and terrain remain private. Rejoin with B first.
+
+StageCCheck passed solo waypoint lifecycle, unknown terrain rejection, private pins, explicit sharing without terrain and reverse-order recovery.
