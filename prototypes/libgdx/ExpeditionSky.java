@@ -74,8 +74,10 @@ final class ExpeditionSky {
         horizon.set(DAY_EDGE).lerp(NIGHT_EDGE,darkness).lerp(DAWN_EDGE,warmth);
         int w=Gdx.graphics.getWidth(), h=Gdx.graphics.getHeight();
         batch.begin();
+        float span=camera instanceof PerspectiveCamera perspective
+            ? (float)(2*Math.tan(Math.toRadians(perspective.fieldOfView)*.5)) : 1.4f;
         for (int i=0;i<48;i++) {
-            float elevation=camera.direction.y+camera.up.y*1.4f*(i/48f-.5f);
+            float elevation=camera.direction.y+camera.up.y*span*(i/48f-.5f);
             batch.setColor(band.set(horizon).lerp(top,Math.clamp(elevation*1.25f,0,1)));
             batch.draw(pixel,0,i*h/48,w,(i+1)*h/48-i*h/48);
         }

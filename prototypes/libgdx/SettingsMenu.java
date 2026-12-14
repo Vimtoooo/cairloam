@@ -48,11 +48,16 @@ final class SettingsMenu {
                 String state=option==PlayerSettings.Option.FULLSCREEN ? (on?"Fullscreen":"Windowed") : (on?"On":"Off");
                 menu.button(option.label+": "+state,()->adjust(option,1));
             } else {
-                menu.note(option.label+"   "+Math.round(prefs.value(option)*100)+"%");
-                menu.button("Decrease sensitivity",()->adjust(option,-1));
-                menu.button("Increase sensitivity",()->adjust(option,1));
+                boolean sensitivity=option==PlayerSettings.Option.SENSITIVITY;
+                String name=sensitivity?"sensitivity":"field of view";
+                String value=sensitivity?Math.round(prefs.value(option)*100)+"%":Math.round(prefs.value(option))+" degrees";
+                menu.note(option.label+"   "+value);
+                menu.button("Decrease "+name,()->adjust(option,-1));
+                menu.button("Increase "+name,()->adjust(option,1));
             }
         }
+        if (group==PlayerSettings.Group.ACCESSIBILITY)
+            menu.note("Reduced motion suspends bobbing and softens swings. Mining progress stays visible.");
         menu.button("Restore defaults",()->confirm(group));
         menu.button("Back",this::categories);
     }

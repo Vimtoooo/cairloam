@@ -72,6 +72,7 @@ class SharedDesktop extends ApplicationAdapter {
         sky = new ExpeditionSky();
         models = sky.models(terrain);
         hands=new FirstPerson(player);
+        hands.prefs=prefs;
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
@@ -224,7 +225,7 @@ class SharedDesktop extends ApplicationAdapter {
         int keys = 0;
         if (captured) {
             yaw += Gdx.input.getDeltaX() * prefs.sensitivity();
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * prefs.sensitivity(), -1.52, 1.52);
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * prefs.verticalSensitivity(), -1.52, 1.52);
             keys = pressed(Input.Keys.W, 1) | pressed(Input.Keys.S, 2)
                 | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
@@ -278,6 +279,7 @@ class SharedDesktop extends ApplicationAdapter {
             (float)(Math.sin(yaw)*Math.cos(pitch))).nor();
         camera.up.set(0,1,0);
         camera.normalizeUp();
+        camera.fieldOfView=prefs.fieldOfView();
         camera.update();
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
@@ -305,14 +307,16 @@ class SharedDesktop extends ApplicationAdapter {
             + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel()+world.regionLabel(),14,top-14);
         String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
             +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
-        if (!peer.covers(top-38)) font.draw(hud,ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
-            +"     |     "+partner,14,top-38);
-        if (!peer.covers(top-62)) font.draw(hud,routeHint(),14,top-62);
-        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Hold left to mine   Right place/use   1-9 belt   Esc release mouse"
+        String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
+            ? ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)+"     |     " : "";
+        if (!peer.covers(top-38)) font.draw(hud,position+partner,14,top-38);
+        if ((!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) && !peer.covers(top-62))
+            font.draw(hud,routeHint(),14,top-62);
+        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Hold left to mine   Right place/use   1-9 belt   Esc pause"
             : "Click to control this miner";
-        if (!peer.covers(top-86)) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
-        if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(),14,top-110);
-        font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
+        if (disconnected!=null || (prefs.enabled(PlayerSettings.Option.REMINDERS) && !peer.covers(top-86))) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
+        if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,top-110);
+        if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
         pack.draw(hud,font,world);
     }

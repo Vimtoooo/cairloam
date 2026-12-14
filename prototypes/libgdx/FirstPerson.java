@@ -11,6 +11,7 @@ final class FirstPerson {
     private final ModelInstance arm;
     private final SkinSheet sheet=new SkinSheet(SkinSheet.Style.MINER);
     private final Matrix4 pivot=new Matrix4();
+    PlayerSettings prefs=new PlayerSettings();
     private float progress=1, lift;
     private double lastX=Double.NaN, lastZ, stride, phase;
     private boolean mining;
@@ -39,6 +40,11 @@ final class FirstPerson {
         double distance=Math.hypot(w.x-lastX,w.z-lastZ);
         lastX=w.x;
         lastZ=w.z;
+        if (!prefs.bobbing()) {
+            stride=0;
+            lift=0;
+            return 0;
+        }
         double response=.12;
         stride*=Math.exp(-dt/response);
         if (distance>0 && distance<1 && w.blocked(w.x,w.y-.001,w.z))
@@ -68,7 +74,7 @@ final class FirstPerson {
         camera.position.set(0,0,4);
         camera.update();
         float scale=Math.min(1,edge*.77f);
-        float arc=(float)Math.sin(progress*Math.PI);
+        float arc=(float)Math.sin(progress*Math.PI)*prefs.swingScale();
         float lift=bob(w,dt);
         pivot.setToTranslation(edge-.36f*scale-arc*.15f*scale,-.68f+lift-arc*.09f,0)
             .scale(scale,scale,scale).rotate(Vector3.Z,28+arc*42);

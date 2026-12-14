@@ -117,6 +117,9 @@ public class HomeSharedCheck extends HomeDesktopCheck {
                 shared.idleFrame();
                 TripReplay.check(shared==session && shared.disconnected==null && shared.prefs.sensitivity()==.0025,
                     "Shared settings lost connection or sensitivity");
+                choose("Invert Y: Off");
+                choose("Back"); choose("Video"); choose("Decrease field of view");
+                TripReplay.check(shared.prefs.fieldOfView()==65 && shared.prefs.verticalSensitivity()<0,"Shared camera preferences");
                 choose("Back"); choose("Back");
                 TripReplay.check(page.equals("shared pause"),"Shared return path");
                 choose("Resume");
