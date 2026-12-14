@@ -211,13 +211,13 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
-        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Starving! Eat alder greens." : world.lastContact+" hit! Step away.";
+        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.G)) world.eat();
+            if (Gdx.input.isKeyJustPressed(Input.Keys.G) && world.eat()) message="";
             if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
                 key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
             if (Gdx.input.isKeyJustPressed(Input.Keys.F)) world.act(world.lastIntent+1,"collect",null);

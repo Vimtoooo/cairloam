@@ -30,3 +30,7 @@ java --enable-native-access=ALL-UNNAMED -cp "$cp;prototypes/libgdx/build" Expedi
 ```
 
 OpenAL initialized on the desktop. The shore and underwater captures showed the rain overlay, swimming guidance and food increasing from 3/6 to 5/6. The two leaves left the belt. Manual listening, physical input feel and survival balance remain unverified.
+
+## Survival feedback
+
+**FOOD-AC5.** With no food left, display seconds until the next hunger check. At one tick remaining show 1s. After the check show 30s. A successful meal clears the warning. A single leaf stays in the pack. In rain show whether the player is sheltered or exposed and keep the food clock identical for both. [FoodCheck](../../tests/FoodCheck.java) and [the exposure check](../../tests/MaterialAudioCheck.java) passed. The 60-second food interval, 30-second starvation interval and two-leaf cost remain unchanged pending FOOD-AC4.

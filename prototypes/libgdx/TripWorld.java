@@ -24,8 +24,12 @@ final class TripWorld {
 
     String foodLabel() {
         if (version<WATERWAYS) return "";
-        return "Food "+food+"/"+FULL+"   "+(food==FULL?"":bag.count(LEAVES)>=2
-            ?"G eat alder greens (2 leaves)": "Gather 2 alder leaves for greens");
+        String label="Food "+food+"/"+FULL;
+        if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
+        if (food<FULL) label+=bag.count(LEAVES)>=2
+            ? "   G eat greens (2 leaves)" : "   Gather 2 alder leaves";
+        if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        return label;
     }
 
     boolean eat() {

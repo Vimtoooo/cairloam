@@ -77,18 +77,24 @@ public class FoodCheck {
         for (int i=0;i<TripWorld.FULL*TripWorld.MEAL_TICKS+TripWorld.STARVE_TICKS-1;i++)
             a.playerStep(0,0,0,false,false,false);
         if (a.health!=3 || a.food!=0) throw new AssertionError("Premature hunger damage");
+        if (!a.foodLabel().contains("Starving (1s)") || !a.foodLabel().contains("G eat"))
+            throw new AssertionError("Last second or available meal missing");
         var path=root.resolve("hungry.save");
         a.save(path,()->{});
         var b=world();
         b.load(path);
         b.playerStep(0,0,0,false,false,false);
+        if (!b.foodLabel().contains("Starving (30s)")) throw new AssertionError("Stale hunger clock");
         if (b.health!=2 || !b.eat() || b.food!=2 || b.bag.count(TripWorld.LEAVES)!=leaves-2)
             throw new AssertionError("Hunger threshold or greens consumption");
         for (int i=0;i<TripWorld.STARVE_TICKS;i++) b.hungerTick();
         if (b.health!=2 || b.hungerTicks!=1800) throw new AssertionError("Eating did not stop damage");
+        if (b.foodLabel().contains("Starving")) throw new AssertionError("Stale warning");
         var hungry=world();
         hungry.food=0;
-        if (hungry.eat()) throw new AssertionError("Missing food");
+        hungry.bag.add(TripWorld.LEAVES,1);
+        if (hungry.eat() || hungry.bag.count(TripWorld.LEAVES)!=1 || !hungry.foodLabel().contains("Gather"))
+            throw new AssertionError("Incomplete meal");
         for (int i=0;i<TripWorld.STARVE_TICKS*3;i++) hungry.playerStep(0,0,0,false,false,false);
         if (hungry.health!=3 || hungry.food!=TripWorld.FULL || hungry.x!=-16.5)
             throw new AssertionError("Starvation did not respawn");

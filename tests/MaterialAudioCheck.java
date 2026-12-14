@@ -128,6 +128,8 @@ public class MaterialAudioCheck {
             guest.playerStep(1,0,0,true,false,false);
         }
         require(Math.abs(guest.x-rain.x-1.5)<1e-6);
+        require(guest.foodLabel().contains("Sheltered") && rain.foodLabel().contains("Rain slows sprint"));
+        require(guest.hungerTicks==rain.hungerTicks && rain.hungerTicks==60);
         rain.timeOfDay+=2*TripWorld.HOUR;
         require(rain.rain()==0);
         audio.close();
