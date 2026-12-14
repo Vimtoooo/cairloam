@@ -8,6 +8,36 @@ final class Meadow {
     long ticks;
     final ReedHare[] hares=new ReedHare[ReedHare.COUNT];
 
+    // The player selects a visible hare or dropped portion. Terrain limits the interaction ray.
+    ReedHare target(TripWorld w,double yaw,double pitch) {
+        if (w.version<TripWorld.HOMESTEAD) return null;
+        double eye=w.y+(w.crouched?.78:1.6);
+        double dx=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
+        double best=4;
+        ReedHare nearest=null;
+        for (var h:hares) {
+            if (!h.alive() && !h.dropped) continue;
+            double x=h.px()-w.x, y=h.y+(h.dropped?.16:.37+h.hop())-eye, z=h.pz()-w.z;
+            double t=dx*x+dy*y+dz*z;
+            if (t<=0 || t>best || x*x+y*y+z*z-t*t>.18) continue;
+            if (w.trace((float)w.x,(float)eye,(float)w.z,(float)dx,(float)dy,(float)dz,(float)t)!=null) continue;
+            nearest=h;
+            best=t;
+        }
+        return nearest;
+    }
+
+    int targetId(TripWorld w,double yaw,double pitch) {
+        var h=target(w,yaw,pitch);
+        return h==null ? -1 : h.id;
+    }
+
+    String prompt(TripWorld w,double yaw,double pitch) {
+        var h=target(w,yaw,pitch);
+        if (h==null) return "";
+        return h.dropped ? "H  Gather meat" : "H  Hunt reed hare";
+    }
+
     boolean occupied(TripWorld.Cell cell) {
         for (var hare:hares) if (hare!=null && hare.occupies(cell)) return true;
         return false;
@@ -89,7 +119,7 @@ final class Meadow {
     }
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(2);
+        out.writeByte(3);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -102,7 +132,7 @@ final class Meadow {
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format<1 || format>2) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>3) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
@@ -115,6 +145,6 @@ final class Meadow {
                 || patches.put(c,new Patch(kind,ready))!=null) throw new IOException("Invalid forage patch");
         }
         if (format==1) populateHares(w);
-        else for (var hare:hares) hare.read(in,w);
+        else for (var hare:hares) hare.read(in,w,format);
     }
 }

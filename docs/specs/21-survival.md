@@ -25,3 +25,9 @@ Packaged checks passed crafting, placement, reopening, inventory capacity, missi
 Four original meadow hares move on dry soil, avoid occupied cells and flee the nearer active player within 3.5 blocks. Check the same position and hop phase after reopening mid-stride. A barrier ahead cancels a step. Existing ridge and night encounters retain their own rules. Fences await F7.
 
 Packaged checks passed a nearby player's approach, a newly blocked path, dry footing and a mid-hop restart. The host advances the population once for both seats and stops when empty.
+
+## F4-AC2 · Hunt and gather
+
+Aim at a visible reed hare within four blocks and press H. The host checks sight, range, seat intent and animal identity. A successful hunt grants one raw meat. With a full pack, a portion remains in the world. Aim at it and press H after freeing space. Recovery begins at collection and takes 10,800 active ticks.
+
+The packaged loopback test submits competing claims and restarts with B first. The first player retained the only meat and the animal stayed absent. The solo check passed a blocking wall, a full pack, reloading an uncollected portion and timed recovery.

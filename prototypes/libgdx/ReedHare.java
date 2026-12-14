@@ -7,6 +7,21 @@ final class ReedHare {
     final int id;
     int x,y,z,heading,steps,period;
     boolean fleeing;
+    long returnsAt;
+    boolean dropped;
+    boolean alive() { return returnsAt==0 && !dropped; }
+
+    boolean claim(TripWorld w) {
+        if (!alive() && !dropped) return false;
+        if (w.bag.add(TripWorld.RAW_MEAT,1)==0) {
+            dropped=true;
+            return false;
+        }
+        dropped=false;
+        returnsAt=w.meadow.ticks+10800;
+        w.selectSlot(w.hand);
+        return true;
+    }
 
     ReedHare(int id) { this.id=id; }
 
@@ -35,7 +50,7 @@ final class ReedHare {
     float hop() { return .16f*(float)Math.sin(Math.PI*steps/period); }
 
     boolean occupies(TripWorld.Cell c) {
-        return y==c.y() && ((x==c.x() && z==c.z()) ||
+        return (alive() || dropped) && y==c.y() && ((x==c.x() && z==c.z()) ||
             (steps>0 && x+DX[heading]==c.x() && z+DZ[heading]==c.z()));
     }
 
@@ -44,6 +59,11 @@ final class ReedHare {
     }
 
     void tick(TripWorld w,TripWorld a,TripWorld b,long time) {
+        if (dropped) return;
+        if (returnsAt>0) {
+            if (time>=returnsAt) { spawn(w); returnsAt=0; }
+            return;
+        }
         if (!dry(w,x,y,z)) { spawn(w); return; }
         if (steps==0) {
             var near=distance(a,x,z)<distance(b,x,z)?a:b;
@@ -70,12 +90,16 @@ final class ReedHare {
         out.writeInt(x); out.writeInt(y); out.writeInt(z);
         out.writeByte(heading); out.writeByte(steps); out.writeByte(period);
         out.writeBoolean(fleeing);
+        out.writeLong(returnsAt); out.writeBoolean(dropped);
     }
 
-    void read(DataInput in,TripWorld w) throws IOException {
+    void read(DataInput in,TripWorld w,int format) throws IOException {
         x=in.readInt(); y=in.readInt(); z=in.readInt();
         heading=in.readUnsignedByte(); steps=in.readUnsignedByte(); period=in.readUnsignedByte();
         fleeing=in.readBoolean();
+        returnsAt=format>=3 ? in.readLong() : 0;
+        dropped=format>=3 && in.readBoolean();
+        if (returnsAt<0 || (dropped && returnsAt!=0)) throw new IOException("Invalid hare recovery");
         if (!w.inside(new TripWorld.Cell(x,y,z)) || heading>3 || steps>=period || period>32)
             throw new IOException("Invalid hare position");
     }
