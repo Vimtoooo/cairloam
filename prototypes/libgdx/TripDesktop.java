@@ -40,7 +40,7 @@ public final class TripDesktop extends ApplicationAdapter {
     FileLock lock;
     String message = "";
     boolean ready;
-    double lookSensitivity = .002;
+    PlayerSettings prefs=new PlayerSettings();
     TripWorld.Cell lastPickupCell;
     double yaw, pitch = -0.12, accumulator;
 
@@ -51,31 +51,25 @@ public final class TripDesktop extends ApplicationAdapter {
             SharedMining.main(args);
             return;
         }
-        if (args.length > 0 && args[0].equals("--join-world")) {
-            SharedDesktop.launch(args);
+        boolean join=args.length>=1 && args.length<=3 && args[0].equals("--join-world");
+        boolean seeded=args.length==2 && args[0].equals("--seed");
+        if (args.length==0 || seeded || join) {
+            String local=System.getenv("LOCALAPPDATA");
+            Path directory=Path.of(local==null?System.getProperty("user.home"):local,"Cairloam");
+            HomeDesktop.launch(directory,args);
             return;
         }
-        boolean seeded = args.length == 2 && args[0].equals("--seed");
-        boolean interactive = args.length == 0 || seeded;
-        if (!interactive && (args.length != 3 || !(args[0].equals("run") || args[0].equals("reopen")
-                || args[0].equals("ridge") || args[0].equals("mesh-order"))))
-            throw new IllegalArgumentException("Expected [--seed INTEGER] or run|mesh-order|ridge|reopen SAVE REPORT");
-        String local = System.getenv("LOCALAPPDATA");
-        Path directory = Path.of(local == null ? System.getProperty("user.home") : local, "Cairloam");
-        if (args.length == 0) { HomeDesktop.launch(directory); return; }
-        int seed = seeded ? Integer.parseInt(args[1]) : 41027;
-        Path legacy = directory.resolve("first-trip.save");
-        boolean exploration = interactive ? seeded || !Files.exists(legacy) : args[0].equals("ridge");
-        Path save = interactive ? (exploration ? directory.resolve("ridge-" + seed + ".save") : legacy)
-            : Path.of(args[1]).toAbsolutePath();
+        if (args.length!=3 || !(args[0].equals("run") || args[0].equals("reopen")
+                || args[0].equals("ridge") || args[0].equals("mesh-order")))
+            throw new IllegalArgumentException("Expected [--seed INTEGER], --join-world [port [A|B]] or replay mode");
+        Path save=Path.of(args[1]).toAbsolutePath();
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
         config.setWindowedMode(1280,720);
-        config.disableAudio(!interactive);
+        config.disableAudio(true);
         config.useVsync(true);
         var game = new TripDesktop(args, save);
-        game.exploration = exploration;
-        game.seed = seed;
+        game.exploration=args[0].equals("ridge");
         new Lwjgl3Application(game, config);
     }
 
@@ -196,8 +190,8 @@ public final class TripDesktop extends ApplicationAdapter {
         if (escape) Gdx.input.setCursorCatched(false);
         boolean captured = Gdx.input.isCursorCatched();
         if (captured) {
-            yaw += Gdx.input.getDeltaX() * lookSensitivity;
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * lookSensitivity, -1.52, 1.52);
+            yaw += Gdx.input.getDeltaX() * prefs.sensitivity();
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * prefs.sensitivity(), -1.52, 1.52);
         }
         int forward = (key(Input.Keys.W)?1:0) - (key(Input.Keys.S)?1:0);
         int right = (key(Input.Keys.D)?1:0) - (key(Input.Keys.A)?1:0);

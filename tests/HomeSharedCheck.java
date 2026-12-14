@@ -111,6 +111,14 @@ public class HomeSharedCheck extends HomeDesktopCheck {
                 if (shared==null) return;
                 pauseShared();
                 expectNote("Seed "+expectedSeed);
+                var session=shared;
+                choose("Controls guide"); choose("Back");
+                choose("Settings"); choose("Controls"); choose("Increase sensitivity");
+                shared.idleFrame();
+                TripReplay.check(shared==session && shared.disconnected==null && shared.prefs.sensitivity()==.0025,
+                    "Shared settings lost connection or sensitivity");
+                choose("Back"); choose("Back");
+                TripReplay.check(page.equals("shared pause"),"Shared return path");
                 choose("Resume");
                 signal("guest");
             }

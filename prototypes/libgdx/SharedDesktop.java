@@ -1,5 +1,4 @@
 import com.badlogic.gdx.*;
-import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.*;
 import com.badlogic.gdx.graphics.g3d.*;
@@ -12,7 +11,7 @@ import java.net.*;
 class SharedDesktop extends ApplicationAdapter {
     private final int port, seat;
     private int pendingBelt = -1;
-    double lookSensitivity = .002;
+    PlayerSettings prefs=new PlayerSettings();
     private final Socket socket = new Socket();
     private DataInputStream in;
     private DataOutputStream out;
@@ -45,16 +44,6 @@ class SharedDesktop extends ApplicationAdapter {
     private final Matrix4 projection = new Matrix4();
 
     SharedDesktop(int port, int seat) { this.port = port; this.seat = seat; }
-
-    static void launch(String[] args) {
-        if (args.length > 3) throw new IllegalArgumentException("Expected --join-world [port [A|B]]");
-        var config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Cairloam shared meadow");
-        config.setWindowedMode(960, 600);
-        config.setIdleFPS(30);
-        new Lwjgl3Application(new SharedDesktop(args.length >= 2 ? Integer.parseInt(args[1]) : 41027,
-            args.length == 3 ? SharedMining.requestedSeat(args[2]) : 0), config);
-    }
 
     void prepare() {
         try (var source = SharedDesktop.class.getResourceAsStream("/m1-trip.json")) {
@@ -234,8 +223,8 @@ class SharedDesktop extends ApplicationAdapter {
         }
         int keys = 0;
         if (captured) {
-            yaw += Gdx.input.getDeltaX() * lookSensitivity;
-            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * lookSensitivity, -1.52, 1.52);
+            yaw += Gdx.input.getDeltaX() * prefs.sensitivity();
+            pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * prefs.sensitivity(), -1.52, 1.52);
             keys = pressed(Input.Keys.W, 1) | pressed(Input.Keys.S, 2)
                 | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
                 | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
