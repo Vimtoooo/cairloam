@@ -1,6 +1,8 @@
 # Current state
 
-**Active work · [F1 mining depth](specs/20-mining-depth.md).** The four draft changes are ready for owner review in order from face cracks to tool timing, wear and equipment feedback. Review the [condition record](adr/0006-pick-condition.md) before merging. Older builds cannot reopen upgraded saves. Human checks remain for mining feel and sharpening discovery.
+**Integration · [F1 mining depth](specs/20-mining-depth.md).** On 2026-12-14, main at `b1fb743` included #60. GitHub merged #61 through #63 into their parent branches. The integration branch `codex/integrate-mining-depth` brings tool timing, sharpening, per-seat wear and equipment feedback from the tested `9f19b26` tree to main. Verify the merged gameplay and tests against that tree before starting feature work. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
+
+**Planning · [Stage B survival](roadmap.md#stage-b-survival).** The owner requested planning on 2026-12-14. Start with F3 food production, then F4 passive animals. Implementation awaits owner direction. Keep the first-time hunger baseline separate from new food sources.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
@@ -25,7 +27,7 @@
 
 The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
 
-1. **A · Polish.** Review F1 and the benchmark, then confirm F3 scope before opening the next iteration.
+1. **A · Polish.** Finish F1 integration and playtest mining feel, sharpening discovery and maintenance cost.
 2. **B · Survival.** F3 berries, mushrooms, farming and cooking. F4 passive animals, roaming and resource gathering.
 3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
 
