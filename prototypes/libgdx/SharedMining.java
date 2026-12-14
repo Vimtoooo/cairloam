@@ -11,7 +11,7 @@ final class SharedMining {
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11;
     private final Dig[] digging={new Dig(),new Dig()};
     private int lastPlacementRevision;
 
@@ -177,7 +177,10 @@ final class SharedMining {
                 (float)(Math.cos(yaw)*Math.cos(pitch)), (float)Math.sin(pitch),
                 (float)(Math.sin(yaw)*Math.cos(pitch)));
             boolean hit = ray != null && ray.cell().equals(expected);
-            if (action==HOLD_FRAME) {
+            if (action==EAT_FRAME) {
+                lastIntent[player]=intent;
+                w.eat();
+            } else if (action==HOLD_FRAME) {
                 if (!hit || changes.subList(since,changes.size()).stream().anyMatch(e->e.cell().equals(expected)))
                     dig.cancel();
                 else if (dig.hold(expected,w.tile(expected),System.nanoTime())>=1) {
@@ -253,6 +256,7 @@ final class SharedMining {
         }
         if ((capabilities & AUDIO)!=0)
             for (var actor : players) MaterialAudio.write(snapshot,actor.stepSound);
+        if ((capabilities & AUDIO)!=0 && w.version>=TripWorld.WATERWAYS) w.writeFood(snapshot);
         if (action==HOLD_FRAME) snapshot.writeFloat(dig.progress);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
@@ -317,7 +321,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action>=FRAME && action<=HOLD_FRAME;
+                boolean frameRequest=action>=FRAME && action<=EAT_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
@@ -329,7 +333,7 @@ final class SharedMining {
                     int since = in.readInt();
                     int belt = action == FRAME ? -1 : in.readByte();
                     boolean target = action == CRAFT_FRAME ? in.readBoolean()
-                        : action == BOX_FRAME || (action != SWAP_FRAME && intent > 0);
+                        : action == BOX_FRAME || (action != EAT_FRAME && action != SWAP_FRAME && intent > 0);
                     var expected = target ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
                     var placement = action==PLACE_FRAME && intent>0 ? new Placement(
                         new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt()),in.readUnsignedByte(),in.readUnsignedByte()) : null;

@@ -41,7 +41,7 @@ final class ExpeditionGuide {
         if (other!=null && world.tile(other)==TripWorld.FLINT
                 && (seam==null || distance(world,other)<distance(world,seam))) seam=other;
         if (seam!=null)
-            return "Pale flint "+destination(world,seam.x(),seam.z())+"   |   Left-click to mine, then press U.";
+            return "Pale flint "+destination(world,seam.x(),seam.z())+"   |   Hold left mouse to mine, then press U.";
         return shared ? "Check shared storage or mine placed flint."
             : "F collects dropped flint at your feet. Check boxes or mine placed flint.";
     }

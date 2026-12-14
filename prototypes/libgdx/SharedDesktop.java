@@ -71,6 +71,7 @@ class SharedDesktop extends ApplicationAdapter {
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));
             exchange(0, Interaction.LOOK);
+            live=true;
         } catch (IOException ex) {
             closeSocket();
             throw new IllegalStateException("Could not join the shared meadow on port " + port, ex);
@@ -88,7 +89,6 @@ class SharedDesktop extends ApplicationAdapter {
         dust=new WorldDust();
         audio.load();
         ambience.start();
-        live=true;
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.near = .05f;
         camera.far = 180;
@@ -97,13 +97,13 @@ class SharedDesktop extends ApplicationAdapter {
         pack=new PlayerPack(true);
     }
 
-    enum Interaction { LOOK, MINE, PLACE }
+    enum Interaction { LOOK, MINE, PLACE, EAT }
 
     void exchange(int keys, Interaction action) throws IOException {
         float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
         float dy = (float)Math.sin(pitch);
         float dz = (float)(Math.sin(yaw)*Math.cos(pitch));
-        var ray = action != Interaction.LOOK ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
+        var ray = action==Interaction.MINE || action==Interaction.PLACE ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
         if (action == Interaction.PLACE && ray != null && !world.crouched
                 && (world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX)) {
@@ -119,9 +119,9 @@ class SharedDesktop extends ApplicationAdapter {
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
         boolean transfer = box && pack.pendingTransfer != null;
         int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
-            : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
+            : action==Interaction.EAT ? SharedMining.EAT_FRAME : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
         out.writeByte(frame);
-        out.writeInt(transfer || craft || swap || ray != null ? ++lastIntent : 0);
+        out.writeInt(frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
@@ -187,6 +187,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.selectSlot(belt);
         for (int seat=1; seat<=2; seat++)
             audio.step(seat,MaterialAudio.read(in),world,live && (seat==player || peerPresent));
+        if (world.version>=TripWorld.WATERWAYS) world.readFood(in);
         dig.progress=frame==SharedMining.HOLD_FRAME ? in.readFloat() : 0;
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
@@ -239,12 +240,14 @@ class SharedDesktop extends ApplicationAdapter {
         } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
         if (captured && !click && !rightClick && Gdx.input.isKeyJustPressed(Input.Keys.U)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
-        if (System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
+        boolean eat=captured && Gdx.input.isKeyJustPressed(Input.Keys.G);
+        if (!eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
         try {
             Interaction action = Interaction.LOOK;
-            if (captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT)) action = Interaction.MINE;
+            if (eat) action=Interaction.EAT;
+            else if (captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT)) action = Interaction.MINE;
             else if (captured && rightClick) action = Interaction.PLACE;
-            if (action!=Interaction.LOOK) hands.swing(action==Interaction.MINE);
+            if (action==Interaction.MINE || action==Interaction.PLACE) hands.swing(action==Interaction.MINE);
             exchange(keys,action);
             nextPoll = System.nanoTime() + 16_666_667L;
         } catch (IOException ex) {
@@ -309,9 +312,10 @@ class SharedDesktop extends ApplicationAdapter {
         if (!peer.covers(top-38)) font.draw(hud,ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)
             +"     |     "+partner,14,top-38);
         if (!peer.covers(top-62)) font.draw(hud,routeHint(),14,top-62);
-        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Left mine   Right place/use   1-9 belt   Esc release mouse"
+        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Hold left to mine   Right place/use   1-9 belt   Esc release mouse"
             : "Click to control this miner";
         if (!peer.covers(top-86)) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
+        if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(),14,top-110);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
         pack.draw(hud,font,world);

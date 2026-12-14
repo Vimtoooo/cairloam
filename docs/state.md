@@ -1,6 +1,6 @@
 # Current state
 
-**In review.** [Rain and shelter](specs/17-rain.md) is the latest proposed change in the stacked gameplay series. Next, check the shelter transition and hunger balance. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
+**In review.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) form six stacked draft changes above the planning handoff. Review in order. The owner handles merges and phase changes. Next, playtest a disposable generator 9 expedition for sound quality, movement feel and hunger balance.
 
 ## Recommended order
 
@@ -21,7 +21,7 @@ See the [roadmap](roadmap.md), [movement rules](specs/05-player-actions.md), [bl
 
 **Entry points.** [HomeDesktop](../prototypes/libgdx/HomeDesktop.java), [TripDesktop](../prototypes/libgdx/TripDesktop.java) and [SharedDesktop](../prototypes/libgdx/SharedDesktop.java) now enable gameplay audio. Check the normal launcher as well as direct launches. Trace grounded movement in [TripWorld](../prototypes/libgdx/TripWorld.java), solo edits in `targetBlock` and incoming shared edits in `exchange`. The existing debris effect shows how to skip initial edit history.
 
-**Verification.** Test event counts with audio disabled, then listen in a disposable solo world and a two-client session. Existing desktop fixtures disable audio and cannot establish sound quality. Package with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` using JDK 25 and cached dependencies. Run `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_shared.py --rendered` and `python scripts/check_docs.py`. Prepare a focused draft PR targeting main. The owner handles merges.
+**Verification.** Test event counts with audio disabled, then listen in a disposable solo world and a two-client session. Existing desktop fixtures disable audio and cannot establish sound quality. Package with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` using JDK 25 and cached dependencies. Run `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_shared.py --rendered` and `python scripts/check_docs.py`. The [complete verification record](specs/18-food.md#verification-on-2026-12-13) includes the audio-enabled desktop smoke test.
 
 ## Verified baseline
 
@@ -29,7 +29,7 @@ PR #47 merged into main at `0c4848f`. Its tree matches `a8dd859`, including [all
 
 The [first-time ridgeglass session](specs/03-ridge-survival.md#first-time-session) still needs a new player. Give only the stated goal. Ask about motion comfort after the discovery task.
 
-**Compatibility.** New expeditions use generator 8. Use matching client and host builds. Earlier builds cannot open the new solo format 11 or shared format 0x434D3508.
+**Compatibility.** The draft stack creates generator 9 expeditions. Use matching client and host builds. Older generators retain their terrain. Generator 9 saves upgrade on write to solo format 12 or shared format 0x434D3509. Earlier builds cannot reopen those saves. See the [proposed state decision](adr/0005-expedition-state.md).
 
 PR #34 merged [dropped ridgeglass guidance](specs/03-ridge-survival.md#dropped-ridgeglass). The owner closed the recovery cycle on 2026-12-13.
 

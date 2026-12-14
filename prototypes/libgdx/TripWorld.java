@@ -19,6 +19,46 @@ final class TripWorld {
     static final int HOUR = 30*60, DAY = 24*HOUR, MORNING = 9*HOUR;
     int timeOfDay = MORNING;
 
+    static final int FULL=6, MEAL_TICKS=3600, STARVE_TICKS=1800;
+    int food=FULL, hungerTicks;
+
+    String foodLabel() {
+        if (version<WATERWAYS) return "";
+        return "Food "+food+"/"+FULL+"   "+(food==FULL?"":bag.count(LEAVES)>=2
+            ?"G eat alder greens (2 leaves)": "Gather 2 alder leaves for greens");
+    }
+
+    boolean eat() {
+        if (version<WATERWAYS || food==FULL || bag.count(LEAVES)<2) return false;
+        bag.take(LEAVES,2,hand);
+        selectSlot(hand);
+        food=Math.min(FULL,food+2);
+        hungerTicks=0;
+        return true;
+    }
+
+    void hungerTick() {
+        if (version<WATERWAYS || ++hungerTicks<(food>0?MEAL_TICKS:STARVE_TICKS)) return;
+        hungerTicks=0;
+        if (food>0) food--;
+        else if (graceTicks==0) {
+            lastContact="Hunger";
+            damage();
+        }
+    }
+
+    void writeFood(DataOutput out) throws IOException {
+        out.writeByte(food);
+        out.writeShort(hungerTicks);
+    }
+
+    void readFood(DataInput in) throws IOException {
+        food=in.readUnsignedByte();
+        hungerTicks=in.readUnsignedShort();
+        if (food>FULL || hungerTicks>=(food>0?MEAL_TICKS:STARVE_TICKS))
+            throw new IOException("Invalid food or hunger clock");
+    }
+
     float rain() {
         if (version<WATERWAYS) return 0;
         int start=11*HOUR+Math.floorMod(seed,3*HOUR);
@@ -311,6 +351,7 @@ final class TripWorld {
             y = nextY;
         }
         if (version >= 2) tickEncounters();
+        hungerTick();
     }
 
     double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
@@ -366,8 +407,15 @@ final class TripWorld {
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             lastContact="Grazer";
         }
+        damage();
+    }
+
+    private void damage() {
         graceTicks = 90;
         if (--health == 0) {
+            food=FULL;
+            hungerTicks=0;
+            stride=0;
             x = -16.5;
             z = .5;
             y = standingY(floor(x), floor(z));
@@ -689,7 +737,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(version>=ORES ? 11 : 10); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -717,6 +765,7 @@ final class TripWorld {
             }
             out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
+            if (version>=WATERWAYS) writeFood(out);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -737,7 +786,7 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 11 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 12 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -811,6 +860,7 @@ final class TripWorld {
                 if (slot>=FieldBag.QUICK) loaded.swap(hand,slot);
             }
             timeOfDay = format>=9 ? readTime(in) : MORNING;
+            if (format>=12) readFood(in);
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);
