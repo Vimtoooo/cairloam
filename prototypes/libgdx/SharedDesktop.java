@@ -73,6 +73,7 @@ class SharedDesktop extends ApplicationAdapter {
         models = sky.models(terrain);
         hands=new FirstPerson(player);
         hands.prefs=prefs;
+        audio.prefs=ambience.prefs=prefs;
         peer = new FieldMiner(3-player);
         grazer = new RidgeGrazer();
         if (world.version>=TripWorld.REGIONS) watch=new NightWatch();

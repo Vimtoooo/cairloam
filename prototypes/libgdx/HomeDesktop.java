@@ -18,17 +18,17 @@ class HomeDesktop extends ApplicationAdapter {
     private boolean busy, activating;
     final PlayerSettings prefs=new PlayerSettings();
     private SettingsMenu settingsMenu;
-    private String[] startup=new String[0];
+    private final String[] startup;
     private InputProcessor worldInput;
 
-    HomeDesktop(Path directory) {
+    HomeDesktop(Path directory,String... startup) {
+        this.startup=startup;
         this.directory = directory;
         library = new WorldLibrary(directory);
     }
 
     static void launch(Path directory,String[] args) {
-        var home = new HomeDesktop(directory);
-        home.startup=args;
+        var home = new HomeDesktop(directory,args);
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
         boolean joining=args.length>0 && args[0].equals("--join-world");
@@ -55,7 +55,10 @@ class HomeDesktop extends ApplicationAdapter {
     public void create() {
         meadow = new MeadowView();
         menu = new HomeMenu();
-        settingsMenu=new SettingsMenu(menu,prefs,directory.resolve("settings.properties"));
+        settingsMenu=new SettingsMenu(menu,prefs,directory.resolve("settings.properties"),()->{
+            if (solo!=null) { solo.audio.refreshMix(); solo.ambience.refreshMix(); }
+            if (shared!=null) { shared.audio.refreshMix(); shared.ambience.refreshMix(); }
+        });
         settingsMenu.load();
         if (startup.length==0) title();
         else if (startup[0].equals("--seed")) {

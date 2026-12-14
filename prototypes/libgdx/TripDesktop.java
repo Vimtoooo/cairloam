@@ -97,6 +97,7 @@ public final class TripDesktop extends ApplicationAdapter {
             looseItems = new LooseItems();
             hands=new FirstPerson(1);
             hands.prefs=prefs;
+            audio.prefs=ambience.prefs=prefs;
             Gdx.input.setInputProcessor(new InputAdapter() {
                 public boolean scrolled(float horizontal, float vertical) {
                     if (!pack.open && Gdx.input.isCursorCatched() && vertical != 0) {

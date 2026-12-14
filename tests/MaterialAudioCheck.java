@@ -26,6 +26,26 @@ public class MaterialAudioCheck {
                 for (int i=0;i<3;i++)
                     require(MaterialAudioCheck.class.getResource("/sounds/"+family+"-"+action+i+".wav")!=null);
         var w=new TripWorld(fixture,41027,2);
+        var mixer=new MaterialAudio();
+        var gains=new ArrayList<Float>();
+        mixer.sink=(key,gain)->gains.add(gain);
+        var settings=new Properties();
+        settings.setProperty("masterVolume","50");
+        settings.setProperty("effectsVolume","40");
+        settings.setProperty("ambienceVolume","0");
+        settings.setProperty("fieldOfView","Infinity");
+        require(mixer.prefs.read(settings).contains("Invalid field of view"));
+        require(mixer.prefs.fieldOfView()==70 && mixer.prefs.ambienceGain()==0);
+        mixer.step(2,new TripWorld.Step(1,TripWorld.SOIL,w.x,w.y,w.z,false),w,true);
+        require(gains.size()==1 && Math.abs(gains.getFirst()-.068f)<.00001);
+        settings.setProperty("masterVolume","0");
+        settings.setProperty("ambienceVolume","NaN");
+        require(mixer.prefs.read(settings).contains("Invalid ambience volume"));
+        require(mixer.prefs.ambienceGain()==0 && mixer.prefs.value(PlayerSettings.Option.AMBIENCE)==100);
+        mixer.step(2,new TripWorld.Step(2,TripWorld.SOIL,w.x,w.y,w.z,false),w,true);
+        mixer.prefs.reset(PlayerSettings.Group.AUDIO);
+        mixer.step(2,new TripWorld.Step(2,TripWorld.SOIL,w.x,w.y,w.z,false),w,true);
+        require(gains.size()==1 && mixer.prefs.ambienceGain()==1 && mixer.prefs.effectsGain()==1);
         w.x=-10.5; w.y=8; w.z=.5;
         for (int x=-11;x<=4;x++) w.setTile(new TripWorld.Cell(x,7,0),TripWorld.SOIL);
         for (int i=0;i<120;i++) {

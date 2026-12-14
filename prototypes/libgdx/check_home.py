@@ -18,6 +18,10 @@ with tempfile.TemporaryDirectory() as folder:
                     "PixelCheck", folder], check=True, timeout=90)
     subprocess.run(["java", "-cp", cp, "ExpeditionCheck", ROOT / "tests/fixtures/m1-trip.json", folder],
                    check=True, timeout=60)
+    for launch in ("seed", "join"):
+        subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                        "HomeDesktopCheck", str(Path(folder) / launch), launch], check=True, timeout=120)
+    print("Direct seed and guest settings passed.")
     for scale, display in [("invalid", "true"), ("NaN", "false"), ("1.5", "invalid")]:
         preferences = Path(folder) / "preferences"
         preferences.mkdir(exist_ok=True)

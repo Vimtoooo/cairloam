@@ -11,13 +11,25 @@ public class HomeDesktopCheck extends HomeDesktop {
     int frames;
     boolean reopening;
     String savedScale, savedDisplay;
-    HomeDesktopCheck(Path directory) { super(directory); }
+    boolean direct;
+    HomeDesktopCheck(Path directory,String... startup) {
+        super(directory,startup);
+        direct=startup.length>0;
+    }
 
     public static void main(String[] args) {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(960,600);
-        config.disableAudio(true);
-        var game = new HomeDesktopCheck(Path.of(args[0]));
+        Path directory=Path.of(args[0]);
+        if (args.length>1 && args[1].equals("join")) {
+            try (var server=new MenuHost(new WorldLibrary(directory).create("Quartz",123,true),0)) {
+                new Lwjgl3Application(new HomeDesktopCheck(directory,"--join-world",Integer.toString(server.port()),"B"),config);
+            } catch (java.io.IOException ex) { throw new RuntimeException(ex); }
+            return;
+        }
+        boolean seeded=args.length>1 && args[1].equals("seed");
+        config.disableAudio(!seeded);
+        var game = seeded?new HomeDesktopCheck(directory,"--seed","123"):new HomeDesktopCheck(directory);
         game.reopening = args.length > 1 && args[1].equals("reopen");
         if (args.length > 1 && args[1].equals("settings")) {
             game.savedScale=args[2];
@@ -110,6 +122,12 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(!prefs.bobbing(),"Cancelled reset changed motion");
         choose("Restore defaults"); choose("Restore defaults");
         TripReplay.check(prefs.bobbing() && prefs.fieldOfView()==75 && prefs.verticalSensitivity()<0,"Cross-category reset");
+        choose("Back"); choose("Audio"); renderHome();
+        clickButton("Decrease master volume");
+        choose("Decrease effects volume");
+        menu.stage.keyDown(Input.Keys.ENTER);
+        choose("Decrease ambience volume");
+        TripReplay.check(solo.audio.prefs.effectsGain()==.72f && solo.ambience.prefs.ambienceGain()==.81f,"Live audio settings");
         choose("Back"); choose("Interface");
         choose("Coordinates: On"); choose("Crosshair: On");
         choose("Gameplay hints: On"); choose("Control reminders: On");
@@ -239,13 +257,45 @@ public class HomeDesktopCheck extends HomeDesktop {
             && Boolean.toString(fullscreen).equals(saved.getProperty("fullscreen")),"Corrected settings lost");
         for (Actor actor : menu.rows.getChildren()) if (actor instanceof Label label)
             TripReplay.check(!label.getText().toString().startsWith(warning),"Stale settings warning");
+        Path backup=Files.move(file,file.resolveSibling("original.properties"));
+        Files.createDirectory(file);
+        try {
+            choose("Decrease sensitivity");
+            expectNote("Could not save settings.");
+            TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY)==expected,"Session settings discarded");
+        } finally {
+            Files.delete(file);
+            Files.move(backup,file);
+        }
+        choose("Increase sensitivity");
+        TripReplay.check(WorldLibrary.read(file).equals(prefs.properties()),"Settings retry failed");
     }
 
     void renderHome() { super.render(); }
 
     public void render() {
         renderHome();
+        if (direct && page.equals("connecting")) return;
         if (++frames == 120) {
+            if (direct) {
+                if (solo!=null) {
+                    TripReplay.check(solo.world.seed==123,"Direct seed");
+                    pauseSolo();
+                } else {
+                    TripReplay.check(shared!=null && shared.player==2 && shared.world.seed==123,"Direct join");
+                    pauseShared();
+                }
+                choose("Settings"); choose("Audio");
+                for (int i=0;i<10;i++) choose("Decrease master volume");
+                TripReplay.check(prefs.ambienceGain()==0 && prefs.effectsGain()==0,"Master mute");
+                choose("Restore defaults"); choose("Restore defaults");
+                menu.stage.keyDown(Input.Keys.ESCAPE);
+                menu.stage.keyDown(Input.Keys.ESCAPE);
+                choose(solo!=null?"Save and return to title":"Leave session");
+                TripReplay.check(page.equals("title"),"Direct launch exit");
+                Gdx.app.exit();
+                return;
+            }
             if (savedScale != null) {
                 try { checkSettingsRecovery(); }
                 catch (java.io.IOException ex) { throw new RuntimeException(ex); }
@@ -255,6 +305,7 @@ public class HomeDesktopCheck extends HomeDesktop {
             if (reopening) {
                 TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY) == 1.25 && Gdx.graphics.isFullscreen(),"Settings lost on restart");
                 TripReplay.check(prefs.fieldOfView()==75 && prefs.verticalSensitivity()<0,"Comfort preferences lost on restart");
+                TripReplay.check(prefs.effectsGain()==.72f && prefs.ambienceGain()==.81f,"Audio settings lost on restart");
                 choose("Settings"); choose("Video"); choose("Display: Fullscreen"); choose("Back");
                 TripReplay.check(!Gdx.graphics.isFullscreen(),"Could not restore windowed mode");
                 choose("Back");

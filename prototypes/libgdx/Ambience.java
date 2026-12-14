@@ -3,6 +3,9 @@ import com.badlogic.gdx.audio.Sound;
 import java.util.concurrent.ThreadLocalRandom;
 
 final class Ambience {
+    PlayerSettings prefs=new PlayerSettings();
+    private float rainfall,callVolume;
+    private long calling=-1;
     private Sound wind, leaves, call, rain;
     private long breeze, rustle, shower;
     private float scan, delay=4, cover, foliage, targetCover, targetFoliage;
@@ -51,14 +54,28 @@ final class Ambience {
         }
         cover=fade(cover,w.submerged()?.08f:targetCover,delta);
         foliage=fade(foliage,targetFoliage,delta);
-        rain.setVolume(shower,.24f*w.rain()*cover);
-        wind.setVolume(breeze,.1f*cover);
-        leaves.setVolume(rustle,.11f*cover*foliage);
+        rainfall=(float)w.rain();
+        mixLoops();
         if ((delay-=delta)<=0) {
-            float gain=.12f*night(w.timeOfDay)*cover;
-            if (gain>.005f) call.play(gain,ThreadLocalRandom.current().nextFloat(.88f,1.05f),0);
+            callVolume=.12f*night(w.timeOfDay)*cover;
+            float gain=callVolume*prefs.ambienceGain();
+            calling=-1;
+            if (gain>.005f) calling=call.play(gain,ThreadLocalRandom.current().nextFloat(.88f,1.05f),0);
             delay=ThreadLocalRandom.current().nextFloat(9,24);
         }
+    }
+
+    private void mixLoops() {
+        float gain=cover*prefs.ambienceGain();
+        rain.setVolume(shower,.24f*rainfall*gain);
+        wind.setVolume(breeze,.1f*gain);
+        leaves.setVolume(rustle,.11f*gain*foliage);
+    }
+
+    void refreshMix() {
+        if (wind==null) return;
+        mixLoops();
+        if (calling!=-1) call.setVolume(calling,callVolume*prefs.ambienceGain());
     }
 
     void close() {

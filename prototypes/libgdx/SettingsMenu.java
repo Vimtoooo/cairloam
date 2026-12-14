@@ -7,13 +7,15 @@ final class SettingsMenu {
     private final HomeMenu menu;
     private final PlayerSettings prefs;
     private final Path path;
+    private final Runnable refreshAudio;
     private Runnable previous;
     private String warning="";
 
-    SettingsMenu(HomeMenu menu,PlayerSettings prefs,Path path) {
+    SettingsMenu(HomeMenu menu,PlayerSettings prefs,Path path,Runnable refreshAudio) {
         this.menu=menu;
         this.prefs=prefs;
         this.path=path;
+        this.refreshAudio=refreshAudio;
     }
 
     void load() {
@@ -49,11 +51,12 @@ final class SettingsMenu {
                 menu.button(option.label+": "+state,()->adjust(option,1));
             } else {
                 boolean sensitivity=option==PlayerSettings.Option.SENSITIVITY;
-                String name=sensitivity?"sensitivity":"field of view";
-                String value=sensitivity?Math.round(prefs.value(option)*100)+"%":Math.round(prefs.value(option))+" degrees";
+                boolean volume=group==PlayerSettings.Group.AUDIO;
+                String name=sensitivity?"sensitivity":option.label.toLowerCase(java.util.Locale.ROOT);
+                String value=sensitivity?Math.round(prefs.value(option)*100)+"%":Math.round(prefs.value(option))+(volume?"%":" degrees");
                 menu.note(option.label+"   "+value);
-                menu.button("Decrease "+name,()->adjust(option,-1));
-                menu.button("Increase "+name,()->adjust(option,1));
+                menu.button("Decrease "+name,()->adjust(option,-1),volume?32:43);
+                menu.button("Increase "+name,()->adjust(option,1),volume?32:43);
             }
         }
         if (group==PlayerSettings.Group.ACCESSIBILITY)
@@ -90,6 +93,7 @@ final class SettingsMenu {
     }
 
     private void save(PlayerSettings.Group group) {
+        if (group==PlayerSettings.Group.AUDIO) refreshAudio.run();
         boolean available=applyDisplay();
         try {
             WorldLibrary.write(path,prefs.properties());
