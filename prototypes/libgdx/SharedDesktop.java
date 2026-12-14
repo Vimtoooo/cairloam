@@ -88,6 +88,7 @@ class SharedDesktop extends ApplicationAdapter {
         hud = new SpriteBatch();
         font = new BitmapFont();
         pack=new PlayerPack(true);
+        pack.prefs=prefs;
     }
 
     enum Interaction { LOOK, MINE, PLACE, EAT }
