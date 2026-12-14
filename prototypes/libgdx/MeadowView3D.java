@@ -10,7 +10,24 @@ final class MeadowView3D {
         var builder=new ModelBuilder();
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,new Material());
-        if (kind==TripWorld.SEED || kind==TripWorld.GRAIN || kind<0) {
+        if (kind==-3) {
+            part.setColor(.66f,.34f,.16f,1);
+            part.box(0,.26f,0,.57f,.38f,.36f);
+            part.box(.23f,.46f,0,.32f,.29f,.32f);
+            part.setColor(.98f,.82f,.55f,1);
+            part.box(-.31f,.29f,0,.16f,.16f,.16f);
+            part.box(.36f,.405f,0,.13f,.12f,.18f);
+            for (int side:new int[]{-1,1}) {
+                part.setColor(.71f,.42f,.24f,1);
+                part.box(.16f,.71f,side*.09f,.105f,.32f,.076f);
+                part.box(-.14f,.115f,side*.155f,.24f,.21f,.1f);
+                part.setColor(.98f,.82f,.55f,1);
+                part.box(.18f,.055f,side*.11f,.18f,.105f,.09f);
+                part.setColor(.16f,.085f,.06f,1);
+                part.box(.31f,.49f,side*.16f,.063f,.065f,.03f);
+                part.box(.16f,.88f,side*.09f,.105f,.055f,.076f);
+            }
+        } else if (kind==TripWorld.SEED || kind==TripWorld.GRAIN || kind<0) {
             float h=kind==-1?.15f:kind==-2?.38f:kind==TripWorld.SEED?.48f:.7f;
             for (int i=-1;i<=1;i++) {
                 float x=i*.18f,z=i==0?.14f:-.08f;
@@ -40,6 +57,13 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for (var h:w.meadow.hares) {
+            if (h==null || Math.abs(w.x-h.x)>32 || Math.abs(w.z-h.z)>32) continue;
+            var model=shapes.computeIfAbsent(-3,this::build);
+            model.transform.setToTranslation((float)h.px(),h.y+h.hop(),(float)h.pz())
+                .rotate(com.badlogic.gdx.math.Vector3.Y,-90*h.heading);
+            batch.render(model);
+        }
         for (var entry:w.meadow.patches.entrySet()) {
             var c=entry.getKey();
             var p=entry.getValue();

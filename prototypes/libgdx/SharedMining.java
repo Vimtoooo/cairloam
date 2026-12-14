@@ -108,7 +108,7 @@ final class SharedMining {
     private synchronized void tick() {
         if (failed || (!present[0] && !present[1])) return;
         // One world tick regardless of seat count or client frame rate.
-        players[0].advanceClock();
+        players[0].advanceClock(present[0]?players[0]:null,present[1]?players[1]:null);
         // Use one patrol clock even if a seat was offline. Only active miners take damage.
         int phase = players[0].grazerPhase;
         for (int i = 0; i < players.length; i++) {
