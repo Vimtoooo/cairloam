@@ -16,6 +16,7 @@ Each occupied pattern cell represents one unit. A pattern may shift within the g
 | Masonry from shale | Bench | Three shale in one row |
 | Shale chisel | Bench | Two shale in one column |
 | Repair | Bench | One shale, with a worn or depleted chisel |
+| [Sharpen pick](20-mining-depth.md#condition-and-maintenance) | Bench | Two shale side by side, with a worn or dull pick |
 
 A miner can build the first bench from surface soil. Amber supplies early masonry. Once the player has earned a pick, the ridge supplies shale for further masonry and storage boxes. The storage recipe supersedes the B3 inventory shortcut. The older B3 and B4 specifications retain the evidence from those iterations.
 

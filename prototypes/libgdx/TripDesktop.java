@@ -94,6 +94,7 @@ public final class TripDesktop extends ApplicationAdapter {
             hud = new SpriteBatch();
             font = new BitmapFont();
             pack = new PlayerPack();
+            pack.prefs=prefs;
             looseItems = new LooseItems();
             hands=new FirstPerson(1);
             hands.prefs=prefs;

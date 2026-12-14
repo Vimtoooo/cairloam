@@ -24,9 +24,13 @@ public class PickCheck {
         var sharpen=TripWorld.Recipe.SHARPEN;
         check(TripWorld.Recipe.shared.contains(sharpen) && sharpen.matches(new int[]{0,0,0,0,4,4,0,0,0},3),"Bench pattern");
         check(!w.applyRecipe(bench,sharpen) && w.bag.count(TripWorld.SHALE)==1,"Shortage");
+        w.pickWear=51;
+        check(w.conditionWarning().isEmpty(),"Early warning");
+        w.pickWear=52;
+        check(!w.conditionWarning().isEmpty() && w.equipmentDetail().endsWith("12/64"),"Low warning");
         w.pickWear=63;
         w.mine(block);
-        check(w.dull() && w.miningMillis(TripWorld.SHALE)==1600 && w.miningMillis(TripWorld.SOIL)==300,"Dull speed");
+        check(w.conditionWarning().contains("Dull") && w.dull() && w.miningMillis(TripWorld.SHALE)==1600 && w.miningMillis(TripWorld.SOIL)==300,"Dull speed");
         w.setTile(block,TripWorld.SHALE);
         w.mine(block);
         check(w.pickRemaining()==0 && w.bag.count(TripWorld.SHALE)==3,"Dull recovery");
@@ -53,6 +57,7 @@ public class PickCheck {
         w.bag.add(TripWorld.COPPER,2);
         w.bag.add(TripWorld.STONE,1);
         check(w.applyRecipe(bench,TripWorld.Recipe.UPGRADE) && w.pickRemaining()==128,"Copper upgrade");
+        check(w.equipmentDetail().equals("Copper pick 128/128") && w.conditionWarning().isEmpty(),"Clean upgrade");
         w.setTile(block,TripWorld.COBALT);
         w.bag.add(TripWorld.SOIL,999);
         w.mine(block);

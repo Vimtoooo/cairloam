@@ -496,6 +496,18 @@ final class TripWorld {
         return dull() ? duration*2 : duration;
     }
 
+    String equipmentDetail() {
+        return pick && !chiselEquipped ? toolName()+" "+pickRemaining()+"/"+pickCapacity() : toolName();
+    }
+
+    String conditionWarning() {
+        if (chiselEquipped)
+            return chiselUses==0 ? "Chisel depleted. Repair with one shale at a bench." : "";
+        if (!pick || pickRemaining()*5>pickCapacity()) return "";
+        return dull() ? "Dull pick. Mining takes twice as long. Sharpen at a bench."
+                      : "Pick nearly dull. Sharpen with two shale at a bench.";
+    }
+
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
         if (copperPick) return "Copper pick";
@@ -509,7 +521,7 @@ final class TripWorld {
         static final Recipe CRATE = new Recipe("Storage box", BOX, true, "101","030");
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
-        static final Recipe SHARPEN = new Recipe("Sharpen pick",0,true,"44");
+        static final Recipe SHARPEN = new Recipe("Sharpen pick",0,true,"Restore all pick uses.",new int[][]{{SHALE,SHALE}});
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});

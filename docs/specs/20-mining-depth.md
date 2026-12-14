@@ -31,3 +31,17 @@ The packaged [timing checks](../../tests/MaterialAudioCheck.java) passed with sy
 - **F1-AC10.** Harvest ridgeglass as A, restart the host and join as B first. A retains the worn pick and B keeps independent equipment. No partial hold survives.
 
 The [condition record](../adr/0006-pick-condition.md) describes migration and protocol limits. The packaged `python prototypes/libgdx/check_shared.py --rendered` passed both checks with disposable loopback worlds.
+
+## Tool feedback and verification
+
+- **F1-AC11.** Equip a pick. A bar beside the belt shows condition and the pack shows exact remaining uses. At or below 20% the warning appears. At zero the empty bar and notice explain the penalty. With reminders, crosshair and hints disabled and reduced motion enabled, the warning and mining feedback remain visible. The [pixel test](../../tests/PixelCheck.java) checks full, low and empty states. The [guest test](../../tests/HomeDesktopCheck.java) opens a bench, selects the second-page sharpening recipe and verifies the host restores the pick for two shale.
+- **F1-AC12.** Package offline with JDK 25 and repeat the [existing integration commands](18-food.md#verification-on-2026-12-13). On 2026-12-14 the home, rendered shared, mesh replay, headless comparison and playtest launcher checks passed with disposable worlds.
+
+Repeat the [stabilization benchmark](../benchmarks/expedition-stability.md) with a fresh output directory. On the same RTX 3050 Laptop GPU with audio and VSync, the two F1 runs produced these values.
+
+| Run | Grove p95 ms | Rain p95 ms | Swim p95 ms | Worst ms | Peak MiB |
+|---|---:|---:|---:|---:|---:|
+| 1 | 7.25 | 7.20 | 7.16 | 10.10 | 335.6 |
+| 2 | 7.18 | 7.15 | 7.16 | 10.18 | 334.8 |
+
+The earlier final pair had p95 values from 7.14 to 7.28 ms and a worst frame of 10.05 ms. The short runs give no long-session guarantee. For human review, follow a face across a corner, release early, compare flint with copper and try finding the sharpening recipe from the low warning. Record whether the duration and maintenance cost feel appropriate.
