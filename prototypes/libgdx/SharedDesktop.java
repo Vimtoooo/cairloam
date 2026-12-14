@@ -34,6 +34,7 @@ class SharedDesktop extends ApplicationAdapter {
     private SpriteBatch hud;
     private NightWatch watch;
     WorldDust dust;
+    final MeadowView3D meadowView=new MeadowView3D();
     final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
     final MaterialAudio audio=new MaterialAudio();
@@ -116,8 +117,9 @@ class SharedDesktop extends ApplicationAdapter {
         boolean swap = pack != null && pack.pendingSwap >= 0;
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
         boolean transfer = box && pack.pendingTransfer != null;
+        boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
         int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
-            : action==Interaction.EAT ? SharedMining.EAT_FRAME : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
+            : action==Interaction.EAT ? SharedMining.EAT_FRAME : gather ? SharedMining.GATHER_FRAME : action==Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
         out.writeByte(frame);
         out.writeInt(frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
@@ -142,7 +144,7 @@ class SharedDesktop extends ApplicationAdapter {
             pack.pendingSwap = -1;
         } else if (ray != null) {
             out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
-            if (action == Interaction.PLACE) {
+            if (frame == SharedMining.PLACE_FRAME) {
                 var cell = ray.previous();
                 out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
                 out.writeByte(world.tile(ray.cell())); out.writeByte(world.bag.kind[hand]);
@@ -198,6 +200,7 @@ class SharedDesktop extends ApplicationAdapter {
             terrain.refresh(edit.cell());
             revision++;
         }
+        if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
         if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH)
             leaveContainer();
     }
@@ -299,6 +302,7 @@ class SharedDesktop extends ApplicationAdapter {
         else peer.hide();
         grazer.position(world);
         models.render(grazer.model);
+        meadowView.draw(models,world);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         if (!pack.open) dig.draw(models);
@@ -348,6 +352,7 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     public void dispose() {
+        meadowView.dispose();
         dig.dispose();
         ambience.close();
         audio.close();

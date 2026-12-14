@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**Current work · [F1 integration](specs/20-mining-depth.md) and [Stage B planning](#stage-b-survival).** F9 and F2 merged in PRs #57 through #59. Only #60 targeted main. The integration PR carries the remaining F1 changes from #61 through #63 together.
+**Current work · [Stage B survival](specs/21-survival.md).** F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60.
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -30,7 +30,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 ## Stage B survival
 
-**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. The following sequence and tuning are proposals. No Stage B implementation has started.
+**Owner direction on 2026-12-14.** F3 uses a dedicated campfire for cooking gathered ingredients. The owner clarified that F4 should let players hunt passive animals, gather meat and eat it. This supersedes the earlier proposal for non-harmful gathering. Implementation approved in six feature PRs. Foraging is in review. Tuning remains provisional.
 
 ### F3 food production
 
@@ -55,7 +55,7 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | Stage | ID and feature | Proposed first check |
 |---|---|---|
 | A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Merged with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
-| A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Verified face cracks, tool timing, dull picks, sharpening and per-seat wear. Belt and pack feedback checked. Verify integration against the tested tree. Playtest maintenance costs and mining feel. |
+| A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Verified face cracks, tool timing, dull picks, sharpening and per-seat wear. Belt and pack feedback checked. Merged and verified. Playtest maintenance costs and mining feel. |
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
 | B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
 | B · Survival | F4 · Passive animals | Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |

@@ -1,8 +1,8 @@
 # Current state
 
-**Integration · [F1 mining depth](specs/20-mining-depth.md).** On 2026-12-14, main at `b1fb743` included #60. GitHub merged #61 through #63 into their parent branches. The integration branch `codex/integrate-mining-depth` brings tool timing, sharpening, per-seat wear and equipment feedback from the tested `9f19b26` tree to main. Verify the merged gameplay and tests against that tree before starting feature work. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
+**Merged · [F1 mining depth](specs/20-mining-depth.md).** PR #64 merged into main at `71e3781` on 2026-12-14. Its tree matched the reviewed branch and its gameplay and tests matched `9f19b26`. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
 
-**Planning · [Stage B survival](roadmap.md#stage-b-survival).** The owner requested planning on 2026-12-14. The owner chose a dedicated campfire for F3 and clarified that F4 players should hunt passive animals for food. Plan for gathering meat, cooking it and eating it. Stage B implementation awaits owner direction. Keep the first-time hunger baseline separate from new food sources.
+**In development · [Stage B survival](specs/21-survival.md).** The owner approved six feature PRs on 2026-12-14. The owner chose a dedicated campfire for F3 and clarified that F4 players should hunt passive animals for food. Plan for gathering meat, cooking it and eating it. Foraging is available in new expeditions. Next, plant crops. Keep the first-time hunger baseline separate from new food sources.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
@@ -27,7 +27,7 @@
 
 The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
 
-1. **A · Polish.** Finish F1 integration and playtest mining feel, sharpening discovery and maintenance cost.
+1. **A · Polish.** Playtest mining feel, sharpening discovery and maintenance cost.
 2. **B · Survival.** F3 foraging, crops and campfire cooking. F4 roaming animals, hunting and meat as food.
 3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
 

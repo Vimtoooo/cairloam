@@ -31,6 +31,7 @@ public final class TripDesktop extends ApplicationAdapter {
     RidgeGrazer grazer;
     private NightWatch watch;
     WorldDust dust;
+    final MeadowView3D meadowView=new MeadowView3D();
     final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
     final MaterialAudio audio=new MaterialAudio();
@@ -142,6 +143,13 @@ public final class TripDesktop extends ApplicationAdapter {
         if (ray == null) return null;
         var hit = ray.cell();
         var previous = ray.previous();
+        if (place && !world.crouched && world.meadow.handles(world,hit)) {
+            if (intent>world.lastIntent) {
+                world.lastIntent=intent;
+                message=world.meadow.gather(world,hit) ? "Gathered." : "Not ready or pack full.";
+            }
+            return hit;
+        }
         if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit) == TripWorld.BENCH) && !world.crouched) {
             pack.resetPattern();
             pack.container = hit;
@@ -284,6 +292,7 @@ public final class TripDesktop extends ApplicationAdapter {
             grazer.position(world);
             models.render(grazer.model);
         }
+        meadowView.draw(models,world);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         if (!pack.open) dig.draw(models);
@@ -331,6 +340,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     void release() {
+        meadowView.dispose();
         dig.dispose();
         ambience.close();
         audio.close();

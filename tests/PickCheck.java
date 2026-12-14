@@ -5,7 +5,7 @@ import java.util.*;
 
 public class PickCheck {
     static TripWorld world() {
-        return new TripWorld(new JsonReader().parse(PickCheck.class.getResourceAsStream("/m1-trip.json")),41027,TripWorld.CURRENT);
+        return new TripWorld(new JsonReader().parse(PickCheck.class.getResourceAsStream("/m1-trip.json")),41027,TripWorld.WATERWAYS);
     }
     static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
 
