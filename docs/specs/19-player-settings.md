@@ -28,3 +28,14 @@ The packaged home checks passed with solo and guest camera changes, cancellation
 - **F9-AC8 continuation.** Load a nonfinite volume alongside a valid setting. Recover only the broken value. Block the settings destination with a directory, make a change and check the session value and warning. Restore the path and retry. The saved properties must match the active preferences.
 
 The [material checks](../../tests/MaterialAudioCheck.java) exercise gain and sequence handling without a device. Ambient loops refresh even during solo pause. Short material effects sample gain on emission and stop on mute. Compare rain and nearby steps by ear in a separate player session.
+
+## Integration evidence on 2026-12-13
+
+On JDK 25, package with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package`. Run these checks from the repository root. All passed with disposable fixtures.
+
+- `python prototypes/libgdx/check_home.py` exercised direct seeded play and guest B via loopback with audio enabled, plus disabled-audio menu sessions, mouse adjustment, repeated Enter, Esc, restart, failed writes and recovery.
+- `python prototypes/libgdx/check_shared.py --rendered` checked material gains and two-window reconnects.
+- `python prototypes/libgdx/check_replay.py --mesh-order` checked restored edits and desktop agreement with headless play.
+- `python scripts/check_docs.py` checked local links.
+
+The rendered shared and replay runs preceded the startup constructor cleanup. The final home run covered both launch paths. Audible balance, physical mouse feel and readability remain player checks. Key remapping and advanced graphics remain outside this iteration.

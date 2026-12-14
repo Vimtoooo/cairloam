@@ -1,8 +1,8 @@
 # Current state
 
-**Active work · [F9 player settings](specs/19-player-settings.md).** Stage A starts with pause navigation, a Controls guide and solo Save now. Video, controls, accessibility and interface preferences passed the home checks. Next, integrate F2 audio. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
+**Active work · [F9 player settings](specs/19-player-settings.md).** Stage A settings including F2 audio are ready for review on top of expedition stabilization. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
-**Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. The code and automated evidence are ready for review. M3.4 and FOOD-AC4 remain open. No phase change or new feature batch has been approved.
+**Expedition stabilization.** Six priorities entered development on 2026-12-13 after PR #55. The code and automated evidence are ready for review. M3.4 and FOOD-AC4 remain open. F9 includes F2. Further feature scope awaits approval.
 
 **Pending playtest.** Use the [first-time session](specs/03-ridge-survival.md#first-time-session) with a player new to Cairloam. Build first, use a fresh directory and read only “Bring ridgeglass home.” Keep the worksheet private. Record time to leaves, food remaining, hints, deaths and the return outcome. Ask about movement, sound and swimming only after discovery. Summarize anonymously. Use a separate two-player session for nearby sound and mining.
 
@@ -23,7 +23,7 @@
 
 The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
 
-1. **A · Polish.** F9 expanded settings including F2 audio comes first. F1 block-face cracks, tool speed and durability follow. Use the benchmark to guide any performance work.
+1. **A · Polish.** After F9 review, specify F1 block-face cracks, tool speed and durability. Resolve how wear interacts with the permanent pick before changing saves. Use the benchmark to guide any performance work.
 2. **B · Survival.** F3 berries, mushrooms, farming and cooking. F4 passive animals, roaming and resource gathering.
 3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
 

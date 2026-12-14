@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**Current iteration · [F9 player settings](specs/19-player-settings.md).** The owner prioritized F9 on 2026-12-13. Start Stage A with pause navigation and settings, including F2 audio. Keep F1 mining depth next.
+**Current iteration · [F9 player settings](specs/19-player-settings.md).** The owner prioritized F9 on 2026-12-13. Stage A pause navigation and settings, including F2 audio, are ready for review. Keep F1 mining depth next.
 
 **Stabilization in review.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -34,9 +34,9 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 
 | Stage | ID and feature | Proposed first check |
 |---|---|---|
-| A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Camera, motion and HUD options available. Audio pending. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
+| A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Ready for review with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
 | A · Polish | F1 · Mining depth | Anchor cracks to the hit face. Compare break times with two valid tools. Cancel without spending durability or awarding a drop. Resolve how wear fits the existing permanent pick before changing saves. |
-| A · Polish | F2 · Audio settings | Included in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
+| A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
 | B · Survival | F3 · Food production | Forage berries and mushrooms, plant a crop and cook a meal. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
 | B · Survival | F4 · Passive animals | Observe roaming around water and fences. Have two players gather the same animal resource and verify one award and consistent recovery. |
 | C · World | F5 · Dynamic water | Extend the current six-cell flow, render transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
