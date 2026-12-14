@@ -7,3 +7,7 @@ On 2026-12-13 the owner selected flowing water. Generator 9 adds a seeded river 
 - **WTR-AC3.** Open a generator 8 world. No water appears. Existing saves retain their original generator. Use matching builds for new terrain.
 
 The offline package and [shore and current tests](../../tests/MaterialAudioCheck.java) passed. `python prototypes/libgdx/check_replay.py --mesh-order` passed the generation, route, recovery and mesh checks. Human underwater visibility and current feel are open.
+
+## Surface control
+
+**WTR-AC4.** The baseline desktop profile reached feet Y 8.175 above a lake whose surface is Y 7. From the lake bed, hold Space in open water for 150 ticks. Stay wet with the camera above water. Dive, then hold Space and move into the bank. A low overhang prevents the climb. Remove it and reach solid ground. [The current and shore checks](../../tests/MaterialAudioCheck.java) passed both cases.
