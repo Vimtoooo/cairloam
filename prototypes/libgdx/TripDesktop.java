@@ -288,6 +288,7 @@ public final class TripDesktop extends ApplicationAdapter {
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         models.end();
+        if (sky!=null) sky.precipitation(hud,world);
     }
 
     private void drawStatus() {

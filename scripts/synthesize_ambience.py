@@ -14,7 +14,9 @@ def export(name, duration):
         noise = rng.uniform(-1, 1)
         low += .038 * (noise-low)
         high += .53 * (noise-high)
-        if name == "wind":
+        if name == "rain":
+            value = .7*high + (noise-high)*(.23 if rng.random()>.01 else 1.3)
+        elif name == "wind":
             value = low * (.65+.24*sin(2*phase)+.1*sin(5*phase))
         elif name == "leaves":
             value = (noise-high) * (.52+.3*sin(4*phase)+.15*sin(11*phase))**3
@@ -33,6 +35,7 @@ def export(name, duration):
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    export("rain", 5)
     export("wind", 9)
     export("leaves", 7)
     export("call", 1)

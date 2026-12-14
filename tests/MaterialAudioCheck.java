@@ -85,6 +85,21 @@ public class MaterialAudioCheck {
         for (int i=0;i<220 && lake.z<bank+.5;i++) lake.playerStep(1,0,Math.PI/2,false,false,true);
         for (int i=0;i<60;i++) lake.playerStep(0,0,0,false,false,false);
         require(!lake.swimming() && lake.y==7 && lake.z>bank && lake.verticalSpeed==0);
+        var rain=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        var guest=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        require(rain.rain()==0);
+        rain.timeOfDay=guest.timeOfDay=12*TripWorld.HOUR+Math.floorMod(rain.seed,3*TripWorld.HOUR);
+        require(rain.rain()==1 && guest.rain()==rain.rain());
+        rain.x=guest.x=-10.5;
+        rain.z=guest.z=.5;
+        for (int i=-11;i<=0;i++) guest.setTile(new TripWorld.Cell(i,10,0),TripWorld.STONE);
+        for (int i=0;i<60;i++) {
+            rain.playerStep(1,0,0,true,false,false);
+            guest.playerStep(1,0,0,true,false,false);
+        }
+        require(Math.abs(guest.x-rain.x-1.5)<1e-6);
+        rain.timeOfDay+=2*TripWorld.HOUR;
+        require(rain.rain()==0);
         audio.close();
         System.out.println("Material samples, gait, occluded movement, snapshot baseline and edit counts passed.");
     }

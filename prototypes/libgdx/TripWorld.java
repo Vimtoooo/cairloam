@@ -19,6 +19,13 @@ final class TripWorld {
     static final int HOUR = 30*60, DAY = 24*HOUR, MORNING = 9*HOUR;
     int timeOfDay = MORNING;
 
+    float rain() {
+        if (version<WATERWAYS) return 0;
+        int start=11*HOUR+Math.floorMod(seed,3*HOUR);
+        int elapsed=Math.floorMod(timeOfDay-start,DAY/2);
+        return Math.clamp(Math.min(elapsed,2*HOUR-elapsed)/300f,0,1);
+    }
+
     boolean sheltered() {
         for (int by=floor(y+bodyHeight());by<=maxY;by++) {
             int kind=tile(new Cell(floor(x),by,floor(z)));
@@ -247,6 +254,7 @@ final class TripWorld {
     void playerStep(int forward, int right, double yaw, boolean sprint, boolean sneak, boolean jump) {
         crouched = sneak || blocked(x, y, z, 1.8);
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
+        if (speed>5 && rain()>0 && !sheltered() && !swimming()) speed-=1.5*rain();
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
         double startX=x, startZ=z;
         boolean grounded = !swimming() && verticalSpeed==0 && blocked(x,y-.001,z);

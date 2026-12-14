@@ -3,8 +3,8 @@ import com.badlogic.gdx.audio.Sound;
 import java.util.concurrent.ThreadLocalRandom;
 
 final class Ambience {
-    private Sound wind, leaves, call;
-    private long breeze, rustle;
+    private Sound wind, leaves, call, rain;
+    private long breeze, rustle, shower;
     private float scan, delay=4, cover=1, foliage;
 
     private Sound sample(String name) {
@@ -17,6 +17,8 @@ final class Ambience {
             wind=sample("wind");
             leaves=sample("leaves");
             call=sample("call");
+            rain=sample("rain");
+            shower=rain.loop(0);
             breeze=wind.loop(0);
             rustle=leaves.loop(0);
         } catch (RuntimeException unavailable) { close(); }
@@ -43,6 +45,7 @@ final class Ambience {
             foliage=foliageNear(w)?1:0;
             cover=w.sheltered()?.15f:1;
         }
+        rain.setVolume(shower,.24f*w.rain()*cover);
         wind.setVolume(breeze,.1f*cover);
         leaves.setVolume(rustle,.11f*cover*foliage);
         if ((delay-=delta)<=0) {
@@ -53,10 +56,10 @@ final class Ambience {
     }
 
     void close() {
-        for (var s : new Sound[]{wind,leaves,call}) if (s!=null) {
+        for (var s : new Sound[]{wind,leaves,call,rain}) if (s!=null) {
             s.stop();
             s.dispose();
         }
-        wind=leaves=call=null;
+        wind=leaves=call=rain=null;
     }
 }

@@ -1,6 +1,6 @@
 # Current state
 
-**In review.** [Flowing water and swimming](specs/16-waterways.md) is the latest proposed change in the stacked gameplay series. Next, inspect the lake exit and rain under shelter. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
+**In review.** [Rain and shelter](specs/17-rain.md) is the latest proposed change in the stacked gameplay series. Next, check the shelter transition and hunger balance. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
 
 ## Recommended order
 
