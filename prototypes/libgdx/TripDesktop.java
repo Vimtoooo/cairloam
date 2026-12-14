@@ -215,12 +215,13 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
-        if (world.health < previousHealth) message = world.lastContact+" hit! Step away.";
+        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Starving! Eat alder greens." : world.lastContact+" hit! Step away.";
         if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
         updateCamera();
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.G)) world.eat();
             if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
                 key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
             if (Gdx.input.isKeyJustPressed(Input.Keys.F)) world.act(world.lastIntent+1,"collect",null);
@@ -300,10 +301,11 @@ public final class TripDesktop extends ApplicationAdapter {
         font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
         font.draw(hud,(exploration ? ExpeditionGuide.bearing(yaw)+"   " : "") + "x " + TripWorld.floor(world.x) + "   y " + TripWorld.floor(world.y) + "   z " + TripWorld.floor(world.z)
             + "   Milestone " + world.milestone + "     " + message,14,Gdx.graphics.getHeight()-35);
-        font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Left mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
+        font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Hold left to mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
         if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
+        if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(),14,Gdx.graphics.getHeight()-104);
         font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }

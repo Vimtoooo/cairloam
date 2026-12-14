@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**In review.** [Rain and shelter](specs/17-rain.md) is the latest proposed change in the stacked gameplay series. Next, check the shelter transition and hunger balance. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
+**In review.** [Material sounds](specs/13-material-sounds.md), [ambience](specs/14-ambience.md), [continuous mining](specs/15-progressive-mining.md), [waterways](specs/16-waterways.md), [rain](specs/17-rain.md) and [food](specs/18-food.md) form six stacked draft changes above the planning handoff. Review in order. The owner handles merges and phase changes. Next, playtest a disposable generator 9 expedition for sound quality, movement feel and hunger balance.
 
 The first playable milestone is one complete trip. A player starts a seeded world, walks across a chunk boundary, mines a resource, crafts and places a block, then quits and finds the same block and inventory on return. Use this trip as the first integration demo and as a regression scenario through release.
 
@@ -69,7 +69,7 @@ M2 covers the safe world border and player-selected seeds on 16-block columns. S
 | 4 · Content and usability | M6 author an original set of recipes, encounters and progression goals. M7 refine input, menus, accessibility, audio and onboarding. | A designer adds a recipe using data alone. New players can create a world, learn the main loop and recover their session with the supported input and accessibility settings. |
 | 5 · Release and upkeep | M8 package a beta and exercise performance, save upgrades and recovery. M9 ship a versioned build and rehearse a patch. | Install on a clean target machine, upgrade a previous save fixture and complete the M1 trip. Publish known issues and keep the prior release available for recovery testing. |
 
-Fluids, automation, additional dimensions and public hosting are candidate epics. Promote one when it serves a player goal and has a measurable demo. Confirm platforms, team capacity, multiplayer scope and release goals before converting later phases into sprint commitments.
+Bounded channel flow is in review. Broader fluid simulation, automation, additional dimensions and public hosting remain candidate epics. Promote one when it serves a player goal and has a measurable demo. Confirm platforms, team capacity, multiplayer scope and release goals before converting later phases into sprint commitments.
 
 ## Working cadence
 

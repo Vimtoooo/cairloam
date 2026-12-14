@@ -101,6 +101,6 @@ public class MaterialAudioCheck {
         rain.timeOfDay+=2*TripWorld.HOUR;
         require(rain.rain()==0);
         audio.close();
-        System.out.println("Material samples, gait, occluded movement, snapshot baseline and edit counts passed.");
+        System.out.println("Materials, gait, snapshot baseline, canopy, mining, flow, swimming and rain passed.");
     }
 }
