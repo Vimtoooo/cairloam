@@ -116,7 +116,10 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             }
             case 6 -> {
                 if (!seen("away") || shared.peerPresent) return;
-                shared.exchange(0,SharedDesktop.Interaction.MINE);
+                do {
+                    shared.exchange(0,SharedDesktop.Interaction.MINE);
+                    java.util.concurrent.locks.LockSupport.parkNanos(35_000_000);
+                } while (shared.dig.progress>0);
                 TripReplay.check(shared.revision==1 && shared.world.bag.count(TripWorld.AMBER)==1,"Guest mine failed");
                 signal("mined");
             }

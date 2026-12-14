@@ -40,7 +40,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "isCursorCatched" -> true;
-                case "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT)
+                case "isButtonPressed", "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT)
                     || rightClick && args[0].equals(Input.Buttons.RIGHT);
                 case "setCursorPosition" -> { centered = args[0].equals(Gdx.graphics.getWidth()/2)
                     && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
@@ -54,6 +54,15 @@ public class SharedDesktopCheck extends SharedDesktop {
                 case "getDeltaX", "getDeltaY" -> 0;
                 default -> method.invoke(original,args);
             });
+    }
+
+    @Override void exchange(int keys, Interaction action) throws IOException {
+        super.exchange(keys,action);
+        while (action==Interaction.MINE && dig.progress>0) {
+            if (System.nanoTime()>deadline) throw new AssertionError("Held mining timed out");
+            java.util.concurrent.locks.LockSupport.parkNanos(35_000_000);
+            super.exchange(keys,action);
+        }
     }
 
     private int terrainPixel() {

@@ -33,7 +33,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "isKeyJustPressed", "isKeyPressed" -> args[0].equals(key);
-                case "isButtonJustPressed" -> args[0].equals(button);
+                case "isButtonPressed", "isButtonJustPressed" -> args[0].equals(button);
                 case "justTouched" -> button >= 0;
                 case "isCursorCatched" -> captured;
                 case "setCursorCatched" -> { captured = (boolean)args[0]; yield null; }
@@ -75,6 +75,16 @@ public class PackDesktopCheck extends ApplicationAdapter {
     private void choose(int kind) { click(30+39*game.world.bag.first(kind),34); }
     private void check(boolean test,String message) { TripReplay.check(test,message); }
 
+    private void renderAction() {
+        game.render();
+        long end=System.nanoTime()+3_000_000_000L;
+        while (game.dig.cell!=null) {
+            check(System.nanoTime()<end,"Held mining timed out");
+            java.util.concurrent.locks.LockSupport.parkNanos(35_000_000);
+            game.render();
+        }
+    }
+
     private void flintRoute() {
         var w=game.world;
         switch (frame) {
@@ -91,7 +101,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 6 -> key=Input.Keys.F;
             case 7 -> key=Input.Keys.U;
         }
-        game.render();
+        renderAction();
         String hint=game.survivalHint();
         switch (frame++) {
             case 0 -> {
@@ -124,7 +134,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 case 3 -> key=Input.Keys.ESCAPE;
                 case 4 -> button=Input.Buttons.LEFT;
             }
-            game.render();
+            renderAction();
             switch (frame++) {
                 case 2 -> check(w.bag.count(TripWorld.SOIL)==3 && w.bag.count(TripWorld.BENCH)==0,"Short craft");
                 case 5 -> check(w.bag.count(TripWorld.SOIL)==4,"Fourth soil missing");
@@ -182,7 +192,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         if (frame==19) { w.x=-12.5; w.y=7; } // Separate the bench from the earlier placed soil.
         if (frame==26) w.x=-12.5;
         if (frame==34) { w.x=-8.5; w.y=7; }
-        game.render();
+        renderAction();
         switch (frame++) {
             case 0 -> capture("hotbar.png");
             case 1,14,41 -> check(mouseX==Gdx.graphics.getWidth()/2 && mouseY==Gdx.graphics.getHeight()/2,

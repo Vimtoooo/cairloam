@@ -1,0 +1,67 @@
+import com.badlogic.gdx.utils.JsonReader;
+import java.io.*;
+import java.util.*;
+
+public class MaterialAudioCheck {
+    static void require(boolean ok) { if (!ok) throw new AssertionError(); }
+
+    public static void main(String[] args) throws Exception {
+        var fixture=new JsonReader().parse(MaterialAudioCheck.class.getResourceAsStream("/m1-trip.json"));
+        var audio=new MaterialAudio();
+        audio.load(); // headless
+        var events=new ArrayList<String>();
+        audio.sink=(key,gain)->events.add(key);
+        for (String family : List.of("soil","stone","wood"))
+            for (String action : List.of("step","break","place"))
+                for (int i=0;i<3;i++)
+                    require(MaterialAudioCheck.class.getResource("/sounds/"+family+"-"+action+i+".wav")!=null);
+        var w=new TripWorld(fixture,41027,2);
+        w.x=-10.5; w.y=8; w.z=.5;
+        for (int x=-11;x<=4;x++) w.setTile(new TripWorld.Cell(x,7,0),TripWorld.SOIL);
+        for (int i=0;i<120;i++) {
+            w.playerStep(1,0,0,i>=60,false,false);
+            audio.step(1,w.stepSound,w,true);
+            if (i==59) require(events.size()==2);
+        }
+        require(events.equals(Collections.nCopies(6,"soil-step")));
+        w.setTile(new TripWorld.Cell(3,8,0),TripWorld.STONE);
+        w.stride=0;
+        for (int i=0;i<60;i++) w.playerStep(1,0,0,false,false,false);
+        for (int i=0;i<60;i++) w.playerStep(0,0,0,false,false,false);
+        for (int i=0;i<25;i++) w.playerStep(-1,0,0,false,false,i==0);
+        require(w.stepSound.number()==6);
+        var data=new ByteArrayOutputStream();
+        MaterialAudio.write(new DataOutputStream(data),w.stepSound);
+        require(MaterialAudio.read(new DataInputStream(new ByteArrayInputStream(data.toByteArray()))).equals(w.stepSound));
+        events.clear();
+        audio.step(2,w.stepSound,w,false);
+        audio.step(2,w.stepSound,w,true);
+        audio.step(2,new TripWorld.Step(7,TripWorld.STONE,w.x+16,w.y,w.z,false),w,true);
+        audio.step(2,new TripWorld.Step(8,TripWorld.PLANKS,w.x+5,w.y,w.z,true),w,true);
+        var cell=new TripWorld.Cell(0,7,0);
+        audio.edit(cell,0,TripWorld.STONE,w);
+        audio.edit(cell,TripWorld.STONE,0,w);
+        audio.edit(cell,0,0,w);
+        audio.edit(cell,TripWorld.AMBER,0,w);
+        require(events.equals(List.of("wood-step","stone-place","stone-break")));
+        require(Ambience.night(0)==1 && Ambience.night(TripWorld.MORNING)==0);
+        require(Ambience.night(19*TripWorld.HOUR)>Ambience.night(18*TripWorld.HOUR));
+        require(Ambience.night(5*TripWorld.HOUR)>Ambience.night(6*TripWorld.HOUR));
+        require(!Ambience.foliageNear(w));
+        var above=new TripWorld.Cell(TripWorld.floor(w.x),TripWorld.floor(w.y)+3,TripWorld.floor(w.z));
+        w.setTile(above,TripWorld.LEAVES);
+        require(Ambience.foliageNear(w) && !w.sheltered());
+        w.setTile(above,TripWorld.STONE);
+        require(!Ambience.foliageNear(w) && w.sheltered());
+        var dig=new Dig();
+        dig.hold(cell,TripWorld.SOIL,0);
+        require(dig.hold(cell,TripWorld.SOIL,250_000_000)<1);
+        require(dig.hold(above,TripWorld.SOIL,310_000_000)<.01);
+        dig.cancel();
+        require(dig.hold(above,TripWorld.SOIL,500_000_000)<.01);
+        require(dig.hold(above,TripWorld.SOIL,800_000_000)==1);
+        require(dig.hold(above,TripWorld.SOIL,1_200_000_000)<.01);
+        audio.close();
+        System.out.println("Material samples, gait, occluded movement, snapshot baseline and edit counts passed.");
+    }
+}

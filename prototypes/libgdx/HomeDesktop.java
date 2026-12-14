@@ -31,7 +31,6 @@ class HomeDesktop extends ApplicationAdapter {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Cairloam");
         config.setWindowedMode(1280,720);
-        config.disableAudio(true);
         config.useVsync(true);
         config.setWindowListener(new Lwjgl3WindowAdapter() {
             public boolean closeRequested() { return home.closeRequested(); }
@@ -188,6 +187,7 @@ class HomeDesktop extends ApplicationAdapter {
     }
 
     void pauseSolo() {
+        solo.dig.cancel();
         page = "pause";
         menu.page("Paused",this::resumeSolo);
         if (solo.exploration) menu.note("Seed " + solo.world.seed);

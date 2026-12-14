@@ -7,11 +7,12 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
-    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
+    static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10;
+    private final Dig[] digging={new Dig(),new Dig()};
     private int lastPlacementRevision;
 
     private record Pattern(int edge, int[] grid) {
@@ -169,12 +170,22 @@ final class SharedMining {
         lastInput[player] = System.nanoTime();
         boolean crafted = false;
         int[] box = null;
+        var dig=digging[player];
+        if (action!=HOLD_FRAME) dig.cancel();
         if (intent > lastIntent[player] || action == BOX_FRAME) {
             var ray = w.trace((float)w.x, (float)w.y + (w.crouched ? .78f : 1.6f), (float)w.z,
                 (float)(Math.cos(yaw)*Math.cos(pitch)), (float)Math.sin(pitch),
                 (float)(Math.sin(yaw)*Math.cos(pitch)));
             boolean hit = ray != null && ray.cell().equals(expected);
-            if (action == BOX_FRAME) {
+            if (action==HOLD_FRAME) {
+                if (!hit || changes.subList(since,changes.size()).stream().anyMatch(e->e.cell().equals(expected)))
+                    dig.cancel();
+                else if (dig.hold(expected,w.tile(expected),System.nanoTime())>=1) {
+                    mine(player,intent,expected);
+                    dig.cancel();
+                }
+                commit = intent==lastIntent[player] || belt>=0;
+            } else if (action == BOX_FRAME) {
                 // A replacement at the same coordinate is a different container.
                 if (hit && w.tile(expected) == TripWorld.BOX && changes.subList(since,changes.size())
                         .stream().noneMatch(edit -> edit.cell().equals(expected))) {
@@ -203,7 +214,11 @@ final class SharedMining {
                 }
             }
         }
-        if (changes.size() != beforeEdit) gestures[player]++;
+        if (changes.size() != beforeEdit) {
+            gestures[player]++;
+            var changed=changes.get(changes.size()-1).cell();
+            for (var active : digging) if (changed.equals(active.cell)) active.cancel();
+        }
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);
@@ -236,6 +251,9 @@ final class SharedMining {
             // The legacy aggregate frame predates the single-player trail marker.
             for (int kind=0; kind<=TripWorld.VEINSTONE; kind++) snapshot.writeInt(totals[kind]);
         }
+        if ((capabilities & AUDIO)!=0)
+            for (var actor : players) MaterialAudio.write(snapshot,actor.stepSound);
+        if (action==HOLD_FRAME) snapshot.writeFloat(dig.progress);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
     }
@@ -245,6 +263,8 @@ final class SharedMining {
         if (failed || (save != null && seat == 0)) return -1;
         for (int i = 0; i < players.length; i++) {
             if (!present[i] && (seat == 0 || seat == i + 1)) {
+                digging[i].cancel();
+                players[i].stride=0;
                 present[i] = true;
                 return i;
             }
@@ -276,7 +296,7 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
-            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
+            int capabilities = request & (AUDIO | EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
             boolean explorer = (capabilities & EXPLORER) != 0;
             player = admit(request & ~capabilities);
             out.writeByte(player + 1);
@@ -297,7 +317,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action>=FRAME && action<=BOX_FRAME;
+                boolean frameRequest=action>=FRAME && action<=HOLD_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {

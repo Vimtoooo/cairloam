@@ -35,6 +35,10 @@ class SharedDesktop extends ApplicationAdapter {
     private SpriteBatch hud;
     private NightWatch watch;
     WorldDust dust;
+    final Dig dig=new Dig();
+    final Ambience ambience=new Ambience();
+    final MaterialAudio audio=new MaterialAudio();
+    private boolean live;
     private FirstPerson hands;
     private BitmapFont font;
     PlayerPack pack;
@@ -48,7 +52,6 @@ class SharedDesktop extends ApplicationAdapter {
         config.setTitle("Cairloam shared meadow");
         config.setWindowedMode(960, 600);
         config.setIdleFPS(30);
-        config.disableAudio(true);
         new Lwjgl3Application(new SharedDesktop(args.length >= 2 ? Integer.parseInt(args[1]) : 41027,
             args.length == 3 ? SharedMining.requestedSeat(args[2]) : 0), config);
     }
@@ -61,7 +64,7 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
-            player = SharedMining.connect(in, out, seat | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT | SharedMining.ORES);
+            player = SharedMining.connect(in, out, seat | SharedMining.AUDIO | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT | SharedMining.ORES);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
@@ -83,6 +86,9 @@ class SharedDesktop extends ApplicationAdapter {
         grazer = new RidgeGrazer();
         if (world.version>=TripWorld.REGIONS) watch=new NightWatch();
         dust=new WorldDust();
+        audio.load();
+        ambience.start();
+        live=true;
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.near = .05f;
         camera.far = 180;
@@ -113,7 +119,7 @@ class SharedDesktop extends ApplicationAdapter {
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
         boolean transfer = box && pack.pendingTransfer != null;
         int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
-            : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : SharedMining.EDIT_FRAME;
+            : action == Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
         out.writeByte(frame);
         out.writeInt(transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
@@ -179,11 +185,15 @@ class SharedDesktop extends ApplicationAdapter {
         int belt = in.readUnsignedByte();
         world.bag.read(in);
         world.selectSlot(belt);
+        for (int seat=1; seat<=2; seat++)
+            audio.step(seat,MaterialAudio.read(in),world,live && (seat==player || peerPresent));
+        dig.progress=frame==SharedMining.HOLD_FRAME ? in.readFloat() : 0;
         int edits = in.readInt();
         for (int i = 0; i < edits; i++) {
             var edit = SharedEdit.read(in,true);
             // The first exchange applies history before graphical resources exist.
             if (dust!=null && edit.kind()==0) dust.chips(edit.cell(),world.tile(edit.cell()));
+            if (live) audio.edit(edit.cell(),world.tile(edit.cell()),edit.kind(),world);
             world.setTile(edit.cell(),edit.kind());
             terrain.refresh(edit.cell());
             revision++;
@@ -232,7 +242,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
         try {
             Interaction action = Interaction.LOOK;
-            if (captured && click) action = Interaction.MINE;
+            if (captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT)) action = Interaction.MINE;
             else if (captured && rightClick) action = Interaction.PLACE;
             if (action!=Interaction.LOOK) hands.swing(action==Interaction.MINE);
             exchange(keys,action);
@@ -272,6 +282,7 @@ class SharedDesktop extends ApplicationAdapter {
         Gdx.gl.glClearColor(.57f,.76f,.87f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         hud.setProjectionMatrix(projection);
+        ambience.update(world,Gdx.graphics.getDeltaTime());
         if (sky != null) sky.draw(hud,camera,world.timeOfDay);
         models.begin(camera);
         for (var entry : terrain.loaded.entrySet())
@@ -286,6 +297,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas(),models);
         hud.setProjectionMatrix(projection);
         hud.begin();
+        if (!pack.open) dig.draw(hud,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
         int top = Gdx.graphics.getHeight();
         if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
@@ -313,8 +325,10 @@ class SharedDesktop extends ApplicationAdapter {
     public void pause() { Gdx.input.setCursorCatched(false); }
 
     void idleFrame() {
+        live=false;
         try { exchange(0,Interaction.LOOK); }
         catch (IOException ex) { disconnected = "Host disconnected."; closeSocket(); }
+        finally { live=true; }
     }
 
     void closeSocket() {
@@ -322,6 +336,9 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     public void dispose() {
+        dig.dispose();
+        ambience.close();
+        audio.close();
         closeSocket();
         terrain.dispose(); models.dispose(); peer.dispose(); grazer.dispose();
         if (watch!=null) watch.dispose();
