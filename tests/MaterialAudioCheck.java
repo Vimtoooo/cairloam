@@ -71,6 +71,14 @@ public class MaterialAudioCheck {
         require(dig.hold(above,TripWorld.SOIL,500_000_000)<.01);
         require(dig.hold(above,TripWorld.SOIL,800_000_000)==1);
         require(dig.hold(above,TripWorld.SOIL,1_200_000_000)<.01);
+        w.setTile(above,TripWorld.STONE);
+        require(dig.blocked(w,above) && dig.progress==0 && dig.hint.contains("pick"));
+        w.pick=true;
+        require(!dig.blocked(w,above) && dig.hint.isEmpty());
+        require(dig.hold(above,TripWorld.STONE,1_500_000_000)<.01);
+        require(dig.hold(above,TripWorld.STONE,1_750_000_000)<.5);
+        require(dig.hold(above,TripWorld.STONE,2_000_000_000)<1);
+        require(dig.hold(above,TripWorld.STONE,2_300_000_000L)==1);
         var lake=new TripWorld(fixture,41027,TripWorld.WATERWAYS);
         require(lake.water(15,6,-32) && lake.water(16,6,-32));
         require(!new TripWorld(fixture,41027,8).water(16,6,-32));

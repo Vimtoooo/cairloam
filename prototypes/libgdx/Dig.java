@@ -6,10 +6,19 @@ final class Dig {
     TripWorld.Cell cell;
     int material;
     float progress;
+    String hint="";
+
+    boolean blocked(TripWorld world,TripWorld.Cell target) {
+        hint=target==null ? "" : world.miningHint(world.tile(target));
+        if (hint.isEmpty()) return false;
+        cell=null;
+        progress=0;
+        return true;
+    }
     private long start, last;
     private Texture dot;
 
-    void cancel() { cell=null; progress=0; }
+    void cancel() { cell=null; progress=0; hint=""; }
 
     float hold(TripWorld.Cell hit,int kind,long now) {
         if (hit==null || kind==0) { cancel(); return 0; }

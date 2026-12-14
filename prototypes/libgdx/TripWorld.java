@@ -647,11 +647,19 @@ final class TripWorld {
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
+    String miningHint(int kind) {
+        if (kind==FOUNDATION) return "Solid foundation.";
+        if (kind==COBALT && !copperPick) return "Upgrade to a copper pick at a bench.";
+        if (needsPick(kind) && (!pick || chiselEquipped))
+            return pick ? "Press T to equip your pick." : "A flint pick is required.";
+        if (kind==VEINSTONE && (!chiselEquipped || chiselUses<=0))
+            return chiselUses==0 ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
+        return "";
+    }
+
     void mine(Cell cell) {
         int kind = tile(cell);
-        if (kind == 0 || cell.y == minY || (needsPick(kind) && (!pick || chiselEquipped))) return;
-        if (kind == COBALT && !copperPick) return;
-        if (kind == VEINSTONE && (!chiselEquipped || chiselUses <= 0)) return;
+        if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
         if (bag.add(kind,1)==0) return;
         if (kind==VEINSTONE) chiselUses--;
         setTile(cell, 0);

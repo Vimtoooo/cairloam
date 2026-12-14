@@ -181,7 +181,7 @@ final class SharedMining {
                 lastIntent[player]=intent;
                 w.eat();
             } else if (action==HOLD_FRAME) {
-                if (!hit || changes.subList(since,changes.size()).stream().anyMatch(e->e.cell().equals(expected)))
+                if (!hit || !w.miningHint(w.tile(expected)).isEmpty() || changes.subList(since,changes.size()).stream().anyMatch(e->e.cell().equals(expected)))
                     dig.cancel();
                 else if (dig.hold(expected,w.tile(expected),System.nanoTime())>=1) {
                     mine(player,intent,expected);
