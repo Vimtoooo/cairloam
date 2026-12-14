@@ -295,6 +295,7 @@ class SharedDesktop extends ApplicationAdapter {
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         models.end();
+        if (sky!=null) sky.precipitation(hud,world);
         if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas(),models);
         hud.setProjectionMatrix(projection);
         hud.begin();

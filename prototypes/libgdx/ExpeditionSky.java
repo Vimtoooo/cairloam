@@ -40,6 +40,31 @@ final class ExpeditionSky {
             && point.y>=-100 && point.y<=camera.viewportHeight+100;
     }
 
+    void precipitation(SpriteBatch batch,TripWorld w) {
+        float intensity=w.rain();
+        boolean submerged=w.water(TripWorld.floor(w.x),TripWorld.floor(w.y+(w.crouched?.78:1.6)),TripWorld.floor(w.z));
+        if (!submerged && (intensity==0 || w.sheltered())) return;
+        int width=Gdx.graphics.getWidth(),height=Gdx.graphics.getHeight();
+        batch.begin();
+        if (submerged) {
+            batch.setColor(.07f,.38f,.55f,.36f);
+            batch.draw(pixel,0,0,width,height);
+        } else {
+            batch.setColor(.19f,.26f,.38f,.15f*intensity);
+            batch.draw(pixel,0,0,width,height);
+            batch.setColor(.75f,.87f,1,.44f*intensity);
+            for (int i=0;i<width*height/3600;i++) {
+                int t=w.timeOfDay;
+                int x=Math.floorMod(i*7919+t*2,width);
+                int y=Math.floorMod(i*3137-t*(10+i%5),height);
+                batch.draw(pixel,x,y,1,6+i%8);
+                batch.draw(pixel,x+1,y-4,1,4);
+            }
+        }
+        batch.setColor(Color.WHITE);
+        batch.end();
+    }
+
     void draw(SpriteBatch batch, Camera camera, int time) {
         double angle=(time/(double)TripWorld.DAY-.25)*2*Math.PI;
         float altitude=(float)Math.sin(angle);
