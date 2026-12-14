@@ -1,6 +1,6 @@
 # Current state
 
-**Start with material sounds** when the owner asks for the next feature. The owner requested this priority list on 2026-12-13. The six items are proposed work and do not advance the project phase.
+**In review.** [Material sounds](specs/13-material-sounds.md) is the latest proposed change in the stacked gameplay series. Next, check listening quality and environmental ambience. The owner handles merges and phase approval. See the [six priorities](state.md#recommended-order).
 
 ## Recommended order
 
@@ -11,15 +11,15 @@
 5. **Weather.** Add rain and atmospheric changes. Keep weather consistent for both players and check shelter and indoor sound.
 6. **Food and hunger.** Define food sources, hunger and replenishment. Playtest the first expedition and verify persistence before tuning costs.
 
-## Starting the audio work
+## Audio verification
 
-Start from current `origin/main` on a scoped branch. Read the [roadmap](roadmap.md), [movement rules](specs/05-player-actions.md), [block interactions](specs/04-block-interactions.md) and [shared world checks](specs/08-shared-worlds.md). Write the proposed criteria below into an audio spec when work begins. Use original sounds and disposable worlds.
+See the [roadmap](roadmap.md), [movement rules](specs/05-player-actions.md), [block interactions](specs/04-block-interactions.md) and [shared world checks](specs/08-shared-worlds.md). Use disposable worlds. The [audio specification](specs/13-material-sounds.md) includes nearby footsteps.
 
 - **AUD1-AC1.** Walk and sprint across soil, stone and wood. Footsteps follow the surface and actual grounded distance. Standing still, pushing against a wall and jumping through the air produce no steps.
 - **AUD1-AC2.** Mine and place each material. Each successful edit produces one matching sound. A missed swing, blocked placement, duplicate request or replay of saved edits produces none.
 - **AUD1-AC3.** Have two nearby players mine the same block. Each listener hears one break. Rejoining is silent until a new action. A client without an audio device can still play.
 
-**Entry points.** [HomeDesktop](../prototypes/libgdx/HomeDesktop.java), [TripDesktop](../prototypes/libgdx/TripDesktop.java) and [SharedDesktop](../prototypes/libgdx/SharedDesktop.java) currently call `disableAudio(true)`. Check the normal launcher as well as direct launches. Trace grounded movement in [TripWorld](../prototypes/libgdx/TripWorld.java), solo edits in `targetBlock` and incoming shared edits in `exchange`. The existing debris effect shows how to skip initial edit history.
+**Entry points.** [HomeDesktop](../prototypes/libgdx/HomeDesktop.java), [TripDesktop](../prototypes/libgdx/TripDesktop.java) and [SharedDesktop](../prototypes/libgdx/SharedDesktop.java) now enable gameplay audio. Check the normal launcher as well as direct launches. Trace grounded movement in [TripWorld](../prototypes/libgdx/TripWorld.java), solo edits in `targetBlock` and incoming shared edits in `exchange`. The existing debris effect shows how to skip initial edit history.
 
 **Verification.** Test event counts with audio disabled, then listen in a disposable solo world and a two-client session. Existing desktop fixtures disable audio and cannot establish sound quality. Package with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package` using JDK 25 and cached dependencies. Run `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_shared.py --rendered` and `python scripts/check_docs.py`. Prepare a focused draft PR targeting main. The owner handles merges.
 

@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
-    static final int EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
+    static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
@@ -236,6 +236,8 @@ final class SharedMining {
             // The legacy aggregate frame predates the single-player trail marker.
             for (int kind=0; kind<=TripWorld.VEINSTONE; kind++) snapshot.writeInt(totals[kind]);
         }
+        if ((capabilities & AUDIO)!=0)
+            for (var actor : players) MaterialAudio.write(snapshot,actor.stepSound);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
     }
@@ -245,6 +247,7 @@ final class SharedMining {
         if (failed || (save != null && seat == 0)) return -1;
         for (int i = 0; i < players.length; i++) {
             if (!present[i] && (seat == 0 || seat == i + 1)) {
+                players[i].stride=0;
                 present[i] = true;
                 return i;
             }
@@ -276,7 +279,7 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
-            int capabilities = request & (EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
+            int capabilities = request & (AUDIO | EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
             boolean explorer = (capabilities & EXPLORER) != 0;
             player = admit(request & ~capabilities);
             out.writeByte(player + 1);
