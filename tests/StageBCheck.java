@@ -17,6 +17,25 @@ public class StageBCheck {
             return restored;
         } finally { Files.deleteIfExists(path); }
     }
+    static void roam() throws Exception {
+        var w=world();
+        var h=w.meadow.hares[0];
+        h.x=3; h.y=7; h.z=0;
+        w.x=2.5; w.y=7; w.z=.5;
+        w.advanceClock();
+        check(h.fleeing && h.px()>3.5,"Flee");
+        var restored=reopen(w).meadow.hares[0];
+        check(restored.px()==h.px() && restored.pz()==h.pz(),"Hare restart");
+        w.setTile(new TripWorld.Cell(4,7,0),TripWorld.STONE);
+        w.advanceClock();
+        check(h.steps==0 && h.x==3,"Barrier");
+        for (int i=0;i<600;i++) {
+            w.advanceClock();
+            for (var animal:w.meadow.hares)
+                check(ReedHare.dry(w,animal.x,animal.y,animal.z),"Unsafe roam");
+        }
+    }
+
     static void cooking() throws Exception {
         var w=world();
         var fire=new TripWorld.Cell(2,7,0);
@@ -80,6 +99,7 @@ public class StageBCheck {
         }
         crops();
         cooking();
+        roam();
         System.out.println("Stage B checks passed");
     }
 }

@@ -19,3 +19,9 @@ Focused checks passed mid-growth reopening, early harvest rejection, a full pack
 In the hand grid place two alder wood side by side above two stone. Place the campfire and open it with right-click. Select Mushroom stew, using grain to the left of a mushroom. Cook and take spends one of each for a four-point meal. There is no fuel, waiting period or automatic consumption.
 
 Packaged checks passed crafting, placement, reopening, inventory capacity, missing station and nutrition. The station filters available recipes and shared crafting revalidates the ray and intervening station edits.
+
+## F4-AC1 · Reed hares
+
+Four original meadow hares move on dry soil, avoid occupied cells and flee the nearer active player within 3.5 blocks. Check the same position and hop phase after reopening mid-stride. A barrier ahead cancels a step. Existing ridge and night encounters retain their own rules. Fences await F7.
+
+Packaged checks passed a nearby player's approach, a newly blocked path, dry footing and a mid-hop restart. The host advances the population once for both seats and stops when empty.

@@ -102,7 +102,12 @@ final class TripWorld {
         return false;
     }
 
-    void advanceClock() { meadow.ticks++; timeOfDay = (timeOfDay+1)%DAY; }
+    void advanceClock() { advanceClock(this,null); }
+
+    void advanceClock(TripWorld first,TripWorld second) {
+        if (version>=HOMESTEAD) meadow.tick(this,first,second);
+        timeOfDay=(timeOfDay+1)%DAY;
+    }
 
     static int readTime(DataInput in) throws IOException {
         int tick = in.readInt();
@@ -799,7 +804,7 @@ final class TripWorld {
     }
     boolean place(Cell cell,int material) {
         if (material<=0 || (material>LAMP && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
-                piles.containsKey(cell) || overlaps(cell) || grazerOccupies(cell)) return false;
+                piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
         if (patch!=null && meadow.stage(patch)!=0) return false;

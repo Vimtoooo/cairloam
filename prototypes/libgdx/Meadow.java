@@ -6,10 +6,29 @@ final class Meadow {
     record Patch(int kind,long ready) {}
     final Map<TripWorld.Cell,Patch> patches=new LinkedHashMap<>();
     long ticks;
+    final ReedHare[] hares=new ReedHare[ReedHare.COUNT];
+
+    boolean occupied(TripWorld.Cell cell) {
+        for (var hare:hares) if (hare!=null && hare.occupies(cell)) return true;
+        return false;
+    }
+
+    void tick(TripWorld world,TripWorld first,TripWorld second) {
+        ticks++;
+        for (var hare:hares) hare.tick(world,first,second,ticks);
+    }
+
+    private void populateHares(TripWorld w) {
+        for (int i=0;i<hares.length;i++) {
+            hares[i]=new ReedHare(i);
+            hares[i].spawn(w);
+        }
+    }
     static final int LIMIT=256, GROW=5400;
 
     void populate(TripWorld w) {
         if (w.version<TripWorld.HOMESTEAD) return;
+        populateHares(w);
         var rng=new Random(w.seed);
         int berries=0,caps=0;
         for (int i=0;i<1800 && (berries<18 || caps<12);i++) {
@@ -70,7 +89,7 @@ final class Meadow {
     }
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(1);
+        out.writeByte(2);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -78,11 +97,12 @@ final class Meadow {
             out.writeInt(c.x()); out.writeInt(c.y()); out.writeInt(c.z());
             out.writeByte(entry.getValue().kind); out.writeLong(entry.getValue().ready);
         }
+        for (var hare:hares) hare.write(out);
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format!=1) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>2) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
@@ -94,5 +114,7 @@ final class Meadow {
             if (!w.inside(c) || ready<0 || (kind<TripWorld.BERRIES || kind>TripWorld.GRAIN)
                 || patches.put(c,new Patch(kind,ready))!=null) throw new IOException("Invalid forage patch");
         }
+        if (format==1) populateHares(w);
+        else for (var hare:hares) hare.read(in,w);
     }
 }
