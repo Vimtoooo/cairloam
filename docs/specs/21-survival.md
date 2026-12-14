@@ -31,3 +31,7 @@ Packaged checks passed a nearby player's approach, a newly blocked path, dry foo
 Aim at a visible reed hare within four blocks and press H. The host checks sight, range, seat intent and animal identity. A successful hunt grants one raw meat. With a full pack, a portion remains in the world. Aim at it and press H after freeing space. Recovery begins at collection and takes 10,800 active ticks.
 
 The packaged loopback test submits competing claims and restarts with B first. The first player retained the only meat and the animal stayed absent. The solo check passed a blocking wall, a full pack, reloading an uncollected portion and timed recovery.
+
+## F4-AC3 · Eat the catch
+
+Select raw meat and press G for one food point, or use the campfire's Roast meat pattern and take one cooked portion for three points. Preserve the six-point cap. The focused nutrition test and direct guest cooking test passed. Both cooking paths spend the input only on successful collection.

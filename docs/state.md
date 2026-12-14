@@ -2,7 +2,7 @@
 
 **Merged · [F1 mining depth](specs/20-mining-depth.md).** PR #64 merged into main at `71e3781` on 2026-12-14. Its tree matched the reviewed branch and its gameplay and tests matched `9f19b26`. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
 
-**In development · [Stage B survival](specs/21-survival.md).** The owner approved six feature PRs on 2026-12-14. The owner chose a dedicated campfire for F3 and clarified that F4 players should hunt passive animals for food. Plan for gathering meat, cooking it and eating it. Hunting and meat recovery are in review. Next, make raw and cooked meat edible. Keep the first-time hunger baseline separate from new food sources.
+**In development · [Stage B survival](specs/21-survival.md).** The owner approved six feature PRs on 2026-12-14. The owner chose a dedicated campfire for F3 and clarified that F4 players should hunt passive animals for food. Plan for gathering meat, cooking it and eating it. Raw and cooked meat now use the existing food controls. Complete the Stage B regression checks before review. Keep the first-time hunger baseline separate from new food sources.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 

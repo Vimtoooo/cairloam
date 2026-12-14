@@ -112,6 +112,14 @@ public class StageBCheck {
         check(w.applyRecipe(fire,soup) && w.bag.count(TripWorld.MUSHROOM)==1,"Cook");
         w.selectSlot(w.bag.first(TripWorld.STEW)); w.food=1;
         check(w.eat() && w.food==5,"Stew");
+        w.bag.take(TripWorld.SOIL,64,0);
+        w.bag.add(TripWorld.RAW_MEAT,2);
+        w.selectSlot(w.bag.first(TripWorld.RAW_MEAT));
+        w.food=1;
+        check(w.eat() && w.food==2,"Raw meat");
+        check(!w.applyRecipe(null,TripWorld.Recipe.GRILL) && w.applyRecipe(fire,TripWorld.Recipe.GRILL),"Grill");
+        w.selectSlot(w.bag.first(TripWorld.ROAST));
+        check(w.eat() && w.food==5 && w.bag.count(TripWorld.RAW_MEAT)==0,"Roast meat");
         w.setTile(fire,0);
         check(!w.applyRecipe(fire,soup),"Stale fire");
     }
