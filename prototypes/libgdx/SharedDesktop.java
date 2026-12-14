@@ -53,6 +53,8 @@ class SharedDesktop extends ApplicationAdapter {
             socket.setSoTimeout(2000);
             in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+            out.writeByte(SharedMining.EXTENDED);
+            out.writeByte(SharedMining.WEAR_VERSION);
             player = SharedMining.connect(in, out, seat | SharedMining.AUDIO | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT | SharedMining.ORES);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
@@ -174,6 +176,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.grazerPhase = in.readInt();
         world.pick = in.readBoolean();
         world.copperPick = in.readBoolean();
+        world.readWear(in);
         world.timeOfDay = TripWorld.readTime(in);
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();

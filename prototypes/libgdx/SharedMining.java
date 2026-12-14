@@ -7,6 +7,8 @@ import java.util.concurrent.*;
 
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
+    // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
+    static final int EXTENDED=0xff, WEAR_VERSION=1, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -240,6 +242,7 @@ final class SharedMining {
         snapshot.writeInt(w.grazerPhase);
         if ((capabilities & EXPLORER) != 0) snapshot.writeBoolean(w.pick);
         if ((capabilities & ORES)!=0) snapshot.writeBoolean(w.copperPick);
+        if ((capabilities & WEAR)!=0) snapshot.writeByte(w.pickWear);
         if ((capabilities & CLOCK) != 0) snapshot.writeInt(players[0].timeOfDay);
         if ((capabilities & CHARACTERS) != 0) {
             int other = 1-player;
@@ -300,7 +303,13 @@ final class SharedMining {
             var out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
             socket.setSoTimeout(3000);
             int request = in.readUnsignedByte();
+            boolean extended=request==EXTENDED;
+            if (extended) {
+                if (in.readUnsignedByte()!=WEAR_VERSION) throw new IOException("Unsupported mining client version");
+                request=in.readUnsignedByte();
+            }
             int capabilities = request & (AUDIO | EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
+            if (extended) capabilities |= WEAR;
             boolean explorer = (capabilities & EXPLORER) != 0;
             player = admit(request & ~capabilities);
             out.writeByte(player + 1);
