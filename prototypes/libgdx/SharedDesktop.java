@@ -92,7 +92,7 @@ class SharedDesktop extends ApplicationAdapter {
         pack.prefs=prefs;
     }
 
-    enum Interaction { LOOK, MINE, PLACE, EAT }
+    enum Interaction { LOOK, MINE, PLACE, EAT, HUNT }
 
     void exchange(int keys, Interaction action) throws IOException {
         float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
@@ -119,17 +119,29 @@ class SharedDesktop extends ApplicationAdapter {
         boolean transfer = box && pack.pendingTransfer != null;
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
         boolean plant=gather && !world.meadow.patches.containsKey(ray.cell());
-        int frame = box ? SharedMining.BOX_FRAME : craft ? SharedMining.CRAFT_FRAME : swap ? SharedMining.SWAP_FRAME
-            : action==Interaction.EAT ? SharedMining.EAT_FRAME : plant ? SharedMining.PLANT_FRAME : gather ? SharedMining.GATHER_FRAME : action==Interaction.PLACE ? SharedMining.PLACE_FRAME : action==Interaction.MINE && ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
+        int frame;
+        if (box) frame=SharedMining.BOX_FRAME;
+        else if (craft) frame=SharedMining.CRAFT_FRAME;
+        else if (swap) frame=SharedMining.SWAP_FRAME;
+        else if (plant) frame=SharedMining.PLANT_FRAME;
+        else if (gather) frame=SharedMining.GATHER_FRAME;
+        else frame=switch(action) {
+            case HUNT -> SharedMining.HUNT_FRAME;
+            case EAT -> SharedMining.EAT_FRAME;
+            case PLACE -> SharedMining.PLACE_FRAME;
+            case MINE -> ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
+            case LOOK -> SharedMining.EDIT_FRAME;
+        };
         out.writeByte(frame);
-        out.writeInt(frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
+        out.writeInt(frame==SharedMining.HUNT_FRAME || frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
         int hand = pendingBelt < 0 ? world.hand : pendingBelt;
         out.writeByte(pendingBelt);
         pendingBelt = -1;
-        if (box) {
+        if (frame==SharedMining.HUNT_FRAME) out.writeByte(world.meadow.targetId(world,yaw,pitch));
+        else if (box) {
             var cell = pack.container;
             out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
             if (transfer) pack.pendingTransfer.write(out);
@@ -243,13 +255,15 @@ class SharedDesktop extends ApplicationAdapter {
         } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
         if (captured && !click && !rightClick && Gdx.input.isKeyJustPressed(Input.Keys.U)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
+        boolean hunt=captured && Gdx.input.isKeyJustPressed(Input.Keys.H);
         boolean eat=captured && Gdx.input.isKeyJustPressed(Input.Keys.G);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         boolean released=!holding && (dig.progress>0 || !dig.hint.isEmpty());
-        if (!released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
+        if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
         try {
             Interaction action = Interaction.LOOK;
-            if (eat) action=Interaction.EAT;
+            if (hunt) action=Interaction.HUNT;
+            else if (eat) action=Interaction.EAT;
             else if (holding) action = Interaction.MINE;
             else if (captured && rightClick) action = Interaction.PLACE;
             if (action==Interaction.PLACE) hands.swing(false);
@@ -327,6 +341,8 @@ class SharedDesktop extends ApplicationAdapter {
             : "Click to control this miner";
         if (disconnected!=null || (prefs.enabled(PlayerSettings.Option.REMINDERS) && !peer.covers(top-86))) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
         if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,top-110);
+        if (prefs.enabled(PlayerSettings.Option.REMINDERS))
+            font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
         pack.draw(hud,font,world);

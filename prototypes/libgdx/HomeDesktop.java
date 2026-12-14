@@ -336,7 +336,12 @@ class HomeDesktop extends ApplicationAdapter {
             menu.note("Hold left mouse to mine. Release or aim away to cancel.");
             menu.note("Right mouse   Place or open");
             menu.note("1-9   Belt slot     E   Field pack");
-            menu.note("U   Craft pick     G   Eat greens");
+            menu.note("U   Craft pick     G   Eat food");
+            var active=solo!=null?solo.world:shared.world;
+            if (active.version>=TripWorld.HOMESTEAD) {
+                menu.note("Right-click soil to forage, plant seeds or harvest golden grain.");
+                menu.note("H   Hunt a nearby reed hare or collect meat. Open a campfire to cook.");
+            }
             if (solo!=null) {
                 menu.note("Q   Drop     F   Collect     T   Switch tool");
                 menu.note("F5   Save now");

@@ -13,7 +13,7 @@ final class SharedMining {
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
     private static final int STATUS = 0, WEST = 1, EAST = 2;
-    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11, GATHER_FRAME = 12, PLANT_FRAME = 13;
+    static final int FRAME = 3, SLOT_FRAME = 4, EDIT_FRAME = 5, PLACE_FRAME = 6, CRAFT_FRAME = 7, SWAP_FRAME = 8, BOX_FRAME = 9, HOLD_FRAME = 10, EAT_FRAME = 11, GATHER_FRAME = 12, PLANT_FRAME = 13, HUNT_FRAME = 14;
     private final Dig[] digging={new Dig(),new Dig()};
     private int lastPlacementRevision;
 
@@ -156,7 +156,7 @@ final class SharedMining {
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
             int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
-            Pattern pattern, int swap, Transfer transfer, int capabilities) throws IOException {
+            Pattern pattern, int swap, Transfer transfer, int capabilities,int animalId) throws IOException {
         boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
@@ -180,7 +180,11 @@ final class SharedMining {
                 (float)(Math.cos(yaw)*Math.cos(pitch)), (float)Math.sin(pitch),
                 (float)(Math.sin(yaw)*Math.cos(pitch)));
             boolean hit = ray != null && ray.cell().equals(expected);
-            if (action==EAT_FRAME) {
+            if (action==HUNT_FRAME) {
+                lastIntent[player]=intent;
+                var animal=w.meadow.target(w,yaw,pitch);
+                if (animal!=null && animal.id==animalId && animal.claim(w)) gestures[player]++;
+            } else if (action==EAT_FRAME) {
                 lastIntent[player]=intent;
                 w.eat();
             } else if (action==GATHER_FRAME || action==PLANT_FRAME) {
@@ -338,7 +342,7 @@ final class SharedMining {
                 int action = in.read();
                 if (action < 0) return;
                 int intent = in.readInt();
-                boolean frameRequest=action>=FRAME && action<=PLANT_FRAME;
+                boolean frameRequest=action>=FRAME && action<=HUNT_FRAME;
                 if (graphical == null) graphical = frameRequest;
                 if (graphical != frameRequest) throw new IOException("Client mode changed");
                 if (graphical) {
@@ -350,7 +354,7 @@ final class SharedMining {
                     int since = in.readInt();
                     int belt = action == FRAME ? -1 : in.readByte();
                     boolean target = action == CRAFT_FRAME ? in.readBoolean()
-                        : action == BOX_FRAME || (action != EAT_FRAME && action != SWAP_FRAME && intent > 0);
+                        : action == BOX_FRAME || (action != HUNT_FRAME && action != EAT_FRAME && action != SWAP_FRAME && intent > 0);
                     var expected = target ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
                     var placement = action==PLACE_FRAME && intent>0 ? new Placement(
                         new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt()),in.readUnsignedByte(),in.readUnsignedByte()) : null;
@@ -358,7 +362,7 @@ final class SharedMining {
                     var transfer = action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
                     frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
-                        placement, pattern, swap, transfer, capabilities);
+                        placement, pattern, swap, transfer, capabilities, action==HUNT_FRAME ? in.readByte() : -1);
                     bytes.writeTo(out);
                 } else {
                     for (int value : apply(player, action, intent)) out.writeInt(value);

@@ -15,8 +15,9 @@ final class TripWorld {
     static final int BERRIES=19, MUSHROOM=20;
     static final int SEED=21, GRAIN=22;
     static final int CAMPFIRE=23, STEW=24;
+    static final int RAW_MEAT=25;
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;

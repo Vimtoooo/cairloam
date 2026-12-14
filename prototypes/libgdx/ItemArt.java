@@ -67,6 +67,7 @@ final class ItemArt {
                 case TripWorld.SEED -> dx+dy<10 && dx<=5;
                 case TripWorld.GRAIN -> y>=1 && y<15 && (dx<=1 || dx<8 && (x+y)%4<2);
                 case TripWorld.STEW -> y>=5 && y<=13 && dx<=17-y/2;
+                case TripWorld.RAW_MEAT -> dx*dx+dy*dy<136 && y>3;
                 case TripWorld.BERRIES -> (dx-5)*(dx-5)+(dy-4)*(dy-4)<32;
                 case TripWorld.MUSHROOM -> y>=2 && (y<=8 && dx<=y+5 || y<14 && dx<=3);
                 case TripWorld.FLINT -> Math.abs(x+y/2-11)<Math.min(4,y/2+1) && y>=1 && y<15;

@@ -17,6 +17,67 @@ public class StageBCheck {
             return restored;
         } finally { Files.deleteIfExists(path); }
     }
+    static void hunt() throws Exception {
+        var w=world();
+        var h=w.meadow.hares[0];
+        h.x=3; h.y=7; h.z=0;
+        w.x=.5; w.y=7; w.z=.5;
+        double pitch=Math.atan2(-1.23,3);
+        check(w.meadow.target(w,0,pitch)==h,"Visible hare");
+        w.setTile(new TripWorld.Cell(2,7,0),TripWorld.STONE);
+        w.setTile(new TripWorld.Cell(2,8,0),TripWorld.STONE);
+        check(w.meadow.target(w,0,pitch)==null,"Hare behind wall");
+        w.bag.add(TripWorld.SOIL,999);
+        check(!h.claim(w) && h.dropped,"Full pack lost meat");
+        w=reopen(w);
+        h=w.meadow.hares[0];
+        w.bag.take(TripWorld.SOIL,32,0);
+        check(h.dropped && h.claim(w) && !h.claim(w) && w.bag.count(TripWorld.RAW_MEAT)==1,"Duplicate meat");
+        w=reopen(w);
+        check(!w.meadow.hares[0].alive(),"Early respawn");
+        for (int i=0;i<10800;i++) w.advanceClock();
+        check(w.meadow.hares[0].alive(),"Recovery");
+    }
+
+    static void sharedHunt() throws Exception {
+        var dir=Files.createTempDirectory("hare-session-");
+        var path=dir.resolve("game.shared");
+        var a=world(); var b=world();
+        a.x=-.5; b.x=1.5; a.z=b.z=-1.0; a.y=b.y=7;
+        var h=a.meadow.hares[0];
+        h.x=0; h.y=7; h.z=2;
+        try (var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{a,b},new int[2],List.of());
+        }
+        var entry=new WorldLibrary.Entry(path,"Grove",41027,true,0);
+        for (int pass=0;pass<2;pass++) {
+            try (var host=new MenuHost(entry,0)) {
+                var first=new SharedDesktop(host.port(),1);
+                var second=new SharedDesktop(host.port(),2);
+                try {
+                    if (pass==0) { first.prepare(); second.prepare(); }
+                    else { second.prepare(); first.prepare(); }
+                    if (pass==0) {
+                        for (var seat:List.of(first,second)) {
+                            seat.exchange(0,SharedDesktop.Interaction.LOOK);
+                            var target=seat.world.meadow.hares[0];
+                            double dx=target.px()-seat.world.x,dz=target.pz()-seat.world.z;
+                            seat.yaw=Math.atan2(dz,dx);
+                            seat.pitch=Math.atan2(target.y+.37+target.hop()-seat.world.y-1.6,Math.hypot(dx,dz));
+                            check(seat.world.meadow.targetId(seat.world,seat.yaw,seat.pitch)==0,"Shared aim");
+                        }
+                        for (var seat:List.of(first,second)) seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                    }
+                    check(first.world.bag.count(TripWorld.RAW_MEAT)==1 && second.world.bag.count(TripWorld.RAW_MEAT)==0
+                        && !second.world.meadow.hares[0].alive(),"Shared duplicate or restart");
+                } finally { first.closeSocket(); second.closeSocket(); }
+            }
+        }
+        Files.deleteIfExists(path);
+        Files.deleteIfExists(dir.resolve("game.shared.lock"));
+        Files.delete(dir);
+    }
+
     static void roam() throws Exception {
         var w=world();
         var h=w.meadow.hares[0];
@@ -100,6 +161,8 @@ public class StageBCheck {
         crops();
         cooking();
         roam();
+        hunt();
+        sharedHunt();
         System.out.println("Stage B checks passed");
     }
 }

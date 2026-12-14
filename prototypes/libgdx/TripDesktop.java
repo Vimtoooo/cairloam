@@ -225,6 +225,10 @@ public final class TripDesktop extends ApplicationAdapter {
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
+                var target=world.meadow.target(world,yaw,pitch);
+                if (target!=null) message=target.claim(world) ? "Gathered raw meat." : "Pack full. Meat remains here.";
+            }
             if (Gdx.input.isKeyJustPressed(Input.Keys.G) && world.eat()) message="";
             if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
                 key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
@@ -315,6 +319,8 @@ public final class TripDesktop extends ApplicationAdapter {
             + (world.graceTicks > 0 ? "   Recovering" : ""),
             14,Gdx.graphics.getHeight()-58);
         if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,Gdx.graphics.getHeight()-104);
+        if (prefs.enabled(PlayerSettings.Option.REMINDERS))
+            font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }
