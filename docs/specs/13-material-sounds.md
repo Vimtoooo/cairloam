@@ -13,3 +13,7 @@ On 2026-12-13 the owner selected natural, understated sound and nearby footsteps
 The optional 0x80 snapshot extension carries the latest stride per seat. Delayed polls skip intervening footsteps. No audio is saved. The original client layout remains available without the flag.
 
 On JDK 25 the offline desktop package and `python prototypes/libgdx/check_shared.py --rendered` passed, including [headless event checks](../../tests/MaterialAudioCheck.java). Use the JDK bin directly on Windows so terminating a test process closes its host. Manual listening from Home, --seed and --join-world in disposable worlds remains open.
+
+## Listening pass
+
+**AUD1-AC8.** Repeat footsteps on soil, interleaving stone placements. Each action and material has independent variation history. Consecutive plays of the same cue must use different takes. [MaterialAudioCheck](../../tests/MaterialAudioCheck.java) passed 128 selections, plus a split-frame fade check. Enter cover, move past foliage and dive. Outdoor audio should fade smoothly and quiet underwater. Compare the mix on speakers and headphones after the discovery session. Listener feedback is pending.

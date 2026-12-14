@@ -277,6 +277,8 @@ final class TripWorld {
         return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake")) && tile(c)==0;
     }
 
+    boolean submerged() { return water(floor(x),floor(y+(crouched?.78:1.6)),floor(z)); }
+
     boolean swimming() { return water(floor(x),floor(y+.08),floor(z)); }
 
     int support() {

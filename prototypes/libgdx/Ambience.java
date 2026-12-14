@@ -5,7 +5,11 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Ambience {
     private Sound wind, leaves, call, rain;
     private long breeze, rustle, shower;
-    private float scan, delay=4, cover=1, foliage;
+    private float scan, delay=4, cover, foliage, targetCover, targetFoliage;
+
+    static float fade(float value,float target,float seconds) {
+        return value+(target-value)*(float)-Math.expm1(-seconds/.14);
+    }
 
     private Sound sample(String name) {
         return Gdx.audio.newSound(Gdx.files.classpath("sounds/"+name+".wav"));
@@ -42,9 +46,11 @@ final class Ambience {
         if (wind==null) return;
         if ((scan-=delta)<=0) {
             scan=.5f;
-            foliage=foliageNear(w)?1:0;
-            cover=w.sheltered()?.15f:1;
+            targetFoliage=foliageNear(w)?1:0;
+            targetCover=w.sheltered()?.15f:1;
         }
+        cover=fade(cover,w.submerged()?.08f:targetCover,delta);
+        foliage=fade(foliage,targetFoliage,delta);
         rain.setVolume(shower,.24f*w.rain()*cover);
         wind.setVolume(breeze,.1f*cover);
         leaves.setVolume(rustle,.11f*cover*foliage);

@@ -8,6 +8,16 @@ public class MaterialAudioCheck {
     public static void main(String[] args) throws Exception {
         var fixture=new JsonReader().parse(MaterialAudioCheck.class.getResourceAsStream("/m1-trip.json"));
         var audio=new MaterialAudio();
+        int last=audio.variation("soil-step");
+        for (int i=0;i<128;i++) {
+            audio.variation("stone-place");
+            int next=audio.variation("soil-step");
+            require(next>=0 && next<3 && next!=last);
+            last=next;
+        }
+        float fade=Ambience.fade(1,.15f,.05f);
+        require(fade<1 && fade>.15f && Ambience.fade(fade,1,.05f)>fade);
+        require(Math.abs(Ambience.fade(fade,.15f,.05f)-Ambience.fade(1,.15f,.1f))<.0001);
         audio.load(); // headless
         var events=new ArrayList<String>();
         audio.sink=(key,gain)->events.add(key);
