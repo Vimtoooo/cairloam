@@ -15,7 +15,7 @@ final class Runoff {
     }
 
     static boolean open(TripWorld w,TripWorld.Cell c) {
-        return w.inside(c) && c.y()<=6 && w.tile(c)==0;
+        return w.inside(c) && c.y()<=6 && (w.tile(c)==0 || w.pieces.porous(w.tile(c),c));
     }
 
     void plan(TripWorld w) {

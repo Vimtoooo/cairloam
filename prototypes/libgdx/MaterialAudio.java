@@ -66,7 +66,7 @@ final class MaterialAudio {
         String family=switch (kind) {
             case TripWorld.SOIL -> "soil";
             case TripWorld.STONE -> "stone";
-            case TripWorld.WOOD,TripWorld.PLANKS -> "wood";
+            case TripWorld.WOOD,TripWorld.PLANKS,TripWorld.FENCE,TripWorld.DOOR -> "wood";
             default -> null;
         };
         if (family==null) return;

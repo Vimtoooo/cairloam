@@ -39,6 +39,8 @@ final class TripTerrain {
     }
 
     void stream() {
+        for (var c:world.pieces.dirty) refresh(c);
+        world.pieces.dirty.clear();
         if (!world.runoff.dirty.isEmpty()) {
             var touched=new HashSet<Column>();
             for (var c:world.runoff.dirty)
@@ -130,6 +132,7 @@ final class TripTerrain {
         int attributes = PixelAtlas.ATTRIBUTES;
         var material = atlas().material;
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
+        var glass=new ArrayList<TripWorld.Cell>();
         var water=new ArrayList<TripWorld.Cell>();
         int faces = 0, partNumber = 0;
         for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
@@ -151,6 +154,30 @@ final class TripTerrain {
                                 if (tile(light,nx,ny,nz)!=0 || world.water(nx,ny,nz)) continue;
                                 face(part,x,y,z,0,n,light.encoded(nx,ny,nz));
                                 faces++;
+                            }
+                        }
+                        continue;
+                    }
+                    if (Pieces.shaped(kind) || kind==TripWorld.GLASS) {
+                        var c=new TripWorld.Cell(x,y,z);
+                        if (world.water(x,y,z)) water.add(c);
+                        if (kind==TripWorld.GLASS || kind==TripWorld.WINDOW) glass.add(c);
+                        if (kind==TripWorld.GLASS) continue;
+                        if (faces+60>8192) {
+                            part=builder.part("pieces-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                            faces=0;
+                        }
+                        atlas().use(part,PixelAtlas.face(kind==TripWorld.WINDOW?TripWorld.PLANKS:kind,0));
+                        paint(part,kind==TripWorld.WINDOW?0xc38c58ff:0xffffffff,light.encoded(x,y+1,z));
+                        for (var b:world.pieces.boxes(world,c,kind)) {
+                            if (kind==TripWorld.WINDOW) {
+                                for (float y0:new float[]{.05f,.95f})
+                                    part.box(x+.5f,y+y0,z+.5f,b.a()-b.x(),.1f,b.d()-b.z());
+                                faces+=12;
+                            } else {
+                                part.box(x+(b.x()+b.a())/2,y+(b.y()+b.b())/2,z+(b.z()+b.d())/2,
+                                    b.a()-b.x(),b.b()-b.y(),b.d()-b.z());
+                                faces+=6;
                             }
                         }
                         continue;
@@ -179,7 +206,7 @@ final class TripTerrain {
                     for (var n : NORMALS) {
                         if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
                         int neighbor = tile(light,x+n[0],y+n[1],z+n[2]);
-                        if (neighbor == 0 || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
+                        if (neighbor == 0 || Pieces.shaped(neighbor) || neighbor==TripWorld.GLASS || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
                             int quads = 1;
                             if (faces + quads > 8192) {
@@ -191,6 +218,18 @@ final class TripTerrain {
                         }
                     }
                 }
+        if (!glass.isEmpty()) {
+            var clear=material.copy();
+            clear.set(new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(.32f),
+                new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL,false));
+            part=builder.part("glass",GL20.GL_TRIANGLES,attributes,clear);
+            atlas().use(part,PixelAtlas.Tile.WHITE);
+            for (var c:glass) {
+                paint(part,0x9ddfefff,light.encoded(c.x(),c.y(),c.z()));
+                for (var b:world.pieces.boxes(world,c,world.tile(c)))
+                    part.box(c.x()+.5f,c.y()+.5f,c.z()+.5f,b.a()-b.x(),.99f,b.d()-b.z());
+            }
+        }
         if (!water.isEmpty()) {
             var liquid=material.copy();
             liquid.set(new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(.62f),
@@ -254,6 +293,7 @@ final class TripTerrain {
         if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
         atlas().use(part,tile);
         int color=switch (kind) {
+            case TripWorld.SAND -> 0xffdd98ff;
             case 0 -> alt?0x95e8ffff:0xb7f3ffff;
             case TripWorld.SOIL -> n[1]!=1 ? 0xffffffff : world.landscape==null
                 ? 0x75945cff : world.landscape.at(x,z).grass();

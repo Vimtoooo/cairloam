@@ -16,11 +16,12 @@ final class TripWorld {
     static final int SEED=21, GRAIN=22;
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
-    static final int ROAST=26;
+    static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
+    Pieces pieces=new Pieces();
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     final FieldBag bag = new FieldBag();
     int hand;
@@ -253,6 +254,8 @@ final class TripWorld {
         if (landscape != null) {
             var column = landscape.at(c.x,c.z);
             if (c.y >= column.hollow() && c.y < column.ceiling()) return 0;
+            if (version>=EXPANSION && c.y==surface && surface<=6 &&
+                (column.region().equals("Lake") || column.region().equals("River"))) return SAND;
             if (c.y == surface) return column.material();
             if (version >= STRATA && c.y <= surface-3) return STONE;
             return surface >= 17 || c.y < surface-3 ? SHALE : SOIL;
@@ -262,6 +265,7 @@ final class TripWorld {
 
     void setTile(Cell c, int kind) {
         if (version>=EXPANSION) {
+            pieces.state.remove(c);
             runoff.edit(c,kind);
             storm.fires.remove(c);
         }
@@ -293,7 +297,9 @@ final class TripWorld {
             cell[axis] += direction[axis] > 0 ? 1 : -1;
             next[axis] += stride[axis];
             var hit = new TripWorld.Cell(cell[0],cell[1],cell[2]);
-            if (tile(hit) == 0) continue;
+            int kind=tile(hit);
+            if (kind==0 || Pieces.shaped(kind) && pieces.boxes(this,hit,kind).stream()
+                .noneMatch(box->box.hit(hit,origin,direction,range))) continue;
             return new RayHit(hit, previous);
         }
     }
@@ -389,7 +395,7 @@ final class TripWorld {
         for (int bx = floor(px - 0.3); bx <= floor(px + 0.3 - 1e-8); bx++)
             for (int bz = floor(pz - 0.3); bz <= floor(pz + 0.3 - 1e-8); bz++)
                 for (int by = floor(py); by <= floor(py + height - 1e-8); by++)
-                    if (tile(new Cell(bx, by, bz)) != 0) return true;
+                    if (pieces.solid(this,new Cell(bx,by,bz),px,py,pz,height)) return true;
         return false;
     }
 
@@ -413,6 +419,9 @@ final class TripWorld {
             }
             if (wet && landscape.at(floor(x),floor(z)).region().equals("River")) dx+=.012;
         }
+        if (version>=EXPANSION && !wet && !jump && verticalSpeed==0 && blocked(x,y-.001,z)
+                && blocked(x+dx,y,z+dz) && !blocked(x,y+.5,z) && !blocked(x+dx,y+.5,z+dz)
+                && blocked(x+dx,y+.499,z+dz)) y+=.5;
         boolean guardEdge = !wet && crouched && !jump && blocked(x, y - .001, z);
         if (!blocked(x + dx, y, z) && (!guardEdge || blocked(x + dx, y - .001, z))) x += dx;
         if (!blocked(x, y, z + dz) && (!guardEdge || blocked(x, y - .001, z + dz))) z += dz;
@@ -427,7 +436,8 @@ final class TripWorld {
         }
         double nextY = y + verticalSpeed / 60;
         if (blocked(x, nextY, z)) {
-            y = verticalSpeed < 0 ? Math.floor(y) : Math.ceil(y + bodyHeight()) - bodyHeight();
+            double scale=version>=EXPANSION?2:1;
+            y = verticalSpeed < 0 ? Math.floor(y*scale)/scale : Math.ceil((y+bodyHeight())*scale)/scale-bodyHeight();
             verticalSpeed = 0;
         } else {
             y = nextY;
@@ -574,7 +584,14 @@ final class TripWorld {
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GRILL = new Recipe("Roast meat",ROAST,true,"Restores three food.",new int[][]{{RAW_MEAT}});
-        boolean cooking() { return this==SOUP || this==GRILL; }
+        static final Recipe SMELT=new Recipe("Fire glass",GLASS,true,"Heat river sand.",new int[][]{{SAND}});
+        static final List<Recipe> building=List.of(SMELT,
+            new Recipe("Alder door",DOOR,true,"Right click to swing.",new int[][]{{PLANKS,PLANKS},{PLANKS,PLANKS},{PLANKS,PLANKS}}),
+            new Recipe("Window",WINDOW,true,"Lets light in.",new int[][]{{PLANKS,GLASS,PLANKS}}),
+            new Recipe("Stone stairs",STAIRS,true,"Face uphill to place.",new int[][]{{STONE,0},{STONE,STONE}},2),
+            new Recipe("Alder fence",FENCE,true,"Connects to neighbors.",new int[][]{{WOOD,PLANKS,WOOD}},3),
+            new Recipe("Stone slab",SLAB,true,"Aim under a block for an upper slab.",new int[][]{{STONE,STONE}},4));
+        boolean cooking() { return this==SMELT || this==SOUP || this==GRILL; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -585,7 +602,7 @@ final class TripWorld {
             patterns.add(UPGRADE);
             for (var recipe : catalog) if (recipe.woodcraft()) patterns.add(recipe);
             patterns.add(SHARPEN);
-            patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL);
+            patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
             return List.copyOf(patterns);
         }
 
@@ -612,7 +629,7 @@ final class TripWorld {
         }
 
         boolean woodcraft() {
-            return this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
+            return output<SAND && this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
         }
 
         private static List<Recipe> loadCatalog() {
@@ -627,7 +644,7 @@ final class TripWorld {
             recipes.add(start,LIGHT);
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
-            recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL);
+            recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.addAll(building);
             return List.copyOf(recipes);
         }
 
@@ -682,6 +699,7 @@ final class TripWorld {
             return false;
         }
         String blockedReason(TripWorld w) {
+            if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
             if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
@@ -786,7 +804,13 @@ final class TripWorld {
     void mine(Cell cell) {
         int kind = tile(cell);
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
-        if (bag.add(kind,1)==0) return;
+        if (kind==SLAB && pieces.at(cell)==Pieces.TOP) {
+            var trial=new FieldBag();
+            trial.copyFrom(bag);
+            if (trial.add(kind,2)!=2) return;
+            bag.copyFrom(trial);
+        } else if (bag.add(kind,1)==0) return;
+        if (kind==DOOR) setTile(pieces.other(cell),0);
         if (kind==VEINSTONE) chiselUses--;
         if (needsPick(kind) && !dull()) pickWear++;
         setTile(cell, 0);
@@ -820,14 +844,27 @@ final class TripWorld {
             default -> throw new IllegalArgumentException(action);
         }
     }
-    boolean place(Cell cell,int material) {
-        if (material<=0 || (material>LAMP && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+    boolean place(Cell cell,int material) { return place(cell,material,0,false); }
+
+    boolean place(Cell cell,int material,double yaw,boolean upper) {
+        var top=Pieces.above(cell);
+        if (material==DOOR && (!inside(top) || tile(top)!=0 || piles.containsKey(top)
+                || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
+        if (material<=0 || (material>LAMP && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
         if (patch!=null && meadow.stage(patch)!=0) return false;
         meadow.patches.remove(below);
         setTile(cell,material);
+        if (Pieces.shaped(material)) {
+            int s=material==SLAB?(upper?Pieces.OPEN:0):Math.floorMod((int)Math.round(yaw*2/Math.PI),4);
+            pieces.state.put(cell,s);
+            if (material==DOOR) {
+                setTile(top,material);
+                pieces.state.put(top,s|Pieces.TOP);
+            }
+        }
         if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
         bag.take(material,1,hand);
         return true;
@@ -843,7 +880,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int materialLimit() { return version>=HOMESTEAD ? BLOCK_NAMES.length-1 : version>=ORES ? LAMP : TORCH; }
+    int materialLimit() { return version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();
@@ -909,7 +946,7 @@ final class TripWorld {
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
-            if (version>=EXPANSION) { runoff.write(out); storm.write(out); }
+            if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1010,7 +1047,7 @@ final class TripWorld {
             if (format>=12) readFood(in);
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
-            if (version>=EXPANSION) { runoff.read(in,this); storm.read(in,this); }
+            if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); }
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);
