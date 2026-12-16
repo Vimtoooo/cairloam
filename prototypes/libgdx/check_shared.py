@@ -42,7 +42,7 @@ def connect(stack, port, seat, characters=False, clock=False):
     deadline = time.monotonic() + 5
     while True:
         peer = loopback(port)
-        peer.sendall(bytes([seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
+        peer.sendall(bytes([255, 2, seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
             assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
@@ -66,7 +66,7 @@ def check_clock(stack, command, save):
         peer.sendall(edit_request(1))
         receive(peer, 2 * struct.calcsize(">?3d?i") + 9)
         tick, = struct.unpack(">i", receive(peer, 4))
-        receive(peer, 37 + 4)  # Belt, slots and empty edit history.
+        receive(peer, 73 + 4)  # Belt, slots and empty edit history.
         return tick
 
     host, port = start_host(stack, command, save)
@@ -103,7 +103,7 @@ def check_torch(stack, command, save):
     cell = (-1, 7, 0)
     place = edit_request(1, 2, (-1, 6, 0), cell, material=12)
     placed = edit_frame(a, place)
-    assert placed[2][-1] == (*cell, 12) and placed[1] == [(0, 0)] * 18
+    assert placed[2][-1] == (*cell, 12) and placed[1] == [(0, 0)] * 36
     assert edit_frame(b, edit_request(2))[2] == placed[2]
     host.kill()
     host.wait(timeout=10)
@@ -133,13 +133,13 @@ def check_strata(stack, command, save):
     a, _ = connect(stack, port, 1)
     b, _ = connect(stack, port, 2)
     floor = struct.pack(">BiBddib3i", 5, 1, 0, 0, -1.52, 0, -1, -2, -16, -1)
-    assert edit_frame(a, floor) == (0, [(0, 0)] * 18, shaft)
+    assert edit_frame(a, floor) == (0, [(0, 0)] * 36, shaft)
     wall = struct.pack(">BiBddib3i", 5, 2, 0, 0, 0, 0, -1, -1, -14, -1)
     shaft.append((-1, -14, -1, 0))
     mined = edit_frame(a, wall)
-    assert mined == (0, [(11, 1)] + [(0, 0)] * 17, shaft), mined
+    assert mined == (0, [(11, 1)] + [(0, 0)] * 35, shaft), mined
     observed = edit_frame(b, edit_request(2))
-    assert observed == (0, [(0, 0)] * 18, shaft)
+    assert observed == (0, [(0, 0)] * 36, shaft)
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
@@ -204,7 +204,7 @@ def check_poses(stack, command):
         b.sendall(edit_request(2))
         receive(b, 2 * struct.calcsize(">?3d?i") + 9)
         result = struct.unpack(">ff?i", receive(b, 13))
-        receive(b, 37)
+        receive(b, 73)
         count, = struct.unpack(">i", receive(b, 4))
         receive(b, 13*count)
         return result
@@ -223,7 +223,7 @@ def check_poses(stack, command):
 def read_frame(peer):
     receive(peer, 2 * struct.calcsize(">?3d?i") + 9)
     belt = receive(peer, 1)[0]
-    slots = list(struct.iter_unpack("BB", receive(peer, 36)))
+    slots = list(struct.iter_unpack("BB", receive(peer, 72)))
     count, = struct.unpack(">i", receive(peer, 4))
     edits = list(struct.iter_unpack(">3iB", receive(peer, 13 * count))) if count else []
     return belt, slots, edits
@@ -255,14 +255,14 @@ def check_craft_limits(stack, command, save):
     a, _ = connect(stack, port, 1)
     b, _ = connect(stack, port, 2)
     full = edit_frame(a, edit_request(1))
-    assert full[1] == [(1, 32)]*18
-    assert craft(a, craft_request(1, 1, [1]*4), False) == full
+    assert full[1] == [(1, 32)]*18 + [(0,0)]*18
+    assert craft(a, craft_request(1, 1, [1]*4), True)[1][18] == (8,1)
     before = edit_frame(b, edit_request(2))
     crate = [1,0,1,0,3,0,0,0,0]
     assert craft(b, craft_request(2, 1, crate, (1, 6, 0)), False) == before
     result = craft(b, craft_request(2, 2, crate, bench), True)
     assert result[1][:2] == [(1, 2), (7, 1)]
-    print("Full pack rejection and bench-only storage recipe passed.")
+    print("Legacy pack expansion and bench-only storage recipe passed.")
 
 
 BOX = (-1, 7, 0)
@@ -351,8 +351,8 @@ def check_storage(stack, command, crash_command, folder):
     _, port = start_host(stack, command, limits)
     a, _ = connect(stack, port, 1)
     b, _ = connect(stack, port, 2)
-    assert box_frame(a, 1, 1, count=5) == (5, [(1,32)]*18)
-    assert box_frame(b, 2, 1, count=5) == (4, [(1,32)]*18)
+    assert box_frame(a, 1, 1, count=5) == (0, [(1,32)]*18+[(1,5)]+[(0,0)]*17)
+    assert box_frame(b, 2, 1, count=5) == (0, [(1,31)]+[(1,32)]*17+[(0,0)]*18)
     print("Shared box race, capacity, stale targets, lost response and interrupted transfer passed.")
 
 

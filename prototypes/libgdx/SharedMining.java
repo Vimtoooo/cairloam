@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, WEAR_VERSION=1, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=3, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -334,9 +334,12 @@ final class SharedMining {
             int request = in.readUnsignedByte();
             boolean extended=request==EXTENDED;
             if (extended) {
-                if (in.readUnsignedByte()!=WEAR_VERSION) throw new IOException("Unsupported mining client version");
+                int protocol=in.readUnsignedByte();
+                extended=protocol==WEAR_VERSION;
+                if (!extended && protocol!=PACK_VERSION) throw new IOException("Unsupported mining client version");
                 request=in.readUnsignedByte();
             }
+            else if ((request & EXPLORER)!=0) throw new IOException("Inventory protocol required");
             int capabilities = request & (AUDIO | EXPLORER | CHARACTERS | CLOCK | LIGHT | ORES);
             if (extended) capabilities |= WEAR;
             boolean explorer = (capabilities & EXPLORER) != 0;
@@ -369,6 +372,7 @@ final class SharedMining {
                     int keys = in.readUnsignedByte();
                     double yaw = in.readDouble(), pitch = in.readDouble();
                     int since = in.readInt();
+                    if (!explorer && action!=FRAME) throw new IOException("Inventory protocol required");
                     int belt = action == FRAME ? -1 : in.readByte();
                     boolean target = action == CRAFT_FRAME ? in.readBoolean()
                         : action == BOX_FRAME || (action != MAP_FRAME && action != HUNT_FRAME && action != EAT_FRAME && action != SWAP_FRAME && intent > 0);

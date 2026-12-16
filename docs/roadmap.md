@@ -50,13 +50,13 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage D quality of life
 
-On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. World management and volume adjustment follow. The capacities, shortcuts and recovery design below are proposals. No gameplay implementation is included. Use one draft PR per feature and expand its criteria into a specification when development starts.
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. World management and volume adjustment follow. The capacities, shortcuts and recovery design below are proposals. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). Use one draft PR per feature and expand its criteria into a specification when development starts.
 
 **Proposed delivery order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
 
 ### F16 - Larger player inventory
 
-The [field bag](../prototypes/libgdx/FieldBag.java) currently has nine reserve slots and nine hotbar slots. Propose three rows of nine reserve slots plus the existing hotbar, for 36 slots total. Keep the stack limit at 32 to isolate the capacity change.
+The [field bag](../prototypes/libgdx/FieldBag.java) now has three rows of nine reserve slots plus the existing hotbar, for 36 slots total. Keep the stack limit at 32 to isolate the capacity change.
 
 - **F16-AC1.** Open the pack. Show a compact, quiet panel with original pixel icons, legible bottom-right counts, a clear selected slot and a small gap above the hotbar. Keep the hotbar in the same position when a chest or crafting station opens. Reserve room on the right for F10. Check small windows, resizing and keyboard focus.
 - **F16-AC2.** Load old solo and shared saves with all 18 slots occupied. Preserve the hotbar, active selection, original reserve order, quantities and tool condition. Start the extra 18 slots empty. Version the inventory encoding in saves and network messages together. Refuse incompatible clients before inventory data is read. Reopen with both seats in reverse order.

@@ -918,7 +918,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(13); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(14); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -970,10 +970,10 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 13 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 14 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             // Format 13 extends the generator-specific layout with one wear byte.
-            boolean hasWear=format==13;
+            boolean wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -1030,7 +1030,7 @@ final class TripWorld {
             var loaded=new FieldBag();
             if (format>=6) {
                 hand=in.readUnsignedByte();
-                loaded.read(in);
+                loaded.read(in,wide ? FieldBag.SIZE : FieldBag.LEGACY);
                 if (hand>=FieldBag.QUICK || !Arrays.equals(loaded.totals(),stacks)) throw new IOException("Inconsistent pack");
             } else {
                 int[] overflow=new int[BLOCK_NAMES.length];

@@ -27,7 +27,7 @@ public class StageBCheck {
         w.setTile(new TripWorld.Cell(2,7,0),TripWorld.STONE);
         w.setTile(new TripWorld.Cell(2,8,0),TripWorld.STONE);
         check(w.meadow.target(w,0,pitch)==null,"Hare behind wall");
-        w.bag.add(TripWorld.SOIL,999);
+        w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
         check(!h.claim(w) && h.dropped,"Full pack lost meat");
         w=reopen(w);
         h=w.meadow.hares[0];
@@ -124,7 +124,7 @@ public class StageBCheck {
         w.bag.add(TripWorld.GRAIN,2); w.bag.add(TripWorld.MUSHROOM,2);
         var soup=TripWorld.Recipe.SOUP;
         check(!w.applyRecipe(null,soup),"Missing fire");
-        w.bag.add(TripWorld.SOIL,999);
+        w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
         check(!w.applyRecipe(fire,soup) && w.bag.count(TripWorld.GRAIN)==2,"Output full");
         w.bag.take(TripWorld.SOIL,32,0);
         check(w.applyRecipe(fire,soup) && w.bag.count(TripWorld.MUSHROOM)==1,"Cook");
@@ -156,7 +156,7 @@ public class StageBCheck {
         for (int i=0;i<Meadow.GROW/2;i++) w.advanceClock();
         var bag=new FieldBag();
         bag.copyFrom(w.bag);
-        w.bag.add(TripWorld.SOIL,999);
+        w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
         check(!w.meadow.gather(w,c) && w.meadow.patches.containsKey(c),"Full pack lost crop");
         w.bag.copyFrom(bag);
         check(w.meadow.gather(w,c) && !w.meadow.patches.containsKey(c) &&
@@ -172,7 +172,7 @@ public class StageBCheck {
         for (int kind:new int[]{TripWorld.BERRIES,TripWorld.MUSHROOM}) {
             var c=w.meadow.patches.entrySet().stream().filter(e->e.getValue().kind()==kind).findFirst().orElseThrow().getKey();
             var full=world();
-            full.bag.add(TripWorld.SOIL,999);
+            full.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
             check(!full.meadow.gather(full,c) && full.meadow.patches.get(c).ready()==0,"Full pack");
             check(w.meadow.gather(w,c) && !w.meadow.gather(w,c),"Duplicate harvest");
             w.selectSlot(w.bag.first(kind));

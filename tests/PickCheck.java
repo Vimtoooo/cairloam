@@ -46,7 +46,8 @@ public class PickCheck {
             try { world().load(path); throw new AssertionError("Invalid wear accepted"); }
             catch (IOException expected) { check(expected.getMessage().contains("condition"),"Unexpected load failure"); }
             bytes[3]=12;
-            Files.write(path,Arrays.copyOf(bytes,bytes.length-1));
+            System.arraycopy(bytes,bytes.length-8,bytes,bytes.length-44,7);
+            Files.write(path,Arrays.copyOf(bytes,bytes.length-37));
             loaded.load(path);
             check(loaded.pickRemaining()==64 && loaded.bag.count(TripWorld.SHALE)==3,"Format 12 recovery");
         } finally { Files.deleteIfExists(path); }
@@ -59,7 +60,7 @@ public class PickCheck {
         check(w.applyRecipe(bench,TripWorld.Recipe.UPGRADE) && w.pickRemaining()==128,"Copper upgrade");
         check(w.equipmentDetail().equals("Copper pick 128/128") && w.conditionWarning().isEmpty(),"Clean upgrade");
         w.setTile(block,TripWorld.COBALT);
-        w.bag.add(TripWorld.SOIL,999);
+        w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
         w.mine(block);
         check(w.pickRemaining()==128 && w.tile(block)==TripWorld.COBALT,"Full pack");
         System.out.println("Pick wear, sharpening, migration, invalid saves and rejected harvests passed.");

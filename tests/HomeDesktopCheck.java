@@ -60,7 +60,7 @@ public class HomeDesktopCheck extends HomeDesktop {
 
     void clickBench(int x,int y) {
         float scale=Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
-        shared.pack.click(shared.world,Math.round(Gdx.graphics.getWidth()/2f+(x-311)*scale),
+        shared.pack.click(shared.world,Math.round(Gdx.graphics.getWidth()/2f+(x+(x>=230 ? 188 : 0)-405)*scale),
             Math.round(Gdx.graphics.getHeight()/2f-(y-177)*scale),false);
     }
 

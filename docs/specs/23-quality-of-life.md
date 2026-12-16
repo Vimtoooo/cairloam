@@ -1,0 +1,13 @@
+# Stage D quality of life
+
+The [roadmap](../roadmap.md#stage-d-quality-of-life) defines the acceptance IDs. The owner confirmed all ten features and storage dimensions on 2026-12-15. See the [inventory decision](../adr/0009-inventory-storage.md).
+
+## F16 Larger inventory
+
+- **F16-AC1.** Resize an open pack and visit both stations and a chest. Keep three nine-wide rows above the same belt. Check counts, selection and hit targets.
+- **F16-AC2.** Open older ordered saves with 18 stacks. The next 18 slots must be empty. Compare order, belt and condition after saving and joining B first. Reject incompatible inventory handshakes.
+- **F16-AC3.** Fill slot 36 and attempt an unaffordable output or harvest. Preserve inputs, wear and terrain. Load aggregate stock larger than capacity and recover exactly the excess at the player's feet.
+
+Run the replay and shared scripts under prototypes/libgdx after packaging. FieldBagCheck covers capacity and overflow. StrataCheck removes the new slots before deriving old formats. Shared fixtures keep their original byte width.
+
+F16 replay and packaged shared suites passed, including restart, interrupted publication and legacy pack expansion. Visual review pending.

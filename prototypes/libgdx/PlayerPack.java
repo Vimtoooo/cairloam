@@ -50,7 +50,7 @@ final class PlayerPack {
         projection.setToOrtho2D(0,0,width,height);
     }
 
-    private static final int W=622, H=354, STEP=39;
+    private static final int W=810, H=354, STEP=39;
     private final int[] grid=new int[9];
     private static final int PAGE_SIZE=9;
     private int brush, page;
@@ -65,8 +65,8 @@ final class PlayerPack {
     static int storedY(int k) { return 205-(k-1)/9*39; }
 
     private boolean storage(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BOX; }
-    private static float sx(int i) { return i<FieldBag.QUICK ? 18+i*STEP : 18+(i-FieldBag.QUICK)%3*STEP; }
-    private static float sy(int i) { return i<FieldBag.QUICK ? 18 : 205-(i-FieldBag.QUICK)/3*STEP; }
+    private static float sx(int i) { return 18+i%9*STEP; }
+    private static float sy(int i) { return i<FieldBag.QUICK ? 18 : 205-(i-FieldBag.QUICK)/9*STEP; }
     private static boolean inside(float x,float y,float l,float b,float w,float h) {
         return x>=l && x<l+w && y>=b && y<b+h;
     }
@@ -142,6 +142,7 @@ final class PlayerPack {
             }
             return;
         }
+        x-=188;
         if (storage(w)) {
             int[] stored=w.boxes.get(container);
             for (int k=1;k<=w.materialLimit();k++) if (inside(x,y,storedX(k),storedY(k),36,36) && stored[k]>0) {
@@ -268,7 +269,7 @@ final class PlayerPack {
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
             text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
-            text(b,f,"E / Esc   Close",x+484,y+327,MUTED);
+            text(b,f,"E / Esc   Close",x+672,y+327,MUTED);
             text(b,f,"Carry slots",x+18,y+271,GOLD);
             text(b,f,"Quick belt",x+18,y+80,GOLD);
             float mx=Gdx.input.getX()/scale-x, my=height-Gdx.input.getY()/scale-y;
@@ -279,6 +280,7 @@ final class PlayerPack {
                 if (w.bag.kind[i]!=0 && inside(mx,my,sx(i),sy(i),36,36))
                     detail=TripWorld.BLOCK_NAMES[w.bag.kind[i]]+"  "+w.bag.quantity[i]+"/"+FieldBag.LIMIT;
             }
+            x+=188; mx-=188;
             if (storage(w)) {
                 text(b,f,shared ? "Shared materials" : "Stored materials",x+234,y+271,GOLD);
                 int[] stored=w.boxes.get(container);
@@ -287,7 +289,7 @@ final class PlayerPack {
                 text(b,f,"Click to transfer all. Right-click for half.",x+234,y+84,MUTED);
                 if (shared) {
                     text(b,f,"Empty the box before breaking it.",x+234,y+65,MUTED);
-                    text(b,f,feedback,x+18,y+102,GOLD);
+                    text(b,f,feedback,x-170,y+102,GOLD);
                 }
             } else {
                 int edge=bench(w) ? 3 : 2;
@@ -313,7 +315,7 @@ final class PlayerPack {
                 }
                 box(b,x+232,y+63,192,48,INK);
                 if (r!=null) {
-                    detail=supplies(b,f,r,w.bag,x,y,mx,my,detail);
+                    detail=supplies(b,f,r,w.bag,x-188,y,mx+188,my,detail);
                     float label=x+240;
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
                     text(b,f,r.title+(r.amount>1 ? " x"+r.amount : ""),label,y+104,CREAM);
@@ -321,7 +323,7 @@ final class PlayerPack {
                     text(b,f,why.isEmpty() ? (r.cooking() ? "Cook and take" : "Take result") : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
                 } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
                 String hint=feedback.isEmpty() ? (brush==0 ? "Right-click: belt swap" : "Drawing: "+TripWorld.BLOCK_NAMES[brush]) : feedback;
-                text(b,f,hint,x+18,y+102,MUTED);
+                text(b,f,hint,x-170,y+102,MUTED);
             }
             int tool=ItemArt.tool(w);
             if (tool!=0 && detail.equals(equipment)) {
