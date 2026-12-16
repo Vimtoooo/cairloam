@@ -229,6 +229,14 @@ public class PixelCheck extends ApplicationAdapter {
         sprintJump(game,60,TripWorld.WOOD);
         sprintJump(game,30,0);
         survivalScene(game);
+        w.survey.explore(w);
+        w.survey.add(4,-2,"Grove",0);
+        game.map.open=true;
+        game.map.draw(game.hud,game.font,game.pack.pixel,w,game.yaw,true);
+        capture("field-map");
+        var map=Pixmap.createFromFrameBuffer(0,0,768,576);
+        TripReplay.check(map.getPixel(70,270)!=map.getPixel(370,270),"Map omitted surveyed land");
+        map.dispose();
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();

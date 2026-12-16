@@ -34,6 +34,7 @@ class SharedDesktop extends ApplicationAdapter {
     private SpriteBatch hud;
     private NightWatch watch;
     WorldDust dust;
+    final FieldMap map=new FieldMap();
     final MeadowView3D meadowView=new MeadowView3D();
     final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
@@ -234,6 +235,16 @@ class SharedDesktop extends ApplicationAdapter {
 
     private void input() {
         if (disconnected != null) return;
+        if (!pack.open && map.input(world,true)) {
+            command=map.pending;
+            map.pending=null;
+            if (command!=null || System.nanoTime()>=nextPoll) {
+                idleFrame();
+                nextPoll=System.nanoTime()+33_333_333L;
+                if (disconnected!=null) map.open=false;
+            }
+            return;
+        }
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             leaveContainer();
@@ -352,7 +363,11 @@ class SharedDesktop extends ApplicationAdapter {
             font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
-        pack.draw(hud,font,world);
+        if (!map.open) pack.draw(hud,font,world);
+        if (!pack.open) {
+            hud.setProjectionMatrix(projection);
+            map.draw(hud,font,pack.pixel,world,yaw,true);
+        }
     }
 
     public void resize(int width, int height) {

@@ -1,0 +1,172 @@
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.*;
+import java.util.ArrayList;
+
+/** North stays at the top. The center reticle is the placement point. */
+final class FieldMap {
+    static final int[] COLORS={0xffcd70ff,0x74def5ff,0xf67772ff,0xa8e398ff,0xd3a4ffff};
+    boolean open;
+    private int x,z,scale=8,id;
+    private String editing;
+    Survey.Command pending;
+
+    private boolean key(int code) { return Gdx.input.isKeyJustPressed(code); }
+    private void center(TripWorld w) { x=TripWorld.floor(w.x); z=TripWorld.floor(w.z); }
+    private void issue(TripWorld w,boolean shared,int op,String name) {
+        var cmd=new Survey.Command(op,id,x,z,name);
+        if (shared) pending=cmd;
+        else w.survey.apply(w,cmd,null);
+    }
+
+    boolean input(TripWorld w,boolean shared) {
+        if (w.version<TripWorld.EXPANSION) return false;
+        if (editing!=null) {
+            if (key(Keys.ESCAPE)) editing=null;
+            else if (key(Keys.ENTER)) {
+                if (Survey.valid(editing)) issue(w,shared,Survey.RENAME,editing.strip());
+                editing=null;
+            } else if (key(Keys.BACKSPACE) && !editing.isEmpty()) editing=editing.substring(0,editing.length()-1);
+            else {
+                String alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -";
+                for (int i=0;i<alphabet.length() && editing.length()<18;i++) {
+                    int code=i<26?Keys.A+i:i<36?Keys.NUM_0+i-26:i==36?Keys.SPACE:Keys.MINUS;
+                    if (key(code)) editing+=alphabet.charAt(i);
+                }
+            }
+            return true;
+        }
+        if (key(Keys.M) || open && key(Keys.ESCAPE)) {
+            open=!open;
+            Gdx.input.setCursorCatched(!open);
+            center(w);
+            return true;
+        }
+        if (!open) return false;
+        if (key(Keys.HOME)) center(w);
+        if (key(Keys.EQUALS) || key(Keys.PLUS)) scale=Math.min(16,scale*2);
+        if (key(Keys.MINUS)) scale=Math.max(1,scale/2);
+        int step=Gdx.input.isKeyPressed(Keys.SHIFT_LEFT)?8:1;
+        if (key(Keys.LEFT)) x=Math.max(w.minX,x-step);
+        if (key(Keys.RIGHT)) x=Math.min(w.maxX,x+step);
+        if (key(Keys.UP)) z=Math.max(w.minZ,z-step);
+        if (key(Keys.DOWN)) z=Math.min(w.maxZ,z+step);
+        var pins=w.survey.pins;
+        if (key(Keys.P)) {
+            if (w.survey.known(w,x,z) && pins.size()<Survey.LIMIT) id=w.survey.sequence+1;
+            issue(w,shared,Survey.ADD,"");
+        } else if (!pins.isEmpty()) {
+            var ids=new ArrayList<>(pins.keySet());
+            if (!pins.containsKey(id)) id=ids.get(0);
+            if (key(Keys.TAB)) {
+                id=ids.get((ids.indexOf(id)+1)%ids.size());
+                x=pins.get(id).x(); z=pins.get(id).z();
+            } else if (key(Keys.R)) editing="";
+            else if (key(Keys.C)) issue(w,shared,Survey.COLOR,"");
+            else if (key(Keys.T)) issue(w,shared,Survey.TRACK,"");
+            else if (key(Keys.FORWARD_DEL)) issue(w,shared,Survey.DELETE,"");
+            else if (shared && key(Keys.S)) issue(w,true,Survey.SHARE,"");
+        }
+        return true;
+    }
+
+    private static void rect(SpriteBatch batch,Texture dot,int color,int x,int y,int width,int height) {
+        batch.setColor(new Color(color));
+        batch.draw(dot,x,y,width,height);
+        batch.setColor(Color.WHITE);
+    }
+    private static String route(TripWorld w,Survey.Pin p) {
+        double dx=p.x()+.5-w.x,dz=p.z()+.5-w.z;
+        long distance=Math.round(Math.hypot(dx,dz));
+        return p.name()+"   "+(distance==0?"Here":ExpeditionGuide.bearing(Math.atan2(dz,dx))+"  "+distance+" blocks");
+    }
+
+    void draw(SpriteBatch b,BitmapFont f,Texture dot,TripWorld w,double yaw,boolean shared) {
+        if (w.version<TripWorld.EXPANSION) return;
+        int width=Gdx.graphics.getWidth(),height=Gdx.graphics.getHeight();
+        int cx=width/2,cy=height/2+12;
+        b.begin();
+        f.setColor(Color.WHITE);
+        if (!open) {
+            int line=0;
+            for (var p:w.survey.pins.values()) if (p.track()) {
+                if (line>=Math.max(1,(height-240)/20)) break;
+                f.setColor(new Color(COLORS[p.color()]));
+                f.draw(b,route(w,p),width-274,height-144-line++*20);
+            }
+            f.setColor(Color.WHITE);
+            b.end();
+            return;
+        }
+        rect(b,dot,0x13232aff,0,0,width,height);
+        int span=Survey.CELL*scale;
+        for (int i=Math.floorMod(cx-x*scale,span*2);i<width;i+=span*2)
+            rect(b,dot,0x1b3037ff,i,0,1,height);
+        for (int j=Math.floorMod(cy+z*scale,span*2);j<height;j+=span*2)
+            rect(b,dot,0x1b3037ff,0,j,width,1);
+        for (int u=Math.floorDiv(x-cx/scale,4)*4;u<=x+cx/scale;u+=4)
+            for (int v=Math.floorDiv(z-cy/scale,4)*4;v<=z+cy/scale;v+=4) {
+                if (!w.survey.known(w,u,v)) continue;
+                var col=w.landscape.at(u+2,v+2);
+                int color=switch(col.region()) {
+                    case "Lake","River" -> 0x4386a5ff;
+                    case "Sunstep Terraces" -> 0xc68658ff;
+                    default -> col.height()>15?0x89959aff:col.grass();
+                };
+                int a=cx+(u-x)*scale,d=cy-(v-z)*scale-span;
+                rect(b,dot,color,a,d,span,span);
+                if (scale>=4) {
+                    rect(b,dot,0x173d3833,a,d,span,1);
+                    rect(b,dot,0x173d3833,a,d,1,span);
+                }
+            }
+        for (var c:new TripWorld.Cell[]{w.flintCell,w.glassCell,new TripWorld.Cell(0,0,0)}) {
+            if (!w.survey.known(w,c.x(),c.z())) continue;
+            int a=cx+(c.x()-x)*scale,d=cy-(c.z()-z)*scale;
+            String label=c==w.flintCell?"Flint seam":c==w.glassCell?"Ridgeglass":"Camp";
+            int length=label.length()*8+16;
+            rect(b,dot,0x15292ce6,a-length,d-34,length,21);
+            f.draw(b,label,a-length+6,d-17);
+        }
+        int px=cx+(int)((w.x-x)*scale),py=cy-(int)((w.z-z)*scale);
+        rect(b,dot,0x112334ff,px-6,py-6,13,13);
+        rect(b,dot,0xffffffff,px-4,py-4,9,9);
+        for (int i=6;i<16;i++)
+            rect(b,dot,0xffffffff,px+(int)(i*Math.cos(yaw)),py-(int)(i*Math.sin(yaw)),2,2);
+        var pins=w.survey.pins;
+        if (!pins.isEmpty() && !pins.containsKey(id)) id=pins.keySet().iterator().next();
+        for (var p:pins.values()) {
+            int a=cx+(p.x()-x)*scale,d=cy-(p.z()-z)*scale;
+            int color=COLORS[p.color()];
+            rect(b,dot,0x17262aff,a-5,d-5,11,11);
+            rect(b,dot,color,a-3,d-3,7,7);
+            if (p.id()==id) {
+                rect(b,dot,0x15292cee,a+8,d-10,p.name().length()*9+14,21);
+                f.setColor(new Color(color));
+                f.draw(b,p.name(),a+14,d+6);
+            }
+        }
+        rect(b,dot,0xffe2a5ff,cx-9,cy,19,1);
+        rect(b,dot,0xffe2a5ff,cx,cy-9,1,19);
+        rect(b,dot,0x20363bff,0,height-62,width,62);
+        rect(b,dot,0x20363bff,0,0,width,90);
+        f.setColor(new Color(0xffdf9aff));
+        String region=w.survey.known(w,x,z)?w.landscape.at(x,z).region():"Unexplored";
+        if (region.isBlank()) region=w.height(x,z)>=15?"Highlands":"Meadow";
+        f.draw(b,"FIELD MAP     /     "+region+"     X "+x+"    Z "+z,18,height-13);
+        f.draw(b,"NORTH  ^      Facing "+ExpeditionGuide.bearing(yaw)+"      "+scale+"x",width-244,height-13);
+        f.setColor(Color.WHITE);
+        f.draw(b,"Arrows  Pan     Shift  Fast     +/-  Zoom     Home  Center     P  Pin here     M  Close",18,height-37);
+        var pin=pins.get(id);
+        if (editing!=null) f.draw(b,"Name    "+editing+"_       Enter  Save     Esc  Cancel",18,73);
+        else if (pin!=null) {
+            f.setColor(new Color(COLORS[pin.color()]));
+            f.draw(b,route(w,pin)+(pin.track()?"    Tracking":"")+"     "+pins.size()+"/32",18,73);
+        } else f.draw(b,"No waypoints yet. Press P over explored terrain.",18,73);
+        f.setColor(Color.WHITE);
+        f.draw(b,"Tab  Next pin     R  Rename     C  Color     T  Track     Del  Remove"+(shared?"     S  Share copy":""),18,48);
+        f.draw(b,w.survey.notice,18,23);
+        b.end();
+    }
+}

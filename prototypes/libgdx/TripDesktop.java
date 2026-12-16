@@ -31,6 +31,7 @@ public final class TripDesktop extends ApplicationAdapter {
     RidgeGrazer grazer;
     private NightWatch watch;
     WorldDust dust;
+    final FieldMap map=new FieldMap();
     final MeadowView3D meadowView=new MeadowView3D();
     final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
@@ -194,6 +195,11 @@ public final class TripDesktop extends ApplicationAdapter {
 
     private boolean key(int k) { return Gdx.input.isKeyPressed(k); }
     void play() {
+        if (!pack.open && map.input(world,false)) {
+            dig.cancel();
+            accumulator=0;
+            return;
+        }
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
             pack.resetPattern();
@@ -289,7 +295,11 @@ public final class TripDesktop extends ApplicationAdapter {
         if (replay != null) replay.verifyTerrainPixel();
         if (!pack.open && replay==null && ridgeReplay==null) hands.draw(world,terrain.atlas(),models);
         if (!pack.open) drawStatus();
-        pack.draw(hud,font,world);
+        if (!map.open) pack.draw(hud,font,world);
+        if (!pack.open) {
+            hud.setProjectionMatrix(hudProjection);
+            map.draw(hud,font,pack.pixel,world,yaw,false);
+        }
         if (replay != null && (replay.profile || replay.meshOrder)) replay.measureVisibleEdit(terrain);
     }
 

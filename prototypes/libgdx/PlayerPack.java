@@ -13,7 +13,7 @@ final class PlayerPack {
         ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff};
-    private final Texture pixel;
+    final Texture pixel;
     private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL)};
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
@@ -260,7 +260,7 @@ final class PlayerPack {
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
             text(b,f,held,x,67,CREAM);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-                text(b,f,"E  Field pack",x+240,67,MUTED);
+                text(b,f,w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+240,67,MUTED);
             condition(b,f,w,x);
         } else {
             float x=left(), y=bottom();
