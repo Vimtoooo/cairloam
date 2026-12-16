@@ -60,3 +60,8 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 - **F14-AC2.** Simulate a failed move, a lock, a wrong mode and a collision. Verify unchanged save bytes in solo and hosted tests. Refuse links and unexpected folders. An interrupted atomic rename leaves the directory on one side. If interrupted before rename, reopen by name to recreate Continue.
 
 Windows initially denied moving a directory with an open lock inside. A separate management lock now coordinates session opening and folder changes. No permanent deletion is offered.
+
+## F15 Volume controls
+
+- **F15-AC1.** Open Audio from the title or either pause menu. Drag master, effects and ambience in one point increments. Left and right adjust by ten. Mute and unmute restore the prior nonzero level during the visit.
+- **F15-AC2.** Check live gains, muted channels, reset, write failure and reopening with the existing preference keys. HomeDesktopCheck exercises the sliders with audio disabled and HomeSharedCheck compares independent player settings. A human mix assessment remains open.

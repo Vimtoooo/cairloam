@@ -139,6 +139,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F15 - Volume controls
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 - **F15-AC1.** [Settings > Audio](specs/19-player-settings.md#audio-and-recovery) already provides master, effects and ambience in ten-point steps. Replace repeated increase and decrease clicks with labeled sliders, numeric percentages, mute and keyboard adjustment. Reuse existing preference keys, local gain rules and category reset.
 - **F15-AC2.** From the title and both pause menus, compare rainfall and footsteps while adjusting volume. Muting ambience should leave effects audible. Master mute silences both. Verify restart, missing audio hardware, failed settings writes and unchanged guest volume using [audio checks](../tests/MaterialAudioCheck.java) and a listening session.
 

@@ -1,6 +1,6 @@
 # Current state
 
-**Stage D in development.** The owner authorized all ten [features](specs/23-quality-of-life.md) on 2026-12-15. Latest draft covers F14. Next implement F15 audio sliders. Use matching builds and disposable worlds.
+**Stage D in development.** The owner authorized all ten [features](specs/23-quality-of-life.md) on 2026-12-15. Latest draft covers F15. Next review the complete stack. Use matching builds and disposable worlds.
 
 **First inventory check.** Read the [pack rules](specs/09-field-pack.md), [shared storage checks](specs/08-shared-worlds.md), [FieldBag](../prototypes/libgdx/FieldBag.java), [PlayerPack](../prototypes/libgdx/PlayerPack.java) and [storage tests](../tests/StorageCheck.java). In disposable solo and two-seat worlds, move seven items, store three and keep four. Repeat after disconnecting with items held. Verify quantities and order after restart. Older packs serialize exactly 18 slots and chests store totals by material. Plan the save and host changes before changing capacity.
 

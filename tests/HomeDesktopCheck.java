@@ -177,10 +177,14 @@ public class HomeDesktopCheck extends HomeDesktop {
         choose("Restore defaults"); choose("Restore defaults");
         TripReplay.check(prefs.bobbing() && prefs.fieldOfView()==75 && prefs.verticalSensitivity()<0,"Cross-category reset");
         choose("Back"); choose("Audio"); renderHome();
-        clickButton("Decrease master volume");
-        choose("Decrease effects volume");
-        menu.stage.keyDown(Input.Keys.ENTER);
-        choose("Decrease ambience volume");
+        menu.stage.keyDown(Input.Keys.LEFT);
+        var effects=(com.badlogic.gdx.scenes.scene2d.ui.Slider)menu.rows.findActor("effectsVolume");
+        effects.setValue(80);
+        choose("Mute ambience volume");
+        TripReplay.check(prefs.ambienceGain()==0 && prefs.effectsGain()==.72f,"Channel mute");
+        choose("Unmute ambience volume");
+        var ambience=(com.badlogic.gdx.scenes.scene2d.ui.Slider)menu.rows.findActor("ambienceVolume");
+        ambience.setValue(90);
         TripReplay.check(solo.audio.prefs.effectsGain()==.72f && solo.ambience.prefs.ambienceGain()==.81f,"Live audio settings");
         choose("Back"); choose("Interface");
         choose("Coordinates: On"); choose("Crosshair: On");
@@ -350,6 +354,12 @@ public class HomeDesktopCheck extends HomeDesktop {
         try {
             choose("Decrease sensitivity");
             expectNote("Could not save settings.");
+            choose("Back"); choose("Audio");
+            choose("Mute effects volume");
+            expectNote("Could not save settings.");
+            TripReplay.check(prefs.effectsGain()==0 && prefs.ambienceGain()==1,"Failed write lost session volume");
+            choose("Unmute effects volume");
+            choose("Back"); choose("Controls");
             TripReplay.check(prefs.value(PlayerSettings.Option.SENSITIVITY)==expected,"Session settings discarded");
         } finally {
             Files.delete(file);
@@ -379,7 +389,7 @@ public class HomeDesktopCheck extends HomeDesktop {
                     pauseShared();
                 }
                 choose("Settings"); choose("Audio");
-                for (int i=0;i<10;i++) choose("Decrease master volume");
+                choose("Mute master volume");
                 TripReplay.check(prefs.ambienceGain()==0 && prefs.effectsGain()==0,"Master mute");
                 choose("Restore defaults"); choose("Restore defaults");
                 menu.stage.keyDown(Input.Keys.ESCAPE);
