@@ -40,7 +40,8 @@ public class SharedDesktopCheck extends SharedDesktop {
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "isCursorCatched" -> true;
-                case "isButtonPressed", "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT)
+                case "isButtonPressed" -> !pack.open && (click && args[0].equals(Input.Buttons.LEFT) || rightClick && args[0].equals(Input.Buttons.RIGHT));
+                case "isButtonJustPressed" -> click && args[0].equals(Input.Buttons.LEFT)
                     || rightClick && args[0].equals(Input.Buttons.RIGHT);
                 case "setCursorPosition" -> { centered = args[0].equals(Gdx.graphics.getWidth()/2)
                     && args[1].equals(Gdx.graphics.getHeight()/2); yield null; }
