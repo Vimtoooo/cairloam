@@ -1,8 +1,10 @@
 # Current state
 
-**Next priority - [Stage D quality of life](roadmap.md#stage-d-quality-of-life).** On 2026-12-15 the owner requested a plan for easier crafting, instant item names, world management and volume adjustment. Start with F10 when implementation is approved. This handoff covers planning only.
+**Next priority - [Stage D quality of life](roadmap.md#stage-d-quality-of-life).** On 2026-12-15 the owner expanded the crafting plan to include larger player storage, simpler chest and pack layouts, visible whole-stack pickup and stack splitting. Start with F16 when implementation is approved. The proposed 27 reserve slots plus nine hotbar slots and expandable chest pages are open for feedback. This handoff covers planning only.
 
-**First check for the next agent.** In a disposable generator 11 expedition, open the pack, bench and campfire. Find a window, identify the missing glass and locate the sand recipe. Record the steps and compare them after F10 and F11. Read the [pack rules](specs/09-field-pack.md) and inspect [PlayerPack](../prototypes/libgdx/PlayerPack.java), [ItemArt](../prototypes/libgdx/ItemArt.java) and the [recipe catalogs](../prototypes/libgdx/TripWorld.java). Cover solo and hosted play. Keep browsing free of inventory changes.
+**First inventory check.** Read the [pack rules](specs/09-field-pack.md), [shared storage checks](specs/08-shared-worlds.md), [FieldBag](../prototypes/libgdx/FieldBag.java), [PlayerPack](../prototypes/libgdx/PlayerPack.java) and [storage tests](../tests/StorageCheck.java). In disposable solo and two-seat worlds, move seven items, store three and keep four. Repeat after disconnecting with items held. Verify quantities and order after restart. Older packs serialize exactly 18 slots and chests store totals by material. Plan the save and host changes before changing capacity.
+
+**Crafting check.** In a disposable generator 11 expedition, open the pack, bench and campfire. Find a window, identify the missing glass and locate the sand recipe. Record the steps and compare them after F10 and F11. Inspect [ItemArt](../prototypes/libgdx/ItemArt.java) and the [recipe catalogs](../prototypes/libgdx/TripWorld.java). Cover solo and hosted play. Keep browsing free of inventory changes.
 
 **Merged - [Stage C world expansion](specs/22-world-expansion.md).** On 2026-12-15 PRs #71 through #74 merged in order. Main at `3ef5002` matched the tested navigation tree `9cad297` exactly. Use matching builds and a fresh world for the full generator 11 feature set. Intermediate drafts used different save layouts. See the [storage proposal](adr/0008-world-expansion.md).
 
@@ -35,10 +37,11 @@
 
 Stages A through C are merged. Keep the [earlier playtest checks](roadmap.md#future-feature-proposals) open. The proposed [next PRs](roadmap.md#stage-d-quality-of-life) are ordered by player impact and dependencies.
 
-1. **F10 and F11.** Right-side pixel recipe browser, then instant tooltips across every item surface.
-2. **F12.** Search recipes by name or ingredient and show what an item can make.
-3. **F13 and F14.** Rename and inspect worlds, then add recoverable deletion.
-4. **F15.** Improve the existing Settings > Audio controls with sliders and immediate feedback.
+1. **F16, F17 and F18.** Expand the pack, add pickup and splitting, then reuse the controls in the chest. Preserve all existing items.
+2. **F10, F11 and F12.** Add the right-side pixel recipe browser, instant item names and recipe search.
+3. **F19.** Add quick transfers, hotbar swaps and accessible controls.
+4. **F13 and F14.** Rename and inspect worlds, then add recoverable deletion.
+5. **F15.** Improve the existing Settings > Audio controls with sliders and immediate feedback.
 
 Keep each feature in its own draft PR. Record verification and remaining playtest risks, then request explicit merge permission under the [delivery loop](../AGENTS.md#delivery-loop).
 

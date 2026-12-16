@@ -50,7 +50,48 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage D quality of life
 
-On 2026-12-15 the owner prioritized a right-side recipe browser with pixel art and instant item names. World management and volume adjustment follow. The order, controls and recovery design below are proposals. No gameplay implementation is included. Use one draft PR per feature and expand its criteria into a specification when development starts.
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. World management and volume adjustment follow. The capacities, shortcuts and recovery design below are proposals. No gameplay implementation is included. Use one draft PR per feature and expand its criteria into a specification when development starts.
+
+**Proposed delivery order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
+
+### F16 - Larger player inventory
+
+The [field bag](../prototypes/libgdx/FieldBag.java) currently has nine reserve slots and nine hotbar slots. Propose three rows of nine reserve slots plus the existing hotbar, for 36 slots total. Keep the stack limit at 32 to isolate the capacity change.
+
+- **F16-AC1.** Open the pack. Show a compact, quiet panel with original pixel icons, legible bottom-right counts, a clear selected slot and a small gap above the hotbar. Keep the hotbar in the same position when a chest or crafting station opens. Reserve room on the right for F10. Check small windows, resizing and keyboard focus.
+- **F16-AC2.** Load old solo and shared saves with all 18 slots occupied. Preserve the hotbar, active selection, original reserve order, quantities and tool condition. Start the extra 18 slots empty. Version the inventory encoding in saves and network messages together. Refuse incompatible clients before inventory data is read. Reopen with both seats in reverse order.
+- **F16-AC3.** Fill the last new slot, then attempt to mine or craft with no room. Preserve ingredients, terrain and tool wear. Recheck old overflow recovery in the [pack tests](../tests/FieldBagCheck.java).
+
+### F17 - Pick up, drag and split stacks
+
+Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) that selects a drawing material or swaps with the active hotbar slot. Use one interaction model for real item slots. Preserve [manual crafting](specs/09-field-pack.md) with clearly marked pattern previews.
+
+| Action | Expected behavior |
+|---|---|
+| Left-click a stack | Immediately lift the entire stack. Its slot appears empty. The icon and count follow the pointer until placed. |
+| Left-click a destination or drag and release over it | Place into an empty slot, merge matching items up to 32 or swap with a different stack. Keep any remainder or displaced stack on the pointer. A release on the original slot after a simple click leaves the stack held. |
+| Right-click a stack with an empty pointer | Pick up half rounded up. Picking up from seven leaves three and holds four. |
+| Right-click while holding items | Place one in an empty or matching slot. A full or incompatible target changes nothing. |
+| Click outside or cancel | Never silently discard items. An outside click keeps the stack held. Esc cancels the held move before closing the panel. |
+
+- **F17-AC1.** Move seven items using both click-to-pick and press-drag-release. Repeat with a half stack, place one, then merge into a stack of 31. Check the exact pointer and slot counts after each action. Verify a drag never also triggers a second click or a world action.
+- **F17-AC2.** A manual pattern cell shows a preview of the held material. Return the held stack before taking a result. Right-click an empty-handed pattern cell to clear it. A recipe preview cannot become a free item. Keep the existing rule that only taking a valid result consumes ingredients.
+- **F17-AC3.** Test Esc, panel close, focus loss, death, disconnect, save and interrupted publication while holding a stack. Preserve completed placements. Return the remainder once to its source or another valid slot. If space runs out, persist a recoverable held stack for that player. Never silently delete, duplicate or drop it. Verify the total across pack, chest and pointer before and after recovery.
+
+### F18 - Chest layout and shared transfers
+
+[Storage](../prototypes/libgdx/TripWorld.java) currently records one total per material. The proposed chest shows a 3 by 9 grid above the player inventory, with the same controls and spacing. Allow more pages as needed so existing capacity is preserved. Hide page controls when one page suffices. Keep crafting controls out of the chest view.
+
+- **F18-AC1.** Give each stack a stable slot. Move, split, merge and swap within the chest and across both grids. Close and reopen to verify order and quantities. Holding a stack must survive changing pages. A full target must leave the excess on the pointer.
+- **F18-AC2.** Open a legacy chest holding 865 soil and another material. Preserve all 865 across 27 full stacks and one partial stack, plus the other material. Convert large totals without allocating an unbounded array. Repeat after interruption and reopening. Keep loose piles separate from chest migration.
+- **F18-AC3.** Extend the [shared storage checks](specs/08-shared-worlds.md). The host validates the seat, chest identity, reach, slot contents and operation sequence. Two players picking up the last stack must receive exactly one stack between them. Reconcile rejected moves immediately. Disconnect the holder, replace an empty chest and replay a stale request. Verify neither seat loses items or changes the replacement chest.
+
+### F19 - Optional inventory shortcuts
+
+- **F19-AC1.** With an empty pointer, Shift-click to transfer between chest and pack, or between reserve and hotbar when no chest is open. Fill matching stacks first and leave excess in the source. Hover and press 1 through 9 to swap with that hotbar slot. Suppress shortcuts in text fields.
+- **F19-AC2.** Offer a compact controls hint and keyboard equivalents for pickup, split, place and cancel. Verify a new player can move seven items, store three and keep four without reading a guide.
+
+**Later experiments.** Consider right-drag to place one per visited slot, left-drag to distribute evenly, double-click to gather matching items up to the stack limit, and an optional sort button that leaves the hotbar and pinned slots alone. Evaluate recipe favorites and a deposit-matching action after observing players. Keep the default view uncluttered.
 
 ### F10 - Visual recipe browser
 
