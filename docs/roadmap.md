@@ -55,7 +55,7 @@ On 2026-12-16 the owner approved all ten features in [the implementation plan](s
 | Group | Implementation order | Playable check |
 |---|---|---|
 | E1 Survival foundations | F27 beds, F28 furnaces, F29 tools, F30 armor | Bind separate beds, sleep together, refine ore and equip gear. |
-| E2 World expansion | F31 biomes, F32 structures, F33 creatures and survival options | Explore a new region, find a ruin, meet wildlife and recover after danger. |
+| E2 World expansion | F31 biomes, F32 structures, F33 creatures, difficulty presets and custom world rules | Explore a new region, find a ruin, meet wildlife and recover after danger. |
 | E3 Long-term progression | F34 farming, F35 decoration, F36 achievements | Irrigate a garden, furnish camp and reopen a personal journal. |
 
 ## Stage D quality of life

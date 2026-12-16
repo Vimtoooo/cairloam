@@ -1,6 +1,6 @@
 # Current state
 
-**Stage E planning, 2026-12-16.** The owner approved [F27 through F36](specs/25-stage-e.md) in order. Review [the state design](adr/0010-stage-e-state.md) and start implementation with F27 beds and personal respawn after the plan review. All connected players must sleep to skip night. Select Standard or Challenging at creation. Existing worlds remain Standard. No Stage E gameplay has shipped. The owner approved PR #94 and the fetched main tree at `8067192` matched `08fd354`.
+**Stage E planning, 2026-12-16.** The owner approved [F27 through F36](specs/25-stage-e.md) in order. Review [the state design](adr/0010-stage-e-state.md) and start implementation with F27 beds and personal respawn after the plan review. All connected players must sleep to skip night. F33 replaces the fixed creation choice with automatic difficulty presets and customizable world rules. Older worlds start on Standard. No Stage E gameplay has shipped. The owner approved PR #94 and the fetched main tree at `8067192` matched `08fd354`.
 
 **Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 

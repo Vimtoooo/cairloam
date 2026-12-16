@@ -62,16 +62,41 @@ Place abandoned reed camps, ridge observatories and underground cisterns using d
 
 ### F33 · Expanded creatures
 
-Add three peaceful species in every mode. Reed ducks gather at shallow margins, terrace goats graze on slopes and glow moths appear at dusk near water. Let players approach and observe them for journal credit. Ducks paddle away from sprinting players, goats seek stable ledges and glow moths cluster near lamps. Keep the current hare, hunting and food rules.
+Add three peaceful species in every mode. Reed ducks gather at shallow margins, terrace goats graze on slopes and glow moths appear at dusk near water. Let players approach and observe them for journal credit. Ducks paddle away from sprinting players, goats seek stable ledges and glow moths cluster near lamps. Keep the current hare, hunting and food recipes.
 
-Add a territorial stoneback near valuable ruin caches. A visible warning and a low rumble precede a short rush. A marked side route and a lit approach allow avoidance. Additional roaming dusk prowlers patrol outside the starter corridor under the harder rule. Stonebacks stop pursuit at the edge of their territory. Prowlers retreat at dawn. Protect the meadow and safe respawn cells. Preserve independent light, sound and reduced-flash cues.
+Add a territorial stoneback near valuable ruin caches. A visible warning and a low rumble precede a short rush. A marked side route and a lit approach allow avoidance. Additional roaming dusk prowlers patrol outside the starter corridor when roaming threats are enabled. Stonebacks stop pursuit at the edge of their territory. Prowlers retreat at dawn. Protect the meadow and safe respawn cells. Preserve independent light, sound and reduced-flash cues.
 
-**Owner decision on 2026-12-16.** Offer Standard and Challenging at world creation, with Standard selected initially. Show the rule in world details and on join. The host's choice applies to both seats and persists across restarts. Existing worlds stay Standard. The choice is fixed for that world. Standard keeps inventory after death and adds only local, avoidable threats. Challenging adds roaming threats and recoverable drops. Introduce this choice with F33 after beds and equipment are stable. Earlier E1 and E2 development saves default to Standard.
+#### World difficulty and custom rules
 
-**Proposed recovery details.** In Challenging, retain unlocked equipment, its wear, journal and slot protections. Move every carried stack, including protected positions, the pointer and staged inputs, to a private recovery cache in the same transaction as respawn. Slot protection continues to exclude automatic organization. Do not duplicate or close the grid into the pack first. Use the closest reachable dry cell to the death location, falling back to the original meadow if none is safe. Show the owner a temporary map marker and distance. Each cache persists through further deaths and restarts until emptied. Recover only what fits and retain the rest. Keep other players' inventories and world containers unchanged.
+**Owner direction, 2026-12-16.** The original choice between fixed Standard and Challenging worlds is superseded. Selecting a difficulty should configure the world automatically. Players can also adjust Keep Inventory, local threats and other rules independently. Preserve the earlier Standard and Challenging defaults, peaceful wildlife and unanimous sleep. Deliver this with F33 in focused commits for the settings model, UI and simulation. The following extra presets, values and editing flow are proposed.
+
+| World rule | Peaceful | Easy | Standard (default) | Challenging |
+|---|---|---|---|---|
+| Keep Inventory | On | On | On | Off |
+| Local threats | Off | Reduced | Normal | Normal |
+| Roaming threats | Off | Off | Off | On |
+| Hunger | Off | Slow | Normal | Normal |
+| Storm damage | Off | Off | On | On |
+| Wildfires | Off | Off | On | On |
+
+**Player flow.** Offer Difficulty on both solo and hosted world creation screens. Choosing one preset is enough. Show a one-line summary of danger and death consequences, plus Customize for the six rows above. Each setting includes a plain-language effect. Show the base difficulty with a Custom badge only while values differ. For example, select Challenging and enable Keep Inventory to keep prowlers without dropping items. Changing one row leaves every other row intact. Reset to preset restores that preset. Switching presets replaces the entire draft after confirming any lost customizations. Cancel or Esc discards unapplied changes.
+
+**Editing an existing world.** Show the effective values in world details, on join and in Pause > World Settings. The solo owner or active host can select another preset or edit any row in the pause menu. Guests see a read-only view. Keep [device settings](19-player-settings.md) separate. Apply shows the old and new values and requires confirmation when enabling drops. Commit on the next simulation boundary after validation and successful checkpoint, even during solo pause. Show a brief change summary to connected players. Failed saves leave the old rules active and the draft available for retry.
+
+**Simulation effects**
+
+- Local threats control the existing grazer contact, rust beetle, dusk moth and new stoneback. Off suppresses hostile spawns and contact damage, including from a still-visible grazer. Reduced keeps the normal local encounters with double the contact grace period. Normal uses the existing 90 ticks. Roaming threats independently control dusk prowlers. Disabling either group stops its attacks immediately and retires its hostile actors without loot. Re-enabling resumes at the next eligible spawn check. Peaceful species remain present at every difficulty.
+- Hunger Off freezes depletion and prevents starvation damage. Slow doubles both depletion and starvation intervals. Normal preserves the current timers. Preserve food and fractional progress through changes. Never apply accumulated damage on switching rules.
+- Storm damage governs strike damage only. Wildfires governs ignition and spread. Turning it off extinguishes active fires without further block loss. Weather visuals, rain, shelter, audio preferences and protection of player-built blocks remain independent.
+- Keep Inventory is evaluated once at death. On uses the existing pack and crafting recovery path. Off uses the recovery cache below. Changes never create, delete or transfer earlier caches, restore lost health or change equipment. A recovery marker stays available until its cache is empty.
+
+**Proposed recovery details.** With Keep Inventory off, retain unlocked equipment, its wear, journal and slot protections. Move every carried stack, including protected positions, the pointer and staged inputs, to a private recovery cache in the same transaction as respawn. Slot protection continues to exclude automatic organization. Do not duplicate or close the grid into the pack first. Use the closest reachable dry cell to the death location, falling back to the original meadow if none is safe. Show the owner a temporary map marker and distance. Each cache persists through further deaths and restarts until emptied. Recover only what fits and retain the rest. Keep other players' inventories and world containers unchanged.
 
 - **F33-AC1.** Observe all three peaceful species in daylight or their active period with no damage. Evade a warned stoneback, try the safer route and verify the difference between Standard and Challenging on the same seed. Verify each creature advances once with two clients.
 - **F33-AC2.** Die with locked items, a held stack and ingredients in the grid. Compare totals before and after respawn and recovery in each mode. Test a blocked bed, full pack, second death, unauthorized pickup and reverse-order reconnect. Recovery cannot award anything twice.
+- **F33-AC3.** Create one world per preset without opening Customize. Compare all six settings with the table and observe the corresponding creature, storm, fire, hunger and death behavior. Old saves open with Standard rules and their original generator. Do not generate absent content to satisfy a setting.
+- **F33-AC4.** Start with Challenging, turn on Keep Inventory and disable local threats. Confirm prowlers remain and a death retains the pack. Reload, change a second world and verify isolation. Test reset, cancelled preset replacement and a failed save. Reopen an earlier recovery cache after enabling Keep Inventory.
+- **F33-AC5.** During shared play reject a guest edit and a stale host revision. Switch active threats off during an encounter and verify both seats see the change before another attack. Reconnect B first and compare effective values. Changing local audio or accessibility preferences never changes world rules.
 
 **E2 demo.** Follow a privately surveyed route into a new region, discover a ruin, avoid the encounter and bring back a tile. Repeat in Challenging and recover a dropped pack.
 
