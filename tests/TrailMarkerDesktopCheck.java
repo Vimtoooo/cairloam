@@ -114,6 +114,8 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
             craft(3);
             TripReplay.check(w.bag.count(TripWorld.LAMP)==1 && w.bag.count(TripWorld.PLANKS)==1,
                 "Second page lamp");
+            // Generator 11 adds a third page for construction before wrapping to markers.
+            if (w.version>=TripWorld.EXPANSION) clickPack(510,269);
             clickPack(510,269);
         }
         clickPack(470,244-7*22);
