@@ -34,6 +34,15 @@ final class FieldBag {
         kind[i]=result>>>8; quantity[i]=result&255;
     }
 
+    void shift(int slot) {
+        if (amount!=0 || kind[slot]==0) return;
+        move(slot,false);
+        int start=slot<QUICK ? QUICK : 0, end=slot<QUICK ? SIZE : QUICK;
+        for (int pass=0;pass<2;pass++) for (int i=start;i<end && amount>0;i++)
+            if (kind[i]==(pass==0 ? held : 0)) move(i,false);
+        if (amount>0) move(slot,false);
+    }
+
     void recover() {
         if (amount==0) return;
         if (source>=0 && source<SIZE && (kind[source]==0 || kind[source]==held)) move(source,false);

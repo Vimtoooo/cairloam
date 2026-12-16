@@ -92,6 +92,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F19 - Optional inventory shortcuts
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 - **F19-AC1.** With an empty pointer, Shift-click to transfer between chest and pack, or between reserve and hotbar when no chest is open. Fill matching stacks first and leave excess in the source. Hover and press 1 through 9 to swap with that hotbar slot. Suppress shortcuts in text fields.
 - **F19-AC2.** Offer a compact controls hint and keyboard equivalents for pickup, split, place and cancel. Verify a new player can move seven items, store three and keep four without reading a guide.
 

@@ -19,6 +19,10 @@ public final class FieldBagCheck {
         pointer.move(0,false);
         pointer.recover(); pointer.recover();
         check(pointer.quantity[0]==6 && pointer.count(TripWorld.SOIL)==7,"Cancel twice");
+        pointer.shift(0);
+        check(pointer.quantity[35]==7 && pointer.kind[0]==0,"Shift fills matching first");
+        pointer.shift(35);
+        check(pointer.quantity[0]==7 && pointer.amount==0,"Shift back");
         int capacity=FieldBag.SIZE*FieldBag.LIMIT;
         check(w.bag.first(TripWorld.SOIL)==-1,"Pack should start empty");
         w.bag.add(TripWorld.SOIL,capacity-1);

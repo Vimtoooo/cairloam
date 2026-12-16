@@ -258,7 +258,8 @@ class SharedDesktop extends ApplicationAdapter {
             pack.toggleInventory();
             return;
         }
-        for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) pendingBelt = i;
+        if (pack.open) pack.shortcuts(world);
+        else for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) pendingBelt = i;
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);

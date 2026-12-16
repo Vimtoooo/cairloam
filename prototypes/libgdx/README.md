@@ -18,9 +18,9 @@ To mine stone, follow **Pale flint** on the top line. Turn until the compass bes
 |---|---|
 | Walk, look, jump | WASD, mouse, Space |
 | Sprint forward, crouch | Left Ctrl + forward, Left Shift |
-| Open or close inventory | E, or Esc to close. Click a belt slot to equip it. Select a pattern, then click Take result. |
+| Open or close inventory | E, or Esc to close. Use 1-9 outside the pack to equip a belt slot. Select a pattern, then click Take result. |
 | Cycle material, pick matching owned block | Mouse wheel, middle click |
-| Select building material | 1–9 select the corresponding belt slot. Right-click a carry slot in the pack to swap it with the active belt slot. |
+| Select building material | 1–9 select the corresponding belt slot. Hover a slot and press 1-9 to swap with that belt slot. |
 | Mine, craft, place | Left click, C, right click |
 | Drop one, drop stack, collect at feet | Q, Left Ctrl + Q, F |
 | Open box, transfer all or half | Right-click box, then left- or right-click the source stack. Crouch to place against a box. |
@@ -34,9 +34,9 @@ To verify exploration on Windows, package with the Maven command below and run `
 
 ## Pack and workbench
 
-The belt and carry grid each hold nine stacks of up to 32 materials. Mining fills matching stacks before empty slots. A full pack can block a harvest. Walk onto a loose pile or press F to collect what fits.
+The belt holds nine stacks and the reserve holds 27. Each stack holds up to 32 items. Mining fills matching stacks before empty slots. A full pack can block a harvest. Walk onto a loose pile or press F to collect what fits.
 
-Press E for the 2×2 hand pattern. Place a workbench and right-click its face for the 3×3 bench pattern. Click a material in your pack and then a grid cell to sketch the pattern. Right-click a pattern cell to erase it. You can also click a named pattern to lay it out. Click the result to spend the displayed ingredients. The [recipe table](../../docs/specs/09-field-pack.md) gives the layouts and gathering routes.
+Press E for the 2×2 hand pattern. Place a workbench and right-click its face for the 3×3 bench pattern. Lift a material and click grid cells to sketch the pattern. Return the stack before crafting. Right-click a pattern cell to erase it. You can also search by name or ingredient and select a recipe icon to preview its pattern. Click the result to spend the displayed ingredients. The [recipe table](../../docs/specs/09-field-pack.md) gives the layouts and gathering routes.
 
 ## Verify the trip
 
@@ -71,9 +71,9 @@ Add `--profile` to collect route movement and collision timings and the time fro
 
 Use Multiplayer to host a named shared meadow or join the local host. Enter a signed integer seed or leave it blank for a random world. Use the same build in both windows. To host a specific save file from the command line, use the [Windows host, leave, rejoin and restart commands](../../docs/specs/08-shared-worlds.md#m5--reconnect-and-recover). The two named seats share terrain and keep separate packs. For a disposable session, launch `play.cmd --host` and open `play.cmd --join-world` twice.
 
-Press **E** in either window, choose **Field bench** (four soil) or **Amber masonry** (two amber), then click **Take result**. Right-click a pack slot to swap it with your active belt slot. Close the pack and right-click a nearby face to place the bench. Either miner can right-click the bench to use a larger grid and unlock the storage box recipe. Crouch to place against it instead. The world keeps running while the pack is open. Ingredients and results stay with the player who crafts.
+Press **E** in either window, choose **Field bench** (four soil) or **Amber masonry** (two amber), then click **Take result**. Shift-click between reserve and belt. Close the pack and right-click a nearby face to place the bench. Either miner can right-click the bench to use a larger grid and unlock the storage box recipe. Crouch to place against it instead. The world keeps running while the pack is open. Ingredients and results stay with the player who crafts.
 
-At the bench, choose **Storage box** and click **Take result** to spend two soil and one masonry. Place the box and right-click it. Both players can open it at once. Click a pack slot to deposit or a stored material to withdraw. Right-click to move half, rounded up. Only what fits moves into your pack. Empty the box before breaking it. Back up older shared saves before testing if you want to reopen them in an earlier build.
+At the bench, choose **Storage box** and click **Take result** to spend two soil and one masonry. Place the box and right-click it. Both players can open it at once. Click to lift or place. Right-click to lift half rounded up or place one. Shift-click for quick transfer. Tab focuses a slot, Enter moves, Space splits and Esc returns a held stack. Only what fits moves into your pack. Empty the box before breaking it. Back up older shared saves before testing if you want to reopen them in an earlier build.
 
 ### Explore together
 

@@ -49,6 +49,21 @@ final class TripWorld {
             if (i>0 && get(i-1)==token) runs.remove(i);
             if (after==token) runs.remove(i+1);
         }
+        void store(FieldBag bag,int slot) {
+            if (bag.kind[slot]==0 || bag.amount!=0) return;
+            bag.move(slot,false);
+            // Examine run boundaries only. All interior slots have the same count.
+            for (int pass=0;pass<2 && bag.amount>0;pass++) {
+                for (long i:new ArrayList<>(runs.keySet())) {
+                    int token=get(i);
+                    if (pass==0 ? token>>>8==bag.held && (token&255)<32 : token==0)
+                        move(bag,i,false);
+                    if (bag.amount==0) break;
+                }
+            }
+            if (bag.amount>0) bag.move(slot,false);
+        }
+
         void move(FieldBag bag,long i,boolean right) {
             int old=get(i);
             if (bag.held!=0 && totals[bag.held]>Integer.MAX_VALUE-bag.amount) return;

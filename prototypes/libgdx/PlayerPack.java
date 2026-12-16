@@ -28,8 +28,10 @@ final class PlayerPack {
     SharedMining.Move move;
     private int drag=-1;
 
-    void submit(TripWorld w,int i,boolean right) {
-        var op=new SharedMining.Move(i,i<0 ? 0 : i<FieldBag.SIZE ? w.bag.token(i) : contents[i-FieldBag.SIZE],w.bag.pointer(),right);
+    void submit(TripWorld w,int i,boolean right) { submit(w,i,right,-1); }
+
+    void submit(TripWorld w,int i,boolean right,int shortcut) {
+        var op=new SharedMining.Move(i,i<0 ? 0 : i<FieldBag.SIZE ? w.bag.token(i) : contents[i-FieldBag.SIZE],w.bag.pointer(),right,shortcut);
         if (shared) move=op;
         else if (storage(w)) { new SharedMining.Page(chestPage,identity,op).apply(w,w.chest(container)); refresh(w); }
         else op.apply(w);
@@ -38,6 +40,21 @@ final class PlayerPack {
     void cancel(TripWorld w) {
         drag=-1;
         if (w.bag.amount>0) submit(w,-1,false);
+    }
+
+    private boolean shift() {
+        return Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT);
+    }
+
+    void shortcuts(TripWorld w) {
+        if (!open || typing) return;
+        int slot=focus>=0 ? focus : at(w,Gdx.input.getX()/scale-left(),height-Gdx.input.getY()/scale-bottom());
+        if (slot<0 || slot>=FieldBag.SIZE+(storage(w) ? 27 : 0)) return;
+        if (w.bag.amount==0) for (int i=0;i<9;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) {
+            submit(w,slot,false,i); return;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) submit(w,slot,true);
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? -2 : -1);
     }
 
     void release(TripWorld w) {
@@ -132,8 +149,8 @@ final class PlayerPack {
     void resetPattern() { clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
-    static int storedX(int k) { return 234+(k-1)%9*STEP; }
-    static int storedY(int k) { return 205-(k-1)/9*39; }
+    static int storedX(int i) { return 18+i%9*STEP; }
+    static int storedY(int i) { return 273-i/9*STEP; }
 
     private boolean storage(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BOX; }
     private static float sx(int i) { return 18+i%9*STEP; }
@@ -159,7 +176,7 @@ final class PlayerPack {
         for (int i=0;i<FieldBag.SIZE;i++)
             if (inside(x,y,sx(i),sy(i)-(storage(w) && i>=9 ? 53 : 0),36,36)) return i;
         if (storage(w)) for (int i=0;i<27;i++)
-            if (inside(x,y,18+i%9*STEP,273-i/9*STEP,36,36)) return FieldBag.SIZE+i;
+            if (inside(x,y,storedX(i),storedY(i),36,36)) return FieldBag.SIZE+i;
         return -1;
     }
 
@@ -258,6 +275,7 @@ final class PlayerPack {
         refresh(w);
         int target=at(w,x,y);
         if (target>=0) {
+            if (!right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
             drag=!right && w.bag.amount==0 ? target : -1;
             submit(w,target,right);
             return;
@@ -442,8 +460,8 @@ final class PlayerPack {
                 refresh(w);
                 for (int i=0;i<27;i++) {
                     int token=contents[i];
-                    target(x-170+i%9*STEP,y+273-i/9*STEP,token>>>8,token&255);
-                    slot(b,f,x-170+i%9*STEP,y+273-i/9*STEP,token>>>8,token&255,false);
+                    target(x-188+storedX(i),y+storedY(i),token>>>8,token&255);
+                    slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,false);
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
                 text(b,f,"Right-click for half or place one",x+202,y+274,MUTED);
@@ -452,7 +470,8 @@ final class PlayerPack {
                     text(b,f,(chestPage+1)+" / "+pages,x+279,y+248,CREAM);
                     text(b,f,"Next >",x+347,y+248,chestPage+1<pages ? GOLD : MUTED);
                 }
-                text(b,f,"Pack",x+202,y+163,GOLD);
+                text(b,f,"Shift-click moves    1-9 swaps",x+202,y+163,GOLD);
+                text(b,f,"Tab focus    Enter move    Space split    Esc return",x+202,y+140,MUTED);
                 text(b,f,"Quick belt",x+202,y+43,GOLD);
             } else {
                 int edge=bench(w) ? 3 : 2;
@@ -498,7 +517,7 @@ final class PlayerPack {
                             : w.bag.amount>0 ? "Return stack" : r.blockedReason(w);
                     text(b,f,why.isEmpty() ? (r.cooking() ? "Cook and take" : "Take result") : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
                 } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
-                String hint=feedback.isEmpty() ? (w.bag.amount==0 ? "Click to lift    Right-click for half" : "Esc to return stack") : feedback;
+                String hint=feedback.isEmpty() ? (w.bag.amount==0 ? "Shift-click moves   1-9 swaps   Tab focus" : "Esc to return stack") : feedback;
                 text(b,f,hint,x-170,y+102,MUTED);
             }
             int tool=ItemArt.tool(w);
