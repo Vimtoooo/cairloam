@@ -204,6 +204,25 @@ public class HomeDesktopCheck extends HomeDesktop {
         Files.delete(stage);
         choose("Save and return to title");
         var originalWorld=library.last(library.list(false).entries());
+        var beforeTrash=Files.readAllBytes(first);
+        try {
+            library.relocate(originalWorld,false,false,()->{ throw new java.io.IOException("Interrupted"); });
+            throw new AssertionError("Interrupted move succeeded");
+        } catch (java.io.IOException expected) {
+            TripReplay.check(library.last(java.util.List.of(originalWorld))!=null && Files.exists(first),"Move rollback");
+        }
+        library.relocate(originalWorld,false,false);
+        TripReplay.check(Files.notExists(first) && library.last(java.util.List.of(originalWorld))==null,"Stale Continue");
+        var deleted=library.deleted(false).entries().getFirst();
+        Files.createDirectory(first.getParent());
+        try { library.relocate(deleted,false,true); throw new AssertionError("Restore collision"); }
+        catch (java.io.IOException expected) { }
+        Files.delete(first.getParent());
+        library.relocate(deleted,false,true);
+        TripReplay.check(java.util.Arrays.equals(beforeTrash,Files.readAllBytes(first)),"Restore changed save");
+        library.remember(originalWorld);
+        try { library.relocate(originalWorld,true,false); throw new AssertionError("Wrong group"); }
+        catch (java.io.IOException expected) { }
         var duplicate=library.create("Fern",19,false);
         try { library.rename(originalWorld,false,"  "); throw new AssertionError("Blank rename"); }
         catch (java.io.IOException expected) { }
@@ -263,6 +282,8 @@ public class HomeDesktopCheck extends HomeDesktop {
         pauseSolo(); choose("Save and return to title");
         try (var channel = java.nio.channels.FileChannel.open(first.resolveSibling("world.save.lock"),
                  java.nio.file.StandardOpenOption.WRITE); var lock = channel.lock()) {
+            try { library.relocate(originalWorld,false,false); throw new AssertionError("Active delete"); }
+            catch (java.io.IOException expected) { }
             try { library.rename(originalWorld,false,"Busy"); throw new AssertionError("Active rename"); }
             catch (java.io.IOException expected) { }
             enterSolo(library.list(false).entries().stream().filter(w -> w.save().equals(first)).findFirst().orElseThrow());

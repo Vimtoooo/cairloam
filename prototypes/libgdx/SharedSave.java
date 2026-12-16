@@ -14,12 +14,7 @@ final class SharedSave implements AutoCloseable {
     SharedSave(Path path, IntConsumer beforePublish) throws IOException {
         this.path = path.toAbsolutePath();
         this.beforePublish = beforePublish;
-        Files.createDirectories(this.path.getParent());
-        lock = FileChannel.open(sibling(".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-        if (lock.tryLock() == null) {
-            lock.close();
-            throw new IOException("Another host has this shared session open");
-        }
+        lock=WorldLibrary.openSession(this.path);
     }
 
     private Path sibling(String suffix) { return path.resolveSibling(path.getFileName() + suffix); }

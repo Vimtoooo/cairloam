@@ -67,6 +67,11 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             }
             case 5 -> {
                 if (!seen("disconnected")) return;
+                var copper=library.list(true).entries().getFirst();
+                byte[] checkpoint=Files.readAllBytes(copper.save());
+                library.relocate(copper,true,false);
+                library.relocate(library.deleted(true).entries().getFirst(),true,true);
+                TripReplay.check(java.util.Arrays.equals(checkpoint,Files.readAllBytes(copper.save())),"Hosted restore");
                 var broken=library.create("Slate",37,true);
                 var metadata=broken.save().resolveSibling("world.properties");
                 Files.writeString(metadata,"name=Slate");
