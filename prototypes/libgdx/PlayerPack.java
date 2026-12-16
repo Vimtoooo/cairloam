@@ -323,6 +323,10 @@ final class PlayerPack {
             lockMode=!lockMode;
             return;
         }
+        if (inside(x,y,storage(w)?500:317,storage(w)?184:247,64,26)) {
+            if (w.bag.amount==0) submit(w,-3,false,SharedMining.SORT);
+            return;
+        }
         if (lockMode && target>=0 && target<FieldBag.SIZE) {
             submit(w,target,false,SharedMining.LOCK); return;
         }
@@ -481,6 +485,8 @@ final class PlayerPack {
             float actionsX=x+(storage(w)?390:207), actionsY=y+(storage(w)?184:247);
             box(b,actionsX,actionsY,104,26,lockMode ? GOLD : INK);
             text(b,f,lockMode ? "L  Lock: on" : "L  Lock slots",actionsX+5,actionsY+19,lockMode ? INK : GOLD);
+            box(b,actionsX+110,actionsY,64,26,INK);
+            text(b,f,"Sort",actionsX+126,actionsY+19,w.bag.amount==0 ? GOLD : MUTED);
             String equipment=w.equipmentDetail();
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);

@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3;
+    static final int LOCK=-3, SORT=-4;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut) {
         Move(int slot,int observed,int pointer,boolean right) { this(slot,observed,pointer,right,-1); }
         static Move read(DataInput in) throws IOException {
@@ -67,7 +67,8 @@ final class SharedMining {
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (slot==-2) bag.closeGrid();
+            if (shortcut==SORT) bag.sortReserve();
+            else if (slot==-2) bag.closeGrid();
             else if (slot==-1) bag.recover();
             else if (slot>=FieldBag.GRID && slot<FieldBag.GRID+bag.cells.length) {
                 int i=slot-FieldBag.GRID;
