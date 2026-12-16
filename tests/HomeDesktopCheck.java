@@ -72,7 +72,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(shared.pack.open,"Bench not reachable");
         shared.pack.preview(w,TripWorld.Recipe.SHARPEN);
-        clickBench(280,85);
+        clickBench(400,184);
         TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.SHARPEN,"Missing sharpening pattern");
         shared.exchange(0,SharedDesktop.Interaction.LOOK);
         TripReplay.check(w.pickRemaining()==64 && w.bag.count(TripWorld.SHALE)==0,"Host sharpening failed");
@@ -82,8 +82,11 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(shared.pack.open && w.tile(shared.pack.container)==TripWorld.CAMPFIRE,"Open guest fire");
         shared.pack.preview(w,TripWorld.Recipe.GRILL);
-        clickBench(280,85);
+        clickBench(400,184);
         TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.GRILL,"Roasting menu");
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.bag.held==TripWorld.ROAST && w.bag.amount==1,"Guest pickup");
+        clickBench(30+39*w.bag.first(0),34);
         shared.exchange(0,SharedDesktop.Interaction.LOOK);
         TripReplay.check(w.bag.count(TripWorld.RAW_MEAT)==0 && w.bag.count(TripWorld.ROAST)==1,"Guest cooking");
         shared.pack.toggleInventory();

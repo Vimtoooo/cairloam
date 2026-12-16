@@ -223,7 +223,7 @@ public final class TripDesktop extends ApplicationAdapter {
             var c=pack.container;
             if (c!=null && (Math.abs(world.x-c.x()-.5)>6 || Math.abs(world.y-c.y())>6
                     || Math.abs(world.z-c.z()-.5)>6 || world.tile(c)==0)) {
-                pack.cancel(world);
+                pack.returnInputs(world);
                 pack.container=null;
                 pack.resetPattern();
             }
@@ -231,10 +231,11 @@ public final class TripDesktop extends ApplicationAdapter {
         if (pack.textInput()) return;
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
-            if (pack.open && world.bag.amount!=0) {
+            if (pack.open && world.bag.amount!=0 && escape) {
                 pack.cancel(world);
-                if (escape) return;
+                return;
             }
+            if (pack.open) pack.returnInputs(world);
             pack.resetPattern();
             pack.container = null;
             dig.cancel();

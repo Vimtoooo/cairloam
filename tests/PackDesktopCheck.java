@@ -74,7 +74,16 @@ public class PackDesktopCheck extends ApplicationAdapter {
         int i=game.pack.reveal(game.world,recipe);
         click(457+i%4*39,217-i/4*39);
     }
-    private void output() { click(280,85); }
+    private void output() {
+        if (game.pack.container==null) click(366,203); else click(400,184);
+        renderAction();
+        var bag=game.world.bag;
+        button=-1;
+        if (bag.amount==0) return;
+        int i=bag.first(0);
+        check(i>=0,"No destination for output");
+        click(30+39*(i%9),i<9 ? 34 : 218-39*(i/9-1));
+    }
     private void choose(int kind) { int i=game.world.bag.first(kind); click(30+39*(i%9),i<9 ? 34 : 218-39*(i/9-1)); }
     private void check(boolean test,String message) { TripReplay.check(test,message); }
 
@@ -181,10 +190,17 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 43 -> click(32,218);
             case 44 -> { w.bag.add(TripWorld.SOIL,2); choose(TripWorld.SOIL); }
             case 45 -> click(245,218);
-            case 46 -> click(284,218);
+            case 46 -> {
+                click(245,218); button=Input.Buttons.RIGHT; renderAction();
+                check(w.bag.amount==2 && w.bag.cells[0]==258,"Grid split");
+                click(284,218); button=Input.Buttons.RIGHT;
+            }
             case 47 -> click(245,179);
-            case 48 -> click(284,179);
-            case 49 -> { game.pack.cancel(w); output(); }
+            case 48 -> {
+                click(245,218); button=Input.Buttons.RIGHT; renderAction();
+                click(284,179);
+            }
+            case 49 -> output();
             case 51,53 -> output();
             case 50 -> pattern(TripWorld.Recipe.LIGHT); // Torch, no soil or amber.
             case 52 -> {
@@ -228,9 +244,15 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 42 -> check(w.bag.kind[w.hand]==0 && w.bag.amount==2,"Swap into empty reserve");
             case 43 -> check(w.bag.quantity[9]==2 && w.bag.amount==0 && game.pack.tooltip.equals("Soil"),"Stack name only");
             case 44 -> check(w.bag.amount==4 && game.pack.tooltip.equals(""),"Lift four");
+            case 45 -> check(w.bag.amount==0 && w.bag.cells[0]==260,"Left-click did not place stack in grid");
+            case 48 -> {
+                SupplyPreview.check(true);
+                check(w.bag.amount==0 && w.bag.count(TripWorld.BENCH)==0,"Premature craft");
+                capture("manual-result.png");
+            }
             case 49 -> {
                 check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.SOIL)==0,"Hand-drawn pattern");
-                SupplyPreview.check(false);
+                check(!w.bag.staged(),"Grid inputs remained after craft");
             }
             case 50,51 -> {
                 SupplyPreview.check(false,false);

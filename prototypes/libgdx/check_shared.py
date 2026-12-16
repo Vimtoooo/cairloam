@@ -319,11 +319,11 @@ def check_held_restart(stack, command, save):
         assert totals[0] == sum(t & 255 for t in chest if t >> 8 == 1)
         receive(peer, 2 * struct.calcsize(">?3d?i") + 11)
         bag = struct.unpack(">36H", receive(peer, 72))
-        pointer, source, edits = struct.unpack(">Hii", receive(peer, 10))
+        pointer, source, edits = struct.unpack(">Hi18xi", receive(peer, 28))
         assert edits == 0
         return box_id, chest[0], bag, pointer
 
-    a, _ = connect(stack, port, 1, protocol=6)
+    a, _ = connect(stack, port, 1, protocol=7)
     cid, _, bag, _ = frame(a, 1)
     assert bag[0] == 263
     assert frame(a, 1, cid, 1, 0, 263)[3] == 263
@@ -331,18 +331,38 @@ def check_held_restart(stack, command, save):
         _, stored, bag, pointer = frame(a, 1, cid, n+2, 36, 256+n if n else 0, 263-n, True)
         assert stored == 257+n and pointer == 262-n and not any(bag)
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=6)
+    a, seq = connect(stack, port, 1, protocol=7)
     assert seq == 4
     expected = (cid, 259, (260,)+(0,)*35, 0)
     assert frame(a, 1, cid, 4, 36, 259) == expected
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
-    b, _ = connect(stack, port, 2, protocol=6)
-    a, _ = connect(stack, port, 1, protocol=6)
+    b, _ = connect(stack, port, 2, protocol=7)
+    a, _ = connect(stack, port, 1, protocol=7)
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     assert frame(a, 1) == expected
     print("Held seven, stored three, recovered four through disconnect, retry and B-first restart.")
+
+    def stage(peer, seq, slot, observed, held, right=False):
+        payload = struct.pack(">BiHH?b", 255, slot, observed, held, right, -1)
+        peer.sendall(frame_header(8, 1, seq, since=1) + payload)
+        receive(peer, 2 * struct.calcsize(">?3d?i") + 11)
+        slots = struct.unpack(">36H", receive(peer, 72))
+        cursor, source, *cells, edits = struct.unpack(">Hi9Hi", receive(peer, 28))
+        assert edits == 0
+        return slots, cursor, cells
+
+    stage(a, 5, 0, 260, 0)
+    slots, cursor, cells = stage(a, 6, 64, 0, 260)
+    assert not any(slots) and cursor == 0 and cells == [260] + [0]*8
+    slots, cursor, cells = stage(a, 7, 64, 260, 0, True)
+    assert cursor == 258 and cells == [258] + [0]*8
+    a.shutdown(socket.SHUT_WR)
+    a, seq = connect(stack, port, 1, protocol=7)
+    assert seq == 7 and frame(a, 1) == expected
+    assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
+    print("Disconnect with two items on the pointer and two in the grid recovered four once.")
 
 
 def check_storage(stack, command, crash_command, folder):

@@ -595,7 +595,7 @@ final class TripWorld {
     void damage() {
         graceTicks = 90;
         if (--health == 0) {
-            bag.recover();
+            bag.closeGrid();
             food=FULL;
             hungerTicks=0;
             stride=0;
@@ -773,8 +773,11 @@ final class TripWorld {
 
         List<Ingredient> ingredients(FieldBag bag) {
             var result=new ArrayList<Ingredient>();
-            for (int i=1;i<cost.length;i++) if (cost[i]>0)
-                result.add(new Ingredient(i,bag.count(i),cost[i]));
+            for (int i=1;i<cost.length;i++) if (cost[i]>0) {
+                int have=bag.count(i);
+                for (int token:bag.cells) if ((token>>>8)==i) have+=token&255;
+                result.add(new Ingredient(i,have,cost[i]));
+            }
             return result;
         }
         boolean matches(int[] grid,int edge) {
@@ -789,7 +792,9 @@ final class TripWorld {
             }
             return false;
         }
-        String blockedReason(TripWorld w) {
+        String blockedReason(TripWorld w) { return blockedReason(w,false); }
+
+        String blockedReason(TripWorld w,boolean staged) {
             if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
             if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
@@ -802,6 +807,7 @@ final class TripWorld {
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
             if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";
+            if (staged) return "";
             for (int k=1;k<cost.length;k++) {
                 int missing=cost[k]-w.bag.count(k);
                 if (missing>0) return "Need "+missing+" more "+BLOCK_NAMES[k].toLowerCase(Locale.ROOT);
@@ -828,12 +834,41 @@ final class TripWorld {
         if (recipe.cooking()!=(at==CAMPFIRE) || (recipe.bench && !recipe.cooking() && at!=BENCH)
                 || !recipe.blockedReason(this).isEmpty()) return false;
         bag.copyFrom(recipe.trial(this));
+        finishRecipe(recipe);
+        return true;
+    }
+
+    // Validate the station and real cell contents before debiting either source.
+    boolean takeResult(Cell station,Recipe recipe,boolean manual) {
+        int at=station==null ? 0 : tile(station);
+        int edge=station==null ? 2 : 3;
+        if (station!=null && at!=BENCH && at!=CAMPFIRE) return false;
+        if (recipe.cooking()!=(at==CAMPFIRE) || recipe.bench && station==null
+                || manual!=bag.staged() || !recipe.blockedReason(this,manual).isEmpty()) return false;
+        if (bag.amount>0 && (bag.held!=recipe.output || bag.amount+recipe.amount>FieldBag.LIMIT)) return false;
+        if (manual) {
+            if (!recipe.matches(bag.pattern(edge),edge)) return false;
+            for (int i=0;i<edge*edge;i++) {
+                int token=bag.cells[i];
+                if (token!=0) bag.cells[i]=(token&255)==1 ? 0 : token-1;
+            }
+        } else {
+            for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) bag.take(k,recipe.cost[k],hand);
+        }
+        if (recipe.output!=0) {
+            bag.held=recipe.output; bag.amount+=recipe.amount; bag.source=-1;
+        }
+        finishRecipe(recipe);
+        selectSlot(hand);
+        return true;
+    }
+
+    private void finishRecipe(Recipe recipe) {
         if (recipe==Recipe.UPGRADE) { copperPick=true; chiselEquipped=false; }
         if (recipe==Recipe.PICK) pick=true;
         if (recipe==Recipe.PICK || recipe==Recipe.UPGRADE || recipe==Recipe.SHARPEN) pickWear=0;
         if (recipe==Recipe.MASON || recipe==Recipe.CUT) milestone=1;
         if (recipe==Recipe.CHISEL || recipe==Recipe.REPAIR) { chiselUses=CHISEL_USES; chiselEquipped=true; }
-        return true;
     }
 
     void selectSlot(int slot) { hand=slot; selected=bag.kind[slot]; }
@@ -1010,7 +1045,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(16); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(17); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -1036,7 +1071,7 @@ final class TripWorld {
                 out.writeBoolean(copperPick);
                 for (int k=COPPER;k<=materialLimit();k++) out.writeInt(bag.count(k));
             }
-            writeChests(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
+            writeChests(out); bag.writeGrid(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
@@ -1062,10 +1097,10 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 16 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 17 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             // Format 13 extends the generator-specific layout with one wear byte.
-            boolean ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
+            boolean grid=format>=17, ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -1123,6 +1158,7 @@ final class TripWorld {
             if (format>=6) {
                 chests.clear();
                 if (ordered) readChests(in);
+                if (grid) loaded.readGrid(in);
                 if (pointer) loaded.readPointer(in);
                 hand=in.readUnsignedByte();
                 loaded.read(in,wide ? FieldBag.SIZE : FieldBag.LEGACY);
@@ -1146,7 +1182,7 @@ final class TripWorld {
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
-            loaded.recover();
+            loaded.closeGrid();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);

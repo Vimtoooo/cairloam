@@ -204,7 +204,7 @@ class SharedDesktop extends ApplicationAdapter {
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();
         int belt = in.readUnsignedByte();
-        world.bag.read(in); world.bag.readPointer(in);
+        world.bag.read(in); world.bag.readPointer(in); world.bag.readGrid(in);
         world.selectSlot(belt);
         for (int seat=1; seat<=2; seat++)
             audio.step(seat,MaterialAudio.read(in),world,live && (seat==player || peerPresent));
@@ -250,12 +250,15 @@ class SharedDesktop extends ApplicationAdapter {
         if (pack.textInput()) { if (System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; } return; }
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
-            if (pack.open && world.bag.amount!=0) {
+            if (pack.open && world.bag.amount!=0 && !toggle) {
                 pack.cancel(world);
-                if (!toggle) return;
+                idleFrame();
+                return;
             }
+            if (pack.open) pack.returnInputs(world);
             leaveContainer();
             pack.toggleInventory();
+            if (pack.move!=null) idleFrame();
             return;
         }
         if (pack.open) pack.shortcuts(world);

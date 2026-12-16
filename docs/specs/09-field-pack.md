@@ -4,7 +4,7 @@ The owner requested finite inventory slots, a different workbench and revised cr
 
 ## Recipes
 
-Each occupied pattern cell represents one unit. A pattern may shift within the grid. Click a pack material to draw with it or select a named pattern as a guide. Ingredients stay in their slots until the player takes the result. Tools retain their existing equipment and durability state.
+The [Stage D follow-up](23-quality-of-life.md#inventory-follow-up) supersedes the original drawing controls. A manual cell holds a stack. Each craft spends one unit per occupied cell. Patterns may shift within the grid. Selecting a named recipe previews its requirements without moving items. Tools retain their existing equipment and durability state.
 
 | Result | Station | Pattern |
 |---|---|---|

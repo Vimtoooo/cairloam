@@ -77,7 +77,7 @@ The [field bag](../prototypes/libgdx/FieldBag.java) now has three rows of nine r
 | Click outside or cancel | Never silently discard items. An outside click keeps the stack held. Esc cancels the held move before closing the panel. |
 
 - **F17-AC1.** Move seven items using both click-to-pick and press-drag-release. Repeat with a half stack, place one, then merge into a stack of 31. Check the exact pointer and slot counts after each action. Verify a drag never also triggers a second click or a world action.
-- **F17-AC2.** A manual pattern cell shows a preview of the held material. Return the held stack before taking a result. Right-click an empty-handed pattern cell to clear it. A recipe preview cannot become a free item. Keep the existing rule that only taking a valid result consumes ingredients.
+- **F17-AC2.** Manual cells hold real stacks. Use the same pickup, placement and split controls as the pack. Click the separate result slot to craft once and pick up the output. Recipe browser previews remain free to inspect. See the [2026-12-16 follow-up](specs/23-quality-of-life.md#inventory-follow-up).
 - **F17-AC3.** Test Esc, panel close, focus loss, death, disconnect, save and interrupted publication while holding a stack. Preserve completed placements. Return the remainder once to its source or another valid slot. If space runs out, persist a recoverable held stack for that player. Never silently delete, duplicate or drop it. Verify the total across pack, chest and pointer before and after recovery.
 
 ### F18 - Chest layout and shared transfers

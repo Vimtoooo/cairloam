@@ -26,15 +26,30 @@ final class PlayerPack {
     private final boolean shared;
     PlayerSettings prefs=new PlayerSettings();
     SharedMining.Move move;
+    private static final int RESULT=80;
+    private int resultX(TripWorld w) { return bench(w) ? 382 : 348; }
+    private int resultY(TripWorld w) { return bench(w) ? 166 : 185; }
     private int drag=-1;
 
     void submit(TripWorld w,int i,boolean right) { submit(w,i,right,-1); }
 
     void submit(TripWorld w,int i,boolean right,int shortcut) {
-        var op=new SharedMining.Move(i,i<0 ? 0 : i<FieldBag.SIZE ? w.bag.token(i) : contents[i-FieldBag.SIZE],w.bag.pointer(),right,shortcut);
+        if (i==RESULT) { take(w); return; }
+        if (i>=FieldBag.GRID) {
+            selected=null;
+            java.util.Arrays.fill(grid,0);
+        }
+        int observed=i<0 ? 0 : i<FieldBag.SIZE ? w.bag.token(i)
+            : i>=FieldBag.GRID ? w.bag.cells[i-FieldBag.GRID] : contents[i-FieldBag.SIZE];
+        var op=new SharedMining.Move(i,observed,w.bag.pointer(),right,shortcut);
         if (shared) move=op;
         else if (storage(w)) { new SharedMining.Page(chestPage,identity,op).apply(w,w.chest(container)); refresh(w); }
         else op.apply(w);
+    }
+
+    void returnInputs(TripWorld w) {
+        drag=-1;
+        if (w.bag.amount!=0 || w.bag.staged()) submit(w,-2,false);
     }
 
     void cancel(TripWorld w) {
@@ -49,8 +64,14 @@ final class PlayerPack {
     void shortcuts(TripWorld w) {
         if (!open || typing) return;
         int slot=focus>=0 ? focus : at(w,Gdx.input.getX()/scale-left(),height-Gdx.input.getY()/scale-bottom());
-        if (slot<0 || slot>=FieldBag.SIZE+(storage(w) ? 27 : 0)) return;
-        if (w.bag.amount==0) for (int i=0;i<9;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) {
+        if (focus>=FieldBag.SIZE && !storage(w)) {
+            int count=bench(w) ? 9 : 4;
+            if (focus==FieldBag.SIZE+count) slot=RESULT;
+            else if (focus>FieldBag.SIZE+count) return;
+            else slot=FieldBag.GRID+focus-FieldBag.SIZE;
+        }
+        if (slot<0 || storage(w) && slot>=FieldBag.SIZE+27) return;
+        if (slot<FieldBag.GRID && w.bag.amount==0) for (int i=0;i<9;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) {
             submit(w,slot,false,i); return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) submit(w,slot,true);
@@ -158,7 +179,10 @@ final class PlayerPack {
     private static boolean inside(float x,float y,float l,float b,float w,float h) {
         return x>=l && x<l+w && y>=b && y<b+h;
     }
-    int[] pattern(TripWorld w) { return java.util.Arrays.copyOf(grid,bench(w) ? 9 : 4); }
+    int[] pattern(TripWorld w) {
+        int edge=bench(w) ? 3 : 2;
+        return w.bag.staged() ? w.bag.pattern(edge) : java.util.Arrays.copyOf(grid,edge*edge);
+    }
 
     int chestPage, pages=1;
     long identity;
@@ -177,6 +201,12 @@ final class PlayerPack {
             if (inside(x,y,sx(i),sy(i)-(storage(w) && i>=9 ? 53 : 0),36,36)) return i;
         if (storage(w)) for (int i=0;i<27;i++)
             if (inside(x,y,storedX(i),storedY(i),36,36)) return FieldBag.SIZE+i;
+        if (!storage(w)) {
+            int edge=bench(w) ? 3 : 2;
+            for (int i=0;i<edge*edge;i++)
+                if (inside(x,y,422+i%edge*STEP,205-i/edge*STEP,36,36)) return FieldBag.GRID+i;
+            if (inside(x,y,188+resultX(w),resultY(w),36,36)) return RESULT;
+        }
         return -1;
     }
 
@@ -230,6 +260,7 @@ final class PlayerPack {
 
     void preview(TripWorld w,TripWorld.Recipe r) {
         if (!patterns().contains(r) || !supported(w,r)) return;
+        if (w.bag.staged()) { feedback="Return grid items first"; return; }
         selected=r;
         java.util.Arrays.fill(grid,0);
         if (available(w,r)) stencil(r,bench(w) ? 3 : 2);
@@ -247,9 +278,18 @@ final class PlayerPack {
     }
 
     private TripWorld.Recipe match(TripWorld w,int edge) {
-        for (var r : patterns()) if (available(w,r) && r.matches(grid,edge)) return r;
+        int[] layout=pattern(w);
+        for (var r : patterns()) if (available(w,r) && r.matches(layout,edge)) return r;
         return null;
     }
+    private void take(TripWorld w) {
+        var r=match(w,bench(w) ? 3 : 2);
+        if (r==null || !r.blockedReason(w,w.bag.staged()).isEmpty()) return;
+        if (w.bag.amount!=0 && (w.bag.held!=r.output || w.bag.amount+r.amount>FieldBag.LIMIT)) return;
+        if (shared) pendingRecipe=r;
+        else if (w.takeResult(container,r,w.bag.staged())) feedback=crafted(r);
+    }
+
     private void stencil(TripWorld.Recipe r,int edge) {
         java.util.Arrays.fill(grid,0);
         for (int y=0;y<r.rows.length;y++) for (int x=0;x<r.rows[y].length;x++)
@@ -275,7 +315,7 @@ final class PlayerPack {
         refresh(w);
         int target=at(w,x,y);
         if (target>=0) {
-            if (!right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
+            if (target!=RESULT && !right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
             drag=!right && w.bag.amount==0 ? target : -1;
             submit(w,target,right);
             return;
@@ -287,13 +327,6 @@ final class PlayerPack {
             return;
         }
         x-=188;
-        int edge=bench(w) ? 3 : 2;
-        for (int i=0;i<edge*edge;i++) if (inside(x,y,234+i%edge*STEP,205-i/edge*STEP,36,36)) {
-            selected=null;
-            if (w.bag.amount!=0) grid[i]=w.bag.held;
-            else if (right) grid[i]=0;
-            return;
-        }
         var list=recipes(w);
         for (int i=0;i<16 && i+4*scroll<list.size();i++) {
             if (inside(x,y,439+i%4*STEP,199-i/4*STEP,36,36)) {
@@ -304,17 +337,7 @@ final class PlayerPack {
         if (inside(x,y,439,58,156,22)) {
             scroll+=x<517 ? -1 : 1; recipes(w); return;
         }
-        if (!right && w.bag.amount==0 && inside(x,y,232,63,192,48)) {
-            var r=match(w,edge);
-            if (r!=null) {
-                if (r.blockedReason(w).isEmpty()) {
-                    if (shared) { pendingRecipe=r; return; }
-                    w.craft(w.lastIntent+1,container,r);
-                    w.selectSlot(w.hand);
-                    feedback=crafted(r);
-                }
-            }
-        }
+        if (inside(x,y,232,51,192,22) && w.bag.staged()) returnInputs(w);
     }
 
     private void box(SpriteBatch b, float x, float y, float w, float h, int color) {
@@ -335,8 +358,8 @@ final class PlayerPack {
         if (quantity>0) text(b,f,Integer.toString(quantity),x+(quantity>9 ? 16 : 24),y+15,CREAM);
     }
 
-    private String supplies(SpriteBatch b,BitmapFont f,TripWorld.Recipe recipe,FieldBag bag,
-                            float x,float y,float mx,float my,String detail) {
+    private void supplies(SpriteBatch b,BitmapFont f,TripWorld.Recipe recipe,FieldBag bag,
+                            float x,float y) {
         var items=recipe.ingredients(bag);
         if (!recipe.purpose.isEmpty()) text(b,f,recipe.purpose,x+178,y+327,MUTED);
         box(b,x+18,y+282,586,28,INK);
@@ -357,10 +380,8 @@ final class PlayerPack {
             icon(b,item.kind(),x+left,y+287,18);
             if (!compact) text(b,f,name,x+left+23,y+302,CREAM);
             text(b,f,counts,x+left+(compact ? 20 : 112),y+302,color);
-            if (inside(mx,my,left,282,step,28)) detail=name+"  "+counts;
             left+=step;
         }
-        return detail;
     }
 
     private static String crafted(TripWorld.Recipe r) {
@@ -391,7 +412,7 @@ final class PlayerPack {
     int focus=-1;
     String tooltip="";
     private int lastX,lastY;
-    private void target(float x,float y,int k,int q) {
+    private void target(float x,float y,int k) {
         targets.add(new Target(x,y,36,36,k==0 ? "" : TripWorld.BLOCK_NAMES[k]));
     }
 
@@ -445,22 +466,18 @@ final class PlayerPack {
             text(b,f,"E / Esc   Close",x+672,y+327,MUTED);
             if (!storage(w)) text(b,f,"Carry slots",x+18,y+271,GOLD);
             if (!storage(w)) text(b,f,"Quick belt",x+18,y+80,GOLD);
-            float mx=Gdx.input.getX()/scale-x, my=height-Gdx.input.getY()/scale-y;
             String equipment=w.equipmentDetail();
-            String detail=equipment;
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);
-                target(x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i]);
+                target(x+sx(i),y+row,w.bag.kind[i]);
                 slot(b,f,x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
-                if (w.bag.kind[i]!=0 && inside(mx,my,sx(i),row,36,36))
-                    detail=TripWorld.BLOCK_NAMES[w.bag.kind[i]];
             }
-            x+=188; mx-=188;
+            x+=188;
             if (storage(w)) {
                 refresh(w);
                 for (int i=0;i<27;i++) {
                     int token=contents[i];
-                    target(x-188+storedX(i),y+storedY(i),token>>>8,token&255);
+                    target(x-188+storedX(i),y+storedY(i),token>>>8);
                     slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,false);
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
@@ -489,11 +506,14 @@ final class PlayerPack {
                 }
                 for (int i=0;i<edge*edge;i++) {
                     int gx=234+i%edge*STEP, gy=205-i/edge*STEP;
-                    target(x+gx,y+gy,grid[i],0);
-                    slot(b,f,x+gx,y+gy,grid[i],0,false);
-                    if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
+                    int token=w.bag.cells[i];
+                    int k=w.bag.staged() ? token>>>8 : grid[i];
+                    target(x+gx,y+gy,k);
+                    slot(b,f,x+gx,y+gy,k,token&255,false);
+                    if (token==0 && k!=0) box(b,x+gx+2,y+gy+2,32,32,0x19232077);
                 }
-                var r=selected!=null ? selected : match(w,edge);
+                var r=w.bag.staged() || selected==null ? match(w,edge) : selected;
+                float rx=x+resultX(w), ry=y+resultY(w);
                 for (int i=0;i<16 && i+4*scroll<list.size();i++) {
                     var option=list.get(i+4*scroll);
                     int gx=439+i%4*STEP, gy=199-i/4*STEP;
@@ -502,31 +522,31 @@ final class PlayerPack {
                     if (option==TripWorld.Recipe.SHARPEN || option==TripWorld.Recipe.REPAIR)
                         text(b,f,"+",x+gx+23,y+gy+16,GOLD);
                     if (related!=0) text(b,f,option.output==related ? "+" : "-",x+gx+3,y+gy+34,GOLD);
-                    if (inside(mx,my,gx,gy,36,36)) detail=option.title;
                 }
                 if (list.size()>16) text(b,f,"<  Up         Down  >",x+439,y+75,MUTED);
-                box(b,x+232,y+63,192,48,INK);
-                if (r!=null) {
-                    if (r.output!=0) text(b,f,"?",x+202,y+151,GOLD);
-                    detail=supplies(b,f,r,w.bag,x-188,y,mx+188,my,detail);
-                    targets.add(new Target(x+232,y+63,192,48,r.title+"  x"+r.amount));
-                    float label=x+240;
-                    if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
-                    text(b,f,r.title+(r.amount>1 ? " x"+r.amount : ""),label,y+104,CREAM);
-                    String why=!available(w,r) ? (r.cooking() ? "Needs campfire" : r.bench ? "Needs bench" : "Use hand grid")
-                            : w.bag.amount>0 ? "Return stack" : r.blockedReason(w);
-                    text(b,f,why.isEmpty() ? (r.cooking() ? "Cook and take" : "Take result") : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
-                } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
+                boolean manual=w.bag.staged();
+                String why=r==null ? "" : !available(w,r) ? (r.cooking() ? "Needs campfire" : r.bench ? "Needs bench" : "Use hand grid")
+                    : r.blockedReason(w,manual);
+                boolean ready=r!=null && why.isEmpty();
+                text(b,f,">",rx-21,ry+24,MUTED);
+                slot(b,f,rx,ry,ready ? art(r) : 0,ready && r.output!=0 ? r.amount : 0,ready);
+                targets.add(FieldBag.SIZE+edge*edge,new Target(rx,ry,36,36,ready ? r.title : ""));
+                if (r!=null) supplies(b,f,r,w.bag,x-188,y);
+                if (selected!=null && !manual && r!=null && r.output!=0) text(b,f,"?",x+202,y+151,GOLD);
+                text(b,f,r==null ? "Crafting" : r.title,x+234,y+108,CREAM);
+                if (!why.isEmpty()) text(b,f,why,x+234,y+88,MUTED);
+                if (manual) text(b,f,"Return ingredients",x+234,y+69,GOLD);
+                else if (ready) text(b,f,"Click result to take",x+234,y+88,GOLD);
                 String hint=feedback.isEmpty() ? (w.bag.amount==0 ? "Shift-click moves   1-9 swaps   Tab focus" : "Esc to return stack") : feedback;
                 text(b,f,hint,x-170,y+102,MUTED);
             }
             int tool=ItemArt.tool(w);
-            if (tool!=0 && detail.equals(equipment)) {
+            if (tool!=0) {
                 b.setColor(Color.WHITE);
                 targets.add(new Target(x+388,y+22,28,28,equipment));
                 b.draw(tools[-tool],x+388,y+22,28,28);
             }
-            if (related==0) text(b,f,detail,x+(tool!=0 && detail.equals(equipment) ? 420 : 390),y+41,CREAM);
+            if (related==0) text(b,f,equipment,x+(tool!=0 ? 420 : 390),y+41,CREAM);
         }
         if (open) describe(b,f);
         if (open && w.bag.amount>0)
