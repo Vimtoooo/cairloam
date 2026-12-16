@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=5, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=6, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -53,18 +53,23 @@ final class SharedMining {
         }
     }
 
-    record Move(int slot,int observed,int pointer,boolean right) {
+    record Move(int slot,int observed,int pointer,boolean right,int shortcut) {
+        Move(int slot,int observed,int pointer,boolean right) { this(slot,observed,pointer,right,-1); }
         static Move read(DataInput in) throws IOException {
-            return new Move(in.readInt(),in.readUnsignedShort(),in.readUnsignedShort(),in.readBoolean());
+            return new Move(in.readInt(),in.readUnsignedShort(),in.readUnsignedShort(),in.readBoolean(),in.readByte());
         }
         void write(DataOutput out) throws IOException {
-            out.writeInt(slot); out.writeShort(observed); out.writeShort(pointer); out.writeBoolean(right);
+            out.writeInt(slot); out.writeShort(observed); out.writeShort(pointer); out.writeBoolean(right); out.writeByte(shortcut);
         }
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
             if (slot==-1) bag.recover();
-            else if (slot>=0 && slot<FieldBag.SIZE && bag.token(slot)==observed) bag.move(slot,right);
+            else if (slot>=0 && slot<FieldBag.SIZE && bag.token(slot)==observed) {
+                if (shortcut==-1) bag.move(slot,right);
+                else if (pointer==0 && shortcut==-2) bag.shift(slot);
+                else if (pointer==0 && shortcut>=0 && shortcut<FieldBag.QUICK) bag.swap(slot,shortcut);
+            }
             w.selectSlot(w.hand);
         }
     }
@@ -75,10 +80,27 @@ final class SharedMining {
         }
         void apply(TripWorld w,TripWorld.Chest chest) {
             if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
-            if (move.slot<FieldBag.SIZE) { move.apply(w); return; }
+            if (move.slot<FieldBag.SIZE) {
+                if (move.slot>=0 && move.shortcut==-2) {
+                    if (move.pointer==0 && w.bag.token(move.slot)==move.observed) chest.store(w.bag,move.slot);
+                    w.selectSlot(w.hand);
+                } else move.apply(w);
+                return;
+            }
             long i=index*27L+move.slot-FieldBag.SIZE;
-            if (move.slot<FieldBag.SIZE+27 && chest.get(i)==move.observed && w.bag.pointer()==move.pointer)
-                chest.move(w.bag,i,move.right);
+            if (move.slot>=FieldBag.SIZE+27 || chest.get(i)!=move.observed || w.bag.pointer()!=move.pointer) return;
+            if (move.shortcut==-1) chest.move(w.bag,i,move.right);
+            else if (move.pointer==0 && move.shortcut==-2 && move.observed!=0) {
+                int kind=move.observed>>>8, count=move.observed&255;
+                int left=count-w.bag.add(kind,count);
+                chest.put(i,left==0 ? 0 : kind*256+left);
+            } else if (move.pointer==0 && move.shortcut>=0 && move.shortcut<FieldBag.QUICK) {
+                int belt=move.shortcut, k=w.bag.kind[belt];
+                if (chest.totals[k]>Integer.MAX_VALUE-w.bag.quantity[belt]) return;
+                chest.put(i,w.bag.token(belt));
+                w.bag.kind[belt]=move.observed>>>8; w.bag.quantity[belt]=move.observed&255;
+            }
+            w.selectSlot(w.hand);
         }
     }
 

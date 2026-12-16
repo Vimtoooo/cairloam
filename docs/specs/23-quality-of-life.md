@@ -43,3 +43,8 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 
 - **F12-AC1.** Filter by ingredient, recipe or group. Select an ingredient to see its sources (+) and uses (-). Follow glass to sand. Back restores the prior pattern, scroll and filters.
 - **F12-AC2.** Clear a failed query with x. While typing, suppress movement and inventory shortcuts. Rebuild ready recipes from live bag contents. PixelCheck covers history and no-match behavior.
+
+## F19 Quick transfers
+
+- **F19-AC1.** Shift-click to fill matching stacks before empty slots. A numbered shortcut swaps with the corresponding belt slot. Suppress both during search.
+- **F19-AC2.** Use Tab, Enter, Space and Esc to transfer seven, keep four and store three. FieldBagCheck passed matching-first and reverse transfers. Human learnability remains open.

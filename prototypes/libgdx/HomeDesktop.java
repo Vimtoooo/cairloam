@@ -341,6 +341,7 @@ class HomeDesktop extends ApplicationAdapter {
             menu.note("Hold left mouse to mine. Release or aim away to cancel.");
             menu.note("Right mouse   Place or open");
             menu.note("1-9   Belt slot     E   Field pack     M   Map in new expeditions");
+            menu.note("Pack   Shift-click transfer   Tab focus   Enter move   Space split");
             menu.note("U   Craft pick     G   Eat food");
             var active=solo!=null?solo.world:shared.world;
             if (active.version>=TripWorld.HOMESTEAD) {

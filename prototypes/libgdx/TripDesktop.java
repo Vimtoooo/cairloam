@@ -216,7 +216,8 @@ public final class TripDesktop extends ApplicationAdapter {
             accumulator = 0;
             return;
         }
-        for (int slot = 1; slot <= FieldBag.QUICK; slot++)
+        if (pack.open) pack.shortcuts(world);
+        else for (int slot = 1; slot <= FieldBag.QUICK; slot++)
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selectSlot(slot-1);
         if (pack.open) {
             pack.release(world);
