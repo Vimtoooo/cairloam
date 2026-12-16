@@ -35,6 +35,10 @@ public class StageCCheck {
             w.setTile(new TripWorld.Cell(15,6,k),0);
             w.setTile(new TripWorld.Cell(15,5,k),TripWorld.STONE);
         }
+        // Four steps from the last lake source to the corner, then twelve east.
+        var level=reopen(w);
+        for (int i=0;i<120;i++) level.advanceClock();
+        check(level.water(27,6,z) && !level.water(28,6,z),"sixteen horizontal steps");
         for (int y=5;y>=-9;y--) w.setTile(new TripWorld.Cell(23,y,z),0);
         for (int i=0;i<6;i++) w.advanceClock();
         check(!w.water(23,6,z),"no instant fill");
@@ -82,6 +86,14 @@ public class StageCCheck {
     }
 
     static void build() throws Exception {
+        var legacy=reopen(world(TripWorld.HOMESTEAD));
+        check(legacy.materialLimit()==TripWorld.ROAST && legacy.survey.seen.isEmpty(),"generator 10 catalog");
+        var stairs=world();
+        stairs.x=13.5; stairs.y=7; stairs.z=.5;
+        stairs.bag.add(TripWorld.STAIRS,1);
+        check(stairs.place(new TripWorld.Cell(14,7,0),TripWorld.STAIRS),"stair placement");
+        for (int i=0;i<15;i++) stairs.playerStep(1,0,0,false,false,false);
+        check(stairs.y==8 && stairs.x>14.5,"climb without jumping");
         var w=world();
         var c=new TripWorld.Cell(15,17,1);
         w.bag.add(TripWorld.DOOR,1);

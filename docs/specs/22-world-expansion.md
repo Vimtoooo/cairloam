@@ -38,3 +38,16 @@ On 2026-12-14 the owner selected private exploration and explicit waypoint shari
 - F8-AC3. Share one pin with B. The host copies the name, color and coordinates. The recipient keeps an independent copy. Other pins and terrain remain private. Rejoin with B first.
 
 StageCCheck passed solo waypoint lifecycle, unknown terrain rejection, private pins, explicit sharing without terrain and reverse-order recovery.
+
+## Verification on 2026-12-15
+
+Use a fresh directory for each draft. Generator 11 changed between drafts. Use matching builds for host and guest. Generator 10 retains its original catalog and simulation.
+
+After packaging with JDK 25 and `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package`, the following checks passed.
+
+- `python prototypes/libgdx/check_shared.py --rendered` exercised two windows, recovery, storage and editing. The Stage C loopback test also compared a live door, water, the strike event and personal pins after restart.
+- `python prototypes/libgdx/check_home.py` passed after updating the marker journey to cycle through the third construction page. Both standard and alternate recipes passed.
+- `python prototypes/libgdx/check_replay.py --mesh-order` passed headless and desktop route agreement. `python prototypes/libgdx/check_playtest.py` verified the disposable observer workflow.
+- The final [pixel check](../../tests/PixelCheck.java) captured the map after the label pass. [StageCCheck](../../tests/StageCCheck.java) also verified a dry seventeenth cell, automatic stair climbing and generator 10 recovery in a focused rerun.
+
+The two audio-enabled RTX 3050 expedition runs recorded grove, rain and swim p95 times of 7.09, 7.08 and 7.06 ms, then 7.11, 7.11 and 7.07 ms. Peak working sets were 348.1 and 349.1 MiB, compared with 343.0 MiB at the [Stage B peak](21-survival.md). These short runs do not cover large channels, dense construction, network throughput or extended sessions. Human review of sound, storm balance, underwater clarity and controls remains open.
