@@ -303,7 +303,7 @@ def check_storage(stack, command, crash_command, folder):
     a.sendall(box_request(1, 1, 0, 7, True))
     assert crash.wait(timeout=10) == 73
     staged = save.with_suffix(".save.tmp").read_bytes()
-    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack(">12i", staged[-48:])[0] == 4
+    assert struct.unpack_from(">i", staged, 12)[0] == 1 and struct.unpack_from(">i", staged, -48-24-20)[0] == 4  # One chest with two runs.
     host, port = start_host(stack, command, save)
     a, cursor = connect(stack, port, 1)
     before = box_frame(a, 1)

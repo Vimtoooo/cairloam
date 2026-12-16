@@ -152,7 +152,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                 case 3 -> {
                     TripReplay.check(world.bag.kind[1]==TripWorld.BOX && world.bag.count(TripWorld.SOIL)==7,
                         "Storage recipe cost or output");
-                    packClick(73,30);
+                    pendingBelt=1;
                 }
                 case 4 -> toggle = true;
                 case 5 -> { aim(-1,6,0); rightClick = true; }
@@ -164,6 +164,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                     click = false;
                     rightClick = true;
                 }
+                case 8 -> packClick(35,287);
                 default -> {
                     super.render();
                     if (world.tile(box)==0) {
@@ -185,20 +186,21 @@ public class SharedDesktopCheck extends SharedDesktop {
                     TripReplay.check(box.equals(pack.container), "Observer could not open box");
                     if (!seen("box-open")) mark("box-open");
                     if (world.boxes.get(box)[TripWorld.SOIL]!=4) { super.render(); return; }
-                    packClick(250,215);
+                    packClick(35,287);
                 }
-                case 2 -> {
+                case 2 -> packClick(35,30);
+                case 3 -> {
                     TripReplay.check(world.bag.count(TripWorld.SOIL)==4 && world.boxes.get(box)[TripWorld.SOIL]==0,
                         "Observer withdrawal did not empty the box");
                     toggle = true;
                 }
-                case 3 -> click = true;
+                case 4 -> click = true;
             }
         }
         super.render();
-        if (player==1 && step==7)
+        if (player==1 && step==8)
             TripReplay.check(world.boxes.get(box)[TripWorld.SOIL]==4, "Half transfer failed");
-        if (player==2 && step==3) {
+        if (player==2 && step==4) {
             TripReplay.check(world.tile(box)==0 && world.bag.count(TripWorld.BOX)==1, "Empty box not recovered");
             Gdx.app.exit();
         }

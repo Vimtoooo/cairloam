@@ -82,6 +82,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F18 - Chest layout and shared transfers
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 [Storage](../prototypes/libgdx/TripWorld.java) currently records one total per material. The proposed chest shows a 3 by 9 grid above the player inventory, with the same controls and spacing. Allow more pages as needed so existing capacity is preserved. Hide page controls when one page suffices. Keep crafting controls out of the chest view.
 
 - **F18-AC1.** Give each stack a stable slot. Move, split, merge and swap within the chest and across both grids. Close and reopen to verify order and quantities. Holding a stack must survive changing pages. A full target must leave the excess on the pointer.

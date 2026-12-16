@@ -24,6 +24,78 @@ final class TripWorld {
     Meadow meadow=new Meadow();
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
+    // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
+    static final class Chest {
+        final int[] totals;
+        long id=UUID.randomUUID().getMostSignificantBits();
+        final TreeMap<Long,Integer> runs=new TreeMap<>();
+        Chest(int[] totals) {
+            this.totals=totals;
+            long at=0;
+            for (int k=1;k<totals.length;k++) {
+                int q=totals[k];
+                if (q>=32) { runs.put(at,k*256+32); at+=q/32; }
+                if (q%32!=0) runs.put(at++,k*256+q%32);
+            }
+            runs.put(at,0);
+        }
+        int get(long i) { return runs.floorEntry(i).getValue(); }
+        int pages() { return (int)(runs.lastKey()/27)+1; }
+        void put(long i,int token) {
+            int old=get(i), after=get(i+1);
+            totals[old>>>8]-=old&255;
+            totals[token>>>8]+=token&255;
+            runs.put(i,token); runs.put(i+1,after);
+            if (i>0 && get(i-1)==token) runs.remove(i);
+            if (after==token) runs.remove(i+1);
+        }
+        void move(FieldBag bag,long i,boolean right) {
+            int old=get(i);
+            if (bag.held!=0 && totals[bag.held]>Integer.MAX_VALUE-bag.amount) return;
+            put(i,bag.exchange(FieldBag.SIZE,old,right));
+        }
+        void write(DataOutput out) throws IOException {
+            out.writeLong(id); out.writeInt(runs.size());
+            for (var e:runs.entrySet()) { out.writeLong(e.getKey()); out.writeShort(e.getValue()); }
+        }
+        void read(DataInput in) throws IOException {
+            id=in.readLong(); runs.clear();
+            long[] sum=new long[totals.length];
+            int n=in.readInt(), token=0;
+            long last=0;
+            for (int j=0;j<n;j++) {
+                long at=in.readLong();
+                if ((j==0 ? at!=0 : at<=last) || at>27L*Integer.MAX_VALUE-27) throw new IOException("Invalid chest slot");
+                sum[token>>>8]+=(at-last)*(token&255);
+                token=in.readUnsignedShort();
+                if ((token>>>8)>=sum.length || (token&255)>32 || ((token>>>8)==0)!=((token&255)==0))
+                    throw new IOException("Invalid chest stack");
+                runs.put(at,token); last=at;
+            }
+            if (n<1 || token!=0) throw new IOException("Invalid chest end");
+            for (int k=1;k<sum.length;k++) if (sum[k]!=totals[k]) throw new IOException("Inconsistent chest");
+        }
+    }
+    Map<Cell,Chest> chests=new HashMap<>();
+    Chest chest(Cell c) {
+        int[] totals=boxes.get(c);
+        var current=chests.get(c);
+        if (current==null || current.totals!=totals) chests.put(c,current=new Chest(totals));
+        return current;
+    }
+    void writeChests(DataOutput out) throws IOException {
+        for (var c:boxes.keySet()) {
+            out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z); chest(c).write(out);
+        }
+    }
+    void readChests(DataInput in) throws IOException {
+        chests.clear();
+        for (int i=0;i<boxes.size();i++) {
+            Cell c=new Cell(in.readInt(),in.readInt(),in.readInt());
+            if (!boxes.containsKey(c) || chests.containsKey(c)) throw new IOException("Invalid chest location");
+            chest(c).read(in);
+        }
+    }
     final FieldBag bag = new FieldBag();
     int hand;
     static final int HOUR = 30*60, DAY = 24*HOUR, MORNING = 9*HOUR;
@@ -772,6 +844,7 @@ final class TripWorld {
         amount=Math.min(amount,Integer.MAX_VALUE-box[kind]);
         bag.take(kind,amount,slot);
         box[kind]+=amount;
+        chests.remove(cell);
     }
 
     void withdraw(Cell cell,int kind,boolean half) {
@@ -780,6 +853,7 @@ final class TripWorld {
         int amount=box[kind];
         if (half) amount=amount/2+amount%2;
         box[kind]-=bag.add(kind,amount);
+        chests.remove(cell);
     }
 
     void collectAtFeet() {
@@ -819,6 +893,7 @@ final class TripWorld {
         if (kind==VEINSTONE) chiselUses--;
         if (needsPick(kind) && !dull()) pickWear++;
         setTile(cell, 0);
+        chests.remove(cell);
         spill(cell, boxes.remove(cell));
         spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
     }
@@ -920,7 +995,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(15); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(16); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -946,7 +1021,7 @@ final class TripWorld {
                 out.writeBoolean(copperPick);
                 for (int k=COPPER;k<=materialLimit();k++) out.writeInt(bag.count(k));
             }
-            bag.writePointer(out); out.writeByte(hand); bag.write(out);
+            writeChests(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
@@ -972,10 +1047,10 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 15 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 16 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             // Format 13 extends the generator-specific layout with one wear byte.
-            boolean pointer=format>=15, wide=format>=14, hasWear=format>=13;
+            boolean ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -1031,6 +1106,8 @@ final class TripWorld {
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {
+                chests.clear();
+                if (ordered) readChests(in);
                 if (pointer) loaded.readPointer(in);
                 hand=in.readUnsignedByte();
                 loaded.read(in,wide ? FieldBag.SIZE : FieldBag.LEGACY);
