@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**Current work · [Stage D quality of life](#stage-d-quality-of-life).** Planning only. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage D quality of life](#stage-d-quality-of-life) merged.** Run the [player checks](state.md#recommended-order) before selecting the next stage. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -50,7 +50,7 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage D quality of life
 
-On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). The owner approved PRs #76 through #86 on 2026-12-16. All merged in order. [F20 through F26](specs/24-inventory-actions.md) are in review in numerical order.
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). The owner approved PRs #76 through #86 on 2026-12-16. All merged in order. On 2026-12-16 the owner approved [F20 through F26](specs/24-inventory-actions.md). PRs #87 through #93 merged in numerical order.
 
 **Merged order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
 
@@ -160,7 +160,7 @@ The 2026-12-13 proposals below have merged. Use their checks for regression and 
 | C · World | F7 · Building pieces | [Merged](specs/22-world-expansion.md). Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
 | C · World | F8 · Navigation | [Merged](specs/22-world-expansion.md). Explore independently, place a waypoint and share a copy. Verify the other seat sees only the shared pin in unexplored territory after reopening. |
 
-Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. The [current state](state.md#recommended-order) lists the same sequence.
+Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. The [current state](state.md#recommended-order) tracks the remaining player checks.
 
 ## Milestone 3 · Ridge survival
 
@@ -207,7 +207,7 @@ M2 covers the safe world border and player-selected seeds on 16-block columns. S
 | 4 · Content and usability | M6 author an original set of recipes, encounters and progression goals. M7 refine input, menus, accessibility, audio and onboarding. | A designer adds a recipe using data alone. New players can create a world, learn the main loop and recover their session with the supported input and accessibility settings. |
 | 5 · Release and upkeep | M8 package a beta and exercise performance, save upgrades and recovery. M9 ship a versioned build and rehearse a patch. | Install on a clean target machine, upgrade a previous save fixture and complete the M1 trip. Publish known issues and keep the prior release available for recovery testing. |
 
-Bounded channel flow is in review. Broader fluid simulation, automation, additional dimensions and public hosting remain candidate epics. Promote one when it serves a player goal and has a measurable demo. Confirm platforms, team capacity, multiplayer scope and release goals before converting later phases into sprint commitments.
+Bounded channel flow merged with Stage C. Broader fluid simulation, automation, additional dimensions and public hosting remain candidate epics. Promote one when it serves a player goal and has a measurable demo. Confirm platforms, team capacity, multiplayer scope and release goals before converting later phases into sprint commitments.
 
 ## Working cadence
 

@@ -1,6 +1,6 @@
 # Current state
 
-**Stage D inventory expansion, 2026-12-16.** The owner approved the [seven features](specs/24-inventory-actions.md). Review the seven draft branches in F20 to F26 order. Verify the complete stack before seeking merge approval. F26 also fixes same-frame pointer placement in the guest cooking path. Use matching builds and disposable worlds. Solo format 18 and shared 0x434D350F are forward upgrades. Earlier builds cannot reopen upgraded saves. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
+**Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 
 **Merged Stage D.** The owner approved #76 through #86 on 2026-12-16. All eleven merged in order. The fetched main tree at `b8c70d3` exactly matched the reviewed `ad99159` including [live crafting](specs/23-quality-of-life.md#inventory-follow-up).
 
@@ -35,15 +35,9 @@
 
 ## Recommended order
 
-Stages A through C are merged. Keep the [earlier playtest checks](roadmap.md#future-feature-proposals) open. The proposed [next PRs](roadmap.md#stage-d-quality-of-life) are ordered by player impact and dependencies.
+Stages A through D are merged. Run the [first-time session](specs/03-ridge-survival.md#first-time-session) before giving control hints. Then check whether players can recognize locked slots, distribute seven items, deposit matches and follow sand to a window. Repeat with two players sharing a box. Keep the [earlier playtest checks](roadmap.md#future-feature-proposals) open.
 
-1. **F16, F17 and F18.** Expand the pack, add pickup and splitting, then reuse the controls in the chest. Preserve all existing items.
-2. **F10, F11 and F12.** Add the right-side pixel recipe browser, instant item names and recipe search.
-3. **F19.** Add quick transfers, hotbar swaps and accessible controls.
-4. **F13 and F14.** Rename and inspect worlds, then add recoverable deletion.
-5. **F15.** Improve the existing Settings > Audio controls with sliders and immediate feedback.
-
-Keep each feature in its own draft PR. Record verification and remaining playtest risks, then request explicit merge permission under the [delivery loop](../AGENTS.md#delivery-loop).
+Review [content and usability](roadmap.md#from-the-first-trip-to-release) with the owner before opening the next stage. No new feature set is approved.
 
 ## Verified baseline
 
