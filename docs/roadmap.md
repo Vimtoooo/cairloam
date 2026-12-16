@@ -116,6 +116,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F12 - Recipe discovery
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 - **F12-AC1.** Search by name or ingredient, select a category or filter to craftable recipes. Show how to obtain a selected item and what uses it. Follow sand to glass to a window, then go back without losing the search or scroll position.
 - **F12-AC2.** Clear a search with no matches. Verify the full list returns. Typing in search must not move the player or trigger shortcuts. Recompute availability after a craft or shared inventory update. Browsing must never send a craft request.
 

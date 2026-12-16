@@ -74,9 +74,51 @@ final class PlayerPack {
 
     private static final int W=810, H=354, STEP=39;
     private final int[] grid=new int[9];
-    private int scroll;
+    private int scroll, category=-1, related;
+    boolean typing, craftable;
+    String query="";
+    private record History(String query,int category,boolean craftable,int scroll,int related,TripWorld.Recipe recipe,int[] grid) {}
+    private final java.util.Deque<History> history=new java.util.ArrayDeque<>();
+    private final java.util.Map<Target,Integer> ingredients=new java.util.LinkedHashMap<>();
+
+    private void clearFilters() {
+        scroll=0; related=0; query=""; category=-1; craftable=false; typing=false;
+    }
+    void inspect(int kind) {
+        history.push(new History(query,category,craftable,scroll,related,selected,grid.clone()));
+        clearFilters(); related=kind;
+    }
+    void back() {
+        if (history.isEmpty()) return;
+        var h=history.pop();
+        query=h.query; category=h.category; craftable=h.craftable; scroll=h.scroll;
+        related=h.related; selected=h.recipe; System.arraycopy(h.grid,0,grid,0,grid.length);
+    }
+    boolean textInput() {
+        if (!open || !typing) return false;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyJustPressed(Input.Keys.ENTER))
+            typing=false;
+        return !Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+    }
+    private boolean accepts(TripWorld w,TripWorld.Recipe r) {
+        if (category>=0 && category!=group(r)) return false;
+        if (craftable && (!available(w,r) || !r.blockedReason(w).isEmpty() || w.bag.amount!=0)) return false;
+        if (related!=0 && r.output!=related && r.cost[related]==0) return false;
+        String needle=query.toLowerCase(java.util.Locale.ROOT);
+        if (r.title.toLowerCase(java.util.Locale.ROOT).contains(needle)) return true;
+        for (int i=1;i<r.cost.length;i++)
+            if ((r.cost[i]>0 || r.output==i) && TripWorld.BLOCK_NAMES[i].toLowerCase(java.util.Locale.ROOT).contains(needle)) return true;
+        return false;
+    }
     private TripWorld.Recipe selected;
     final com.badlogic.gdx.InputAdapter browserInput=new com.badlogic.gdx.InputAdapter() {
+        public boolean keyTyped(char c) {
+            if (!open || !typing) return false;
+            if (c=='\b' && !query.isEmpty()) query=query.substring(0,query.length()-1);
+            else if (c>=32 && c<127 && query.length()<18) query+=c;
+            scroll=0;
+            return true;
+        }
         public boolean scrolled(float x,float y) {
             if (!open || y==0) return false;
             scroll=Math.max(0,scroll+(int)Math.signum(y));
@@ -87,7 +129,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int k) { return 234+(k-1)%9*STEP; }
@@ -150,8 +192,8 @@ final class PlayerPack {
     }
 
     private static final String[] GROUPS={"Building","Materials","Tools","Food"};
-    private java.util.List<TripWorld.Recipe> recipes(TripWorld w) {
-        var list=patterns().stream().filter(r->supported(w,r))
+    java.util.List<TripWorld.Recipe> recipes(TripWorld w) {
+        var list=patterns().stream().filter(r->supported(w,r) && accepts(w,r))
             .sorted(java.util.Comparator.comparingInt(PlayerPack::group)).toList();
         scroll=Math.clamp(scroll,0,Math.max(0,(list.size()+3)/4-4));
         return list;
@@ -200,6 +242,19 @@ final class PlayerPack {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
         feedback="";
+        typing=false;
+        if (!storage(w)) {
+            if (inside(x,y,627,282,131,26)) { typing=true; return; }
+            if (inside(x,y,758,282,35,26)) { clearFilters(); history.clear(); return; }
+            if (inside(x,y,627,245,94,32)) { category=(category+2)%5-1; scroll=0; return; }
+            if (inside(x,y,721,245,75,32)) { craftable=!craftable; scroll=0; return; }
+            if (inside(x,y,627,12,165,33)) { back(); return; }
+            for (var entry:ingredients.entrySet()) {
+                var t=entry.getKey();
+                if (inside(x+left(),y+bottom(),t.x,t.y,t.width,t.height)) { inspect(entry.getValue()); return; }
+            }
+            if (inside(x,y,385,120,31,130) && selected!=null && selected.output>0) { inspect(selected.output); return; }
+        }
         refresh(w);
         int target=at(w,x,y);
         if (target>=0) {
@@ -279,7 +334,8 @@ final class PlayerPack {
             String counts=item.counts();
             float step=compact ? remaining/items.size()+8*counts.length() : 162;
             int color=item.enough() ? ENOUGH : SHORT;
-            targets.add(new Target(x+left,y+282,step,28,name+"  "+counts+(item.enough() ? "" : "  Missing "+(item.need()-item.have()))));
+            var ingredient=new Target(x+left,y+282,step,28,name+"  "+counts+(item.enough() ? "" : "  Missing "+(item.need()-item.have())));
+            targets.add(ingredient); ingredients.put(ingredient,item.kind());
             icon(b,item.kind(),x+left,y+287,18);
             if (!compact) text(b,f,name,x+left+23,y+302,CREAM);
             text(b,f,counts,x+left+(compact ? 20 : 112),y+302,color);
@@ -350,7 +406,7 @@ final class PlayerPack {
     }
 
     void draw(SpriteBatch b,BitmapFont f,TripWorld w) {
-        tooltip=""; targets.clear();
+        tooltip=""; targets.clear(); ingredients.clear();
         if (!open) focus=-1;
         b.setProjectionMatrix(projection); b.begin();
         if (!open) {
@@ -402,8 +458,16 @@ final class PlayerPack {
                 int edge=bench(w) ? 3 : 2;
                 text(b,f,fire(w) ? "Ingredients" : bench(w) ? "Bench pattern" : "Hand pattern",x+234,y+271,GOLD);
                 var list=recipes(w);
-                text(b,f,"Recipes",x+439,y+271,GOLD);
-                if (!list.isEmpty()) text(b,f,GROUPS[group(list.get(scroll*4))],x+439,y+254,MUTED);
+                box(b,x+439,y+282,162,26,INK);
+                text(b,f,query.isEmpty() && !typing ? "Search" : query+(typing ? "|" : ""),x+444,y+302,typing ? GOLD : CREAM);
+                text(b,f,"x",x+582,y+302,GOLD);
+                text(b,f,category<0 ? "All groups" : GROUPS[category],x+439,y+268,GOLD);
+                text(b,f,craftable ? "Ready" : "Show all",x+535,y+268,craftable ? ENOUGH : MUTED);
+                if (list.isEmpty()) text(b,f,"No matches",x+439,y+220,MUTED);
+                if (related>0) {
+                    text(b,f,"< Back   "+TripWorld.BLOCK_NAMES[related],x+439,y+32,GOLD);
+                    text(b,f,related==TripWorld.SAND ? "Gather river sand" : "Sources and uses",x+439,y+50,MUTED);
+                }
                 for (int i=0;i<edge*edge;i++) {
                     int gx=234+i%edge*STEP, gy=205-i/edge*STEP;
                     target(x+gx,y+gy,grid[i],0);
@@ -418,11 +482,13 @@ final class PlayerPack {
                     slot(b,f,x+gx,y+gy,art(option),option.output==0 ? 0 : option.amount,option==r);
                     if (option==TripWorld.Recipe.SHARPEN || option==TripWorld.Recipe.REPAIR)
                         text(b,f,"+",x+gx+23,y+gy+16,GOLD);
+                    if (related!=0) text(b,f,option.output==related ? "+" : "-",x+gx+3,y+gy+34,GOLD);
                     if (inside(mx,my,gx,gy,36,36)) detail=option.title;
                 }
                 if (list.size()>16) text(b,f,"<  Up         Down  >",x+439,y+75,MUTED);
                 box(b,x+232,y+63,192,48,INK);
                 if (r!=null) {
+                    if (r.output!=0) text(b,f,"?",x+202,y+151,GOLD);
                     detail=supplies(b,f,r,w.bag,x-188,y,mx+188,my,detail);
                     targets.add(new Target(x+232,y+63,192,48,r.title+"  x"+r.amount));
                     float label=x+240;
@@ -441,7 +507,7 @@ final class PlayerPack {
                 targets.add(new Target(x+388,y+22,28,28,equipment));
                 b.draw(tools[-tool],x+388,y+22,28,28);
             }
-            text(b,f,detail,x+(tool!=0 && detail.equals(equipment) ? 420 : 390),y+41,CREAM);
+            if (related==0) text(b,f,detail,x+(tool!=0 && detail.equals(equipment) ? 420 : 390),y+41,CREAM);
         }
         if (open) describe(b,f);
         if (open && w.bag.amount>0)

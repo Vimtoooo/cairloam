@@ -247,6 +247,7 @@ class SharedDesktop extends ApplicationAdapter {
             }
             return;
         }
+        if (pack.textInput()) { if (System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; } return; }
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             if (pack.open && world.bag.amount!=0) {

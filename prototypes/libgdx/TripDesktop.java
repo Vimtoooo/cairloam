@@ -102,6 +102,7 @@ public final class TripDesktop extends ApplicationAdapter {
             hands.prefs=prefs;
             audio.prefs=ambience.prefs=prefs;
             Gdx.input.setInputProcessor(new InputAdapter() {
+                public boolean keyTyped(char c) { return pack.browserInput.keyTyped(c); }
                 public boolean scrolled(float horizontal, float vertical) {
                     if (pack.open) return pack.browserInput.scrolled(horizontal,vertical);
                     if (Gdx.input.isCursorCatched() && vertical != 0) {
@@ -201,6 +202,7 @@ public final class TripDesktop extends ApplicationAdapter {
             accumulator=0;
             return;
         }
+        if (pack.textInput()) return;
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
             if (pack.open && world.bag.amount!=0) {

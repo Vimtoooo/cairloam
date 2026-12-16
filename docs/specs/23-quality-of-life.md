@@ -38,3 +38,8 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 
 - **F11-AC1.** Resolve the hovered icon during the current draw and clear on empty space or close. Show amounts, missing ingredients and equipped tool condition.
 - **F11-AC2.** Tab through visible targets. Place the label above the target or below near the top. PixelCheck asserts the first focused stack label.
+
+## F12 Recipe discovery
+
+- **F12-AC1.** Filter by ingredient, recipe or group. Select an ingredient to see its sources (+) and uses (-). Follow glass to sand. Back restores the prior pattern, scroll and filters.
+- **F12-AC2.** Clear a failed query with x. While typing, suppress movement and inventory shortcuts. Rebuild ready recipes from live bag contents. PixelCheck covers history and no-match behavior.
