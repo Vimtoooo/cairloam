@@ -51,6 +51,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             case 1 -> {
                 if (shared == null) return;
                 TripReplay.check(shared.player==1,"Wrong host seat");
+                prefs.volume(PlayerSettings.Option.AMBIENCE,0);
                 signal("hosted");
             }
             case 2 -> {
@@ -114,6 +115,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             case 4 -> { if (!page.equals("Multiplayer")) return; choose("Join local host"); choose("Player B"); }
             case 5 -> {
                 if (shared==null) return;
+                TripReplay.check(prefs.ambienceGain()==1,"Host volume leaked to guest");
                 pauseShared();
                 expectNote("Seed "+expectedSeed);
                 var session=shared;

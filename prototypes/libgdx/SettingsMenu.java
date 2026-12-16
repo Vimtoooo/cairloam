@@ -43,21 +43,39 @@ final class SettingsMenu {
     private void category(PlayerSettings.Group group) {
         menu.page(group.label,this::categories);
         if (!warning.isEmpty()) menu.note(warning);
+        var status=new com.badlogic.gdx.scenes.scene2d.ui.Label("",menu.skin);
         for (var option:PlayerSettings.Option.values()) {
             if (option.group!=group) continue;
-            if (option.step==0) {
+            if (group==PlayerSettings.Group.AUDIO) {
+                menu.volume(option.label,option.key,(int)Math.round(prefs.value(option)),percent->{
+                    prefs.volume(option,percent);
+                    refreshAudio.run();
+                    try {
+                        WorldLibrary.write(path,prefs.properties());
+                        warning="";
+                    } catch (IOException ex) {
+                        warning="Could not save settings. Changes apply to this session.";
+                    }
+                    status.setText(warning);
+                });
+            } else if (option.step==0) {
                 boolean on=prefs.enabled(option);
                 String state=option==PlayerSettings.Option.FULLSCREEN ? (on?"Fullscreen":"Windowed") : (on?"On":"Off");
                 menu.button(option.label+": "+state,()->adjust(option,1));
             } else {
                 boolean sensitivity=option==PlayerSettings.Option.SENSITIVITY;
-                boolean volume=group==PlayerSettings.Group.AUDIO || option==PlayerSettings.Option.FLASH;
+                boolean volume=option==PlayerSettings.Option.FLASH;
                 String name=sensitivity?"sensitivity":option.label.toLowerCase(java.util.Locale.ROOT);
                 String value=sensitivity?Math.round(prefs.value(option)*100)+"%":Math.round(prefs.value(option))+(volume?"%":" degrees");
                 menu.note(option.label+"   "+value);
                 menu.button("Decrease "+name,()->adjust(option,-1),volume?32:43);
                 menu.button("Increase "+name,()->adjust(option,1),volume?32:43);
             }
+        }
+        if (group==PlayerSettings.Group.AUDIO) {
+            menu.note("Left and right adjust the focused volume by 10%.");
+            status.setWrap(true);
+            menu.rows.add(status).width(302).row();
         }
         if (group==PlayerSettings.Group.ACCESSIBILITY)
             menu.note("Reduced motion suspends bobbing and softens swings. Mining progress stays visible.");

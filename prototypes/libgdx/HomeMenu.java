@@ -123,6 +123,58 @@ final class HomeMenu {
         register(button);
     }
 
+    void volume(String title,String key,int value,java.util.function.IntConsumer changed) {
+        var label=new Label(title+"   "+value+"%",skin);
+        rows.add(label).row();
+        var style=new Slider.SliderStyle();
+        style.background=skin.newDrawable("pixel",Color.valueOf("304942"));
+        style.background.setMinHeight(8);
+        style.knobBefore=skin.newDrawable("pixel",Color.valueOf("88c9ad"));
+        style.knobBefore.setMinHeight(8);
+        style.knob=skin.newDrawable("pixel",Color.valueOf("f8c578"));
+        style.knob.setMinWidth(16); style.knob.setMinHeight(24);
+        var slider=new Slider(0,100,1,false,style);
+        slider.setName(key);
+        slider.setValue(value);
+        rows.add(slider).height(30).row();
+        register(slider);
+        var mute=new TextButton((value==0 ? "Unmute " : "Mute ")+title.toLowerCase(java.util.Locale.ROOT),skin);
+        rows.add(mute).height(30).row();
+        register(mute);
+        slider.addListener(new InputListener() {
+            public boolean keyDown(InputEvent event,int code) {
+                if (code!=Input.Keys.LEFT && code!=Input.Keys.RIGHT) return false;
+                slider.setValue(slider.getValue()+(code==Input.Keys.LEFT ? -10 : 10));
+                return true;
+            }
+            public boolean touchDown(InputEvent event,float x,float y,int pointer,int button) {
+                stage.setKeyboardFocus(slider);
+                return false;
+            }
+        });
+        slider.addListener(new com.badlogic.gdx.scenes.scene2d.utils.FocusListener() {
+            public void keyboardFocusChanged(FocusEvent event,Actor actor,boolean focused) {
+                label.setColor(focused ? Color.valueOf("f8c578") : Color.WHITE);
+            }
+        });
+        if (stage.getKeyboardFocus()==slider) label.setColor(Color.valueOf("f8c578"));
+        slider.addListener(new ChangeListener() {
+            public void changed(ChangeEvent event,Actor actor) {
+                int percent=Math.round(slider.getValue());
+                label.setText(title+"   "+percent+"%");
+                mute.setText((percent==0 ? "Unmute " : "Mute ")+title.toLowerCase(java.util.Locale.ROOT));
+                changed.accept(percent);
+            }
+        });
+        mute.addListener(new ChangeListener() {
+            int previous=value>0 ? value : 100;
+            public void changed(ChangeEvent event,Actor actor) {
+                if (slider.getValue()>0) { previous=Math.round(slider.getValue()); slider.setValue(0); }
+                else slider.setValue(previous);
+            }
+        });
+    }
+
     TextField field(String label,String initial) {
         note(label);
         var field = new TextField(initial,skin);

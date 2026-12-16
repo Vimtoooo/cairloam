@@ -10,7 +10,7 @@ The [roadmap](../roadmap.md#stage-d-quality-of-life) defines the acceptance IDs.
 
 Run the replay and shared scripts under prototypes/libgdx after packaging. FieldBagCheck covers capacity and overflow. StrataCheck removes the new slots before deriving old formats. Shared fixtures keep their original byte width.
 
-F16 replay and packaged shared suites passed, including restart, interrupted publication and legacy pack expansion. Visual review pending.
+F16 replay and packaged shared suites passed, including restart, interrupted publication and legacy pack expansion. Inspected captures at 768 by 576 and 1280 by 720.
 
 ## F17 Held stacks
 
@@ -18,7 +18,7 @@ F16 replay and packaged shared suites passed, including restart, interrupted pub
 - **F17-AC2.** Draw with a held stack and return it before taking a result. Right-click with an empty pointer clears a preview.
 - **F17-AC3.** Interrupt a move. Return remaining items once, preserving any excess in the seat checkpoint (solo 15, shared 0x434D350C).
 
-Replay and shared checks passed, including direct odd-split and repeated cancellation assertions. Focus and drag still need a player check.
+Replay and shared checks passed, including direct odd-split and repeated cancellation assertions. Rendered drag and click release passed. OS focus changes need manual verification.
 
 ## F18 Ordered chest pages
 
@@ -60,3 +60,26 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 - **F14-AC2.** Simulate a failed move, a lock, a wrong mode and a collision. Verify unchanged save bytes in solo and hosted tests. Refuse links and unexpected folders. An interrupted atomic rename leaves the directory on one side. If interrupted before rename, reopen by name to recreate Continue.
 
 Windows initially denied moving a directory with an open lock inside. A separate management lock now coordinates session opening and folder changes. No permanent deletion is offered.
+
+## F15 Volume controls
+
+- **F15-AC1.** Open Audio from the title or either pause menu. Drag master, effects and ambience in one-point increments. Left and right adjust by ten. Mute and unmute restore the prior nonzero level during the visit.
+- **F15-AC2.** Check live gains, muted channels, reset, write failure and reopening with the existing preference keys. HomeDesktopCheck exercises the sliders with audio disabled and HomeSharedCheck compares independent player settings. A human mix assessment remains open.
+
+## Integrated verification
+
+From the repository root, use a JDK 21 or newer and the desktop build dependencies. All checks use disposable worlds. The last draft includes the cross-feature regression fixtures and this handoff.
+
+```powershell
+mvn -o -q -ntp -f prototypes/libgdx/pom.xml package
+python prototypes/libgdx/check_replay.py --rendered
+python prototypes/libgdx/check_shared.py --rendered
+python prototypes/libgdx/check_home.py
+python prototypes/libgdx/check_playtest.py
+python scripts/check_docs.py
+```
+
+- Replay passed the format 13 full-pack upgrade, interrupted held-stack publication, 865-soil chest conversion, drag release, Esc cancellation and manual crafting. Headless and desktop checkpoints agreed.
+- Shared checks rejected an obsolete peer. A lifted seven, placed three and disconnected. The next connection received four. Retrying and restarting B first preserved the split. Both windows also crafted, placed, emptied and recovered a box.
+- The home suite passed direct launches, search history, marker recipes, duplicate names, interrupted moves, locked worlds, restore collisions and both seat orders. Restored solo and hosted saves matched byte for byte. Failed settings writes retained the active values.
+- Playtest preparation and local Markdown links passed. This was a single-agent self-check. The graphics backend warned about the JDK 25 JNI version during rendered runs. Verify focus loss, first-time discoverability, continuous resizing, and the subjective audio mix with players. No live saves were used.

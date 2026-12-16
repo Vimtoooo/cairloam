@@ -67,6 +67,11 @@ final class PlayerSettings {
     boolean bobbing() { return enabled(Option.BOB) && !enabled(Option.REDUCED); }
     float swingScale() { return enabled(Option.REDUCED)?.25f:1; }
 
+    void volume(Option option,int percent) {
+        if (option.group!=Group.AUDIO) throw new IllegalArgumentException("Expected audio option");
+        values.put(option,(double)Math.clamp(percent,0,100));
+    }
+
     void adjust(Option option,int direction) {
         double next=option.step==0 ? 1-value(option) : value(option)+direction*option.step;
         values.put(option,Math.clamp(next,option.min,option.max));
