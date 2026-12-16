@@ -15,6 +15,7 @@ final class SettingsMenu {
         this.menu=menu;
         this.prefs=prefs;
         this.path=path;
+        prefs.settingsPath=path;
         this.refreshAudio=refreshAudio;
     }
 
