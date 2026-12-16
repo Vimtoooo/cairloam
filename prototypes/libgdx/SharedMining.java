@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut) {
             this(slot,observed,pointer,right,shortcut,Map.of());
@@ -143,6 +143,10 @@ final class SharedMining {
         }
         void apply(TripWorld w,TripWorld.Chest chest) {
             if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
+            if (move.shortcut==DEPOSIT) {
+                if (move.pointer==0) chest.depositMatching(w.bag);
+                return;
+            }
             if (move.shortcut==DISTRIBUTE) { move.distribute(w,chest,index); return; }
             if (move.slot<FieldBag.SIZE) {
                 if (move.slot>=0 && move.shortcut==-2) {
