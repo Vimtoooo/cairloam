@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=6, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=7, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -25,9 +25,11 @@ final class SharedMining {
             return new Pattern(edge,grid);
         }
 
-        boolean craft(TripWorld world, TripWorld.Cell station) {
+        boolean craft(TripWorld world, TripWorld.Cell station,boolean pickup) {
+            boolean manual=world.bag.staged();
+            if (manual && (!pickup || !Arrays.equals(grid,world.bag.pattern(edge)))) return false;
             for (var recipe : TripWorld.Recipe.shared)
-                if (recipe.matches(grid,edge)) return world.applyRecipe(station,recipe);
+                if (recipe.matches(grid,edge)) return pickup ? world.takeResult(station,recipe,manual) : world.applyRecipe(station,recipe);
             return false;
         }
     }
@@ -64,7 +66,14 @@ final class SharedMining {
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (slot==-1) bag.recover();
+            if (slot==-2) bag.closeGrid();
+            else if (slot==-1) bag.recover();
+            else if (slot>=FieldBag.GRID && slot<FieldBag.GRID+bag.cells.length) {
+                int i=slot-FieldBag.GRID;
+                if (bag.cells[i]!=observed) return;
+                if (shortcut==-2 && pointer==0) bag.returnCell(i);
+                else if (shortcut==-1) bag.cells[i]=bag.exchange(slot,observed,right);
+            }
             else if (slot>=0 && slot<FieldBag.SIZE && bag.token(slot)==observed) {
                 if (shortcut==-1) bag.move(slot,right);
                 else if (pointer==0 && shortcut==-2) bag.shift(slot);
@@ -276,7 +285,7 @@ final class SharedMining {
                 boolean currentFire=hit && w.tile(expected)==TripWorld.CAMPFIRE
                     && changes.subList(since,changes.size()).stream().noneMatch(e->e.cell().equals(expected));
                 if (expected==null || currentFire || (hit && w.tile(expected)==TripWorld.BENCH))
-                    crafted = pattern.craft(w,expected);
+                    crafted = pattern.craft(w,expected,(capabilities & WEAR)!=0);
             } else if (action == SWAP_FRAME) {
                 lastIntent[player] = intent;
                 if (move!=null) move.apply(w);
@@ -337,7 +346,7 @@ final class SharedMining {
             snapshot.writeBoolean(players[other].verticalSpeed != 0);
             snapshot.writeInt(gestures[other]);
         }
-        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); if ((capabilities & WEAR)!=0) w.bag.writePointer(snapshot); }
+        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); if ((capabilities & WEAR)!=0) { w.bag.writePointer(snapshot); w.bag.writeGrid(snapshot); } }
         else {
             int[] totals = w.bag.totals();
             // The legacy aggregate frame predates the single-player trail marker.
@@ -455,7 +464,7 @@ final class SharedMining {
         } catch (IOException ex) {
             System.err.println("Player " + (player + 1) + " disconnected: " + ex.getMessage());
         } finally {
-            if (player >= 0) synchronized (this) { players[player].bag.recover(); present[player] = false; movement[player] = 0; checkpointQuietly(); }
+            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); present[player] = false; movement[player] = 0; checkpointQuietly(); }
         }
     }
 

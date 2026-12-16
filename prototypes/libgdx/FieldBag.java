@@ -6,6 +6,44 @@ final class FieldBag {
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
     int held, amount, source=-1;
+    static final int GRID=64;
+    final int[] cells=new int[9];
+
+    boolean staged() {
+        for (int token:cells) if (token!=0) return true;
+        return false;
+    }
+
+    int[] pattern(int edge) {
+        int[] pattern=new int[edge*edge];
+        for (int i=0;i<pattern.length;i++) pattern[i]=cells[i]>>>8;
+        return pattern;
+    }
+
+    void returnCell(int i) {
+        int k=cells[i]>>>8, count=cells[i]&255;
+        if (count==0) return;
+        int left=count-add(k,count);
+        cells[i]=left==0 ? 0 : k*256+left;
+    }
+
+    void closeGrid() {
+        recover();
+        for (int i=0;i<cells.length;i++) returnCell(i);
+    }
+
+    void writeGrid(DataOutput out) throws IOException {
+        for (int token:cells) out.writeShort(token);
+    }
+
+    void readGrid(DataInput in) throws IOException {
+        for (int i=0;i<cells.length;i++) {
+            int k=in.readUnsignedByte(), q=in.readUnsignedByte();
+            if (k>=TripWorld.BLOCK_NAMES.length || q>LIMIT || (k==0)!=(q==0))
+                throw new IOException("Invalid crafting stack");
+            cells[i]=k*256+q;
+        }
+    }
 
     // A slot token contains its kind and count. Zero denotes an empty slot.
     int token(int i) { return kind[i]*256+quantity[i]; }
@@ -103,6 +141,7 @@ final class FieldBag {
     }
 
     void copyFrom(FieldBag other) {
+        System.arraycopy(other.cells,0,cells,0,cells.length);
         held=other.held; amount=other.amount; source=other.source;
         System.arraycopy(other.kind,0,kind,0,SIZE);
         System.arraycopy(other.quantity,0,quantity,0,SIZE);

@@ -30,9 +30,9 @@ public final class FieldBagCheck {
         legacy.selectSlot(7); legacy.pick=true; legacy.pickWear=9;
         legacy.save(checkpoint,()->{});
         byte[] bytes=Files.readAllBytes(checkpoint);
-        int header=bytes.length-6-1-72-5;
+        int header=bytes.length-24-1-72-5;
         bytes[3]=13;
-        System.arraycopy(bytes,header+6,bytes,header,37);
+        System.arraycopy(bytes,header+24,bytes,header,37);
         System.arraycopy(bytes,bytes.length-5,bytes,header+37,5);
         Files.write(checkpoint,Arrays.copyOf(bytes,header+42));
         var upgraded=new TripWorld(fixture,41027,2);
@@ -51,6 +51,21 @@ public final class FieldBagCheck {
         } catch (IllegalStateException expected) { }
         moving.load(checkpoint);
         check(moving.bag.quantity[0]==4 && moving.bag.quantity[35]==3 && moving.bag.amount==0,"Interrupted held save");
+        var staged=new TripWorld(fixture);
+        var b=staged.bag;
+        b.add(TripWorld.SOIL,8); b.move(0,false);
+        for (int i=0;i<4;i++) for (int n=0;n<2;n++) b.cells[i]=b.exchange(FieldBag.GRID+i,b.cells[i],true);
+        check(!staged.takeResult(null,TripWorld.Recipe.MASON,true),"Wrong recipe paid");
+        check(staged.takeResult(null,TripWorld.Recipe.TABLE,true) && b.amount==1 && b.held==TripWorld.BENCH,
+            "Missing result on pointer");
+        for (int i=0;i<4;i++) check(b.cells[i]==257,"Recipe must take one per cell");
+        b.amount=32;
+        check(!staged.takeResult(null,TripWorld.Recipe.TABLE,true) && b.cells[0]==257,"Full cursor spent inputs");
+        b.amount=1;
+        staged.save(checkpoint,()->{});
+        staged.load(checkpoint);
+        check(b.count(TripWorld.BENCH)==1 && b.count(TripWorld.SOIL)==4 && !b.staged() && b.amount==0,
+            "Result and cell recovery");
         int capacity=FieldBag.SIZE*FieldBag.LIMIT;
         check(w.bag.first(TripWorld.SOIL)==-1,"Pack should start empty");
         w.bag.add(TripWorld.SOIL,capacity-1);

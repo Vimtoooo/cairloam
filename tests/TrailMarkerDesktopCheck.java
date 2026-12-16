@@ -57,7 +57,16 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         clickPack(457+i%4*39,217-i/4*39);
     }
 
-    void craft(TripWorld.Recipe r) { selectRecipe(r); clickPack(280,85); }
+    void takeOutput() {
+        if (solo.pack.container==null) clickPack(366,203); else clickPack(400,184);
+        var bag=solo.world.bag;
+        if (bag.amount!=0) {
+            int i=bag.first(0);
+            clickPack(30+i%9*39,i<9 ? 34 : 218-(i/9-1)*39);
+        }
+    }
+
+    void craft(TripWorld.Recipe r) { selectRecipe(r); takeOutput(); }
 
     void recoverGlass() {
         var w=solo.world;
@@ -123,7 +132,7 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         solo.pack.draw(solo.hud,solo.font,w);
         if (alternate) SupplyPreview.check(true,true,true);
         else SupplyPreview.check(true,true);
-        clickPack(280,85);
+        takeOutput();
         TripReplay.check(w.bag.count(TripWorld.TRAIL_MARKER)==1 && w.bag.count(TripWorld.RIDGEGLASS)==0
             && w.bag.count(TripWorld.MASONRY)==0 && w.bag.count(TripWorld.SOIL)==(alternate?0:1),
             "Marker did not consume the configured ingredients");

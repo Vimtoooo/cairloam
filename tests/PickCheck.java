@@ -47,8 +47,8 @@ public class PickCheck {
             catch (IOException expected) { check(expected.getMessage().contains("condition"),"Unexpected load failure"); }
             bytes[3]=12;
             int hand=bytes.length-81;
-            System.arraycopy(bytes,hand,bytes,hand-6,81);
-            bytes=Arrays.copyOf(bytes,bytes.length-6);
+            System.arraycopy(bytes,hand,bytes,hand-24,81);
+            bytes=Arrays.copyOf(bytes,bytes.length-24);
             System.arraycopy(bytes,bytes.length-8,bytes,bytes.length-44,7);
             Files.write(path,Arrays.copyOf(bytes,bytes.length-37));
             loaded.load(path);

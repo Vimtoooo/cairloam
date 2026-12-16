@@ -15,7 +15,7 @@ F16 replay and packaged shared suites passed, including restart, interrupted pub
 ## F17 Held stacks
 
 - **F17-AC1.** Lift seven, split four, place one and merge. Only a release over a different real slot completes a drag.
-- **F17-AC2.** Draw with a held stack and return it before taking a result. Right-click with an empty pointer clears a preview.
+- **F17-AC2.** Use real stacks in hand and station cells. See the [updated checks](#inventory-follow-up).
 - **F17-AC3.** Interrupt a move. Return remaining items once, preserving any excess in the seat checkpoint (solo 15, shared 0x434D350C).
 
 Replay and shared checks passed, including direct odd-split and repeated cancellation assertions. Rendered drag and click release passed. OS focus changes need manual verification.
@@ -83,3 +83,16 @@ python scripts/check_docs.py
 - Shared checks rejected an obsolete peer. A lifted seven, placed three and disconnected. The next connection received four. Retrying and restarting B first preserved the split. Both windows also crafted, placed, emptied and recovered a box.
 - The home suite passed direct launches, search history, marker recipes, duplicate names, interrupted moves, locked worlds, restore collisions and both seat orders. Restored solo and hosted saves matched byte for byte. Failed settings writes retained the active values.
 - Playtest preparation and local Markdown links passed. This was a single-agent self-check. The graphics backend warned about the JDK 25 JNI version during rendered runs. Verify focus loss, first-time discoverability, continuous resizing, and the subjective audio mix with players. No live saves were used.
+
+## Inventory follow-up
+
+- **F16-AC4.** Open the pack, a box or a station. Keep the scheduler, gravity, encounter and hunger ticks running with neutral movement input. Search and clicks must not steer the player. The explicit pause menu still stops solo play. PackDesktopCheck reproduced the original frozen grazer while W was held.
+- **F11-AC3.** Hover a two-soil stack in the pack or box. The tooltip reads Soil. Quantities stay on the slots. Recipe shortages and equipment condition retain their own details.
+
+On 2026-12-16 the owner replaced the original drawing interaction. The desktop regression first reproduced a left-click leaving four soil on the pointer and copying only the material into a cell.
+
+- **F17-AC2a.** Lift four soil, place the stack in a hand cell, right-click to lift two, and distribute one to each remaining cell. Check the exact pointer and cell counts. Repeat using two amber side by side on the bottom row of another player's workbench.
+- **F17-AC2b.** A valid pattern displays the result in a separate slot on the right. Click to take it and place it in a chosen destination. A second stack layer remains in the grid. An incompatible or full pointer preserves the inputs. Equipment and maintenance results apply directly because tools are equipped separately. Dim browser guides cannot be lifted as items.
+- **F17-AC2c.** Close the pack with unused ingredients, or disconnect with two soil on the pointer and two in the grid. Recover four once. Preserve excess cells in the checkpoint when the pack is full. A rejected craft never awards the other player anything.
+
+**Verification on 2026-12-16.** The packaged desktop build and the rendered replay, rendered shared and home commands above passed. PackDesktopCheck verified live ticks in the pack and box, no W movement, a two-soil tooltip reading Soil, manual crafting and pickup. SharedDesktopCheck used both windows and the bottom row of the bench. The shared script also verified four recovered items after a mid-grid disconnect. FieldBagCheck covered repeated recipes, a full pointer and reopening with a held result and leftover ingredients. Local document links passed. This was a single-agent self-check. The feel of the spacing and controls still needs player feedback.

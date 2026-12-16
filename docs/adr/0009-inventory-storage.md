@@ -9,3 +9,9 @@ Proposed 2026-12-15. The owner chose 27 reserve slots, nine belt slots, stacks o
 ## Compatibility and risks
 
 Solo 14 and shared 0x434D350B add the wider pack. Solo 15 and shared 0x434D350C persist the pointer. Solo 16 and shared 0x434D350D add ordered chests. Desktop handshake 6 includes shortcut intent. The compact test protocol uses 2. Decode the historical width before normalizing generator layouts. Only publish upgrades with the existing atomic save operation. Older binaries cannot reopen upgraded worlds. Use matching clients and hosts. A stale container or seat must never authorize a move. Revisit if stack limits change, save costs become material or more than two seats share a world. See the linked specification for migration checks.
+
+## 2026-12-16 crafting amendment
+
+The owner requested real stack placement in hand and bench cells. Keeping a client-only drawing would allow a disconnect to lose or duplicate items. Store nine bounded cell tokens per player. The host checks the current pattern, station, recipe and pointer before spending ingredients. On recovery, return the pointer and then each cell to the pack. Retain anything that does not fit. The result is derived from the current pattern, so it is never serialized as an extra item.
+
+Solo 17 and shared 0x434D350E add these cells. Older worlds open with an empty grid. Desktop handshake 7 carries the current cells with the pointer. Previous desktop builds must be upgraded together.
