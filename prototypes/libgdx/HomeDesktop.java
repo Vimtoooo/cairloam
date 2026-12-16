@@ -27,6 +27,11 @@ class HomeDesktop extends ApplicationAdapter {
         library = new WorldLibrary(directory);
     }
 
+    @Override public void pause() {
+        if (solo!=null && solo.pack!=null) solo.pack.cancel(solo.world);
+        if (shared!=null) shared.pause();
+    }
+
     static void launch(Path directory,String[] args) {
         var home = new HomeDesktop(directory,args);
         var config = new Lwjgl3ApplicationConfiguration();

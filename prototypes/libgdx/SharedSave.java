@@ -6,7 +6,7 @@ import java.util.function.IntConsumer;
 
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
-    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506, LIGHT = 0x434D3507, ORES = 0x434D3508, FOOD = 0x434D3509, WEAR = 0x434D350A, PACK = 0x434D350B;
+    private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506, LIGHT = 0x434D3507, ORES = 0x434D3508, FOOD = 0x434D3509, WEAR = 0x434D350A, PACK = 0x434D350B, POINTER = 0x434D350C;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -41,7 +41,7 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(PACK);
+            out.writeInt(POINTER);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             for (int i = 0; i < players.length; i++) {
@@ -51,7 +51,7 @@ final class SharedSave implements AutoCloseable {
                 out.writeDouble(w.verticalSpeed); out.writeBoolean(w.crouched);
                 out.writeInt(w.health); out.writeInt(w.graceTicks); out.writeInt(w.grazerPhase);
                 out.writeByte(w.hand);
-                w.bag.write(out);
+                w.bag.write(out); w.bag.writePointer(out);
                 out.writeBoolean(w.pick);
                 if (w.version>=TripWorld.ORES) out.writeBoolean(w.copperPick);
                 out.writeByte(w.pickWear);
@@ -80,7 +80,7 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            boolean wide=format==PACK, hasWear=wide || format==WEAR;
+            boolean pointer=format==POINTER, wide=pointer || format==PACK, hasWear=wide || format==WEAR;
             if (hasWear) format=world.version>=TripWorld.WATERWAYS ? FOOD : world.version>=TripWorld.ORES ? ORES : LIGHT;
             if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA && format != CLOCK && format != LIGHT && format != ORES && format != FOOD) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
@@ -95,6 +95,7 @@ final class SharedSave implements AutoCloseable {
                         || !Double.isFinite(w.y) || !Double.isFinite(w.z) || !Double.isFinite(w.verticalSpeed))
                     throw new IOException("Invalid player in shared session");
                 w.bag.read(in,wide ? FieldBag.SIZE : FieldBag.LEGACY);
+                if (pointer) { w.bag.readPointer(in); w.bag.recover(); }
                 w.pick = format >= TOOLS && in.readBoolean();
                 w.copperPick = format>=ORES && in.readBoolean();
                 if (w.copperPick && !w.pick) throw new IOException("Missing base pick");

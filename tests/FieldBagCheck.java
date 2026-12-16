@@ -9,6 +9,16 @@ public final class FieldBagCheck {
         var fixture=new JsonReader().parse(Files.readString(Path.of(args[0])));
         var w=new TripWorld(fixture);
         check(FieldBag.SIZE==36 && FieldBag.LIMIT==32,"Pack dimensions");
+        var pointer=new FieldBag();
+        pointer.add(TripWorld.SOIL,7);
+        pointer.move(0,true);
+        check(pointer.quantity[0]==3 && pointer.amount==4,"Odd split");
+        pointer.move(35,true);
+        pointer.move(0,false);
+        check(pointer.quantity[0]==6 && pointer.quantity[35]==1 && pointer.amount==0,"Place one and merge");
+        pointer.move(0,false);
+        pointer.recover(); pointer.recover();
+        check(pointer.quantity[0]==6 && pointer.count(TripWorld.SOIL)==7,"Cancel twice");
         int capacity=FieldBag.SIZE*FieldBag.LIMIT;
         check(w.bag.first(TripWorld.SOIL)==-1,"Pack should start empty");
         w.bag.add(TripWorld.SOIL,capacity-1);

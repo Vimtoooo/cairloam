@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=3, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=4, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -50,6 +50,22 @@ final class SharedMining {
                     && w.bag.quantity[slot] == observed) {
                 w.deposit(cell,slot,half);
             }
+        }
+    }
+
+    record Move(int slot,int observed,int pointer,boolean right) {
+        static Move read(DataInput in) throws IOException {
+            return new Move(in.readInt(),in.readUnsignedShort(),in.readUnsignedShort(),in.readBoolean());
+        }
+        void write(DataOutput out) throws IOException {
+            out.writeInt(slot); out.writeShort(observed); out.writeShort(pointer); out.writeBoolean(right);
+        }
+        void apply(TripWorld w) {
+            var bag=w.bag;
+            if (bag.pointer()!=pointer) return;
+            if (slot==-1) bag.recover();
+            else if (slot>=0 && slot<FieldBag.SIZE && bag.token(slot)==observed) bag.move(slot,right);
+            w.selectSlot(w.hand);
         }
     }
 
@@ -162,7 +178,7 @@ final class SharedMining {
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
             int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
-            Pattern pattern, int swap, Transfer transfer, int capabilities,int animalId,Survey.Command command) throws IOException {
+            Pattern pattern, int swap, Move move, Transfer transfer, int capabilities,int animalId,Survey.Command command) throws IOException {
         boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
@@ -226,7 +242,8 @@ final class SharedMining {
                     crafted = pattern.craft(w,expected);
             } else if (action == SWAP_FRAME) {
                 lastIntent[player] = intent;
-                if (swap >= 0 && swap < FieldBag.SIZE) w.bag.swap(swap,w.hand);
+                if (move!=null) move.apply(w);
+                else if (swap >= 0 && swap < FieldBag.SIZE) w.bag.swap(swap,w.hand);
             } else if (placement == null) mine(player, intent, hit ? expected : null);
             else {
                 lastIntent[player] = intent;
@@ -277,7 +294,7 @@ final class SharedMining {
             snapshot.writeBoolean(players[other].verticalSpeed != 0);
             snapshot.writeInt(gestures[other]);
         }
-        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); }
+        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); if ((capabilities & WEAR)!=0) w.bag.writePointer(snapshot); }
         else {
             int[] totals = w.bag.totals();
             // The legacy aggregate frame predates the single-player trail marker.
@@ -383,7 +400,7 @@ final class SharedMining {
                     var transfer = action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
                     frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
-                        placement, pattern, swap, transfer, capabilities, action==HUNT_FRAME ? in.readByte() : -1,
+                        placement, pattern, swap, swap==255 ? Move.read(in) : null, transfer, capabilities, action==HUNT_FRAME ? in.readByte() : -1,
                         action==MAP_FRAME ? Survey.Command.read(in) : null);
                     bytes.writeTo(out);
                 } else {
@@ -394,7 +411,7 @@ final class SharedMining {
         } catch (IOException ex) {
             System.err.println("Player " + (player + 1) + " disconnected: " + ex.getMessage());
         } finally {
-            if (player >= 0) synchronized (this) { present[player] = false; movement[player] = 0; checkpointQuietly(); }
+            if (player >= 0) synchronized (this) { players[player].bag.recover(); present[player] = false; movement[player] = 0; checkpointQuietly(); }
         }
     }
 

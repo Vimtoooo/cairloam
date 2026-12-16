@@ -72,7 +72,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
     }
     private void pattern(int row) { click(470,244-row*22); }
     private void output() { click(280,85); }
-    private void choose(int kind) { click(30+39*game.world.bag.first(kind),34); }
+    private void choose(int kind) { int i=game.world.bag.first(kind); click(30+39*(i%9),i<9 ? 34 : 218-39*(i/9-1)); }
     private void check(boolean test,String message) { TripReplay.check(test,message); }
 
     private void renderAction() {
@@ -174,13 +174,15 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 39 -> { key=Input.Keys.Q; w.equip(TripWorld.SOIL); }
             case 40 -> key=Input.Keys.F;
             case 41 -> key=Input.Keys.E;
-            case 42,43 -> { click(32,218); button=Input.Buttons.RIGHT; }
-            case 44 -> choose(TripWorld.SOIL);
+            case 42 -> choose(TripWorld.SOIL);
+            case 43 -> click(32,218);
+            case 44 -> { w.bag.add(TripWorld.SOIL,2); choose(TripWorld.SOIL); }
             case 45 -> click(245,218);
             case 46 -> click(284,218);
             case 47 -> click(245,179);
             case 48 -> click(284,179);
-            case 49,51,53 -> output();
+            case 49 -> { game.pack.cancel(w); output(); }
+            case 51,53 -> output();
             case 50 -> pattern(3); // Torch, no soil or amber.
             case 52 -> {
                 w.bag.add(TripWorld.SOIL,33);
@@ -215,9 +217,9 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
             case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
             case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");
-            case 42 -> check(w.bag.kind[w.hand]==0 && w.bag.quantity[9]==2,"Swap into empty reserve");
-            case 43 -> check(w.bag.kind[w.hand]==TripWorld.SOIL && w.bag.kind[9]==0,"Swap back to belt");
-            case 44 -> w.bag.add(TripWorld.SOIL,2);
+            case 42 -> check(w.bag.kind[w.hand]==0 && w.bag.amount==2,"Swap into empty reserve");
+            case 43 -> check(w.bag.quantity[9]==2 && w.bag.amount==0,"Swap back to belt");
+            case 44 -> check(w.bag.amount==4,"Lift four");
             case 49 -> {
                 check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.SOIL)==0,"Hand-drawn pattern");
                 SupplyPreview.check(false);

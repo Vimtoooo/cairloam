@@ -117,7 +117,7 @@ class SharedDesktop extends ApplicationAdapter {
             else { dig.face=ray; dig.cell=ray.cell(); }
         } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
-        boolean swap = pack != null && pack.pendingSwap >= 0;
+        boolean swap = pack != null && pack.move != null;
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
         boolean transfer = box && pack.pendingTransfer != null;
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
@@ -158,8 +158,7 @@ class SharedDesktop extends ApplicationAdapter {
             }
             for (int kind : pack.pattern(world)) out.writeByte(kind);
         } else if (swap) {
-            out.writeByte(pack.pendingSwap);
-            pack.pendingSwap = -1;
+            out.writeByte(255); pack.move.write(out); pack.move=null;
         } else if (ray != null) {
             out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
             if (frame == SharedMining.PLACE_FRAME) {
@@ -202,7 +201,7 @@ class SharedDesktop extends ApplicationAdapter {
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();
         int belt = in.readUnsignedByte();
-        world.bag.read(in);
+        world.bag.read(in); world.bag.readPointer(in);
         world.selectSlot(belt);
         for (int seat=1; seat<=2; seat++)
             audio.step(seat,MaterialAudio.read(in),world,live && (seat==player || peerPresent));
@@ -247,6 +246,10 @@ class SharedDesktop extends ApplicationAdapter {
         }
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
+            if (pack.open && world.bag.amount!=0) {
+                pack.cancel(world);
+                if (!toggle) return;
+            }
             leaveContainer();
             pack.toggleInventory();
             return;
@@ -256,6 +259,7 @@ class SharedDesktop extends ApplicationAdapter {
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         boolean rightClick = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+        if (pack.open) pack.release(world);
         if (pack.open && (click || rightClick)) {
             int hand = world.hand;
             pack.click(world,Gdx.input.getX(),Gdx.input.getY(),rightClick);
@@ -276,7 +280,7 @@ class SharedDesktop extends ApplicationAdapter {
         boolean eat=captured && Gdx.input.isKeyJustPressed(Input.Keys.G);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         boolean released=!holding && (dig.progress>0 || !dig.hint.isEmpty());
-        if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null) return;
+        if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null) return;
         try {
             Interaction action = Interaction.LOOK;
             if (hunt) action=Interaction.HUNT;
@@ -377,7 +381,7 @@ class SharedDesktop extends ApplicationAdapter {
         projection.setToOrtho2D(0,0,width,height);
     }
 
-    public void pause() { Gdx.input.setCursorCatched(false); }
+    public void pause() { if (pack!=null) pack.cancel(world); Gdx.input.setCursorCatched(false); }
 
     void idleFrame() {
         live=false;

@@ -508,6 +508,7 @@ final class TripWorld {
     void damage() {
         graceTicks = 90;
         if (--health == 0) {
+            bag.recover();
             food=FULL;
             hungerTicks=0;
             stride=0;
@@ -735,6 +736,7 @@ final class TripWorld {
     }
 
     boolean applyRecipe(Cell station,Recipe recipe) {
+        if (bag.amount!=0) return false;
         int at=station==null ? 0 : tile(station);
         if (recipe.cooking()!=(at==CAMPFIRE) || (recipe.bench && !recipe.cooking() && at!=BENCH)
                 || !recipe.blockedReason(this).isEmpty()) return false;
@@ -918,7 +920,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(14); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(15); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -944,7 +946,7 @@ final class TripWorld {
                 out.writeBoolean(copperPick);
                 for (int k=COPPER;k<=materialLimit();k++) out.writeInt(bag.count(k));
             }
-            out.writeByte(hand); bag.write(out);
+            bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
@@ -970,10 +972,10 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 14 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 15 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             // Format 13 extends the generator-specific layout with one wear byte.
-            boolean wide=format>=14, hasWear=format>=13;
+            boolean pointer=format>=15, wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -1029,6 +1031,7 @@ final class TripWorld {
             if (Arrays.stream(stacks).anyMatch(n->n<0)) throw new IOException("Negative pack count");
             var loaded=new FieldBag();
             if (format>=6) {
+                if (pointer) loaded.readPointer(in);
                 hand=in.readUnsignedByte();
                 loaded.read(in,wide ? FieldBag.SIZE : FieldBag.LEGACY);
                 if (hand>=FieldBag.QUICK || !Arrays.equals(loaded.totals(),stacks)) throw new IOException("Inconsistent pack");
@@ -1051,6 +1054,7 @@ final class TripWorld {
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
+            loaded.recover();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);
