@@ -23,6 +23,34 @@ public final class FieldBagCheck {
         check(pointer.quantity[35]==7 && pointer.kind[0]==0,"Shift fills matching first");
         pointer.shift(35);
         check(pointer.quantity[0]==7 && pointer.amount==0,"Shift back");
+        var checkpoint=Path.of(args[1]);
+        // Derive a format-13 fixture with all original slots occupied and distinct.
+        var legacy=new TripWorld(fixture,41027,2);
+        for (int i=0;i<18;i++) { legacy.bag.kind[i]=TripWorld.SOIL; legacy.bag.quantity[i]=i+1; }
+        legacy.selectSlot(7); legacy.pick=true; legacy.pickWear=9;
+        legacy.save(checkpoint,()->{});
+        byte[] bytes=Files.readAllBytes(checkpoint);
+        int header=bytes.length-6-1-72-5;
+        bytes[3]=13;
+        System.arraycopy(bytes,header+6,bytes,header,37);
+        System.arraycopy(bytes,bytes.length-5,bytes,header+37,5);
+        Files.write(checkpoint,Arrays.copyOf(bytes,header+42));
+        var upgraded=new TripWorld(fixture,41027,2);
+        upgraded.load(checkpoint);
+        check(upgraded.hand==7 && upgraded.pickWear==9 && Arrays.equals(legacy.bag.quantity,upgraded.bag.quantity)
+            && Arrays.equals(legacy.bag.kind,upgraded.bag.kind),"Historical slot order or condition");
+        var moving=new TripWorld(fixture);
+        moving.bag.add(TripWorld.SOIL,7);
+        moving.bag.move(0,false);
+        for (int i=0;i<3;i++) moving.bag.move(35,true);
+        moving.save(checkpoint,()->{});
+        moving.bag.move(35,false);
+        try {
+            moving.save(checkpoint,()->{ throw new IllegalStateException("interrupted"); });
+            throw new AssertionError("Published interrupted checkpoint");
+        } catch (IllegalStateException expected) { }
+        moving.load(checkpoint);
+        check(moving.bag.quantity[0]==4 && moving.bag.quantity[35]==3 && moving.bag.amount==0,"Interrupted held save");
         int capacity=FieldBag.SIZE*FieldBag.LIMIT;
         check(w.bag.first(TripWorld.SOIL)==-1,"Pack should start empty");
         w.bag.add(TripWorld.SOIL,capacity-1);

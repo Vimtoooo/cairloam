@@ -1,10 +1,8 @@
 # Current state
 
-**Stage D in development.** The owner authorized all ten [features](specs/23-quality-of-life.md) on 2026-12-15. Latest draft covers F15. Next review the complete stack. Use matching builds and disposable worlds.
+**Stage D drafts ready for review.** The owner approved all ten [features](specs/23-quality-of-life.md) on 2026-12-15. Review the [roadmap](roadmap.md#stage-d-quality-of-life) in dependency order. Obtain explicit merge approval before merging. The [inventory decision](adr/0009-inventory-storage.md) remains proposed. Match client and host builds. Back up older worlds before testing because previous versions cannot reopen upgraded saves.
 
-**First inventory check.** Read the [pack rules](specs/09-field-pack.md), [shared storage checks](specs/08-shared-worlds.md), [FieldBag](../prototypes/libgdx/FieldBag.java), [PlayerPack](../prototypes/libgdx/PlayerPack.java) and [storage tests](../tests/StorageCheck.java). In disposable solo and two-seat worlds, move seven items, store three and keep four. Repeat after disconnecting with items held. Verify quantities and order after restart. Older packs serialize exactly 18 slots and chests store totals by material. Plan the save and host changes before changing capacity.
-
-**Crafting check.** In a disposable generator 11 expedition, open the pack, bench and campfire. Find a window, identify the missing glass and locate the sand recipe. Record the steps and compare them after F10 and F11. Inspect [ItemArt](../prototypes/libgdx/ItemArt.java) and the [recipe catalogs](../prototypes/libgdx/TripWorld.java). Cover solo and hosted play. Keep browsing free of inventory changes.
+**Player checks.** With disposable worlds, try moving seven items, storing three and keeping four using the keyboard and the mouse. In a fresh expedition find a window, follow glass to sand, then return to the same search. Evaluate tooltips while resizing and listen to footsteps and rainfall at different channel levels. Observe discoverability with a new player.
 
 **Merged - [Stage C world expansion](specs/22-world-expansion.md).** On 2026-12-15 PRs #71 through #74 merged in order. Main at `3ef5002` matched the tested navigation tree `9cad297` exactly. Use matching builds and a fresh world for the full generator 11 feature set. Intermediate drafts used different save layouts. See the [storage proposal](adr/0008-world-expansion.md).
 

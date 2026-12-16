@@ -50,9 +50,9 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage D quality of life
 
-On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. World management and volume adjustment follow. The capacities, shortcuts and recovery design below are proposals. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). Use one draft PR per feature and expand its criteria into a specification when development starts.
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). Each feature has a draft PR. Merge permission is pending.
 
-**Proposed delivery order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
+**Draft review order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
 
 ### F16 - Larger player inventory
 
@@ -66,7 +66,7 @@ The [field bag](../prototypes/libgdx/FieldBag.java) now has three rows of nine r
 
 [Implementation draft](specs/23-quality-of-life.md) available for review.
 
-Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) that selects a drawing material or swaps with the active hotbar slot. Use one interaction model for real item slots. Preserve [manual crafting](specs/09-field-pack.md) with clearly marked pattern previews.
+[Stack pickup](../prototypes/libgdx/PlayerPack.java) replaces the old brush and active-slot swap. Use one interaction model for real item slots. Preserve [manual crafting](specs/09-field-pack.md) with clearly marked pattern previews.
 
 | Action | Expected behavior |
 |---|---|
@@ -84,7 +84,7 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 [Implementation draft](specs/23-quality-of-life.md) available for review.
 
-[Storage](../prototypes/libgdx/TripWorld.java) currently records one total per material. The proposed chest shows a 3 by 9 grid above the player inventory, with the same controls and spacing. Allow more pages as needed so existing capacity is preserved. Hide page controls when one page suffices. Keep crafting controls out of the chest view.
+[Storage](../prototypes/libgdx/TripWorld.java) retains aggregate totals and records ordered slots. The chest shows a 3 by 9 grid above the player inventory, with the same controls and spacing. Allow more pages as needed so existing capacity is preserved. Hide page controls when one page suffices. Keep crafting controls out of the chest view.
 
 - **F18-AC1.** Give each stack a stable slot. Move, split, merge and swap within the chest and across both grids. Close and reopen to verify order and quantities. Holding a stack must survive changing pages. A full target must leave the excess on the pointer.
 - **F18-AC2.** Open a legacy chest holding 865 soil and another material. Preserve all 865 across 27 full stacks and one partial stack, plus the other material. Convert large totals without allocating an unbounded array. Repeat after interruption and reopening. Keep loose piles separate from chest migration.
@@ -103,7 +103,7 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 [Implementation draft](specs/23-quality-of-life.md) available for review.
 
-[PlayerPack](../prototypes/libgdx/PlayerPack.java) currently cycles through nine text rows per page and filters recipes by station. The new construction recipes added a third bench page. Replace that paging with a scrollable right-hand grid. Keep the inventory on the left and the selected recipe in the middle.
+[PlayerPack](../prototypes/libgdx/PlayerPack.java) replaces station-specific text pages with a scrollable right-hand grid. Keep the inventory on the left and the selected recipe in the middle.
 
 - **F10-AC1.** Open the pack in a new expedition. Browse all recipes supported by the world and mode, grouped by building, materials, tools and food. Show the output icon and quantity using [Cairloam item art](../prototypes/libgdx/ItemArt.java). Distinguish equipment upgrades and repairs even when their recipe has no material output. Keep alternate ways to make the same item accessible.
 - **F10-AC2.** From the hand grid, select a window and inspect the required bench, ingredients and owned counts. Inspect glass and see the campfire requirement. At the wrong station, show the requirement and disable crafting. Never copy a three-wide pattern into a two-wide grid.
@@ -141,7 +141,7 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 [Implementation draft](specs/23-quality-of-life.md) available for review.
 
-- **F15-AC1.** [Settings > Audio](specs/19-player-settings.md#audio-and-recovery) already provides master, effects and ambience in ten-point steps. Replace repeated increase and decrease clicks with labeled sliders, numeric percentages, mute and keyboard adjustment. Reuse existing preference keys, local gain rules and category reset.
+- **F15-AC1.** [Settings > Audio](specs/19-player-settings.md#audio-and-recovery) provides labeled sliders, numeric percentages, mute and keyboard adjustment for master, effects and ambience. Reuse existing preference keys, local gain rules and category reset.
 - **F15-AC2.** From the title and both pause menus, compare rainfall and footsteps while adjusting volume. Muting ambience should leave effects audible. Master mute silences both. Verify restart, missing audio hardware, failed settings writes and unchanged guest volume using [audio checks](../tests/MaterialAudioCheck.java) and a listening session.
 
 ## Future feature proposals

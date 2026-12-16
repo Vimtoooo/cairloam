@@ -38,11 +38,11 @@ def receive(peer, size):
     return bytes(data)
 
 
-def connect(stack, port, seat, characters=False, clock=False):
+def connect(stack, port, seat, characters=False, clock=False, protocol=2):
     deadline = time.monotonic() + 5
     while True:
         peer = loopback(port)
-        peer.sendall(bytes([255, 2, seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
+        peer.sendall(bytes([255, protocol, seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
             assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
@@ -293,6 +293,56 @@ def box_frame(peer, *args, **kwargs):
     stored = struct.unpack(">10i", receive(peer, 40)) if receive(peer, 1)[0] else None
     _, slots, _ = read_frame(peer)
     return (stored[0] if stored else None), slots
+
+
+def check_held_restart(stack, command, save):
+    storage_fixture(save, [bytes([1, 7]), bytes([2, 32])*18])
+    host, port = start_host(stack, command, save)
+    with loopback(port) as old:
+        old.sendall(bytes([255, 1, 65]))
+        try:
+            assert old.recv(1) == b"", "Old inventory client admitted"
+        except ConnectionResetError:
+            pass
+
+    def frame(peer, seat, identity=0, seq=0, slot=0, observed=0, held=0, right=False):
+        data = box_request(seat) + struct.pack(">iq", 0, identity)
+        if seq:
+            data = data[:1] + struct.pack(">i", seq) + data[5:]
+            data += struct.pack(">iHH?b", slot, observed, held, right, -1)
+        peer.sendall(data)
+        assert receive(peer, 1) == bytes([1])
+        box_id, page, pages = struct.unpack(">qii", receive(peer, 16))
+        assert page == 0 and pages == 1
+        chest = struct.unpack(">27H", receive(peer, 54))
+        totals = struct.unpack(">10i", receive(peer, 40))
+        assert totals[0] == sum(t & 255 for t in chest if t >> 8 == 1)
+        receive(peer, 2 * struct.calcsize(">?3d?i") + 11)
+        bag = struct.unpack(">36H", receive(peer, 72))
+        pointer, source, edits = struct.unpack(">Hii", receive(peer, 10))
+        assert edits == 0
+        return box_id, chest[0], bag, pointer
+
+    a, _ = connect(stack, port, 1, protocol=6)
+    cid, _, bag, _ = frame(a, 1)
+    assert bag[0] == 263
+    assert frame(a, 1, cid, 1, 0, 263)[3] == 263
+    for n in range(3):
+        _, stored, bag, pointer = frame(a, 1, cid, n+2, 36, 256+n if n else 0, 263-n, True)
+        assert stored == 257+n and pointer == 262-n and not any(bag)
+    a.shutdown(socket.SHUT_WR)
+    a, seq = connect(stack, port, 1, protocol=6)
+    assert seq == 4
+    expected = (cid, 259, (260,)+(0,)*35, 0)
+    assert frame(a, 1, cid, 4, 36, 259) == expected
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, _ = connect(stack, port, 2, protocol=6)
+    a, _ = connect(stack, port, 1, protocol=6)
+    assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
+    assert frame(a, 1) == expected
+    print("Held seven, stored three, recovered four through disconnect, retry and B-first restart.")
 
 
 def check_storage(stack, command, crash_command, folder):
@@ -556,6 +606,7 @@ def main():
         check_placement(stack, command, Path(folder) / "placement.save")
         check_crafting(stack, command, Path(folder) / "crafting.save")
         check_craft_limits(stack, command, Path(folder) / "limits.save")
+        check_held_restart(stack, command, Path(folder) / "held.save")
         check_storage(stack, command, [java, "-cp", runtime, "SharedSaveInterrupt"], folder)
         save = Path(folder) / "interrupted.save"
         crash, port = start_host(stack, [java, "-cp", runtime, "SharedSaveInterrupt"], save)

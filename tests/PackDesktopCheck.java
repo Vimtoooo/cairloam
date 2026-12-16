@@ -193,6 +193,11 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 w.bag.add(TripWorld.AMBER,1);
             }
             case 54 -> { click(252,218); button=Input.Buttons.RIGHT; }
+            case 55 -> choose(TripWorld.TORCH);
+            case 56 -> { click(187,140); button=-1; }
+            case 57 -> click(187,140);
+            case 58 -> { click(187,140); button=-1; }
+            case 59 -> key=Input.Keys.ESCAPE;
         }
         if (frame==19) { w.x=-12.5; w.y=7; } // Separate the bench from the earlier placed soil.
         if (frame==26) w.x=-12.5;
@@ -243,8 +248,12 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 SupplyPreview.check(true,false);
                 capture("torch-made.png");
             }
-            case 54 -> {
-                SupplyPreview.check();
+            case 54 -> SupplyPreview.check();
+            case 55 -> check(w.bag.amount==1 && w.bag.held==TripWorld.TORCH,"Drag start");
+            case 56 -> check(w.bag.kind[31]==TripWorld.TORCH && w.bag.amount==0,"Drag release once");
+            case 58 -> check(w.bag.kind[31]==0 && w.bag.amount==1,"Click release stays held");
+            case 59 -> {
+                check(game.pack.open && w.bag.kind[31]==TripWorld.TORCH && w.bag.amount==0,"Cancel before close");
                 Gdx.app.exit();
             }
         }
