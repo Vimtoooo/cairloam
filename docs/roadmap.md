@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**Current work · [Stage C world expansion](specs/22-world-expansion.md).** Review the cumulative drafts in order from F5 through F8. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**Current work · [Stage D quality of life](#stage-d-quality-of-life).** Planning only. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -48,9 +48,87 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. The six merges reproduced the tested meals tree.
 
+## Stage D quality of life
+
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. World management and volume adjustment follow. The capacities, shortcuts and recovery design below are proposals. No gameplay implementation is included. Use one draft PR per feature and expand its criteria into a specification when development starts.
+
+**Proposed delivery order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
+
+### F16 - Larger player inventory
+
+The [field bag](../prototypes/libgdx/FieldBag.java) currently has nine reserve slots and nine hotbar slots. Propose three rows of nine reserve slots plus the existing hotbar, for 36 slots total. Keep the stack limit at 32 to isolate the capacity change.
+
+- **F16-AC1.** Open the pack. Show a compact, quiet panel with original pixel icons, legible bottom-right counts, a clear selected slot and a small gap above the hotbar. Keep the hotbar in the same position when a chest or crafting station opens. Reserve room on the right for F10. Check small windows, resizing and keyboard focus.
+- **F16-AC2.** Load old solo and shared saves with all 18 slots occupied. Preserve the hotbar, active selection, original reserve order, quantities and tool condition. Start the extra 18 slots empty. Version the inventory encoding in saves and network messages together. Refuse incompatible clients before inventory data is read. Reopen with both seats in reverse order.
+- **F16-AC3.** Fill the last new slot, then attempt to mine or craft with no room. Preserve ingredients, terrain and tool wear. Recheck old overflow recovery in the [pack tests](../tests/FieldBagCheck.java).
+
+### F17 - Pick up, drag and split stacks
+
+Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) that selects a drawing material or swaps with the active hotbar slot. Use one interaction model for real item slots. Preserve [manual crafting](specs/09-field-pack.md) with clearly marked pattern previews.
+
+| Action | Expected behavior |
+|---|---|
+| Left-click a stack | Immediately lift the entire stack. Its slot appears empty. The icon and count follow the pointer until placed. |
+| Left-click a destination or drag and release over it | Place into an empty slot, merge matching items up to 32 or swap with a different stack. Keep any remainder or displaced stack on the pointer. A release on the original slot after a simple click leaves the stack held. |
+| Right-click a stack with an empty pointer | Pick up half rounded up. Picking up from seven leaves three and holds four. |
+| Right-click while holding items | Place one in an empty or matching slot. A full or incompatible target changes nothing. |
+| Click outside or cancel | Never silently discard items. An outside click keeps the stack held. Esc cancels the held move before closing the panel. |
+
+- **F17-AC1.** Move seven items using both click-to-pick and press-drag-release. Repeat with a half stack, place one, then merge into a stack of 31. Check the exact pointer and slot counts after each action. Verify a drag never also triggers a second click or a world action.
+- **F17-AC2.** A manual pattern cell shows a preview of the held material. Return the held stack before taking a result. Right-click an empty-handed pattern cell to clear it. A recipe preview cannot become a free item. Keep the existing rule that only taking a valid result consumes ingredients.
+- **F17-AC3.** Test Esc, panel close, focus loss, death, disconnect, save and interrupted publication while holding a stack. Preserve completed placements. Return the remainder once to its source or another valid slot. If space runs out, persist a recoverable held stack for that player. Never silently delete, duplicate or drop it. Verify the total across pack, chest and pointer before and after recovery.
+
+### F18 - Chest layout and shared transfers
+
+[Storage](../prototypes/libgdx/TripWorld.java) currently records one total per material. The proposed chest shows a 3 by 9 grid above the player inventory, with the same controls and spacing. Allow more pages as needed so existing capacity is preserved. Hide page controls when one page suffices. Keep crafting controls out of the chest view.
+
+- **F18-AC1.** Give each stack a stable slot. Move, split, merge and swap within the chest and across both grids. Close and reopen to verify order and quantities. Holding a stack must survive changing pages. A full target must leave the excess on the pointer.
+- **F18-AC2.** Open a legacy chest holding 865 soil and another material. Preserve all 865 across 27 full stacks and one partial stack, plus the other material. Convert large totals without allocating an unbounded array. Repeat after interruption and reopening. Keep loose piles separate from chest migration.
+- **F18-AC3.** Extend the [shared storage checks](specs/08-shared-worlds.md). The host validates the seat, chest identity, reach, slot contents and operation sequence. Two players picking up the last stack must receive exactly one stack between them. Reconcile rejected moves immediately. Disconnect the holder, replace an empty chest and replay a stale request. Verify neither seat loses items or changes the replacement chest.
+
+### F19 - Optional inventory shortcuts
+
+- **F19-AC1.** With an empty pointer, Shift-click to transfer between chest and pack, or between reserve and hotbar when no chest is open. Fill matching stacks first and leave excess in the source. Hover and press 1 through 9 to swap with that hotbar slot. Suppress shortcuts in text fields.
+- **F19-AC2.** Offer a compact controls hint and keyboard equivalents for pickup, split, place and cancel. Verify a new player can move seven items, store three and keep four without reading a guide.
+
+**Later experiments.** Consider right-drag to place one per visited slot, left-drag to distribute evenly, double-click to gather matching items up to the stack limit, and an optional sort button that leaves the hotbar and pinned slots alone. Evaluate recipe favorites and a deposit-matching action after observing players. Keep the default view uncluttered.
+
+### F10 - Visual recipe browser
+
+[PlayerPack](../prototypes/libgdx/PlayerPack.java) currently cycles through nine text rows per page and filters recipes by station. The new construction recipes added a third bench page. Replace that paging with a scrollable right-hand grid. Keep the inventory on the left and the selected recipe in the middle.
+
+- **F10-AC1.** Open the pack in a new expedition. Browse all recipes supported by the world and mode, grouped by building, materials, tools and food. Show the output icon and quantity using [Cairloam item art](../prototypes/libgdx/ItemArt.java). Distinguish equipment upgrades and repairs even when their recipe has no material output. Keep alternate ways to make the same item accessible.
+- **F10-AC2.** From the hand grid, select a window and inspect the required bench, ingredients and owned counts. Inspect glass and see the campfire requirement. At the wrong station, show the requirement and disable crafting. Never copy a three-wide pattern into a two-wide grid.
+- **F10-AC3.** At the right station, selecting a pattern previews it. Taking the result consumes ingredients once. Preserve manual patterns, full-pack rejection, tool wear and host validation. Keep older worlds and solo-only recipes within their existing rules. Verify the [marker journey](../tests/TrailMarkerDesktopCheck.java) by recipe identity instead of page number.
+
+### F11 - Instant item names
+
+- **F11-AC1.** Hover over a pack, belt, storage, equipment, recipe, ingredient, grid or result icon. Show its name beside the pointer on the first rendered frame. Moving to a different item updates the name immediately. Empty space and closing the panel clear it.
+- **F11-AC2.** Show the same detail on keyboard focus. At small and large window sizes, keep the tooltip inside the viewport and clear of the hovered icon. Check quantity, missing counts and tool condition where relevant. Reuse the existing [ingredient preview](specs/09-field-pack.md#ingredient-preview). Test via [PixelCheck](../tests/PixelCheck.java) and [PackDesktopCheck](../tests/PackDesktopCheck.java).
+
+### F12 - Recipe discovery
+
+- **F12-AC1.** Search by name or ingredient, select a category or filter to craftable recipes. Show how to obtain a selected item and what uses it. Follow sand to glass to a window, then go back without losing the search or scroll position.
+- **F12-AC2.** Clear a search with no matches. Verify the full list returns. Typing in search must not move the player or trigger shortcuts. Recompute availability after a craft or shared inventory update. Browsing must never send a craft request.
+
+### F13 - World details and rename
+
+- **F13-AC1.** Add Manage beside each eligible solo and locally hosted world in the [picker](../prototypes/libgdx/HomeDesktop.java). Show name, seed, mode and last played. Rename one of two same-name worlds through [WorldLibrary](../prototypes/libgdx/WorldLibrary.java) by updating its metadata atomically. Reopen and verify Continue, progress, waypoints and the other world are unchanged.
+- **F13-AC2.** Reject blank names and report failed writes without losing the original. Keep seed, generator, mode and folder identity fixed. Show why guests, active sessions, legacy loose files or damaged entries cannot be edited. Review further editable fields with the owner before expanding scope.
+
+### F14 - Recoverable world deletion
+
+- **F14-AC1.** Select Delete, show the exact name, mode and seed, and default to Cancel. Confirming moves only that managed world into a recoverable trash area. Remove stale Continue references. Restore and verify both seat inventories, terrain and maps. Permanent purge is outside this proposal.
+- **F14-AC2.** Use disposable worlds only. Simulate a lock, interrupted move, invalid path and restore collision. Refuse links and paths outside managed storage. Preserve existing worlds and offer recovery without overwriting another entry. Cover the [home checks](../prototypes/libgdx/check_home.py).
+
+### F15 - Volume controls
+
+- **F15-AC1.** [Settings > Audio](specs/19-player-settings.md#audio-and-recovery) already provides master, effects and ambience in ten-point steps. Replace repeated increase and decrease clicks with labeled sliders, numeric percentages, mute and keyboard adjustment. Reuse existing preference keys, local gain rules and category reset.
+- **F15-AC2.** From the title and both pause menus, compare rainfall and footsteps while adjusting volume. Muting ambience should leave effects audible. Master mute silences both. Verify restart, missing audio hardware, failed settings writes and unchanged guest volume using [audio checks](../tests/MaterialAudioCheck.java) and a listening session.
+
 ## Future feature proposals
 
-Requested for handoff on 2026-12-13. Each row is a proposed player outcome and first acceptance check. These rows do not advance phases. Choose one outcome after reviewing human evidence and confirming product scope with the owner. Keep feature PRs separate and follow the [merge rule](../AGENTS.md#delivery-loop).
+The 2026-12-13 proposals below have merged. Use their checks for regression and playtesting. Keep feature PRs separate and follow the [merge rule](../AGENTS.md#delivery-loop).
 
 | Stage | ID and feature | Proposed first check |
 |---|---|---|
@@ -59,10 +137,10 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
 | B · Survival | [F3 · Food production](specs/21-survival.md) | Merged. Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
 | B · Survival | [F4 · Passive animals](specs/21-survival.md) | Merged. Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
-| C · World | F5 · Dynamic water | [In review](specs/22-world-expansion.md). Test transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
-| C · World | F6 · Expanded weather | [In review](specs/22-world-expansion.md). Compare storm timing and wild vegetation fires. Protect all player placements. Check cover and the transition back to clear skies. |
-| C · World | F7 · Building pieces | [In review](specs/22-world-expansion.md). Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
-| C · World | F8 · Navigation | [In review](specs/22-world-expansion.md). Explore independently, place a waypoint and share a copy. Verify the other seat sees only the shared pin in unexplored territory after reopening. |
+| C · World | F5 · Dynamic water | [Merged](specs/22-world-expansion.md). Test transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
+| C · World | F6 · Expanded weather | [Merged](specs/22-world-expansion.md). Compare storm timing and wild vegetation fires. Protect all player placements. Check cover and the transition back to clear skies. |
+| C · World | F7 · Building pieces | [Merged](specs/22-world-expansion.md). Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
+| C · World | F8 · Navigation | [Merged](specs/22-world-expansion.md). Explore independently, place a waypoint and share a copy. Verify the other seat sees only the shared pin in unexplored territory after reopening. |
 
 Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. The [current state](state.md#recommended-order) lists the same sequence.
 
