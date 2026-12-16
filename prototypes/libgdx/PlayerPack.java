@@ -222,7 +222,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -351,6 +351,24 @@ final class PlayerPack {
             grid[y*edge+x]=r.rows[y][x];
     }
     private boolean lockMode;
+    private int depositBefore=-1;
+    private long depositUntil;
+
+    private int reserveCount(FieldBag bag) {
+        int sum=0;
+        for (int i=FieldBag.QUICK;i<FieldBag.SIZE;i++) sum+=bag.quantity[i];
+        return sum;
+    }
+
+    private boolean canDeposit(TripWorld w) {
+        int[] totals=w.boxes.get(container);
+        if (totals==null || w.bag.amount!=0) return false;
+        for (int i=FieldBag.QUICK;i<FieldBag.SIZE;i++) {
+            int count=totals[w.bag.kind[i]];
+            if (!w.bag.locked(i) && count>0 && count<Integer.MAX_VALUE) return true;
+        }
+        return false;
+    }
 
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
@@ -380,6 +398,13 @@ final class PlayerPack {
         }
         if (inside(x,y,storage(w)?500:317,storage(w)?184:247,64,26)) {
             if (w.bag.amount==0) submit(w,-3,false,SharedMining.SORT);
+            return;
+        }
+        if (storage(w) && inside(x,y,575,184,168,26)) {
+            if (canDeposit(w)) {
+                depositBefore=reserveCount(w.bag);
+                submit(w,-3,false,SharedMining.DEPOSIT);
+            }
             return;
         }
         if (lockMode && target>=0 && target<FieldBag.SIZE) {
@@ -587,6 +612,15 @@ final class PlayerPack {
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
                 text(b,f,"Right-click for half or place one",x+202,y+274,MUTED);
+                box(b,x+387,y+184,168,26,INK);
+                text(b,f,"Deposit Matching",x+400,y+203,canDeposit(w) ? GOLD : MUTED);
+                if (depositBefore>=0 && move==null) {
+                    int count=Math.max(0,depositBefore-reserveCount(w.bag));
+                    feedback="Deposited "+count+(count==1 ? " item" : " items");
+                    depositUntil=System.nanoTime()+2_500_000_000L;
+                    depositBefore=-1;
+                }
+                if (System.nanoTime()<depositUntil) text(b,f,feedback,x+202,y+108,ENOUGH);
                 if (pages>1) {
                     text(b,f,"< Prev",x+202,y+248,chestPage>0 ? GOLD : MUTED);
                     text(b,f,(chestPage+1)+" / "+pages,x+279,y+248,CREAM);

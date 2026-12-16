@@ -65,19 +65,37 @@ final class TripWorld {
             }
         }
 
+        int depositMatching(FieldBag bag) {
+            if (bag.amount!=0) return 0;
+            int moved=0;
+            for (int i=FieldBag.QUICK;i<FieldBag.SIZE;i++) {
+                if (bag.locked(i) || totals[bag.kind[i]]==0) continue;
+                int before=bag.quantity[i];
+                store(bag,i);
+                moved+=before-bag.quantity[i];
+            }
+            return moved;
+        }
+
         void store(FieldBag bag,int slot) {
-            if (bag.kind[slot]==0 || bag.amount!=0) return;
-            bag.move(slot,false);
-            // Examine run boundaries only. All interior slots have the same count.
-            for (int pass=0;pass<2 && bag.amount>0;pass++) {
-                for (long i:new ArrayList<>(runs.keySet())) {
-                    int token=get(i);
-                    if (pass==0 ? token>>>8==bag.held && (token&255)<32 : token==0)
-                        move(bag,i,false);
-                    if (bag.amount==0) break;
+            int k=bag.kind[slot];
+            if (k==0 || bag.amount!=0) return;
+            int left=Math.min(bag.quantity[slot],Integer.MAX_VALUE-totals[k]);
+            // Consume adjacent partial stacks in a run before looking for an empty slot.
+            for (int pass=0;pass<2 && left>0;pass++) {
+                for (long start:new ArrayList<>(runs.keySet())) {
+                    for (long i=start;left>0 && i<27L*Integer.MAX_VALUE-27;i++) {
+                        int token=get(i), count=token&255;
+                        if (pass==0 ? token>>>8!=k || count==FieldBag.LIMIT : token!=0) break;
+                        int add=Math.min(left,FieldBag.LIMIT-count);
+                        put(i,k*256+count+add);
+                        bag.quantity[slot]-=add;
+                        left-=add;
+                    }
+                    if (left==0) break;
                 }
             }
-            if (bag.amount>0) bag.move(slot,false);
+            if (bag.quantity[slot]==0) bag.kind[slot]=0;
         }
 
         void move(FieldBag bag,long i,boolean right) {

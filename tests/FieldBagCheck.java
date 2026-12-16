@@ -41,6 +41,19 @@ public final class FieldBagCheck {
         remote.move(cursor,0,false);
         remote.collect(cursor);
         check(cursor.amount==11 && remote.totals[1]==0,"Same chest across compressed pages");
+        var stores=new TripWorld.Chest(new int[34]);
+        var pack=new FieldBag();
+        for (int i:new int[]{0,9,10,11}) { pack.kind[i]=i==11 ? 2 : 1; pack.quantity[i]=7; }
+        pack.locks=1L<<10;
+        check(stores.depositMatching(pack)==0,"Empty chest accepted material");
+        stores.put(27,287); stores.put(28,287);
+        check(stores.depositMatching(pack)==7 && stores.get(27)==288 && stores.get(28)==288 && stores.get(0)==261
+            && pack.token(0)==263 && pack.token(10)==263 && pack.token(11)==519,"Deposit boundaries");
+        var maxCounts=new int[34];
+        maxCounts[1]=Integer.MAX_VALUE-1;
+        var huge=new TripWorld.Chest(maxCounts);
+        pack.locks=0;
+        check(huge.depositMatching(pack)==1 && huge.runs.size()==3 && pack.token(10)==262,"Compressed chest saturation");
         var pointer=new FieldBag();
         pointer.add(TripWorld.SOIL,7);
         pointer.move(0,true);
