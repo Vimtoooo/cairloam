@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage D quality of life](#stage-d-quality-of-life) merged.** Run the [player checks](state.md#recommended-order) before selecting the next stage. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage D quality of life](#stage-d-quality-of-life) merged.** Keep the [player checks](state.md#recommended-order) open during Stage E. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -47,6 +47,16 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 ### Stage B verification
 
 Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. The six merges reproduced the tested meals tree.
+
+## Stage E
+
+On 2026-12-16 the owner approved all ten features in [the implementation plan](specs/25-stage-e.md). The [state design](adr/0010-stage-e-state.md) is proposed. These features are planned. No gameplay PR is open yet.
+
+| Group | Implementation order | Playable check |
+|---|---|---|
+| E1 Survival foundations | F27 beds, F28 furnaces, F29 tools, F30 armor | Bind separate beds, sleep together, refine ore and equip gear. |
+| E2 World expansion | F31 biomes, F32 structures, F33 creatures, difficulty presets and custom world rules | Explore a new region, find a ruin, meet wildlife and recover after danger. |
+| E3 Long-term progression | F34 farming, F35 decoration, F36 achievements | Irrigate a garden, furnish camp and reopen a personal journal. |
 
 ## Stage D quality of life
 
