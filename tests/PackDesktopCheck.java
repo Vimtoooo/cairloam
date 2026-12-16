@@ -34,7 +34,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             (proxy, method, args) -> switch (method.getName()) {
                 case "isKeyJustPressed", "isKeyPressed" -> args[0].equals(key);
                 case "isButtonPressed" -> (game.pack==null || !game.pack.open) ? args[0].equals(button)
-                    : (frame>=62 && frame<=64 && args[0].equals(Input.Buttons.LEFT)
+                    : ((frame>=62 && frame<=64 || frame>=81 && frame<=83) && args[0].equals(Input.Buttons.LEFT)
                     || frame>=67 && frame<=69 && args[0].equals(Input.Buttons.RIGHT));
                 case "isButtonJustPressed" -> args[0].equals(button);
                 case "justTouched" -> button >= 0;
@@ -62,9 +62,10 @@ public class PackDesktopCheck extends ApplicationAdapter {
 
     public void resize(int width,int height) { game.resize(width,height); }
 
-    private void click(float x, float y) {
+    private void click(float x, float y) { clickPanel(x+(x>=230 ? 188 : 0),y); }
+    private void clickPanel(float x,float y) {
         float scale = Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
-        mouseX = Math.round(Gdx.graphics.getWidth()/2f + (x+(x>=230 ? 188 : 0)-405)*scale);
+        mouseX = Math.round(Gdx.graphics.getWidth()/2f + (x-405)*scale);
         mouseY = Math.round(Gdx.graphics.getHeight()/2f - (y-177)*scale);
         button = Input.Buttons.LEFT;
     }
@@ -218,10 +219,21 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 58 -> { click(187,140); button=-1; }
             case 71 -> {
                 w.bag.recover();
+                game.pack.prefs.settingsPath=folder.resolve("settings.properties");
                 int i=game.pack.reveal(w,TripWorld.Recipe.CUT);
                 click(468+i%4*39,228-i/4*39);
             }
             case 72 -> click(264,30);
+            case 73 -> { click(30,34); button=-1; key=Input.Keys.U; }
+            case 74 -> pattern(TripWorld.Recipe.TABLE);
+            case 75 -> click(369,261);
+            case 76,77 -> click(460,24);
+            case 78 -> { click(30,218); button=-1; key=Input.Keys.L; }
+            case 79 -> clickPanel(349,259);
+            case 80 -> click(30,34);
+            case 81 -> click(245,218);
+            case 82 -> { click(284,218); button=-1; }
+            case 83 -> key=Input.Keys.ESCAPE;
             case 59 -> key=Input.Keys.ESCAPE;
             case 60 -> {
                 w.bag.copyFrom(new FieldBag());
@@ -257,7 +269,19 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 29 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==0,"Repair");
             case 31 -> check(w.bag.count(TripWorld.BOX)==1 && w.bag.count(TripWorld.MASONRY)==0,"Storage recipe");
             case 35 -> check(game.pack.open && w.tile(game.pack.container)==TripWorld.BOX,"Open storage");
-            case 36 -> { check(w.grazerPhase!=beforePhase,"Storage froze"); check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
+            case 36 -> {
+                check(w.grazerPhase!=beforePhase,"Storage froze");
+                check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half");
+                capture("storage.png");
+                key=Input.Keys.U; button=-1; renderAction();
+                check(game.pack.usesOnly && game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"Chest uses");
+                key=-1; clickPanel(655,26); renderAction();
+                check(!game.pack.usesOnly && game.pack.container!=null,"Chest return");
+                w.bag.kind[35]=1; w.bag.quantity[35]=5;
+                clickPanel(621,194); renderAction();
+                check(w.bag.token(35)==0 && w.boxes.get(game.pack.container)[1]==7,"Deposit action");
+                w.chest(game.pack.container).put(0,258);
+            }
             case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
             case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
             case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");
@@ -307,9 +331,22 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 72 -> {
                 check(game.pack.recipes(w).equals(java.util.List.of(TripWorld.Recipe.CUT)),"Favorite variant filter");
                 var fresh=new PlayerSettings();
-                fresh.read(game.pack.prefs.properties());
+                try { fresh.read(WorldLibrary.read(folder.resolve("settings.properties"))); }
+                catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
                 check(fresh.favorites.equals(java.util.Set.of(TripWorld.Recipe.CUT.id)),"Device preferences");
                 capture("favorites.png");
+            }
+            case 73 -> check(game.pack.usesOnly && game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"U on soil");
+            case 74 -> capture("uses.png");
+            case 75 -> check(game.pack.recipes(w).isEmpty(),"Workbench has no direct uses");
+            case 76 -> check(game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"Restore soil uses");
+            case 77 -> check(game.pack.favoritesOnly && !game.pack.usesOnly,"Restore favorites");
+            case 78 -> check(w.bag.locked(9),"Lock hovered slot");
+            case 79 -> {
+                check(w.bag.token(9)==257 && w.bag.token(10)==258 && w.bag.token(11)==0,"Sort around lock");
+            }
+            case 83 -> {
+                check(game.pack.open && !w.bag.staged() && w.bag.amount==4,"Escape committed or recovered preview");
                 Gdx.app.exit();
             }
         }
