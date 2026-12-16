@@ -49,6 +49,22 @@ final class TripWorld {
             if (i>0 && get(i-1)==token) runs.remove(i);
             if (after==token) runs.remove(i+1);
         }
+        void collect(FieldBag bag) {
+            if (bag.amount==0 || bag.source!=FieldBag.SIZE) return;
+            // Walk compressed runs by quantity, visiting at most 31 matching slots.
+            for (int n=1;n<=FieldBag.LIMIT && bag.amount<FieldBag.LIMIT;n++) {
+                int token=bag.held*256+n;
+                for (long start:new ArrayList<>(runs.keySet())) {
+                    for (long i=start;get(i)==token && bag.amount<FieldBag.LIMIT;i++) {
+                        int take=Math.min(n,FieldBag.LIMIT-bag.amount);
+                        put(i,take==n ? 0 : token-take);
+                        bag.amount+=take;
+                    }
+                    if (bag.amount==FieldBag.LIMIT) return;
+                }
+            }
+        }
+
         void store(FieldBag bag,int slot) {
             if (bag.kind[slot]==0 || bag.amount!=0) return;
             bag.move(slot,false);

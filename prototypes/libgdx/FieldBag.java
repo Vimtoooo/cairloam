@@ -93,6 +93,19 @@ final class FieldBag {
         };
     }
 
+    void collect(int from) {
+        if (from<0 || from>=SIZE || locked(from) || source!=from || amount==0) return;
+        for (int n=1;n<=LIMIT && amount<LIMIT;n++) {
+            for (int i=0;i<SIZE && amount<LIMIT;i++) {
+                if (locked(i) || kind[i]!=held || quantity[i]!=n) continue;
+                int take=Math.min(n,LIMIT-amount);
+                amount+=take;
+                quantity[i]-=take;
+                if (quantity[i]==0) kind[i]=0;
+            }
+        }
+    }
+
     void sortReserve() {
         if (amount!=0) return;
         var counts=new java.util.TreeMap<Integer,Integer>(java.util.Comparator
