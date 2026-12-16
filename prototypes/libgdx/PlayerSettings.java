@@ -81,7 +81,13 @@ final class PlayerSettings {
         values.keySet().removeIf(option->option.group==group);
     }
 
+    final Set<String> favorites=new TreeSet<>();
+    java.nio.file.Path settingsPath;
+
     String read(Properties props) {
+        favorites.clear();
+        for (String key:props.getProperty("recipePins","").split(","))
+            if (key.matches("[bh][0-9]+(_[a-z0-9]+)+")) favorites.add(key);
         values.clear();
         var warnings=new ArrayList<String>();
         for (var option:Option.values()) {
@@ -100,6 +106,7 @@ final class PlayerSettings {
         var result=new Properties();
         for (var option:Option.values())
             result.setProperty(option.key,option.step==0?Boolean.toString(enabled(option)):Double.toString(value(option)));
+        if (!favorites.isEmpty()) result.setProperty("recipePins",String.join(",",favorites));
         return result;
     }
 }

@@ -216,6 +216,12 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 56 -> { click(187,140); button=-1; }
             case 57 -> click(187,140);
             case 58 -> { click(187,140); button=-1; }
+            case 71 -> {
+                w.bag.recover();
+                int i=game.pack.reveal(w,TripWorld.Recipe.CUT);
+                click(468+i%4*39,228-i/4*39);
+            }
+            case 72 -> click(264,30);
             case 59 -> key=Input.Keys.ESCAPE;
             case 60 -> {
                 w.bag.copyFrom(new FieldBag());
@@ -296,6 +302,14 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 65 -> check(w.bag.amount==1 && w.bag.quantity[9]==2 && w.bag.quantity[10]==2 && w.bag.quantity[11]==2,"Even drag");
             case 70 -> {
                 check(w.bag.amount==4 && w.bag.quantity[9]==1 && w.bag.quantity[10]==1 && w.bag.quantity[11]==1,"Right drag");
+            }
+            case 71 -> check(game.pack.recipes(w).get(0)==TripWorld.Recipe.CUT,"Pinned first");
+            case 72 -> {
+                check(game.pack.recipes(w).equals(java.util.List.of(TripWorld.Recipe.CUT)),"Favorite variant filter");
+                var fresh=new PlayerSettings();
+                fresh.read(game.pack.prefs.properties());
+                check(fresh.favorites.equals(java.util.Set.of(TripWorld.Recipe.CUT.id)),"Device preferences");
+                capture("favorites.png");
                 Gdx.app.exit();
             }
         }

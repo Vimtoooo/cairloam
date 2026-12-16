@@ -731,7 +731,7 @@ final class TripWorld {
             return List.copyOf(patterns);
         }
 
-        final String title, purpose;
+        final String title, purpose, id;
         final int output, amount;
         final boolean bench;
         final int[][] rows;
@@ -749,6 +749,13 @@ final class TripWorld {
         private Recipe(String title,int output,boolean bench,String purpose,int[][] rows,int amount) {
             if (amount<1 || amount>FieldBag.LIMIT) throw new IllegalArgumentException("Invalid output count");
             this.amount=amount;
+            // Numeric material and pattern identity survives renaming, reordering and balance changes.
+            StringBuilder key=new StringBuilder(bench ? "b" : "h").append(output);
+            for (int[] row:rows) {
+                key.append('_');
+                for (int k:row) key.append(Integer.toString(k,36));
+            }
+            id=key.toString();
             this.title=title; this.output=output; this.bench=bench; this.purpose=purpose; this.rows=rows;
             for (int[] row : rows) for (int kind : row) if (kind!=0) cost[kind]++;
         }
@@ -770,6 +777,8 @@ final class TripWorld {
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.addAll(building);
+            var ids=new HashSet<String>();
+            for (var r:recipes) if (!ids.add(r.id)) throw new IllegalArgumentException("Duplicate recipe "+r.id);
             return List.copyOf(recipes);
         }
 

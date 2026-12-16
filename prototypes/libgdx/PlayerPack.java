@@ -168,23 +168,23 @@ final class PlayerPack {
     private static final int W=810, H=354, STEP=39;
     private final int[] grid=new int[9];
     private int scroll, category=-1, related;
-    boolean typing, craftable;
+    boolean typing, craftable, favoritesOnly;
     String query="";
-    private record History(String query,int category,boolean craftable,int scroll,int related,TripWorld.Recipe recipe,int[] grid) {}
+    private record History(String query,int category,boolean craftable,boolean favoritesOnly,int scroll,int related,TripWorld.Recipe recipe,int[] grid) {}
     private final java.util.Deque<History> history=new java.util.ArrayDeque<>();
     private final java.util.Map<Target,Integer> ingredients=new java.util.LinkedHashMap<>();
 
     private void clearFilters() {
-        scroll=0; related=0; query=""; category=-1; craftable=false; typing=false;
+        scroll=0; related=0; query=""; category=-1; craftable=false; favoritesOnly=false; typing=false;
     }
     void inspect(int kind) {
-        history.push(new History(query,category,craftable,scroll,related,selected,grid.clone()));
+        history.push(new History(query,category,craftable,favoritesOnly,scroll,related,selected,grid.clone()));
         clearFilters(); related=kind;
     }
     void back() {
         if (history.isEmpty()) return;
         var h=history.pop();
-        query=h.query; category=h.category; craftable=h.craftable; scroll=h.scroll;
+        query=h.query; category=h.category; craftable=h.craftable; favoritesOnly=h.favoritesOnly; scroll=h.scroll;
         related=h.related; selected=h.recipe; System.arraycopy(h.grid,0,grid,0,grid.length);
     }
     boolean textInput() {
@@ -194,6 +194,7 @@ final class PlayerPack {
         return !Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
     }
     private boolean accepts(TripWorld w,TripWorld.Recipe r) {
+        if (favoritesOnly && !prefs.favorites.contains(r.id)) return false;
         if (category>=0 && category!=group(r)) return false;
         if (craftable && (!available(w,r) || !r.blockedReason(w).isEmpty() || w.bag.amount!=0)) return false;
         if (related!=0 && r.output!=related && r.cost[related]==0) return false;
@@ -296,7 +297,8 @@ final class PlayerPack {
     private static final String[] GROUPS={"Building","Materials","Tools","Food"};
     java.util.List<TripWorld.Recipe> recipes(TripWorld w) {
         var list=patterns().stream().filter(r->supported(w,r) && accepts(w,r))
-            .sorted(java.util.Comparator.comparingInt(PlayerPack::group)).toList();
+            .sorted(java.util.Comparator.comparing((TripWorld.Recipe r)->!prefs.favorites.contains(r.id))
+                .thenComparingInt(PlayerPack::group)).toList();
         scroll=Math.clamp(scroll,0,Math.max(0,(list.size()+3)/4-4));
         return list;
     }
@@ -350,6 +352,15 @@ final class PlayerPack {
         for (int y=0;y<r.rows.length;y++) for (int x=0;x<r.rows[y].length;x++)
             grid[y*edge+x]=r.rows[y][x];
     }
+    private void pin(TripWorld.Recipe r) {
+        if (!prefs.favorites.add(r.id)) prefs.favorites.remove(r.id);
+        scroll=0;
+        if (prefs.settingsPath!=null) {
+            try { WorldLibrary.write(prefs.settingsPath,prefs.properties()); }
+            catch (java.io.IOException ex) { feedback="Favorites saved for this session only"; }
+        }
+    }
+
     private boolean lockMode;
     private int depositBefore=-1;
     private long depositUntil;
@@ -379,6 +390,8 @@ final class PlayerPack {
         feedback="";
         typing=false;
         if (!storage(w)) {
+            if (inside(x,y,422,18,141,28)) { favoritesOnly=!favoritesOnly; scroll=0; return; }
+            if (inside(x,y,392,89,25,25) && selected!=null && !w.bag.staged()) { pin(selected); return; }
             if (inside(x,y,627,282,131,26)) { typing=true; return; }
             if (inside(x,y,758,282,35,26)) { clearFilters(); history.clear(); return; }
             if (inside(x,y,627,245,94,32)) { category=(category+2)%5-1; scroll=0; return; }
@@ -448,7 +461,9 @@ final class PlayerPack {
         var list=recipes(w);
         for (int i=0;i<16 && i+4*scroll<list.size();i++) {
             if (inside(x,y,439+i%4*STEP,199-i/4*STEP,36,36)) {
-                preview(w,list.get(i+4*scroll));
+                var option=list.get(i+4*scroll);
+                if (inside(x,y,439+i%4*STEP+22,199-i/4*STEP+22,14,14)) pin(option);
+                else preview(w,option);
                 return;
             }
         }
@@ -464,6 +479,18 @@ final class PlayerPack {
     private void text(SpriteBatch b, BitmapFont f, String value, float x, float y, int color) {
         f.getColor().set(color); f.draw(b,value,x,y);
     }
+    private void star(SpriteBatch b,float x,float y,TripWorld.Recipe r) {
+        int color=prefs.favorites.contains(r.id) ? GOLD : MUTED;
+        box(b,x,y,14,14,INK);
+        for (int j=0;j<5;j++) {
+            double angle=Math.PI/2+j*2*Math.PI/5;
+            for (int d=0;d<=5;d++) {
+                float side=d<3 ? 4 : d<5 ? 2 : 1;
+                box(b,x+7+(float)Math.cos(angle)*d-side/2,y+7+(float)Math.sin(angle)*d-side/2,side,side,color);
+            }
+        }
+    }
+
     private void icon(SpriteBatch b, int slot, float x, float y, float size) {
         b.setColor(Color.WHITE); b.draw(slot<0 ? tools[-slot] : icons[slot],x,y,size,size);
     }
@@ -658,6 +685,7 @@ final class PlayerPack {
                     int gx=439+i%4*STEP, gy=199-i/4*STEP;
                     targets.add(new Target(x+gx,y+gy,36,36,option.title+"  x"+option.amount));
                     slot(b,f,x+gx,y+gy,art(option),option.output==0 ? 0 : option.amount,option==r);
+                    star(b,x+gx+22,y+gy+22,option);
                     if (option==TripWorld.Recipe.SHARPEN || option==TripWorld.Recipe.REPAIR)
                         text(b,f,"+",x+gx+23,y+gy+16,GOLD);
                     if (related!=0) text(b,f,option.output==related ? "+" : "-",x+gx+3,y+gy+34,GOLD);
@@ -674,6 +702,9 @@ final class PlayerPack {
                 if (selected!=null && !manual && r!=null && r.output!=0) text(b,f,"?",x+202,y+151,GOLD);
                 text(b,f,r==null ? "Crafting" : r.title,x+234,y+108,CREAM);
                 if (!why.isEmpty()) text(b,f,why,x+234,y+88,MUTED);
+                if (selected!=null && !manual) star(b,x+209,y+94,selected);
+                box(b,x+234,y+18,141,28,favoritesOnly ? GOLD : INK);
+                text(b,f,favoritesOnly ? "Favorites only" : "Show favorites",x+244,y+39,favoritesOnly ? INK : GOLD);
                 if (manual) text(b,f,"Return ingredients",x+234,y+69,GOLD);
                 else if (ready) text(b,f,"Click result to take",x+234,y+88,GOLD);
                 String hint=feedback.isEmpty() ? (w.bag.amount==0 ? "Shift-click moves   1-9 swaps   Tab focus" : "Esc to return stack") : feedback;
