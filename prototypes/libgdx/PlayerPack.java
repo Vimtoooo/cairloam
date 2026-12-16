@@ -24,7 +24,28 @@ final class PlayerPack {
 
     private final boolean shared;
     PlayerSettings prefs=new PlayerSettings();
-    int pendingSwap = -1;
+    SharedMining.Move move;
+    private int drag=-1;
+
+    void submit(TripWorld w,int i,boolean right) {
+        var op=new SharedMining.Move(i,i<0 ? 0 : w.bag.token(i),w.bag.pointer(),right);
+        if (shared) move=op;
+        else op.apply(w);
+    }
+
+    void cancel(TripWorld w) {
+        drag=-1;
+        if (w.bag.amount>0) submit(w,-1,false);
+    }
+
+    void release(TripWorld w) {
+        if (drag<0 || Gdx.input.isButtonPressed(com.badlogic.gdx.Input.Buttons.LEFT)) return;
+        int from=drag; drag=-1;
+        if (w.bag.amount==0) return;
+        float x=Gdx.input.getX()/scale-left(), y=height-Gdx.input.getY()/scale-bottom();
+        for (int i=0;i<FieldBag.SIZE;i++)
+            if (i!=from && inside(x,y,sx(i),sy(i),36,36)) { submit(w,i,false); return; }
+    }
     SharedMining.Transfer pendingTransfer;
     TripWorld.Recipe pendingRecipe;
 
@@ -133,12 +154,9 @@ final class PlayerPack {
                 }
                 w.depositSlot(w.lastIntent+1,container,i,right);
                 w.selectSlot(w.hand);
-            } else if (right) {
-                if (shared) { pendingSwap=i; return; }
-                w.bag.swap(i,w.hand); w.selectSlot(w.hand); brush=w.selected;
             } else {
-                brush=k;
-                if (i<FieldBag.QUICK) w.selectSlot(i);
+                drag=!right && w.bag.amount==0 && k!=0 ? i : -1;
+                submit(w,i,right);
             }
             return;
         }
@@ -158,7 +176,8 @@ final class PlayerPack {
         }
         int edge=bench(w) ? 3 : 2;
         for (int i=0;i<edge*edge;i++) if (inside(x,y,234+i%edge*STEP,205-i/edge*STEP,36,36)) {
-            grid[i]=right ? 0 : brush;
+            if (w.bag.amount!=0) grid[i]=w.bag.held;
+            else if (right) grid[i]=0;
             return;
         }
         if (inside(x,y,439,258,165,22)) {
@@ -172,7 +191,7 @@ final class PlayerPack {
             if (inside(x,y,439,235-row*22,165,21)) { stencil(r,edge); return; }
             row++;
         }
-        if (!right && inside(x,y,232,63,192,48)) {
+        if (!right && w.bag.amount==0 && inside(x,y,232,63,192,48)) {
             var r=match(w,edge);
             if (r!=null) {
                 if (r.blockedReason(w).isEmpty()) {
@@ -322,7 +341,7 @@ final class PlayerPack {
                     String why=r.blockedReason(w);
                     text(b,f,why.isEmpty() ? (r.cooking() ? "Cook and take" : "Take result") : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
                 } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
-                String hint=feedback.isEmpty() ? (brush==0 ? "Right-click: belt swap" : "Drawing: "+TripWorld.BLOCK_NAMES[brush]) : feedback;
+                String hint=feedback.isEmpty() ? (w.bag.amount==0 ? "Click to lift    Right-click for half" : "Esc to return stack") : feedback;
                 text(b,f,hint,x-170,y+102,MUTED);
             }
             int tool=ItemArt.tool(w);
@@ -332,6 +351,8 @@ final class PlayerPack {
             }
             text(b,f,detail,x+(tool!=0 && detail.equals(equipment) ? 420 : 390),y+41,CREAM);
         }
+        if (open && w.bag.amount>0)
+            slot(b,f,Gdx.input.getX()/scale+6,height-Gdx.input.getY()/scale-38,w.bag.held,w.bag.amount,true);
         b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
     }
 

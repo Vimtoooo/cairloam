@@ -5,6 +5,52 @@ final class FieldBag {
     static final int QUICK = 9, LEGACY = 18, SIZE = 36, LIMIT = 32;
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
+    int held, amount, source=-1;
+
+    // A slot token contains its kind and count. Zero denotes an empty slot.
+    int token(int i) { return kind[i]*256+quantity[i]; }
+    int pointer() { return held*256+amount; }
+
+    int exchange(int slot,int token,boolean right) {
+        int k=token>>>8, q=token&255;
+        if (amount==0) {
+            if (q==0) return 0;
+            source=slot; held=k; amount=right ? (q+1)/2 : q;
+            q-=amount;
+        } else if (k==0 || k==held) {
+            int n=Math.min(right ? 1 : amount,LIMIT-q);
+            k=held; q+=n; amount-=n;
+            if (amount==0) { held=0; source=-1; }
+        } else if (!right) {
+            int displaced=pointer();
+            held=k; amount=q; source=slot;
+            return displaced;
+        }
+        return q==0 ? 0 : k*256+q;
+    }
+
+    void move(int i,boolean right) {
+        int result=exchange(i,token(i),right);
+        kind[i]=result>>>8; quantity[i]=result&255;
+    }
+
+    void recover() {
+        if (amount==0) return;
+        if (source>=0 && source<SIZE && (kind[source]==0 || kind[source]==held)) move(source,false);
+        if (amount>0) amount-=add(held,amount);
+        if (amount==0) { held=0; source=-1; }
+    }
+
+    void writePointer(DataOutput out) throws IOException {
+        out.writeShort(pointer()); out.writeInt(source);
+    }
+
+    void readPointer(DataInput in) throws IOException {
+        held=in.readUnsignedByte(); amount=in.readUnsignedByte(); source=in.readInt();
+        if (held>=TripWorld.BLOCK_NAMES.length || amount>LIMIT || (held==0)!=(amount==0)
+                || source < -1 || (amount==0 && source!=-1)) throw new IOException("Invalid held stack");
+    }
+
     int count(int material) {
         int total = 0;
         for (int i=0;i<SIZE;i++) if (kind[i]==material) total += quantity[i];
@@ -48,6 +94,7 @@ final class FieldBag {
     }
 
     void copyFrom(FieldBag other) {
+        held=other.held; amount=other.amount; source=other.source;
         System.arraycopy(other.kind,0,kind,0,SIZE);
         System.arraycopy(other.quantity,0,quantity,0,SIZE);
     }

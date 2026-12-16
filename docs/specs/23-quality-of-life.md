@@ -11,3 +11,11 @@ The [roadmap](../roadmap.md#stage-d-quality-of-life) defines the acceptance IDs.
 Run the replay and shared scripts under prototypes/libgdx after packaging. FieldBagCheck covers capacity and overflow. StrataCheck removes the new slots before deriving old formats. Shared fixtures keep their original byte width.
 
 F16 replay and packaged shared suites passed, including restart, interrupted publication and legacy pack expansion. Visual review pending.
+
+## F17 Held stacks
+
+- **F17-AC1.** Lift seven, split four, place one and merge. Only a release over a different real slot completes a drag.
+- **F17-AC2.** Draw with a held stack and return it before taking a result. Right-click with an empty pointer clears a preview.
+- **F17-AC3.** Interrupt a move. Return remaining items once, preserving any excess in the seat checkpoint (solo 15, shared 0x434D350C).
+
+Replay and shared checks passed, including direct odd-split and repeated cancellation assertions. Focus and drag still need a player check.

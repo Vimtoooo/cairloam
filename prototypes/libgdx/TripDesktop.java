@@ -202,6 +202,10 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
+            if (pack.open && world.bag.amount!=0) {
+                pack.cancel(world);
+                if (escape) return;
+            }
             pack.resetPattern();
             pack.container = null;
             dig.cancel();
@@ -212,6 +216,7 @@ public final class TripDesktop extends ApplicationAdapter {
         for (int slot = 1; slot <= FieldBag.QUICK; slot++)
             if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selectSlot(slot-1);
         if (pack.open) {
+            pack.release(world);
             boolean half = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
             if (half || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) pack.click(world,Gdx.input.getX(),Gdx.input.getY(),half);
             return;

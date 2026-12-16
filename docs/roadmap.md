@@ -64,6 +64,8 @@ The [field bag](../prototypes/libgdx/FieldBag.java) now has three rows of nine r
 
 ### F17 - Pick up, drag and split stacks
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) that selects a drawing material or swaps with the active hotbar slot. Use one interaction model for real item slots. Preserve [manual crafting](specs/09-field-pack.md) with clearly marked pattern previews.
 
 | Action | Expected behavior |
