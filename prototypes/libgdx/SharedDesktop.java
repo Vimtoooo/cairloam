@@ -214,7 +214,7 @@ class SharedDesktop extends ApplicationAdapter {
             revision++;
         }
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
-        if (world.version>=TripWorld.EXPANSION) world.runoff.read(in,world);
+        if (world.version>=TripWorld.EXPANSION) { world.runoff.read(in,world); world.storm.read(in,world); }
         if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
             leaveContainer();
     }
@@ -319,11 +319,12 @@ class SharedDesktop extends ApplicationAdapter {
         grazer.position(world);
         models.render(grazer.model);
         meadowView.draw(models,world);
+        dust.weather=prefs.enabled(PlayerSettings.Option.PARTICLES) && !prefs.enabled(PlayerSettings.Option.REDUCED);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         if (!pack.open) dig.draw(models);
         models.end();
-        if (sky!=null) sky.precipitation(hud,world);
+        if (sky!=null) sky.precipitation(hud,world,prefs);
         if (!pack.open && disconnected==null) hands.draw(world,terrain.atlas(),models);
         hud.setProjectionMatrix(projection);
         hud.begin();

@@ -60,7 +60,7 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | B · Survival | [F3 · Food production](specs/21-survival.md) | In review. Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
 | B · Survival | [F4 · Passive animals](specs/21-survival.md) | In review. Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
 | C · World | F5 · Dynamic water | [In review](specs/22-world-expansion.md). Test transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
-| C · World | F6 · Expanded weather | Compare storm, fog and lightning timing for both clients. Confirm gameplay effects with the owner before adding hazards. Check cover and the transition back to clear skies. |
+| C · World | F6 · Expanded weather | [In review](specs/22-world-expansion.md). Compare storm timing and wild vegetation fires. Protect all player placements. Check cover and the transition back to clear skies. |
 | C · World | F7 · Building pieces | Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
 | C · World | F8 · Navigation | Explore, mark a landmark, place a waypoint and return after reopening. Verify unexplored terrain stays hidden. Decide map sharing before adding shared persistence. |
 

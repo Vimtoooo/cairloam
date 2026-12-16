@@ -9,3 +9,13 @@ On 2026-12-14 the owner approved four cumulative draft PRs. Use generator 11 wit
 - F5-AC3. Inspect a stream from above and underwater. Check translucent surfaces, ripples and spray at a landing. Swim, dive and climb ashore.
 
 The offline desktop package and StageCCheck passed the solo waterfall, save, drain and refill scenario. Visual review remains open.
+
+## F6 weather
+
+The owner chose storm damage and fires restricted to natural vegetation on 2026-12-14.
+
+- F6-AC1. Compare two seats at the same clock. Rain, nighttime storms and morning fog follow seed and time. A roof prevents sprint loss and strike damage. Exposed players near impact can lose one heart.
+- F6-AC2. Save an active fire. Reopen and check spread up to two neighbors deep, bounded to 24 cells. Ordinary rain and adjacent water put fires out. Heavy storms can leave isolated embers until fuel burns. Replaced wood, crops and storage must survive.
+- F6-AC3. Check delayed thunder with ambience muted, fog visibility and flash intensity at zero. Reduced motion disables moving rain and flashes. Settings never prevent damage.
+
+StageCCheck passed exposure, shelter, active fire recovery, wild wood removal, replanted wood protection, rain and crop safety. The [rendered shared regression](../../prototypes/libgdx/check_shared.py) passed on F5 including rejoin and restart.

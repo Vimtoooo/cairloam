@@ -211,7 +211,11 @@ public final class TripDesktop extends ApplicationAdapter {
         accumulator += Math.min(.1, Gdx.graphics.getDeltaTime());
         int previousHealth = world.health;
         while (accumulator >= 1.0/60) {
-            if (exploration) world.advanceClock();
+            if (exploration) {
+                world.advanceClock();
+                for (var c:world.storm.burned) terrain.refresh(c);
+                world.storm.burned.clear();
+            }
             world.playerStep(forward,right,yaw,key(Input.Keys.CONTROL_LEFT),key(Input.Keys.SHIFT_LEFT),key(Input.Keys.SPACE));
             audio.step(1,world.stepSound,world,true);
             accumulator -= 1.0/60;
@@ -298,11 +302,12 @@ public final class TripDesktop extends ApplicationAdapter {
             models.render(grazer.model);
         }
         meadowView.draw(models,world);
+        dust.weather=prefs.enabled(PlayerSettings.Option.PARTICLES) && !prefs.enabled(PlayerSettings.Option.REDUCED);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
         if (!pack.open) dig.draw(models);
         models.end();
-        if (sky!=null) sky.precipitation(hud,world);
+        if (sky!=null) sky.precipitation(hud,world,prefs);
     }
 
     private void drawStatus() {

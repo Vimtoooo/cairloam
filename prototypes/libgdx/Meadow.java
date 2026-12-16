@@ -107,6 +107,7 @@ final class Meadow {
             return true;
         }
         if (w.bag.add(patch.kind,1)!=1) return false;
+        w.storm.fires.remove(c);
         patches.put(c,new Patch(patch.kind,ticks+7200));
         w.selectSlot(w.hand);
         return true;
