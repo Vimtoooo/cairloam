@@ -34,6 +34,7 @@ class SharedDesktop extends ApplicationAdapter {
     private SpriteBatch hud;
     private NightWatch watch;
     WorldDust dust;
+    final FieldMap map=new FieldMap();
     final MeadowView3D meadowView=new MeadowView3D();
     final Dig dig=new Dig();
     final Ambience ambience=new Ambience();
@@ -94,6 +95,8 @@ class SharedDesktop extends ApplicationAdapter {
 
     enum Interaction { LOOK, MINE, PLACE, EAT, HUNT }
 
+    Survey.Command command;
+
     void exchange(int keys, Interaction action) throws IOException {
         float dx = (float)(Math.cos(yaw)*Math.cos(pitch));
         float dy = (float)Math.sin(pitch);
@@ -120,7 +123,8 @@ class SharedDesktop extends ApplicationAdapter {
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
         boolean plant=gather && !world.meadow.patches.containsKey(ray.cell());
         int frame;
-        if (box) frame=SharedMining.BOX_FRAME;
+        if (command!=null) frame=SharedMining.MAP_FRAME;
+        else if (box) frame=SharedMining.BOX_FRAME;
         else if (craft) frame=SharedMining.CRAFT_FRAME;
         else if (swap) frame=SharedMining.SWAP_FRAME;
         else if (plant) frame=SharedMining.PLANT_FRAME;
@@ -133,14 +137,15 @@ class SharedDesktop extends ApplicationAdapter {
             case LOOK -> SharedMining.EDIT_FRAME;
         };
         out.writeByte(frame);
-        out.writeInt(frame==SharedMining.HUNT_FRAME || frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
+        out.writeInt(command!=null || frame==SharedMining.HUNT_FRAME || frame==SharedMining.EAT_FRAME || transfer || craft || swap || ray != null ? ++lastIntent : 0);
         out.writeByte(keys);
         out.writeDouble(yaw); out.writeDouble(pitch);
         out.writeInt(revision);
         int hand = pendingBelt < 0 ? world.hand : pendingBelt;
         out.writeByte(pendingBelt);
         pendingBelt = -1;
-        if (frame==SharedMining.HUNT_FRAME) out.writeByte(world.meadow.targetId(world,yaw,pitch));
+        if (command!=null) { command.write(out); command=null; }
+        else if (frame==SharedMining.HUNT_FRAME) out.writeByte(world.meadow.targetId(world,yaw,pitch));
         else if (box) {
             var cell = pack.container;
             out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
@@ -214,7 +219,8 @@ class SharedDesktop extends ApplicationAdapter {
             revision++;
         }
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
-        if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world); }
+        if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
+            world.survey.read(in,world); world.survey.notice=in.readUTF(); }
         if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
             leaveContainer();
     }
@@ -229,6 +235,16 @@ class SharedDesktop extends ApplicationAdapter {
 
     private void input() {
         if (disconnected != null) return;
+        if (!pack.open && map.input(world,true)) {
+            command=map.pending;
+            map.pending=null;
+            if (command!=null || System.nanoTime()>=nextPoll) {
+                idleFrame();
+                nextPoll=System.nanoTime()+33_333_333L;
+                if (disconnected!=null) map.open=false;
+            }
+            return;
+        }
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             leaveContainer();
@@ -347,7 +363,11 @@ class SharedDesktop extends ApplicationAdapter {
             font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
-        pack.draw(hud,font,world);
+        if (!map.open) pack.draw(hud,font,world);
+        if (!pack.open) {
+            hud.setProjectionMatrix(projection);
+            map.draw(hud,font,pack.pixel,world,yaw,true);
+        }
     }
 
     public void resize(int width, int height) {

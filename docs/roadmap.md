@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**Current work · [Stage B survival](specs/21-survival.md).** F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60.
+**Current work · [Stage C world expansion](specs/22-world-expansion.md).** Review the cumulative drafts in order from F5 through F8. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -46,7 +46,7 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 ### Stage B verification
 
-Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. The six drafts target main directly. Review and merge them in order so each diff narrows as its dependencies land.
+Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. The six merges reproduced the tested meals tree.
 
 ## Future feature proposals
 
@@ -57,12 +57,12 @@ Requested for handoff on 2026-12-13. Each row is a proposed player outcome and f
 | A · Polish | [F9 · Player settings](specs/19-player-settings.md) | Merged with camera, motion, HUD and audio controls. Open Settings from the title or either pause menu, change local preferences and resume the same session. |
 | A · Polish | [F1 · Mining depth](specs/20-mining-depth.md) | Verified face cracks, tool timing, dull picks, sharpening and per-seat wear. Belt and pack feedback checked. Merged and verified. Playtest maintenance costs and mining feel. |
 | A · Polish | F2 · Audio settings | Implemented in F9. Adjust master, ambience and effects independently. Reopen settings after restart. Muting ambience leaves footsteps audible. Preserve play without an audio device. |
-| B · Survival | [F3 · Food production](specs/21-survival.md) | In review. Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
-| B · Survival | [F4 · Passive animals](specs/21-survival.md) | In review. Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
+| B · Survival | [F3 · Food production](specs/21-survival.md) | Merged. Forage berries and mushrooms, plant a crop and cook a meal at a campfire. Save and reopen mid-growth. Verify one harvest, ingredient cost and replenishment against the greens baseline. |
+| B · Survival | [F4 · Passive animals](specs/21-survival.md) | Merged. Hunt roaming animals for food. Verify one meat reward per animal, campfire cooking and recovery after restart. |
 | C · World | F5 · Dynamic water | [In review](specs/22-world-expansion.md). Test transparent water and waterfalls, then dam a channel across a chunk edge. Verify drainage, visibility and recovery from both seats. |
 | C · World | F6 · Expanded weather | [In review](specs/22-world-expansion.md). Compare storm timing and wild vegetation fires. Protect all player placements. Check cover and the transition back to clear skies. |
 | C · World | F7 · Building pieces | [In review](specs/22-world-expansion.md). Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
-| C · World | F8 · Navigation | Explore, mark a landmark, place a waypoint and return after reopening. Verify unexplored terrain stays hidden. Decide map sharing before adding shared persistence. |
+| C · World | F8 · Navigation | [In review](specs/22-world-expansion.md). Explore independently, place a waypoint and share a copy. Verify the other seat sees only the shared pin in unexplored territory after reopening. |
 
 Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. The [current state](state.md#recommended-order) lists the same sequence.
 

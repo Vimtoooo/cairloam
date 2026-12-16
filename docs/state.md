@@ -4,7 +4,9 @@
 
 **Merged - [Stage B survival](specs/21-survival.md).** PRs #65 through #70 merged in order on 2026-12-14. Main at d1b8104 matched the meals tree 432ed02. Food balance and discovery still need player feedback.
 
-**In review - [Stage C](specs/22-world-expansion.md).** F5 water, F6 weather and F7 building pieces. Next implement F8 navigation. Use matching generator 11 builds and disposable worlds. Each draft targets main and includes preceding dependencies. Wait for separate merge permission.
+**In review - [Stage C](specs/22-world-expansion.md).** Review water, weather, construction and navigation in order. Each draft targets main and includes its predecessors. Use the navigation branch for the full playtest. Start a disposable generator 11 world with matching clients. Each intermediate draft extends the save and network layout, so keep draft worlds separate. The [storage proposal](adr/0008-world-expansion.md) awaits review. Wait for separate owner approval before merging.
+
+**Next check.** On 2026-12-15 the desktop, recovery, map privacy and benchmark checks passed. Try a dam and doorway at a chunk edge, then share a pin with a player who has never visited it. Compare shelter, thunder delay and visibility during a storm. Record any stalls with large waterways or builds.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
@@ -27,7 +29,7 @@
 
 ## Recommended order
 
-The owner requested the following [future backlog](roadmap.md#future-feature-proposals) on 2026-12-13. These are proposals for the next agent. Start by reviewing stabilization observations and confirming scope. Write detailed criteria only for the next approved iteration.
+The owner requested the following [backlog](roadmap.md#future-feature-proposals) on 2026-12-13. Stages A and B merged. Stage C is ready for review. Collect player feedback before proposing further work.
 
 1. **A · Polish.** Playtest mining feel, sharpening discovery and maintenance cost.
 2. **B · Survival.** F3 foraging, crops and campfire cooking. F4 roaming animals, hunting and meat as food.
