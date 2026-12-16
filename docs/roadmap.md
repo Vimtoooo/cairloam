@@ -50,7 +50,7 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage D quality of life
 
-On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). The owner approved PRs #76 through #86 on 2026-12-16. All merged in order. Continue with [F20 through F26](specs/24-inventory-actions.md).
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). The owner approved PRs #76 through #86 on 2026-12-16. All merged in order. [F20 through F26](specs/24-inventory-actions.md) are in review in numerical order.
 
 **Merged order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
 
@@ -97,7 +97,7 @@ The [field bag](../prototypes/libgdx/FieldBag.java) now has three rows of nine r
 - **F19-AC1.** With an empty pointer, Shift-click to transfer between chest and pack, or between reserve and hotbar when no chest is open. Fill matching stacks first and leave excess in the source. Hover and press 1 through 9 to swap with that hotbar slot. Suppress shortcuts in text fields.
 - **F19-AC2.** Offer a compact controls hint and keyboard equivalents for pickup, split, place and cancel. Verify a new player can move seven items, store three and keep four without reading a guide.
 
-**Later experiments.** Consider right-drag to place one per visited slot, left-drag to distribute evenly, double-click to gather matching items up to the stack limit, and an optional sort button that leaves the hotbar and pinned slots alone. Evaluate recipe favorites and a deposit-matching action after observing players. Keep the default view uncluttered.
+**Follow-up, 2026-12-16.** The owner promoted these experiments to [inventory actions](specs/24-inventory-actions.md). Review protected positions, sorting, collection, drag distribution, quick deposit, favorites and ingredient uses together.
 
 ### F10 - Visual recipe browser
 

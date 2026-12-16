@@ -1,6 +1,6 @@
 # Current state
 
-**Stage D inventory expansion, 2026-12-16.** The owner approved the [seven features](specs/24-inventory-actions.md). Start with F20 protected positions. Use matching builds and disposable worlds. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
+**Stage D inventory expansion, 2026-12-16.** The owner approved the [seven features](specs/24-inventory-actions.md). Review the seven draft branches in F20 to F26 order. Verify the complete stack before seeking merge approval. F26 also fixes same-frame pointer placement in the guest cooking path. Use matching builds and disposable worlds. Solo format 18 and shared 0x434D350F are forward upgrades. Earlier builds cannot reopen upgraded saves. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 
 **Merged Stage D.** The owner approved #76 through #86 on 2026-12-16. All eleven merged in order. The fetched main tree at `b8c70d3` exactly matched the reviewed `ad99159` including [live crafting](specs/23-quality-of-life.md#inventory-follow-up).
 
