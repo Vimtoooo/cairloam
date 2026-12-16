@@ -17,6 +17,7 @@ final class TripWorld {
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
     static final int ROAST=26;
+    Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
@@ -109,6 +110,7 @@ final class TripWorld {
 
     void advanceClock(TripWorld first,TripWorld second) {
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
+        if (version>=EXPANSION) runoff.tick(this);
         timeOfDay=(timeOfDay+1)%DAY;
     }
 
@@ -140,7 +142,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, CURRENT = HOMESTEAD;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CURRENT = EXPANSION;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -253,6 +255,7 @@ final class TripWorld {
     }
 
     void setTile(Cell c, int kind) {
+        if (version>=EXPANSION) runoff.edit(c,kind);
         if (kind!=SOIL) meadow.patches.remove(c);
         if (kind == generatedTile(c)) edits.remove(c);
         else edits.put(c, kind);
@@ -297,10 +300,11 @@ final class TripWorld {
     // Full sources refill naturally. An opened channel carries water up to six cells
     // from a source. Search upstream only through excavations, never through a dam.
     boolean water(int bx,int by,int bz) {
-        if (version<WATERWAYS || Math.abs(bz)<6 || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
+        if (version<WATERWAYS || (version<EXPANSION && Math.abs(bz)<6) || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
         if (edits.isEmpty() && by<=height(bx,bz)) return false;
         var pos=new Cell(bx,by,bz);
         if (source(pos)) return true;
+        if (version>=EXPANSION) return runoff.wet.contains(pos);
         if (!Objects.equals(edits.get(pos),0)) return false;
         var seen=new HashSet<Cell>();
         var queue=new ArrayDeque<Cell>();
@@ -321,7 +325,8 @@ final class TripWorld {
     }
 
     private static final int[][] UPSTREAM={{0,1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
-    private boolean source(Cell c) {
+    boolean source(Cell c) {
+        if (Math.abs(c.z)<6 || c.y>6) return false;
         var col=landscape.at(c.x,c.z);
         return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake")) && tile(c)==0;
     }
@@ -895,6 +900,7 @@ final class TripWorld {
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
+            if (version>=EXPANSION) runoff.write(out);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -995,6 +1001,7 @@ final class TripWorld {
             if (format>=12) readFood(in);
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
+            if (version>=EXPANSION) runoff.read(in,this);
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             crouched = blocked(x, y, z, 1.8);

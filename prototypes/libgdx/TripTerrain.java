@@ -39,6 +39,15 @@ final class TripTerrain {
     }
 
     void stream() {
+        if (!world.runoff.dirty.isEmpty()) {
+            var touched=new HashSet<Column>();
+            for (var c:world.runoff.dirty)
+                for (var n:NORMALS) touched.add(column(c.x()+n[0],c.z()+n[2]));
+            world.runoff.dirty.clear();
+            touched.forEach(pending::remove);
+            touched.retainAll(loaded.keySet());
+            for (var key:touched) publish(prepare(key));
+        }
         var current = column(TripWorld.floor(world.x), TripWorld.floor(world.z));
         if (!current.equals(center)) plan(current);
         int budget = world.version == 1 ? incoming.size() : 1;
@@ -121,6 +130,7 @@ final class TripTerrain {
         int attributes = PixelAtlas.ATTRIBUTES;
         var material = atlas().material;
         var part = builder.part("terrain", GL20.GL_TRIANGLES, attributes, material);
+        var water=new ArrayList<TripWorld.Cell>();
         int faces = 0, partNumber = 0;
         for (int x = key.x * meshEdge; x < (key.x+1) * meshEdge; x++)
             for (int z = key.z * meshEdge; z < (key.z+1) * meshEdge; z++)
@@ -128,6 +138,10 @@ final class TripTerrain {
                     int kind = tile(light,x,y,z);
                     if (kind == 0) {
                         if (y<=6 && world.water(x,y,z)) {
+                            if (world.version>=TripWorld.EXPANSION) {
+                                water.add(new TripWorld.Cell(x,y,z));
+                                continue;
+                            }
                             if (faces+6>8192) {
                                 part=builder.part("water-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
                                 faces=0;
@@ -177,6 +191,18 @@ final class TripTerrain {
                         }
                     }
                 }
+        if (!water.isEmpty()) {
+            var liquid=material.copy();
+            liquid.set(new com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute(.62f),
+                new com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute(GL20.GL_LEQUAL,false),
+                com.badlogic.gdx.graphics.g3d.attributes.IntAttribute.createCullFace(GL20.GL_NONE));
+            part=builder.part("stream",GL20.GL_TRIANGLES,attributes,liquid);
+            for (var c:water) for (var n:NORMALS) {
+                int nx=c.x()+n[0],ny=c.y()+n[1],nz=c.z()+n[2];
+                if (tile(light,nx,ny,nz)==0 && !world.water(nx,ny,nz))
+                    face(part,c.x(),c.y(),c.z(),0,n,light.encoded(nx,ny,nz));
+            }
+        }
         var mesh=new ModelInstance(builder.end());
         if (light!=null) mesh.userData=light.interior(key.x*meshEdge,key.z*meshEdge,meshEdge);
         return new Build(key, requested, mesh);

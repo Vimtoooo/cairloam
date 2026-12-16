@@ -45,7 +45,7 @@ final class WorldDust {
                 new Material(TextureAttribute.createDiffuse(sheet)));
             int tile=k==TripWorld.TORCH ? 1 : k==TripWorld.LEAVES ? 2 : 0;
             part.setUVRange(tile*.25f,0,(tile+1)*.25f,1);
-            part.setColor(new Color(k==TripWorld.TORCH ? 0xffce52ff : PlayerPack.MATERIAL[k]));
+            part.setColor(new Color(k==0 ? 0xb3efffff : k==TripWorld.TORCH ? 0xffce52ff : PlayerPack.MATERIAL[k]));
             part.rect(-.5f,-.5f,0,.5f,-.5f,0,.5f,.5f,0,-.5f,.5f,0,0,0,1);
             shapes[k]=new ModelInstance(builder.end());
         }
@@ -70,6 +70,15 @@ final class WorldDust {
     }
 
     private void ambient(TripWorld w) {
+        int spray=0;
+        for (var c:w.runoff.wet) {
+            if (Math.abs(c.x()-w.x)>16 || Math.abs(c.z()-w.z)>16 ||
+                !w.water(c.x(),c.y()+1,c.z()) || w.tile(new TripWorld.Cell(c.x(),c.y()-1,c.z()))==0) continue;
+            float angle=w.timeOfDay*.4f+spray;
+            spawn(0,c.x()+.5f,c.y()+.55f,c.z()+.5f,.48f,8,.09f)
+                .velocity.set(2*(float)Math.cos(angle),2,2*(float)Math.sin(angle));
+            if (++spray==4) break;
+        }
         // Visit a slice of the local volume each time, independent of the number of edits.
         for (int i=0;i<110;i++) {
             scan=(scan+137)%1210;

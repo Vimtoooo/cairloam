@@ -126,9 +126,11 @@ final class ExpeditionSky {
             uniform vec2 u_twilight;
             uniform float u_modelLight;
             varying vec3 lit;
+            varying vec3 position;
             void main() {
                 #ifdef diffuseTextureFlag
                 uv=a_texCoord0;
+                position=a_position;
                 #endif
                 gl_Position = u_projViewTrans * u_worldTrans * vec4(a_position,1.0);
                 float code = u_modelLight + floor((1.0-a_color.a)*%1$d.0+0.5);
@@ -144,15 +146,19 @@ final class ExpeditionSky {
             """,BlockLight.MAX_CODE,BlockLight.RADIX,BlockLight.RANGE);
         config.fragmentShader="""
             varying vec3 lit;
+            varying vec3 position;
             #ifdef diffuseTextureFlag
             varying vec2 uv;
             uniform sampler2D u_diffuseTexture;
+            uniform float u_flow;
             #endif
             void main() {
                 #ifdef diffuseTextureFlag
                 vec4 texel=texture2D(u_diffuseTexture,uv);
                 if (texel.a<0.5) discard;
-                gl_FragColor=vec4(lit*texel.rgb,1.0);
+                float wave=step(.94,sin(position.x*4.0+position.z*2.0-position.y*9.0-u_flow));
+                float liquid=step(0.0,u_flow);
+                gl_FragColor=vec4(lit*texel.rgb+vec3(.16*wave*liquid),1.0-.38*liquid);
                 #else
                 gl_FragColor=vec4(lit,1.0);
                 #endif
@@ -166,6 +172,8 @@ final class ExpeditionSky {
                         program.setUniformf("u_twilight",darkness,warmth);
                     }
                     @Override public void render(Renderable model,Attributes attributes) {
+                        if (program.hasUniform("u_flow"))
+                            program.setUniformf("u_flow",model.meshPart.id.equals("stream") ? terrain.world.timeOfDay*.07f : -1f);
                         program.setUniformf("u_modelLight",(float)terrain.modelLight(model));
                         super.render(model,attributes);
                     }

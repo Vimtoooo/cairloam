@@ -63,6 +63,7 @@ final class SharedSave implements AutoCloseable {
             players[0].writeStacks(out,players[0].boxes);
             if (players[0].version>=TripWorld.WATERWAYS) for (var w:players) w.writeFood(out);
             if (players[0].version>=TripWorld.HOMESTEAD) players[0].meadow.write(out);
+            if (players[0].version>=TripWorld.EXPANSION) players[0].runoff.write(out);
             out.flush();
             file.getFD().sync();
         }
@@ -120,6 +121,7 @@ final class SharedSave implements AutoCloseable {
                     throw new IOException("Missing shared box contents");
             if (format>=FOOD) for (var w:players) w.readFood(in);
             if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
+            if (world.version>=TripWorld.EXPANSION) world.runoff.read(in,world);
             if (in.read() != -1) throw new IOException("Trailing shared session data");
         }
     }
