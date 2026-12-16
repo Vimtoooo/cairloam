@@ -109,6 +109,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F11 - Instant item names
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 - **F11-AC1.** Hover over a pack, belt, storage, equipment, recipe, ingredient, grid or result icon. Show its name beside the pointer on the first rendered frame. Moving to a different item updates the name immediately. Empty space and closing the panel clear it.
 - **F11-AC2.** Show the same detail on keyboard focus. At small and large window sizes, keep the tooltip inside the viewport and clear of the hovered icon. Check quantity, missing counts and tool condition where relevant. Reuse the existing [ingredient preview](specs/09-field-pack.md#ingredient-preview). Test via [PixelCheck](../tests/PixelCheck.java) and [PackDesktopCheck](../tests/PackDesktopCheck.java).
 
