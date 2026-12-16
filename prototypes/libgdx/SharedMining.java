@@ -55,19 +55,69 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5;
-    record Move(int slot,int observed,int pointer,boolean right,int shortcut) {
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6;
+    record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
+        Move(int slot,int observed,int pointer,boolean right,int shortcut) {
+            this(slot,observed,pointer,right,shortcut,Map.of());
+        }
         Move(int slot,int observed,int pointer,boolean right) { this(slot,observed,pointer,right,-1); }
         static Move read(DataInput in) throws IOException {
-            return new Move(in.readInt(),in.readUnsignedShort(),in.readUnsignedShort(),in.readBoolean(),in.readByte());
+            int slot=in.readInt(), observed=in.readUnsignedShort(), pointer=in.readUnsignedShort();
+            boolean right=in.readBoolean();
+            int shortcut=in.readByte();
+            if (shortcut!=DISTRIBUTE) return new Move(slot,observed,pointer,right,shortcut);
+            int n=in.readUnsignedByte();
+            if (n==0 || n>FieldBag.LIMIT) throw new IOException("Invalid distribution size");
+            var targets=new LinkedHashMap<Integer,Integer>();
+            for (int j=0;j<n;j++)
+                if (targets.put(in.readUnsignedByte(),in.readUnsignedShort())!=null)
+                    throw new IOException("Repeated distribution slot");
+            return new Move(slot,observed,pointer,right,shortcut,targets);
         }
         void write(DataOutput out) throws IOException {
             out.writeInt(slot); out.writeShort(observed); out.writeShort(pointer); out.writeBoolean(right); out.writeByte(shortcut);
+            if (shortcut==DISTRIBUTE) {
+                out.writeByte(targets.size());
+                for (var e:targets.entrySet()) { out.writeByte(e.getKey()); out.writeShort(e.getValue()); }
+            }
+        }
+
+        int portion(int token) {
+            return Math.min(FieldBag.LIMIT-(token&255),right ? 1 : (pointer&255)/targets.size());
+        }
+
+        void distribute(TripWorld w,TripWorld.Chest chest,int page) {
+            var b=w.bag;
+            if (b.pointer()!=pointer || targets.isEmpty() || targets.size()>b.amount) return;
+            int chestCount=0;
+            // Validate the entire gesture against this snapshot before writing any slot.
+            for (var e:targets.entrySet()) {
+                int i=e.getKey(), token=e.getValue();
+                if (i<0 || token!=0 && token>>>8!=b.held || portion(token)<=0) return;
+                if (i<FieldBag.SIZE) {
+                    if (b.token(i)!=token) return;
+                } else if (chest!=null) {
+                    if (i>=FieldBag.SIZE+27 || chest.get(page*27L+i-FieldBag.SIZE)!=token) return;
+                    chestCount+=portion(token);
+                } else if (i<FieldBag.GRID || i>=FieldBag.GRID+b.cells.length || b.cells[i-FieldBag.GRID]!=token) return;
+            }
+            if (chest!=null && chest.totals[b.held]>Integer.MAX_VALUE-chestCount) return;
+            for (var e:targets.entrySet()) {
+                int i=e.getKey(), token=e.getValue(), add=portion(token);
+                int result=b.held*256+(token&255)+add;
+                if (i<FieldBag.SIZE) { b.kind[i]=b.held; b.quantity[i]=result&255; }
+                else if (chest!=null) chest.put(page*27L+i-FieldBag.SIZE,result);
+                else b.cells[i-FieldBag.GRID]=result;
+                b.amount-=add;
+            }
+            if (b.amount==0) { b.held=0; b.source=-1; }
+            w.selectSlot(w.hand);
         }
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (shortcut==SORT) bag.sortReserve();
+            if (shortcut==DISTRIBUTE) distribute(w,null,0);
+            else if (shortcut==SORT) bag.sortReserve();
             else if (slot==-2) bag.closeGrid();
             else if (slot==-1) bag.recover();
             else if (slot>=FieldBag.GRID && slot<FieldBag.GRID+bag.cells.length) {
@@ -93,6 +143,7 @@ final class SharedMining {
         }
         void apply(TripWorld w,TripWorld.Chest chest) {
             if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
+            if (move.shortcut==DISTRIBUTE) { move.distribute(w,chest,index); return; }
             if (move.slot<FieldBag.SIZE) {
                 if (move.slot>=0 && move.shortcut==-2) {
                     if (move.pointer==0 && w.bag.token(move.slot)==move.observed) chest.store(w.bag,move.slot);

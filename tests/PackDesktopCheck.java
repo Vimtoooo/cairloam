@@ -33,7 +33,10 @@ public class PackDesktopCheck extends ApplicationAdapter {
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "isKeyJustPressed", "isKeyPressed" -> args[0].equals(key);
-                case "isButtonPressed", "isButtonJustPressed" -> args[0].equals(button);
+                case "isButtonPressed" -> (game.pack==null || !game.pack.open) ? args[0].equals(button)
+                    : (frame>=62 && frame<=64 && args[0].equals(Input.Buttons.LEFT)
+                    || frame>=67 && frame<=69 && args[0].equals(Input.Buttons.RIGHT));
+                case "isButtonJustPressed" -> args[0].equals(button);
                 case "justTouched" -> button >= 0;
                 case "isCursorCatched" -> captured;
                 case "setCursorCatched" -> { captured = (boolean)args[0]; yield null; }
@@ -214,6 +217,17 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 57 -> click(187,140);
             case 58 -> { click(187,140); button=-1; }
             case 59 -> key=Input.Keys.ESCAPE;
+            case 60 -> {
+                w.bag.copyFrom(new FieldBag());
+                w.bag.add(1,5); w.bag.kind[9]=1; w.bag.quantity[9]=2;
+                click(30,34);
+            }
+            case 61 -> click(30,34);
+            case 62 -> click(30,218);
+            case 63,68 -> { click(69,218); button=-1; }
+            case 64,65,69,70 -> { click(108,218); button=-1; }
+            case 66 -> { w.bag.recover(); w.bag.copyFrom(new FieldBag()); w.bag.add(1,7); click(30,34); }
+            case 67 -> { click(30,218); button=Input.Buttons.RIGHT; }
         }
         if (frame==19) { w.x=-12.5; w.y=7; } // Separate the bench from the earlier placed soil.
         if (frame==26) w.x=-12.5;
@@ -276,6 +290,12 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 58 -> check(w.bag.kind[31]==0 && w.bag.amount==1,"Click release stays held");
             case 59 -> {
                 check(game.pack.open && w.bag.kind[31]==TripWorld.TORCH && w.bag.amount==0,"Cancel before close");
+            }
+            case 61 -> check(w.bag.amount==7 && w.bag.kind[9]==0,"Double-click collection");
+            case 64,69 -> check(w.bag.amount==7 && w.bag.kind[9]==0,"Preview moved items");
+            case 65 -> check(w.bag.amount==1 && w.bag.quantity[9]==2 && w.bag.quantity[10]==2 && w.bag.quantity[11]==2,"Even drag");
+            case 70 -> {
+                check(w.bag.amount==4 && w.bag.quantity[9]==1 && w.bag.quantity[10]==1 && w.bag.quantity[11]==1,"Right drag");
                 Gdx.app.exit();
             }
         }

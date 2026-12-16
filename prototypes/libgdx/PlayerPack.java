@@ -45,18 +45,23 @@ final class PlayerPack {
         int observed=i<0 ? 0 : i<FieldBag.SIZE ? w.bag.token(i)
             : i>=FieldBag.GRID ? w.bag.cells[i-FieldBag.GRID] : contents[i-FieldBag.SIZE];
         var op=new SharedMining.Move(i,observed,w.bag.pointer(),right,shortcut);
+        send(w,op);
+    }
+
+    private void send(TripWorld w,SharedMining.Move op) {
         if (shared) move=op;
         else if (storage(w)) { new SharedMining.Page(chestPage,identity,op).apply(w,w.chest(container)); refresh(w); }
         else op.apply(w);
     }
 
     void returnInputs(TripWorld w) {
-        drag=-1;
+        gesture=null; lifted=-1; drag=-1;
         if (w.bag.amount!=0 || w.bag.staged()) submit(w,-2,false);
     }
 
     void cancel(TripWorld w) {
-        drag=-1;
+        lifted=-1; drag=-1;
+        if (gesture!=null) { gesture=null; return; }
         if (w.bag.amount>0) submit(w,-1,false);
     }
 
@@ -65,7 +70,7 @@ final class PlayerPack {
     }
 
     void shortcuts(TripWorld w) {
-        if (!open || typing) return;
+        if (!open || typing || gesture!=null) return;
         int slot=focus>=0 ? focus : at(w,Gdx.input.getX()/scale-left(),height-Gdx.input.getY()/scale-bottom());
         if (focus>=FieldBag.SIZE && !storage(w)) {
             int count=bench(w) ? 9 : 4;
@@ -84,10 +89,54 @@ final class PlayerPack {
         else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? -2 : -1);
     }
 
+    private SharedMining.Move gesture;
+    private long gestureChest;
+    private int gesturePage;
+    private boolean crossed;
+
+    private int observed(TripWorld w,int slot) {
+        return slot<FieldBag.SIZE ? w.bag.token(slot)
+            : slot>=FieldBag.GRID ? w.bag.cells[slot-FieldBag.GRID] : contents[slot-FieldBag.SIZE];
+    }
+
+    private void visit(TripWorld w,int i) {
+        if (i<0 || i==RESULT) return;
+        if (i!=gesture.slot()) crossed=true;
+        int token=observed(w,i);
+        if (gesture.targets().size()<w.bag.amount && (token==0 || token>>>8==w.bag.held && (token&255)<FieldBag.LIMIT))
+            gesture.targets().putIfAbsent(i,token);
+    }
+
+    private int previewToken(int i,int token) {
+        if (gesture==null || !gesture.targets().containsKey(i)) return token;
+        return (gesture.pointer()&~255)+(token&255)+gesture.portion(token);
+    }
+
     void release(TripWorld w) {
+        if (gesture!=null) {
+            if (gestureChest!=identity || gesturePage!=chestPage || gesture.pointer()!=w.bag.pointer()) {
+                gesture=null;
+                return;
+            }
+            int i=at(w,Gdx.input.getX()/scale-left(),height-Gdx.input.getY()/scale-bottom());
+            visit(w,i);
+            int button=gesture.right() ? Input.Buttons.RIGHT : Input.Buttons.LEFT;
+            if (Gdx.input.isButtonPressed(button)) return;
+            var op=gesture;
+            gesture=null;
+            if (!crossed && i==op.slot()) {
+                if (op.observed()==observed(w,i)) submit(w,i,op.right());
+            } else if (crossed && !op.targets().isEmpty()) {
+                if (op.targets().keySet().stream().anyMatch(k->k>=FieldBag.GRID)) {
+                    selected=null; java.util.Arrays.fill(grid,0);
+                }
+                send(w,op);
+            }
+            return;
+        }
         if (drag<0 || Gdx.input.isButtonPressed(com.badlogic.gdx.Input.Buttons.LEFT)) return;
         int from=drag; drag=-1;
-        if (w.bag.amount==0) return;
+        if (w.bag.amount==0 || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) return;
         float x=Gdx.input.getX()/scale-left(), y=height-Gdx.input.getY()/scale-bottom();
         int i=at(w,x,y);
         if (i>=0 && i!=from) submit(w,i,false);
@@ -173,7 +222,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -306,6 +355,7 @@ final class PlayerPack {
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
+        if (gesture!=null) return;
         int previous=lifted;
         lifted=-1;
         feedback="";
@@ -349,6 +399,15 @@ final class PlayerPack {
                 if (w.bag.amount==0 && token!=0) {
                     lifted=target; liftedToken=token; liftedAt=now; liftedChest=identity; liftedPage=chestPage;
                 }
+            }
+            if (target!=RESULT && w.bag.amount>0) {
+                drag=-1;
+                crossed=false;
+                gestureChest=identity; gesturePage=chestPage;
+                gesture=new SharedMining.Move(target,observed(w,target),w.bag.pointer(),right,
+                    SharedMining.DISTRIBUTE,new java.util.LinkedHashMap<>());
+                release(w);
+                return;
             }
             drag=!right && w.bag.amount==0 ? target : -1;
             submit(w,target,right);
@@ -509,7 +568,8 @@ final class PlayerPack {
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);
                 target(x+sx(i),y+row,w.bag.kind[i]);
-                slot(b,f,x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
+                int token=previewToken(i,w.bag.token(i));
+                slot(b,f,x+sx(i),y+row,token>>>8,token&255,i==w.hand || token!=w.bag.token(i));
                 if (w.bag.locked(i)) {
                     float lx=x+sx(i)+3, ly=y+row+23;
                     box(b,lx,ly,10,7,GOLD);
@@ -521,9 +581,9 @@ final class PlayerPack {
             if (storage(w)) {
                 refresh(w);
                 for (int i=0;i<27;i++) {
-                    int token=contents[i];
+                    int token=previewToken(FieldBag.SIZE+i,contents[i]);
                     target(x-188+storedX(i),y+storedY(i),token>>>8);
-                    slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,false);
+                    slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,token!=contents[i]);
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
                 text(b,f,"Right-click for half or place one",x+202,y+274,MUTED);
@@ -551,10 +611,10 @@ final class PlayerPack {
                 }
                 for (int i=0;i<edge*edge;i++) {
                     int gx=234+i%edge*STEP, gy=205-i/edge*STEP;
-                    int token=w.bag.cells[i];
-                    int k=w.bag.staged() ? token>>>8 : grid[i];
+                    int token=previewToken(FieldBag.GRID+i,w.bag.cells[i]);
+                    int k=token!=0 || w.bag.staged() ? token>>>8 : grid[i];
                     target(x+gx,y+gy,k);
-                    slot(b,f,x+gx,y+gy,k,token&255,false);
+                    slot(b,f,x+gx,y+gy,k,token&255,token!=w.bag.cells[i]);
                     if (token==0 && k!=0) box(b,x+gx+2,y+gy+2,32,32,0x19232077);
                 }
                 var r=w.bag.staged() || selected==null ? match(w,edge) : selected;
@@ -594,8 +654,11 @@ final class PlayerPack {
             if (related==0) text(b,f,equipment,x+(tool!=0 ? 420 : 390),y+41,CREAM);
         }
         if (open) describe(b,f);
-        if (open && w.bag.amount>0)
-            slot(b,f,Gdx.input.getX()/scale+6,height-Gdx.input.getY()/scale-38,w.bag.held,w.bag.amount,true);
+        if (open && w.bag.amount>0) {
+            int left=w.bag.amount;
+            if (gesture!=null) for (int t:gesture.targets().values()) left-=gesture.portion(t);
+            if (left>0) slot(b,f,Gdx.input.getX()/scale+6,height-Gdx.input.getY()/scale-38,w.bag.held,left,true);
+        }
         b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
     }
 
