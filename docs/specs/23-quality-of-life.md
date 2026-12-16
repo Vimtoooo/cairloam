@@ -83,3 +83,8 @@ python scripts/check_docs.py
 - Shared checks rejected an obsolete peer. A lifted seven, placed three and disconnected. The next connection received four. Retrying and restarting B first preserved the split. Both windows also crafted, placed, emptied and recovered a box.
 - The home suite passed direct launches, search history, marker recipes, duplicate names, interrupted moves, locked worlds, restore collisions and both seat orders. Restored solo and hosted saves matched byte for byte. Failed settings writes retained the active values.
 - Playtest preparation and local Markdown links passed. This was a single-agent self-check. The graphics backend warned about the JDK 25 JNI version during rendered runs. Verify focus loss, first-time discoverability, continuous resizing, and the subjective audio mix with players. No live saves were used.
+
+## Inventory follow-up
+
+- **F16-AC4.** Open the pack, a box or a station. Keep the scheduler, gravity, encounter and hunger ticks running with neutral movement input. Search and clicks must not steer the player. The explicit pause menu still stops solo play. PackDesktopCheck reproduced the original frozen grazer while W was held.
+- **F11-AC3.** Hover a two-soil stack in the pack or box. The tooltip reads Soil. Quantities stay on the slots. Recipe shortages and equipment condition retain their own details.

@@ -191,11 +191,42 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     private boolean key(int k) { return Gdx.input.isKeyPressed(k); }
+    private void simulate(int forward,int right) {
+        accumulator += Math.min(.1, Gdx.graphics.getDeltaTime());
+        int previousHealth = world.health;
+        while (accumulator >= 1.0/60) {
+            if (exploration) {
+                world.advanceClock();
+                for (var c:world.storm.burned) terrain.refresh(c);
+                world.storm.burned.clear();
+            }
+            world.playerStep(forward,right,yaw,!pack.open && key(Input.Keys.CONTROL_LEFT),
+                !pack.open && key(Input.Keys.SHIFT_LEFT),!pack.open && key(Input.Keys.SPACE));
+            audio.step(1,world.stepSound,world,true);
+            accumulator -= 1.0/60;
+        }
+        var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
+        if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
+        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
+        if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
+        updateCamera();
+    }
+
     void play() {
         if (!pack.open && map.input(world,false)) {
             dig.cancel();
             accumulator=0;
             return;
+        }
+        if (pack.open) {
+            simulate(0,0);
+            var c=pack.container;
+            if (c!=null && (Math.abs(world.x-c.x()-.5)>6 || Math.abs(world.y-c.y())>6
+                    || Math.abs(world.z-c.z()-.5)>6 || world.tile(c)==0)) {
+                pack.cancel(world);
+                pack.container=null;
+                pack.resetPattern();
+            }
         }
         if (pack.textInput()) return;
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
@@ -229,23 +260,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         int forward = (key(Input.Keys.W)?1:0) - (key(Input.Keys.S)?1:0);
         int right = (key(Input.Keys.D)?1:0) - (key(Input.Keys.A)?1:0);
-        accumulator += Math.min(.1, Gdx.graphics.getDeltaTime());
-        int previousHealth = world.health;
-        while (accumulator >= 1.0/60) {
-            if (exploration) {
-                world.advanceClock();
-                for (var c:world.storm.burned) terrain.refresh(c);
-                world.storm.burned.clear();
-            }
-            world.playerStep(forward,right,yaw,key(Input.Keys.CONTROL_LEFT),key(Input.Keys.SHIFT_LEFT),key(Input.Keys.SPACE));
-            audio.step(1,world.stepSound,world,true);
-            accumulator -= 1.0/60;
-        }
-        var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
-        if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
-        if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
-        if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
-        updateCamera();
+        simulate(forward,right);
         if (Gdx.input.isKeyJustPressed(Input.Keys.T)) world.act(world.lastIntent+1,"switchTool",null);
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);

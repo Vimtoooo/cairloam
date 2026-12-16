@@ -392,7 +392,7 @@ final class PlayerPack {
     String tooltip="";
     private int lastX,lastY;
     private void target(float x,float y,int k,int q) {
-        targets.add(new Target(x,y,36,36,k==0 ? "" : TripWorld.BLOCK_NAMES[k]+(q>0 ? "  "+q+"/32" : "")));
+        targets.add(new Target(x,y,36,36,k==0 ? "" : TripWorld.BLOCK_NAMES[k]));
     }
 
     private void describe(SpriteBatch b,BitmapFont f) {
@@ -453,7 +453,7 @@ final class PlayerPack {
                 target(x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i]);
                 slot(b,f,x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
                 if (w.bag.kind[i]!=0 && inside(mx,my,sx(i),row,36,36))
-                    detail=TripWorld.BLOCK_NAMES[w.bag.kind[i]]+"  "+w.bag.quantity[i]+"/"+FieldBag.LIMIT;
+                    detail=TripWorld.BLOCK_NAMES[w.bag.kind[i]];
             }
             x+=188; mx-=188;
             if (storage(w)) {

@@ -10,7 +10,7 @@ import java.nio.file.Path;
 public class PackDesktopCheck extends ApplicationAdapter {
     private final Path folder;
     private TripDesktop game;
-    private int frame, key, button, mouseX, mouseY, pausedPhase;
+    private int frame, key, button, mouseX, mouseY, beforePhase;
     private boolean captured;
     private final boolean firstTrip, flint;
 
@@ -25,7 +25,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(1280,720); config.disableAudio(true);
         new Lwjgl3Application(new PackDesktopCheck(folder,args.length > 1 ? args[1] : "pack"),config);
-        if (args.length<2 || !args[1].equals("flint")) System.out.println("Inventory input, crafting, pause and placement passed. Captures in " + folder);
+        if (args.length<2 || !args[1].equals("flint")) System.out.println("Inventory input, crafting, live world and placement passed. Captures in " + folder);
     }
 
     public void create() {
@@ -154,7 +154,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 3,5,16,22,29,31 -> output();
             case 4 -> pattern(TripWorld.Recipe.PICK);
             case 6 -> w.equip(TripWorld.SOIL);
-            case 7 -> { pausedPhase=w.grazerPhase; key=Input.Keys.W; }
+            case 7 -> { beforePhase=w.grazerPhase; game.accumulator=1.0/60; key=Input.Keys.W; }
             case 8,18,24,33,38 -> key=Input.Keys.ESCAPE;
             case 9,19,20,27,34,35 -> button=Input.Buttons.RIGHT;
             case 10 -> key=Input.Keys.NUM_2;
@@ -172,7 +172,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 28 -> pattern(TripWorld.Recipe.REPAIR);
             case 30 -> { w.bag.add(TripWorld.SOIL,2); pattern(TripWorld.Recipe.CRATE); }
             case 32 -> w.equip(TripWorld.BOX);
-            case 36 -> { w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; renderAction(); click(35,287); }
+            case 36 -> { beforePhase=w.grazerPhase; game.accumulator=1.0/60; w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; renderAction(); click(35,287); }
             case 37 -> { click(35,287); button=Input.Buttons.RIGHT; renderAction(); choose(TripWorld.SOIL); }
             case 39 -> { key=Input.Keys.Q; w.equip(TripWorld.SOIL); }
             case 40 -> key=Input.Keys.F;
@@ -211,7 +211,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 check(w.bag.count(TripWorld.MASONRY)==1 && w.pick && w.selected==TripWorld.SOIL,"Hand recipes");
                 capture("inventory.png");
             }
-            case 7 -> check(w.x==-16.5 && w.grazerPhase==pausedPhase,"Pack failed to pause");
+            case 7 -> check(w.x==-16.5 && w.grazerPhase!=beforePhase,"Pack froze world or leaked movement");
             case 9 -> check(w.bag.count(TripWorld.SOIL)==3,"Placement");
             case 11 -> check(w.selected==TripWorld.SOIL,"Middle-click selection");
             case 13 -> check(w.selected==TripWorld.MASONRY,"Unowned selection");
@@ -221,13 +221,13 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 29 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==0,"Repair");
             case 31 -> check(w.bag.count(TripWorld.BOX)==1 && w.bag.count(TripWorld.MASONRY)==0,"Storage recipe");
             case 35 -> check(game.pack.open && w.tile(game.pack.container)==TripWorld.BOX,"Open storage");
-            case 36 -> { check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
+            case 36 -> { check(w.grazerPhase!=beforePhase,"Storage froze"); check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
             case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
             case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
             case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");
             case 42 -> check(w.bag.kind[w.hand]==0 && w.bag.amount==2,"Swap into empty reserve");
-            case 43 -> check(w.bag.quantity[9]==2 && w.bag.amount==0,"Swap back to belt");
-            case 44 -> check(w.bag.amount==4,"Lift four");
+            case 43 -> check(w.bag.quantity[9]==2 && w.bag.amount==0 && game.pack.tooltip.equals("Soil"),"Stack name only");
+            case 44 -> check(w.bag.amount==4 && game.pack.tooltip.equals(""),"Lift four");
             case 49 -> {
                 check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.SOIL)==0,"Hand-drawn pattern");
                 SupplyPreview.check(false);
