@@ -52,7 +52,12 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
             Math.round(Gdx.graphics.getHeight()/2f-(y-177)*scale),false);
     }
 
-    void craft(int row) { clickPack(470,244-row*22); clickPack(280,85); }
+    void selectRecipe(TripWorld.Recipe r) {
+        int i=solo.pack.reveal(solo.world,r);
+        clickPack(457+i%4*39,217-i/4*39);
+    }
+
+    void craft(TripWorld.Recipe r) { selectRecipe(r); clickPack(280,85); }
 
     void recoverGlass() {
         var w=solo.world;
@@ -91,13 +96,13 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         choose("Create and play");
         var w=solo.world;
         for (int x=-18;x<=-14;x++) edit(new TripWorld.Cell(x,6,-1),false);
-        solo.pack.toggleInventory(); craft(1); solo.pack.toggleInventory();
+        solo.pack.toggleInventory(); craft(TripWorld.Recipe.TABLE); solo.pack.toggleInventory();
         w.equip(TripWorld.BENCH); edit(new TripWorld.Cell(-15,6,1),true);
         walk(-1);
         for (var ore:w.resources) edit(ore,false);
-        solo.pack.toggleInventory(); craft(0); solo.pack.toggleInventory();
+        solo.pack.toggleInventory(); craft(TripWorld.Recipe.MASON); solo.pack.toggleInventory();
         walk(14); edit(w.flintCell,false);
-        solo.pack.toggleInventory(); craft(2); solo.pack.toggleInventory();
+        solo.pack.toggleInventory(); craft(TripWorld.Recipe.PICK); solo.pack.toggleInventory();
         walk(102); edit(w.glassCell,false);
         if (!alternate) {
             recoverGlass();
@@ -108,17 +113,13 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         if (!alternate) {
             w.bag.add(TripWorld.WOOD,1);
             w.bag.add(TripWorld.COBALT,1);
-            clickPack(510,269);
-            craft(1);
-            TripReplay.check(w.bag.count(TripWorld.PLANKS)==2,"Second page planks");
-            craft(3);
+            craft(solo.pack.output(TripWorld.PLANKS));
+            TripReplay.check(w.bag.count(TripWorld.PLANKS)==2,"Recipe planks");
+            craft(solo.pack.output(TripWorld.LAMP));
             TripReplay.check(w.bag.count(TripWorld.LAMP)==1 && w.bag.count(TripWorld.PLANKS)==1,
-                "Second page lamp");
-            // Generator 11 adds a third page for construction before wrapping to markers.
-            if (w.version>=TripWorld.EXPANSION) clickPack(510,269);
-            clickPack(510,269);
+                "Recipe lamp");
         }
-        clickPack(470,244-7*22);
+        selectRecipe(solo.pack.output(TripWorld.TRAIL_MARKER));
         solo.pack.draw(solo.hud,solo.font,w);
         if (alternate) SupplyPreview.check(true,true,true);
         else SupplyPreview.check(true,true);

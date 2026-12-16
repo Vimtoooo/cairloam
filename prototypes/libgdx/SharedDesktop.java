@@ -90,6 +90,7 @@ class SharedDesktop extends ApplicationAdapter {
         hud = new SpriteBatch();
         font = new BitmapFont();
         pack=new PlayerPack(true);
+        Gdx.input.setInputProcessor(pack.browserInput);
         pack.prefs=prefs;
     }
 

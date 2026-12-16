@@ -103,7 +103,8 @@ public final class TripDesktop extends ApplicationAdapter {
             audio.prefs=ambience.prefs=prefs;
             Gdx.input.setInputProcessor(new InputAdapter() {
                 public boolean scrolled(float horizontal, float vertical) {
-                    if (!pack.open && Gdx.input.isCursorCatched() && vertical != 0) {
+                    if (pack.open) return pack.browserInput.scrolled(horizontal,vertical);
+                    if (Gdx.input.isCursorCatched() && vertical != 0) {
                         world.selectSlot(Math.floorMod(world.hand+(int)Math.signum(vertical),FieldBag.QUICK));
                         return true;
                     }

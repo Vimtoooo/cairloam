@@ -99,6 +99,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F10 - Visual recipe browser
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 [PlayerPack](../prototypes/libgdx/PlayerPack.java) currently cycles through nine text rows per page and filters recipes by station. The new construction recipes added a third bench page. Replace that paging with a scrollable right-hand grid. Keep the inventory on the left and the selected recipe in the middle.
 
 - **F10-AC1.** Open the pack in a new expedition. Browse all recipes supported by the world and mode, grouped by building, materials, tools and food. Show the output icon and quantity using [Cairloam item art](../prototypes/libgdx/ItemArt.java). Distinguish equipment upgrades and repairs even when their recipe has no material output. Keep alternate ways to make the same item accessible.
