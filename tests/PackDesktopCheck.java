@@ -61,7 +61,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
 
     private void click(float x, float y) {
         float scale = Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
-        mouseX = Math.round(Gdx.graphics.getWidth()/2f + (x-311)*scale);
+        mouseX = Math.round(Gdx.graphics.getWidth()/2f + (x+(x>=230 ? 188 : 0)-405)*scale);
         mouseY = Math.round(Gdx.graphics.getHeight()/2f - (y-177)*scale);
         button = Input.Buttons.LEFT;
     }

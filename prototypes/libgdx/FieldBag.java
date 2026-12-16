@@ -2,7 +2,7 @@ import java.io.*;
 
 /** Fixed, ordered material slots. A zero kind and zero quantity represent an empty slot. */
 final class FieldBag {
-    static final int QUICK = 9, SIZE = 18, LIMIT = 32;
+    static final int QUICK = 9, LEGACY = 18, SIZE = 36, LIMIT = 32;
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
     int count(int material) {
@@ -62,8 +62,12 @@ final class FieldBag {
         for (int i=0;i<SIZE;i++) { out.writeByte(kind[i]); out.writeByte(quantity[i]); }
     }
 
-    void read(DataInput in) throws IOException {
-        for (int i=0;i<SIZE;i++) {
+    void read(DataInput in) throws IOException { read(in,SIZE); }
+
+    void read(DataInput in,int slots) throws IOException {
+        java.util.Arrays.fill(kind,0);
+        java.util.Arrays.fill(quantity,0);
+        for (int i=0;i<slots;i++) {
             int k=in.readUnsignedByte(), q=in.readUnsignedByte();
             if (k>=TripWorld.BLOCK_NAMES.length || q>LIMIT || (k==0)!=(q==0)) throw new IOException("Invalid pack slot");
             kind[i]=k; quantity[i]=q;

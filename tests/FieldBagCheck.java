@@ -8,6 +8,7 @@ public final class FieldBagCheck {
     public static void main(String[] args) throws Exception {
         var fixture=new JsonReader().parse(Files.readString(Path.of(args[0])));
         var w=new TripWorld(fixture);
+        check(FieldBag.SIZE==36 && FieldBag.LIMIT==32,"Pack dimensions");
         int capacity=FieldBag.SIZE*FieldBag.LIMIT;
         check(w.bag.first(TripWorld.SOIL)==-1,"Pack should start empty");
         w.bag.add(TripWorld.SOIL,capacity-1);
@@ -44,7 +45,7 @@ public final class FieldBagCheck {
             for (int k=1;k<=9;k++) out.writeInt(k==TripWorld.VEINSTONE ? 3 : 0);
             for (int n : new int[]{0,0,0,-1}) out.writeInt(n);
             out.writeBoolean(false); out.writeByte(2);
-            var bag=new FieldBag(); bag.add(TripWorld.AMBER,1); bag.swap(0,2); bag.write(out);
+            var bag=new FieldBag(); bag.add(TripWorld.AMBER,1); bag.swap(0,2); for (int i=0;i<18;i++) { out.writeByte(bag.kind[i]); out.writeByte(bag.quantity[i]); }
         }
         restored.load(saved);
         check(restored.hand==2 && restored.bag.kind[2]==TripWorld.AMBER

@@ -1,6 +1,6 @@
 # Current state
 
-**Next priority - [Stage D quality of life](roadmap.md#stage-d-quality-of-life).** On 2026-12-15 the owner expanded the crafting plan to include larger player storage, simpler chest and pack layouts, visible whole-stack pickup and stack splitting. Start with F16 when implementation is approved. The proposed 27 reserve slots plus nine hotbar slots and expandable chest pages are open for feedback. This handoff covers planning only.
+**Stage D in development.** The owner authorized all ten [features](specs/23-quality-of-life.md) on 2026-12-15. F16 expands the pack. Next implement F17 stack movement. Use matching builds and disposable worlds.
 
 **First inventory check.** Read the [pack rules](specs/09-field-pack.md), [shared storage checks](specs/08-shared-worlds.md), [FieldBag](../prototypes/libgdx/FieldBag.java), [PlayerPack](../prototypes/libgdx/PlayerPack.java) and [storage tests](../tests/StorageCheck.java). In disposable solo and two-seat worlds, move seven items, store three and keep four. Repeat after disconnecting with items held. Verify quantities and order after restart. Older packs serialize exactly 18 slots and chests store totals by material. Plan the save and host changes before changing capacity.
 
