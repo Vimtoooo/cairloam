@@ -6,6 +6,23 @@ public class StorageCheck {
     static void act(TripWorld w, String action, TripWorld.Cell c) { w.act(w.lastIntent+1,action,c); }
 
     public static void main(String[] args) throws Exception {
+        int[] totals=new int[TripWorld.BLOCK_NAMES.length];
+        totals[1]=865; totals[2]=7;
+        var chest=new TripWorld.Chest(totals);
+        var bag=new FieldBag();
+        TripReplay.check(chest.get(27)==257 && chest.get(28)==519 && chest.pages()==2,"Legacy chest pages");
+        chest.move(bag,28,false);
+        bag.move(0,true); bag.move(0,true); bag.move(0,true);
+        chest.move(bag,1,false);
+        bag.recover();
+        TripReplay.check(totals[1]==833 && totals[2]==4 && bag.count(2)==3 && bag.count(1)==32,"Split and swap");
+        var data=new java.io.ByteArrayOutputStream();
+        chest.write(new java.io.DataOutputStream(data));
+        var copy=new TripWorld.Chest(totals);
+        copy.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(data.toByteArray())));
+        TripReplay.check(copy.id==chest.id && copy.runs.equals(chest.runs),"Chest order");
+        totals[1]=Integer.MAX_VALUE;
+        TripReplay.check(new TripWorld.Chest(totals).runs.size()<6,"Huge legacy allocation");
         var fixture = new JsonReader().parse(Files.readString(Path.of(args[0])));
         Path save = Path.of(args[1]);
         var w = new TripWorld(fixture,41027,2);

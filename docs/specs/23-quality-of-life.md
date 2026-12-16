@@ -19,3 +19,11 @@ F16 replay and packaged shared suites passed, including restart, interrupted pub
 - **F17-AC3.** Interrupt a move. Return remaining items once, preserving any excess in the seat checkpoint (solo 15, shared 0x434D350C).
 
 Replay and shared checks passed, including direct odd-split and repeated cancellation assertions. Focus and drag still need a player check.
+
+## F18 Ordered chest pages
+
+- **F18-AC1.** Open a chest and rearrange slots across both grids. Page changes retain the pointer. Save and reload the exact order.
+- **F18-AC2.** Convert 865 soil and seven amber using compressed slot runs. Round-trip a split and swap. Reject inconsistent totals. Loose piles retain their old encoding.
+- **F18-AC3.** Race for one stack and retry against a replacement. Require the original identity, observed slot, reach and fresh seat intent. Solo 16 and shared 0x434D350D persist order.
+
+Replay and shared suites passed on disposable worlds. The staged publication check accounts for the new chest trailer.

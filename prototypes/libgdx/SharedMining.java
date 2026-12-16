@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=4, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=5, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -69,6 +69,19 @@ final class SharedMining {
         }
     }
 
+    record Page(int index,long identity,Move move) {
+        static Page read(DataInput in,boolean moving) throws IOException {
+            return new Page(in.readInt(),in.readLong(),moving ? Move.read(in) : null);
+        }
+        void apply(TripWorld w,TripWorld.Chest chest) {
+            if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
+            if (move.slot<FieldBag.SIZE) { move.apply(w); return; }
+            long i=index*27L+move.slot-FieldBag.SIZE;
+            if (move.slot<FieldBag.SIZE+27 && chest.get(i)==move.observed && w.bag.pointer()==move.pointer)
+                chest.move(w.bag,i,move.right);
+        }
+    }
+
     private record Placement(TripWorld.Cell destination, int supportKind, int material) {}
     private final TripWorld[] players = new TripWorld[2];
     private final boolean[] present = new boolean[2];
@@ -100,6 +113,7 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        players[1].chests=players[0].chests;
         players[1].pieces=players[0].pieces;
         players[1].storm=players[0].storm;
         players[1].runoff=players[0].runoff;
@@ -178,7 +192,7 @@ final class SharedMining {
 
     private synchronized void frame(DataOutputStream snapshot, int player, int intent,
             int keys, double yaw, double pitch, int since, TripWorld.Cell expected, int action, int belt, Placement placement,
-            Pattern pattern, int swap, Move move, Transfer transfer, int capabilities,int animalId,Survey.Command command) throws IOException {
+            Pattern pattern, int swap, Move move, Page page, Transfer transfer, int capabilities,int animalId,Survey.Command command) throws IOException {
         boolean typed = action >= EDIT_FRAME;
         if (!typed && since < lastPlacementRevision) throw new IOException("Rejoin with a placement-capable client");
         if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || since < 0 || since > changes.size())
@@ -232,7 +246,8 @@ final class SharedMining {
                 }
                 if (intent > lastIntent[player]) {
                     lastIntent[player] = intent;
-                    if (box != null) transfer.apply(w,expected,box);
+                    if (box!=null && page!=null) page.apply(w,w.chest(expected));
+                    else if (box!=null) transfer.apply(w,expected,box);
                 }
             } else if (action == CRAFT_FRAME) {
                 lastIntent[player] = intent;
@@ -270,6 +285,12 @@ final class SharedMining {
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);
+            if (box!=null && page!=null) {
+                var chest=w.chest(expected);
+                int index=Math.clamp(page.index,0,chest.pages()-1);
+                snapshot.writeLong(chest.id); snapshot.writeInt(index); snapshot.writeInt(chest.pages());
+                for (int j=0;j<27;j++) snapshot.writeShort(chest.get(index*27L+j));
+            }
             int last = (capabilities & ORES)!=0 ? w.materialLimit() : (capabilities & LIGHT) != 0 ? TripWorld.TORCH : w.lastMaterial();
             if (box != null) for (int k=1; k<=last; k++) snapshot.writeInt(box[k]);
         }
@@ -397,10 +418,11 @@ final class SharedMining {
                     var placement = action==PLACE_FRAME && intent>0 ? new Placement(
                         new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt()),in.readUnsignedByte(),in.readUnsignedByte()) : null;
                     var pattern = action == CRAFT_FRAME ? Pattern.read(in,target) : null;
-                    var transfer = action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
+                    var page=action==BOX_FRAME && extended ? Page.read(in,intent>0) : null;
+                    var transfer = page==null && action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;
                     frame(snapshotStream, player, intent, keys, yaw, pitch, since, expected, action, belt,
-                        placement, pattern, swap, swap==255 ? Move.read(in) : null, transfer, capabilities, action==HUNT_FRAME ? in.readByte() : -1,
+                        placement, pattern, swap, swap==255 ? Move.read(in) : null, page, transfer, capabilities, action==HUNT_FRAME ? in.readByte() : -1,
                         action==MAP_FRAME ? Survey.Command.read(in) : null);
                     bytes.writeTo(out);
                 } else {

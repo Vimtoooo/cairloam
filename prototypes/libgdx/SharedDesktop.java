@@ -10,7 +10,7 @@ import java.net.*;
 /** Graphical client of the M4 host. All terrain edits and player positions come from host frames. */
 class SharedDesktop extends ApplicationAdapter {
     private final int port, seat;
-    private int pendingBelt = -1;
+    int pendingBelt = -1;
     PlayerSettings prefs=new PlayerSettings();
     private final Socket socket = new Socket();
     private DataInputStream in;
@@ -119,7 +119,7 @@ class SharedDesktop extends ApplicationAdapter {
         boolean craft = pack != null && pack.pendingRecipe != null;
         boolean swap = pack != null && pack.move != null;
         boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
-        boolean transfer = box && pack.pendingTransfer != null;
+        boolean transfer = box && swap;
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
         boolean plant=gather && !world.meadow.patches.containsKey(ray.cell());
         int frame;
@@ -149,7 +149,8 @@ class SharedDesktop extends ApplicationAdapter {
         else if (box) {
             var cell = pack.container;
             out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
-            if (transfer) pack.pendingTransfer.write(out);
+            out.writeInt(pack.chestPage); out.writeLong(pack.identity);
+            if (transfer) { pack.move.write(out); pack.move=null; }
         } else if (craft) {
             var station = pack.container;
             out.writeBoolean(station != null);
@@ -170,11 +171,12 @@ class SharedDesktop extends ApplicationAdapter {
         out.flush();
         if (box) {
             if (in.readBoolean()) {
+                pack.identity=in.readLong(); pack.chestPage=in.readInt(); pack.pages=in.readInt();
+                for (int i=0;i<27;i++) pack.contents[i]=in.readUnsignedShort();
                 int[] contents = world.boxes.computeIfAbsent(pack.container, cell -> new int[TripWorld.BLOCK_NAMES.length]);
                 for (int k=1; k<=world.materialLimit(); k++) contents[k] = in.readInt();
-                pack.boxReply(contents);
             } else {
-                pack.pendingTransfer = null;
+                pack.move=null;
                 leaveContainer();
             }
         }

@@ -150,7 +150,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 2 -> pattern(0);
             case 3,5,16,22,29,31 -> output();
             case 4 -> pattern(2);
-            case 6 -> choose(TripWorld.SOIL);
+            case 6 -> w.equip(TripWorld.SOIL);
             case 7 -> { pausedPhase=w.grazerPhase; key=Input.Keys.W; }
             case 8,18,24,33,38 -> key=Input.Keys.ESCAPE;
             case 9,19,20,27,34,35 -> button=Input.Buttons.RIGHT;
@@ -158,7 +158,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 11,13 -> button=Input.Buttons.MIDDLE;
             case 12 -> { w.bag.take(TripWorld.SOIL,3,w.hand); key=Input.Keys.NUM_2; }
             case 15 -> { w.bag.add(TripWorld.SOIL,4); pattern(1); }
-            case 17 -> choose(TripWorld.BENCH);
+            case 17 -> w.equip(TripWorld.BENCH);
             case 21 -> pattern(5);
             case 23 -> { w.bag.add(TripWorld.SHALE,3); output(); }
             case 25 -> {
@@ -168,9 +168,9 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 26 -> { w.x=-16.5; w.z=.5; w.y=7; game.pitch=-1; }
             case 28 -> pattern(6);
             case 30 -> { w.bag.add(TripWorld.SOIL,2); pattern(3); }
-            case 32 -> choose(TripWorld.BOX);
-            case 36 -> { w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; }
-            case 37 -> { click(252,218); button=Input.Buttons.RIGHT; }
+            case 32 -> w.equip(TripWorld.BOX);
+            case 36 -> { w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; renderAction(); click(35,287); }
+            case 37 -> { click(35,287); button=Input.Buttons.RIGHT; renderAction(); choose(TripWorld.SOIL); }
             case 39 -> { key=Input.Keys.Q; w.equip(TripWorld.SOIL); }
             case 40 -> key=Input.Keys.F;
             case 41 -> key=Input.Keys.E;
@@ -213,7 +213,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 29 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==0,"Repair");
             case 31 -> check(w.bag.count(TripWorld.BOX)==1 && w.bag.count(TripWorld.MASONRY)==0,"Storage recipe");
             case 35 -> check(game.pack.open && w.tile(game.pack.container)==TripWorld.BOX,"Open storage");
-            case 36 -> { SupplyPreview.check(); check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
+            case 36 -> { check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half"); capture("storage.png"); }
             case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
             case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
             case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");

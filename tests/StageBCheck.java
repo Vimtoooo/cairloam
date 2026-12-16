@@ -171,6 +171,17 @@ public class StageBCheck {
         var w=world();
         for (int kind:new int[]{TripWorld.BERRIES,TripWorld.MUSHROOM}) {
             var c=w.meadow.patches.entrySet().stream().filter(e->e.getValue().kind()==kind).findFirst().orElseThrow().getKey();
+            var first=world();
+            var second=world();
+            int[] stock=new int[TripWorld.BLOCK_NAMES.length];
+            stock[1]=7;
+            var chest=new TripWorld.Chest(stock);
+            var move=new SharedMining.Page(0,chest.id,new SharedMining.Move(36,263,0,false));
+            move.apply(first,chest); move.apply(second,chest);
+            check(first.bag.amount==7 && second.bag.amount==0 && stock[1]==0,"Contested stack");
+            stock[1]=7;
+            move.apply(second,new TripWorld.Chest(stock));
+            check(second.bag.amount==0 && stock[1]==7,"Replacement chest");
             var full=world();
             full.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
             check(!full.meadow.gather(full,c) && full.meadow.patches.get(c).ready()==0,"Full pack");
