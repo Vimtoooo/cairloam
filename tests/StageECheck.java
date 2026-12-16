@@ -1,0 +1,40 @@
+import java.nio.file.*;
+import com.badlogic.gdx.utils.JsonReader;
+
+final class StageECheck {
+    static void check(boolean ok,String what) { if (!ok) throw new AssertionError(what); }
+    static TripWorld world() {
+        try (var f=StageECheck.class.getResourceAsStream("/m1-trip.json")) {
+            return new TripWorld(new JsonReader().parse(f),41027,TripWorld.CURRENT);
+        } catch (Exception e) { throw new AssertionError(e); }
+    }
+    public static void main(String[] args) throws Exception {
+        var w=world();
+        var c=new TripWorld.Cell(-10,8,0);
+        for (int i=-2;i<=6;i++) {
+            w.setTile(StageE.offset(c,i,-1,0),1);
+            for (int h=0;h<=2;h++) w.setTile(StageE.offset(c,i,h,0),0);
+        }
+        w.bag.add(TripWorld.BED,2);
+        var d=StageE.offset(c,3,0,0);
+        check(w.place(c,TripWorld.BED) && w.place(d,TripWorld.BED),"Bed placement");
+        var guest=world();
+        guest.stage.land=w.stage.land;
+        w.stage.land.online=2;
+        w.timeOfDay=guest.timeOfDay=20*TripWorld.HOUR;
+        w.stage.bed(w,c);
+        check(StageE.night(w),"Unanimous");
+        guest.stage.bed(guest,d);
+        check(guest.timeOfDay==6*TripWorld.HOUR,"Dawn");
+        var file=Files.createTempFile("stage-e",".save");
+        try {
+            w.save(file,()->{});
+            var copy=world(); copy.load(file);
+            copy.health=1; copy.damage();
+            check(Math.abs(copy.x-c.x())<3,"Personal spawn");
+            copy.mine(c);
+            check(copy.tile(StageE.end(c,0))==0 && copy.bag.count(TripWorld.BED)==1,"Single bed drop");
+        } finally { Files.deleteIfExists(file); }
+        System.out.println("Stage E passed");
+    }
+}

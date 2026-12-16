@@ -141,6 +141,10 @@ public final class TripDesktop extends ApplicationAdapter {
         if (ray == null) return null;
         var hit = ray.cell();
         var previous = ray.previous();
+        if (place && world.tile(hit)==TripWorld.BED && !world.crouched) {
+            if (intent>world.lastIntent) { world.lastIntent=intent; world.stage.bed(world,hit); }
+            return hit;
+        }
         if (place && (world.tile(hit)==TripWorld.DOOR && !world.crouched ||
                 world.tile(hit)==TripWorld.SLAB && world.selected==TripWorld.SLAB && world.pieces.at(hit)!=Pieces.TOP)) {
             if (intent>world.lastIntent) {
@@ -173,6 +177,7 @@ public final class TripDesktop extends ApplicationAdapter {
             return hit;
         }
         var target = place ? previous : hit;
+        var partner=place ? StageE.end(target,yaw) : world.stage.partner(target);
         int before = world.tile(target);
         if (place && intent>world.lastIntent) {
             world.lastIntent=intent;
@@ -184,6 +189,7 @@ public final class TripDesktop extends ApplicationAdapter {
             audio.edit(target,before,world.tile(target),world);
             if (!place) dust.chips(target,before);
             terrain.refresh(target);
+            if (partner!=null && (before==TripWorld.BED || world.tile(target)==TripWorld.BED)) terrain.refresh(partner);
         } else if (!place && !world.miningHint(before).isEmpty()) message=world.miningHint(before);
         else if (!place) message = "Pack full. Free a slot to harvest.";
         else if (place) message = world.bag.count(world.selected) == 0 ? "Selected stack is empty." : "No room to place here.";

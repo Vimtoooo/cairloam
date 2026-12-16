@@ -26,5 +26,22 @@
     "output": "Cobalt lamp",
     "purpose": "Light a path with a solid block.",
     "pattern": [["Cobalt"], ["Planks"]]
+  },
+  {
+    "title": "Alder bed",
+    "output": "Alder bed",
+    "purpose": "Bind a safe return and sleep at night.",
+    "pattern": [
+      [
+        "Leaves",
+        "Leaves",
+        "Leaves"
+      ],
+      [
+        "Planks",
+        "Planks",
+        "Planks"
+      ]
+    ]
   }
 ]

@@ -8,7 +8,7 @@ final class Pieces {
     final Set<TripWorld.Cell> dirty=new HashSet<>();
     static final int OPEN=4, TOP=8;
 
-    static boolean shaped(int k) { return k>=TripWorld.DOOR && k<=TripWorld.SLAB; }
+    static boolean shaped(int k) { return k==TripWorld.BED || k>=TripWorld.DOOR && k<=TripWorld.SLAB; }
     int at(TripWorld.Cell c) { return state.getOrDefault(c,0); }
     static TripWorld.Cell above(TripWorld.Cell c) { return new TripWorld.Cell(c.x(),c.y()+1,c.z()); }
     TripWorld.Cell other(TripWorld.Cell c) {
@@ -46,6 +46,7 @@ final class Pieces {
                 new Box(0,0,0,1,1,.14f)).turn(s));
             case TripWorld.WINDOW -> List.of(new Box(.42f,0,0,.58f,1,1).turn(s));
             case TripWorld.STAIRS -> List.of(new Box(0,0,0,1,.5f,1),new Box(.5f,.5f,0,1,1,1).turn(s));
+            case TripWorld.BED -> List.of(new Box(0,0,0,1,.48f,1));
             case TripWorld.SLAB -> List.of(new Box(0,s==OPEN?.5f:0,0,1,s==0?.5f:1,1));
             case TripWorld.FENCE -> {
                 var rails=new ArrayList<Box>();

@@ -16,13 +16,15 @@ final class TripWorld {
     static final int SEED=21, GRAIN=22;
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
+    static final int BED=34;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
+    final StageE stage=new StageE();
     final Survey survey=new Survey();
     Pieces pieces=new Pieces();
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -235,6 +237,7 @@ final class TripWorld {
     void advanceClock() { advanceClock(this,null); }
 
     void advanceClock(TripWorld first,TripWorld second) {
+        if (version>=CAMP) stage.tick(this,first,second);
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
         if (version>=EXPANSION) {
             runoff.tick(this);
@@ -273,7 +276,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CURRENT = EXPANSION;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, CURRENT = CAMP;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -627,6 +630,7 @@ final class TripWorld {
     }
 
     void damage() {
+        stage.wake();
         graceTicks = 90;
         if (--health == 0) {
             bag.closeGrid();
@@ -637,6 +641,7 @@ final class TripWorld {
             z = .5;
             y = standingY(floor(x), floor(z));
             while (blocked(x, y, z)) y++;
+            stage.respawn(this);
             verticalSpeed = 0;
             health = MAX_HEALTH;
         }
@@ -725,7 +730,7 @@ final class TripWorld {
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
-            for (var recipe : catalog) if (recipe.woodcraft()) patterns.add(recipe);
+            for (var recipe : catalog) if (recipe.woodcraft() || recipe.output>=BED) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
             return List.copyOf(patterns);
@@ -838,6 +843,7 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (output>=BED && w.version<CAMP) return "New expeditions only";
             if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
             if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
@@ -982,6 +988,11 @@ final class TripWorld {
             if (trial.add(kind,2)!=2) return;
             bag.copyFrom(trial);
         } else if (bag.add(kind,1)==0) return;
+        if (kind==BED) {
+            var end=stage.partner(cell);
+            stage.land.ready.remove(stage.land.beds.remove(cell));
+            if (end!=null) { stage.land.beds.remove(end); setTile(end,0); }
+        }
         if (kind==DOOR) setTile(pieces.other(cell),0);
         if (kind==VEINSTONE) chiselUses--;
         if (needsPick(kind) && !dull()) pickWear++;
@@ -1023,7 +1034,9 @@ final class TripWorld {
         var top=Pieces.above(cell);
         if (material==DOOR && (!inside(top) || tile(top)!=0 || piles.containsKey(top)
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
-        if (material<=0 || (material>LAMP && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
+                || overlaps(StageE.end(cell,yaw)))) return false;
+        if (material<=0 || (material>LAMP && !(version>=CAMP && material==BED) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1037,6 +1050,13 @@ final class TripWorld {
                 setTile(top,material);
                 pieces.state.put(top,s|Pieces.TOP);
             }
+        }
+        if (material==BED) {
+            var end=StageE.end(cell,yaw);
+            setTile(end,BED);
+            pieces.state.put(end,pieces.at(cell));
+            long id=UUID.randomUUID().getLeastSignificantBits() | 1;
+            stage.land.beds.put(cell,id); stage.land.beds.put(end,id);
         }
         if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
         bag.take(material,1,hand);
@@ -1053,7 +1073,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int materialLimit() { return version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int materialLimit() { return version>=CAMP ? BLOCK_NAMES.length-1 : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();
@@ -1088,7 +1108,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(18); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version>=CAMP ? 19 : 18); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -1120,6 +1140,7 @@ final class TripWorld {
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
             if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
+            if (version>=CAMP) { stage.land.write(out); stage.write(out); }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1140,7 +1161,7 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 18 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 19 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             // Format 13 extends the generator-specific layout with one wear byte.
             boolean locks=format>=18, grid=format>=17, ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
@@ -1226,6 +1247,7 @@ final class TripWorld {
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
+            if (version>=CAMP) { stage.land.read(in,this); stage.read(in,this); }
             loaded.closeGrid();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
