@@ -33,3 +33,8 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 - **F10-AC1.** Use the wheel or arrows to inspect the sorted recipe grid. Distinguish tool maintenance with a plus and preserve alternate recipes by identity.
 - **F10-AC2.** Select a window or glass at the hand grid. Show costs and the station requirement with an empty pattern. PixelCheck asserts that browsing spends nothing.
 - **F10-AC3.** At the right station take a valid preview once. TrailMarkerDesktopCheck selects by recipe identity. The desktop package compiled.
+
+## F11 Instant item names
+
+- **F11-AC1.** Resolve the hovered icon during the current draw and clear on empty space or close. Show amounts, missing ingredients and equipped tool condition.
+- **F11-AC2.** Tab through visible targets. Place the label above the target or below near the top. PixelCheck asserts the first focused stack label.

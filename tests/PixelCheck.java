@@ -165,6 +165,10 @@ public class PixelCheck extends ApplicationAdapter {
         game.pack.open=true;
         game.pack.draw(game.hud,game.font,w);
         capture("inventory");
+        game.pack.focus=0;
+        game.pack.draw(game.hud,game.font,w);
+        TripReplay.check(game.pack.tooltip.contains(TripWorld.BLOCK_NAMES[w.bag.kind[0]]),"Immediate pack focus");
+        game.pack.focus=-1;
         if (w.version>=TripWorld.EXPANSION) {
             int[] before=w.bag.totals();
             game.pack.preview(w,game.pack.output(TripWorld.WINDOW));

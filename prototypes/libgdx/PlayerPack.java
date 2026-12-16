@@ -1,4 +1,5 @@
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
@@ -278,6 +279,7 @@ final class PlayerPack {
             String counts=item.counts();
             float step=compact ? remaining/items.size()+8*counts.length() : 162;
             int color=item.enough() ? ENOUGH : SHORT;
+            targets.add(new Target(x+left,y+282,step,28,name+"  "+counts+(item.enough() ? "" : "  Missing "+(item.need()-item.have()))));
             icon(b,item.kind(),x+left,y+287,18);
             if (!compact) text(b,f,name,x+left+23,y+302,CREAM);
             text(b,f,counts,x+left+(compact ? 20 : 112),y+302,color);
@@ -310,7 +312,46 @@ final class PlayerPack {
         }
     }
 
+    record Target(float x,float y,float width,float height,String name) {}
+    private final java.util.List<Target> targets=new java.util.ArrayList<>();
+    int focus=-1;
+    String tooltip="";
+    private int lastX,lastY;
+    private void target(float x,float y,int k,int q) {
+        targets.add(new Target(x,y,36,36,k==0 ? "" : TripWorld.BLOCK_NAMES[k]+(q>0 ? "  "+q+"/32" : "")));
+    }
+
+    private void describe(SpriteBatch b,BitmapFont f) {
+        int px=Gdx.input.getX(), py=Gdx.input.getY();
+        if (px!=lastX || py!=lastY || focus>=targets.size()) focus=-1;
+        lastX=px; lastY=py;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
+            int delta=Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) ? -1 : 1;
+            focus=Math.floorMod(focus+delta,targets.size());
+        }
+        float x=px/scale, y=height-py/scale;
+        Target t=focus<0 ? null : targets.get(focus);
+        if (t==null) for (var item:targets)
+            if (inside(x,y,item.x,item.y,item.width,item.height)) { t=item; break; }
+        if (t==null) return;
+        if (focus>=0) {
+            box(b,t.x,t.y-2,t.width,2,GOLD);
+            x=t.x+t.width/2; y=t.y+t.height;
+        }
+        tooltip=t.name;
+        if (tooltip.isEmpty()) return;
+        float span=new com.badlogic.gdx.graphics.g2d.GlyphLayout(f,tooltip).width+18;
+        float l=Math.clamp(x+12,4,width-span-4);
+        float bottom=t.y+t.height+5;
+        if (bottom+28>height) bottom=t.y-32;
+        box(b,l,bottom,span,26,INK);
+        box(b,l,bottom,3,26,GOLD);
+        text(b,f,tooltip,l+9,bottom+19,CREAM);
+    }
+
     void draw(SpriteBatch b,BitmapFont f,TripWorld w) {
+        tooltip=""; targets.clear();
+        if (!open) focus=-1;
         b.setProjectionMatrix(projection); b.begin();
         if (!open) {
             float x=(width-FieldBag.QUICK*STEP)/2;
@@ -335,6 +376,7 @@ final class PlayerPack {
             String detail=equipment;
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);
+                target(x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i]);
                 slot(b,f,x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
                 if (w.bag.kind[i]!=0 && inside(mx,my,sx(i),row,36,36))
                     detail=TripWorld.BLOCK_NAMES[w.bag.kind[i]]+"  "+w.bag.quantity[i]+"/"+FieldBag.LIMIT;
@@ -344,6 +386,7 @@ final class PlayerPack {
                 refresh(w);
                 for (int i=0;i<27;i++) {
                     int token=contents[i];
+                    target(x-170+i%9*STEP,y+273-i/9*STEP,token>>>8,token&255);
                     slot(b,f,x-170+i%9*STEP,y+273-i/9*STEP,token>>>8,token&255,false);
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
@@ -363,6 +406,7 @@ final class PlayerPack {
                 if (!list.isEmpty()) text(b,f,GROUPS[group(list.get(scroll*4))],x+439,y+254,MUTED);
                 for (int i=0;i<edge*edge;i++) {
                     int gx=234+i%edge*STEP, gy=205-i/edge*STEP;
+                    target(x+gx,y+gy,grid[i],0);
                     slot(b,f,x+gx,y+gy,grid[i],0,false);
                     if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
                 }
@@ -370,6 +414,7 @@ final class PlayerPack {
                 for (int i=0;i<16 && i+4*scroll<list.size();i++) {
                     var option=list.get(i+4*scroll);
                     int gx=439+i%4*STEP, gy=199-i/4*STEP;
+                    targets.add(new Target(x+gx,y+gy,36,36,option.title+"  x"+option.amount));
                     slot(b,f,x+gx,y+gy,art(option),option.output==0 ? 0 : option.amount,option==r);
                     if (option==TripWorld.Recipe.SHARPEN || option==TripWorld.Recipe.REPAIR)
                         text(b,f,"+",x+gx+23,y+gy+16,GOLD);
@@ -379,6 +424,7 @@ final class PlayerPack {
                 box(b,x+232,y+63,192,48,INK);
                 if (r!=null) {
                     detail=supplies(b,f,r,w.bag,x-188,y,mx+188,my,detail);
+                    targets.add(new Target(x+232,y+63,192,48,r.title+"  x"+r.amount));
                     float label=x+240;
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
                     text(b,f,r.title+(r.amount>1 ? " x"+r.amount : ""),label,y+104,CREAM);
@@ -392,10 +438,12 @@ final class PlayerPack {
             int tool=ItemArt.tool(w);
             if (tool!=0 && detail.equals(equipment)) {
                 b.setColor(Color.WHITE);
+                targets.add(new Target(x+388,y+22,28,28,equipment));
                 b.draw(tools[-tool],x+388,y+22,28,28);
             }
             text(b,f,detail,x+(tool!=0 && detail.equals(equipment) ? 420 : 390),y+41,CREAM);
         }
+        if (open) describe(b,f);
         if (open && w.bag.amount>0)
             slot(b,f,Gdx.input.getX()/scale+6,height-Gdx.input.getY()/scale-38,w.bag.held,w.bag.amount,true);
         b.setColor(Color.WHITE); f.setColor(Color.WHITE); b.end();
