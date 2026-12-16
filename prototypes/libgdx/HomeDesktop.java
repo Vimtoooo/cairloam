@@ -260,7 +260,7 @@ class HomeDesktop extends ApplicationAdapter {
                     shared.create();
                     shared.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
                     page = "shared";
-                    Gdx.input.setInputProcessor(null);
+                    Gdx.input.setInputProcessor(shared.pack.browserInput);
                 });
             } catch (IOException | RuntimeException ex) {
                 MenuHost owned = started;
@@ -288,7 +288,7 @@ class HomeDesktop extends ApplicationAdapter {
     private void resumeShared() {
         activating = true;
         page = "shared";
-        Gdx.input.setInputProcessor(null);
+        Gdx.input.setInputProcessor(shared.pack.browserInput);
         Gdx.input.setCursorCatched(true);
     }
 

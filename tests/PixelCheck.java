@@ -165,6 +165,14 @@ public class PixelCheck extends ApplicationAdapter {
         game.pack.open=true;
         game.pack.draw(game.hud,game.font,w);
         capture("inventory");
+        if (w.version>=TripWorld.EXPANSION) {
+            int[] before=w.bag.totals();
+            game.pack.preview(w,game.pack.output(TripWorld.WINDOW));
+            TripReplay.check(java.util.Arrays.stream(game.pack.pattern(w)).sum()==0,"Bench pattern leaked to hand");
+            game.pack.preview(w,TripWorld.Recipe.SMELT);
+            TripReplay.check(java.util.Arrays.equals(before,w.bag.totals()) && game.pack.pendingRecipe==null,"Browsing spent items");
+            game.pack.resetPattern();
+        }
         game.pack.open=false;
         for (int kind:new int[]{TripWorld.WOOD,TripWorld.COPPER}) {
             w.equip(kind);

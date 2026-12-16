@@ -27,3 +27,9 @@ Replay and shared checks passed, including direct odd-split and repeated cancell
 - **F18-AC3.** Race for one stack and retry against a replacement. Require the original identity, observed slot, reach and fresh seat intent. Solo 16 and shared 0x434D350D persist order.
 
 Replay and shared suites passed on disposable worlds. The staged publication check accounts for the new chest trailer.
+
+## F10 Recipe browser
+
+- **F10-AC1.** Use the wheel or arrows to inspect the sorted recipe grid. Distinguish tool maintenance with a plus and preserve alternate recipes by identity.
+- **F10-AC2.** Select a window or glass at the hand grid. Show costs and the station requirement with an empty pattern. PixelCheck asserts that browsing spends nothing.
+- **F10-AC3.** At the right station take a valid preview once. TrailMarkerDesktopCheck selects by recipe identity. The desktop package compiled.

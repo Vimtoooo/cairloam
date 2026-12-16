@@ -71,8 +71,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.pitch=Math.atan2(-1.1,2);
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(shared.pack.open,"Bench not reachable");
-        clickBench(480,269); // next page
-        clickBench(480,201); // sharpen after timber box and cobalt lamp
+        shared.pack.preview(w,TripWorld.Recipe.SHARPEN);
         clickBench(280,85);
         TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.SHARPEN,"Missing sharpening pattern");
         shared.exchange(0,SharedDesktop.Interaction.LOOK);
@@ -82,7 +81,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.yaw=0;
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(shared.pack.open && w.tile(shared.pack.container)==TripWorld.CAMPFIRE,"Open guest fire");
-        clickBench(480,223);
+        shared.pack.preview(w,TripWorld.Recipe.GRILL);
         clickBench(280,85);
         TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.GRILL,"Roasting menu");
         shared.exchange(0,SharedDesktop.Interaction.LOOK);

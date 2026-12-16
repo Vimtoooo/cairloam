@@ -73,13 +73,20 @@ final class PlayerPack {
 
     private static final int W=810, H=354, STEP=39;
     private final int[] grid=new int[9];
-    private static final int PAGE_SIZE=9;
-    private int brush, page;
+    private int scroll;
+    private TripWorld.Recipe selected;
+    final com.badlogic.gdx.InputAdapter browserInput=new com.badlogic.gdx.InputAdapter() {
+        public boolean scrolled(float x,float y) {
+            if (!open || y==0) return false;
+            scroll=Math.max(0,scroll+(int)Math.signum(y));
+            return true;
+        }
+    };
     private String feedback="";
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { chestPage=0; pages=1; identity=0; drag=-1; page=0; java.util.Arrays.fill(grid,0); brush=0; feedback=""; }
+    void resetPattern() { chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int k) { return 234+(k-1)%9*STEP; }
@@ -118,23 +125,60 @@ final class PlayerPack {
         pendingRecipe = null;
     }
 
-    private boolean available(TripWorld w,TripWorld.Recipe r) {
+    private boolean supported(TripWorld w,TripWorld.Recipe r) {
         if (r.output>=TripWorld.SAND && w.version<TripWorld.EXPANSION) return false;
-        if (r.cooking()!=fire(w)) return false;
         if ((r.cooking() || r==TripWorld.Recipe.FIRE) && w.version<TripWorld.HOMESTEAD) return false;
         if (r.woodcraft() && w.version<TripWorld.GROVES) return false;
         if (r==TripWorld.Recipe.SHARPEN && w.version<2) return false;
         if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
-        return (!r.bench || bench(w)) && (w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT));
+        return w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT);
     }
     private java.util.List<TripWorld.Recipe> patterns() {
         return shared ? TripWorld.Recipe.shared : TripWorld.Recipe.catalog;
     }
 
-    private int pageCount(TripWorld w) {
-        int count=0;
-        for (var r : patterns()) if (available(w,r)) count++;
-        return Math.max(1,(count+PAGE_SIZE-1)/PAGE_SIZE);
+    private boolean available(TripWorld w,TripWorld.Recipe r) {
+        return supported(w,r) && r.cooking()==fire(w) && (!r.bench || bench(w));
+    }
+
+    static int group(TripWorld.Recipe r) {
+        if (r.output==0) return 2;
+        if (r==TripWorld.Recipe.SOUP || r==TripWorld.Recipe.GRILL) return 3;
+        if (r.output==TripWorld.MASONRY || r.output==TripWorld.PLANKS || r.output==TripWorld.GLASS) return 1;
+        return 0;
+    }
+
+    private static final String[] GROUPS={"Building","Materials","Tools","Food"};
+    private java.util.List<TripWorld.Recipe> recipes(TripWorld w) {
+        var list=patterns().stream().filter(r->supported(w,r))
+            .sorted(java.util.Comparator.comparingInt(PlayerPack::group)).toList();
+        scroll=Math.clamp(scroll,0,Math.max(0,(list.size()+3)/4-4));
+        return list;
+    }
+
+    int reveal(TripWorld w,TripWorld.Recipe recipe) {
+        var list=recipes(w);
+        int i=list.indexOf(recipe);
+        if (i<0) throw new IllegalArgumentException("Unavailable recipe");
+        scroll=Math.max(0,i/4-3);
+        return i-4*scroll;
+    }
+
+    TripWorld.Recipe output(int material) {
+        return patterns().stream().filter(r->r.output==material).findFirst().orElseThrow();
+    }
+
+    void preview(TripWorld w,TripWorld.Recipe r) {
+        if (!patterns().contains(r) || !supported(w,r)) return;
+        selected=r;
+        java.util.Arrays.fill(grid,0);
+        if (available(w,r)) stencil(r,bench(w) ? 3 : 2);
+    }
+
+    private static int art(TripWorld.Recipe r) {
+        if (r.output!=0) return r.output;
+        if (r==TripWorld.Recipe.CHISEL || r==TripWorld.Recipe.REPAIR) return ItemArt.CHISEL;
+        return r==TripWorld.Recipe.UPGRADE ? ItemArt.COPPER_PICK : ItemArt.FLINT_PICK;
     }
 
     void requestPick() {
@@ -171,20 +215,20 @@ final class PlayerPack {
         x-=188;
         int edge=bench(w) ? 3 : 2;
         for (int i=0;i<edge*edge;i++) if (inside(x,y,234+i%edge*STEP,205-i/edge*STEP,36,36)) {
+            selected=null;
             if (w.bag.amount!=0) grid[i]=w.bag.held;
             else if (right) grid[i]=0;
             return;
         }
-        if (inside(x,y,439,258,165,22)) {
-            page=(page+1)%pageCount(w);
-            return;
+        var list=recipes(w);
+        for (int i=0;i<16 && i+4*scroll<list.size();i++) {
+            if (inside(x,y,439+i%4*STEP,199-i/4*STEP,36,36)) {
+                preview(w,list.get(i+4*scroll));
+                return;
+            }
         }
-        int row=-page*PAGE_SIZE;
-        for (var r : patterns()) if (available(w,r)) {
-            if (row<0) { row++; continue; }
-            if (row>=PAGE_SIZE) break;
-            if (inside(x,y,439,235-row*22,165,21)) { stencil(r,edge); return; }
-            row++;
+        if (inside(x,y,439,58,156,22)) {
+            scroll+=x<517 ? -1 : 1; recipes(w); return;
         }
         if (!right && w.bag.amount==0 && inside(x,y,232,63,192,48)) {
             var r=match(w,edge);
@@ -206,7 +250,7 @@ final class PlayerPack {
         f.getColor().set(color); f.draw(b,value,x,y);
     }
     private void icon(SpriteBatch b, int slot, float x, float y, float size) {
-        b.setColor(Color.WHITE); b.draw(icons[slot],x,y,size,size);
+        b.setColor(Color.WHITE); b.draw(slot<0 ? tools[-slot] : icons[slot],x,y,size,size);
     }
 
     private void slot(SpriteBatch b,BitmapFont f,float x,float y,int kind,int quantity,boolean active) {
@@ -314,32 +358,32 @@ final class PlayerPack {
             } else {
                 int edge=bench(w) ? 3 : 2;
                 text(b,f,fire(w) ? "Ingredients" : bench(w) ? "Bench pattern" : "Hand pattern",x+234,y+271,GOLD);
-                int pages=pageCount(w);
-                if (pages>1) box(b,x+439,y+258,165,22,INK);
-                text(b,f,pages==1 ? "Patterns" : "Patterns  "+(page+1)+"/"+pages+"    Next >",x+441,y+274,GOLD);
+                var list=recipes(w);
+                text(b,f,"Recipes",x+439,y+271,GOLD);
+                if (!list.isEmpty()) text(b,f,GROUPS[group(list.get(scroll*4))],x+439,y+254,MUTED);
                 for (int i=0;i<edge*edge;i++) {
                     int gx=234+i%edge*STEP, gy=205-i/edge*STEP;
                     slot(b,f,x+gx,y+gy,grid[i],0,false);
                     if (grid[i]!=0 && inside(mx,my,gx,gy,36,36)) detail=TripWorld.BLOCK_NAMES[grid[i]];
                 }
-                var r=match(w,edge);
-                int row=-page*PAGE_SIZE;
-                for (var option : patterns()) if (available(w,option)) {
-                    if (row<0) { row++; continue; }
-                    if (row>=PAGE_SIZE) break;
-                    float by=y+235-row++*22;
-                    boolean active=option==r;
-                    box(b,x+439,by,165,20,active ? INK : SLOT);
-                    if (active) box(b,x+439,by,3,20,GOLD);
-                    text(b,f,option.title,x+447,by+17,active ? GOLD : CREAM);
+                var r=selected!=null ? selected : match(w,edge);
+                for (int i=0;i<16 && i+4*scroll<list.size();i++) {
+                    var option=list.get(i+4*scroll);
+                    int gx=439+i%4*STEP, gy=199-i/4*STEP;
+                    slot(b,f,x+gx,y+gy,art(option),option.output==0 ? 0 : option.amount,option==r);
+                    if (option==TripWorld.Recipe.SHARPEN || option==TripWorld.Recipe.REPAIR)
+                        text(b,f,"+",x+gx+23,y+gy+16,GOLD);
+                    if (inside(mx,my,gx,gy,36,36)) detail=option.title;
                 }
+                if (list.size()>16) text(b,f,"<  Up         Down  >",x+439,y+75,MUTED);
                 box(b,x+232,y+63,192,48,INK);
                 if (r!=null) {
                     detail=supplies(b,f,r,w.bag,x-188,y,mx+188,my,detail);
                     float label=x+240;
                     if (r.output!=0) { icon(b,r.output,label,y+76,27); label+=33; }
                     text(b,f,r.title+(r.amount>1 ? " x"+r.amount : ""),label,y+104,CREAM);
-                    String why=r.blockedReason(w);
+                    String why=!available(w,r) ? (r.cooking() ? "Needs campfire" : r.bench ? "Needs bench" : "Use hand grid")
+                            : w.bag.amount>0 ? "Return stack" : r.blockedReason(w);
                     text(b,f,why.isEmpty() ? (r.cooking() ? "Cook and take" : "Take result") : why,label,y+84,why.isEmpty() ? GOLD : MUTED);
                 } else text(b,f,"Choose a pattern",x+240,y+94,MUTED);
                 String hint=feedback.isEmpty() ? (w.bag.amount==0 ? "Click to lift    Right-click for half" : "Esc to return stack") : feedback;

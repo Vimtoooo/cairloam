@@ -135,6 +135,11 @@ public class SharedDesktopCheck extends SharedDesktop {
         click = true;
     }
 
+    private void recipe(TripWorld.Recipe r) {
+        int i=pack.reveal(world,r);
+        packClick(457+i%4*39,217-i/4*39);
+    }
+
     private void aim(int x, int y, int z) {
         double dx = x+.5-world.x, dz = z+.5-world.z;
         yaw = Math.atan2(dz,dx);
@@ -147,7 +152,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         if (player == 1) {
             switch (step) {
                 case 0 -> { aim(-2,7,-2); rightClick = true; }
-                case 1 -> packClick(480,201); // Storage box at the bench
+                case 1 -> recipe(TripWorld.Recipe.CRATE); // Storage box at the bench
                 case 2 -> packClick(300,88);
                 case 3 -> {
                     TripReplay.check(world.bag.kind[1]==TripWorld.BOX && world.bag.count(TripWorld.SOIL)==7,
@@ -214,7 +219,7 @@ public class SharedDesktopCheck extends SharedDesktop {
             switch (step) {
                 case 0,1,2,3 -> { aim(-2,6,step == 3 ? -2 : step); click = true; }
                 case 4,7 -> toggle = true;
-                case 5 -> packClick(480,223); // Field bench
+                case 5 -> recipe(TripWorld.Recipe.TABLE); // Field bench
                 case 6 -> packClick(300,88);
                 case 8 -> {
                     TripReplay.check(world.bag.kind[0]==TripWorld.BENCH, "No bench in belt");
@@ -241,7 +246,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                 }
                 case 3 -> {
                     TripReplay.check(pack.open && bench.equals(pack.container), "Could not use peer bench");
-                    packClick(480,245); // Amber masonry
+                    recipe(TripWorld.Recipe.MASON); // Amber masonry
                 }
                 case 4 -> packClick(300,88);
                 default -> {
@@ -301,7 +306,7 @@ public class SharedDesktopCheck extends SharedDesktop {
             switch (step) {
                 case 0,1,2,3 -> { aim(1,6,step==3 ? -2 : step); click=true; }
                 case 4,7 -> toggle=true;
-                case 5 -> packClick(480,223);
+                case 5 -> recipe(TripWorld.Recipe.TABLE);
                 case 6 -> packClick(300,88);
                 case 8 -> { aim(0,6,-2); rightClick=true; }
                 default -> {
@@ -357,10 +362,10 @@ public class SharedDesktopCheck extends SharedDesktop {
                 case 4 -> {
                     TripReplay.check(bench.equals(pack.container) && terrain.loaded.containsKey(camp)
                         && !terrain.loaded.containsKey(ridge),"Could not revisit camp");
-                    packClick(480,245);
+                    recipe(TripWorld.Recipe.MASON);
                 }
                 case 5,7 -> packClick(300,88);
-                case 6 -> packClick(480,135); // Trail marker
+                case 6 -> recipe(pack.output(TripWorld.TRAIL_MARKER)); // Trail marker
                 case 8 -> {
                     TripReplay.check(world.bag.kind[0]==TripWorld.TRAIL_MARKER,"Marker craft failed");
                     toggle=true;

@@ -70,7 +70,10 @@ public class PackDesktopCheck extends ApplicationAdapter {
         PixmapIO.writePNG(new FileHandle(folder.resolve(name).toFile()),p,-1,true);
         p.dispose();
     }
-    private void pattern(int row) { click(470,244-row*22); }
+    private void pattern(TripWorld.Recipe recipe) {
+        int i=game.pack.reveal(game.world,recipe);
+        click(457+i%4*39,217-i/4*39);
+    }
     private void output() { click(280,85); }
     private void choose(int kind) { int i=game.world.bag.first(kind); click(30+39*(i%9),i<9 ? 34 : 218-39*(i/9-1)); }
     private void check(boolean test,String message) { TripReplay.check(test,message); }
@@ -129,7 +132,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         if (firstTrip) {
             switch (frame) {
                 case 0,5 -> key=Input.Keys.E;
-                case 1,6 -> pattern(1);
+                case 1,6 -> pattern(TripWorld.Recipe.TABLE);
                 case 2,7 -> output();
                 case 3 -> key=Input.Keys.ESCAPE;
                 case 4 -> button=Input.Buttons.LEFT;
@@ -147,9 +150,9 @@ public class PackDesktopCheck extends ApplicationAdapter {
         }
         switch (frame) {
             case 1,14 -> key=Input.Keys.E;
-            case 2 -> pattern(0);
+            case 2 -> pattern(TripWorld.Recipe.MASON);
             case 3,5,16,22,29,31 -> output();
-            case 4 -> pattern(2);
+            case 4 -> pattern(TripWorld.Recipe.PICK);
             case 6 -> w.equip(TripWorld.SOIL);
             case 7 -> { pausedPhase=w.grazerPhase; key=Input.Keys.W; }
             case 8,18,24,33,38 -> key=Input.Keys.ESCAPE;
@@ -157,17 +160,17 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 10 -> key=Input.Keys.NUM_2;
             case 11,13 -> button=Input.Buttons.MIDDLE;
             case 12 -> { w.bag.take(TripWorld.SOIL,3,w.hand); key=Input.Keys.NUM_2; }
-            case 15 -> { w.bag.add(TripWorld.SOIL,4); pattern(1); }
+            case 15 -> { w.bag.add(TripWorld.SOIL,4); pattern(TripWorld.Recipe.TABLE); }
             case 17 -> w.equip(TripWorld.BENCH);
-            case 21 -> pattern(5);
+            case 21 -> pattern(TripWorld.Recipe.CHISEL);
             case 23 -> { w.bag.add(TripWorld.SHALE,3); output(); }
             case 25 -> {
                 w.x=104.5; w.z=2.5; w.y=w.height(104,2)+1; game.pitch=-1.52;
                 button=Input.Buttons.LEFT;
             }
             case 26 -> { w.x=-16.5; w.z=.5; w.y=7; game.pitch=-1; }
-            case 28 -> pattern(6);
-            case 30 -> { w.bag.add(TripWorld.SOIL,2); pattern(3); }
+            case 28 -> pattern(TripWorld.Recipe.REPAIR);
+            case 30 -> { w.bag.add(TripWorld.SOIL,2); pattern(TripWorld.Recipe.CRATE); }
             case 32 -> w.equip(TripWorld.BOX);
             case 36 -> { w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; renderAction(); click(35,287); }
             case 37 -> { click(35,287); button=Input.Buttons.RIGHT; renderAction(); choose(TripWorld.SOIL); }
@@ -183,7 +186,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 48 -> click(284,179);
             case 49 -> { game.pack.cancel(w); output(); }
             case 51,53 -> output();
-            case 50 -> pattern(3); // Torch, no soil or amber.
+            case 50 -> pattern(TripWorld.Recipe.LIGHT); // Torch, no soil or amber.
             case 52 -> {
                 w.bag.add(TripWorld.SOIL,33);
                 w.bag.swap(w.bag.first(TripWorld.SOIL),10);
