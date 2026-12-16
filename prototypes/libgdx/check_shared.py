@@ -305,11 +305,11 @@ def check_held_restart(stack, command, save):
         except ConnectionResetError:
             pass
 
-    def frame(peer, seat, identity=0, seq=0, slot=0, observed=0, held=0, right=False):
+    def frame(peer, seat, identity=0, seq=0, slot=0, observed=0, held=0, right=False, shortcut=-1):
         data = box_request(seat) + struct.pack(">iq", 0, identity)
         if seq:
             data = data[:1] + struct.pack(">i", seq) + data[5:]
-            data += struct.pack(">iHH?b", slot, observed, held, right, -1)
+            data += struct.pack(">iHH?b", slot, observed, held, right, shortcut)
         peer.sendall(data)
         assert receive(peer, 1) == bytes([1])
         box_id, page, pages = struct.unpack(">qii", receive(peer, 16))
@@ -319,11 +319,13 @@ def check_held_restart(stack, command, save):
         assert totals[0] == sum(t & 255 for t in chest if t >> 8 == 1)
         receive(peer, 2 * struct.calcsize(">?3d?i") + 11)
         bag = struct.unpack(">36H", receive(peer, 72))
-        pointer, source, edits = struct.unpack(">Hi18xi", receive(peer, 28))
+        pointer, source, locks, edits = struct.unpack(">Hi18xQi", receive(peer, 36))
+        assert locks == expected_locks[seat]
         assert edits == 0
         return box_id, chest[0], bag, pointer
 
-    a, _ = connect(stack, port, 1, protocol=7)
+    expected_locks = {1: 0, 2: 0}
+    a, _ = connect(stack, port, 1, protocol=8)
     cid, _, bag, _ = frame(a, 1)
     assert bag[0] == 263
     assert frame(a, 1, cid, 1, 0, 263)[3] == 263
@@ -331,15 +333,19 @@ def check_held_restart(stack, command, save):
         _, stored, bag, pointer = frame(a, 1, cid, n+2, 36, 256+n if n else 0, 263-n, True)
         assert stored == 257+n and pointer == 262-n and not any(bag)
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=7)
+    a, seq = connect(stack, port, 1, protocol=8)
     assert seq == 4
     expected = (cid, 259, (260,)+(0,)*35, 0)
     assert frame(a, 1, cid, 4, 36, 259) == expected
+    expected_locks[2] = 1 << 35
+    other, _ = connect(stack, port, 2, protocol=8)
+    frame(other, 2, cid, 1, 35, shortcut=-3)
+    frame(other, 2, cid, 1, 35, shortcut=-3)
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
-    b, _ = connect(stack, port, 2, protocol=7)
-    a, _ = connect(stack, port, 1, protocol=7)
+    b, _ = connect(stack, port, 2, protocol=8)
+    a, _ = connect(stack, port, 1, protocol=8)
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     assert frame(a, 1) == expected
     print("Held seven, stored three, recovered four through disconnect, retry and B-first restart.")
@@ -349,7 +355,7 @@ def check_held_restart(stack, command, save):
         peer.sendall(frame_header(8, 1, seq, since=1) + payload)
         receive(peer, 2 * struct.calcsize(">?3d?i") + 11)
         slots = struct.unpack(">36H", receive(peer, 72))
-        cursor, source, *cells, edits = struct.unpack(">Hi9Hi", receive(peer, 28))
+        cursor, source, *cells, edits = struct.unpack(">Hi9H8xi", receive(peer, 36))
         assert edits == 0
         return slots, cursor, cells
 
@@ -359,7 +365,7 @@ def check_held_restart(stack, command, save):
     slots, cursor, cells = stage(a, 7, 64, 260, 0, True)
     assert cursor == 258 and cells == [258] + [0]*8
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=7)
+    a, seq = connect(stack, port, 1, protocol=8)
     assert seq == 7 and frame(a, 1) == expected
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     print("Disconnect with two items on the pointer and two in the grid recovered four once.")

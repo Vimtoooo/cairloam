@@ -204,7 +204,7 @@ class SharedDesktop extends ApplicationAdapter {
         peerYaw = in.readFloat(); peerPitch = in.readFloat();
         peerAirborne = in.readBoolean(); peerGesture = in.readInt();
         int belt = in.readUnsignedByte();
-        world.bag.read(in); world.bag.readPointer(in); world.bag.readGrid(in);
+        world.bag.read(in); world.bag.readPointer(in); world.bag.readGrid(in); world.bag.readLocks(in);
         world.selectSlot(belt);
         for (int seat=1; seat<=2; seat++)
             audio.step(seat,MaterialAudio.read(in),world,live && (seat==player || peerPresent));

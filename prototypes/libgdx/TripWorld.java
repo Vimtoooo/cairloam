@@ -1045,7 +1045,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(17); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(18); out.writeInt(seed); out.writeInt(version);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -1071,7 +1071,7 @@ final class TripWorld {
                 out.writeBoolean(copperPick);
                 for (int k=COPPER;k<=materialLimit();k++) out.writeInt(bag.count(k));
             }
-            writeChests(out); bag.writeGrid(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
+            writeChests(out); out.writeLong(bag.locks); bag.writeGrid(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
             out.writeByte(pickWear);
@@ -1097,10 +1097,10 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 17 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 18 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             // Format 13 extends the generator-specific layout with one wear byte.
-            boolean grid=format>=17, ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
+            boolean locks=format>=18, grid=format>=17, ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
             int lastKind = format >= 11 ? readLimit(in) : format >= 10 ? TORCH : format >= 8 ? STONE : format >= 7 ? TRAIL_MARKER : format >= 5 ? VEINSTONE : format == 4 ? BOX : RIDGEGLASS;
             x = in.readDouble(); y = in.readDouble(); z = in.readDouble();
@@ -1158,6 +1158,7 @@ final class TripWorld {
             if (format>=6) {
                 chests.clear();
                 if (ordered) readChests(in);
+                if (locks) loaded.readLocks(in);
                 if (grid) loaded.readGrid(in);
                 if (pointer) loaded.readPointer(in);
                 hand=in.readUnsignedByte();

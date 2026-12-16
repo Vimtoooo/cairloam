@@ -5,6 +5,15 @@ final class FieldBag {
     static final int QUICK = 9, LEGACY = 18, SIZE = 36, LIMIT = 32;
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
+    long locks;
+
+    boolean locked(int i) { return (locks & (1L<<i))!=0; }
+    void readLocks(DataInput in) throws IOException {
+        long mask=in.readLong();
+        if ((mask>>>SIZE)!=0) throw new IOException("Invalid protected slots");
+        locks=mask;
+    }
+
     int held, amount, source=-1;
     static final int GRID=64;
     final int[] cells=new int[9];
@@ -141,6 +150,7 @@ final class FieldBag {
     }
 
     void copyFrom(FieldBag other) {
+        locks=other.locks;
         System.arraycopy(other.cells,0,cells,0,cells.length);
         held=other.held; amount=other.amount; source=other.source;
         System.arraycopy(other.kind,0,kind,0,SIZE);

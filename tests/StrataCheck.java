@@ -45,13 +45,13 @@ public class StrataCheck {
         TripReplay.check(copy.timeOfDay==1,"Lost the saved time");
         byte[] bytes=Files.readAllBytes(path);
         // Remove wide slots and wear before deriving the older generator's layout.
-        TripReplay.check(bytes[3]==17 && bytes[bytes.length-1]==w.pickWear,"Wear trailer");
+        TripReplay.check(bytes[3]==18 && bytes[bytes.length-1]==w.pickWear,"Wear trailer");
         bytes=Arrays.copyOf(bytes,bytes.length-1);
         // Strip the final box kind and pack aggregate added in format 10.
         int hand=bytes.length-4-2*FieldBag.SIZE-1;
         System.arraycopy(bytes,bytes.length-4,bytes,bytes.length-40,4);
         bytes=Arrays.copyOf(bytes,bytes.length-36);
-        int extras=18+6+24+10*w.chest(box).runs.size();
+        int extras=8+18+6+24+10*w.chest(box).runs.size();
         System.arraycopy(bytes,hand,bytes,hand-extras,bytes.length-hand);
         bytes=Arrays.copyOf(bytes,bytes.length-extras);
         hand-=extras;

@@ -1,8 +1,8 @@
 # Current state
 
-**Stage D drafts ready for review.** The owner approved all ten [features](specs/23-quality-of-life.md) on 2026-12-15. Review the [roadmap](roadmap.md#stage-d-quality-of-life) in dependency order. Obtain explicit merge approval before merging. The [inventory decision](adr/0009-inventory-storage.md) remains proposed. Match client and host builds. Back up older worlds before testing because previous versions cannot reopen upgraded saves.
+**Stage D inventory expansion, 2026-12-16.** The owner approved the [seven features](specs/24-inventory-actions.md). Start with F20 protected positions. Use matching builds and disposable worlds. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 
-**Inventory follow-up, 2026-12-16.** Review the [live crafting changes](specs/23-quality-of-life.md#inventory-follow-up) after the ten Stage D drafts. The solo world runs behind the inventory, chest and stations. Left-click moves whole stacks into crafting cells and right-click splits or places one. Click the result slot and choose a destination. Unused ingredients return on close. Stack labels show the name alone. The [save amendment](adr/0009-inventory-storage.md#2026-12-16-crafting-amendment) is proposed. Test only with matching builds and disposable worlds.
+**Merged Stage D.** The owner approved #76 through #86 on 2026-12-16. All eleven merged in order. The fetched main tree at `b8c70d3` exactly matched the reviewed `ad99159` including [live crafting](specs/23-quality-of-life.md#inventory-follow-up).
 
 **Player checks.** With disposable worlds, try moving seven items, storing three and keeping four using the keyboard and the mouse. In a fresh expedition find a window, follow glass to sand, then return to the same search. Evaluate tooltips while resizing and listen to footsteps and rainfall at different channel levels. Observe discoverability with a new player.
 

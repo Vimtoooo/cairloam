@@ -71,6 +71,9 @@ final class PlayerPack {
             else slot=FieldBag.GRID+focus-FieldBag.SIZE;
         }
         if (slot<0 || storage(w) && slot>=FieldBag.SIZE+27) return;
+        if (slot<FieldBag.SIZE && Gdx.input.isKeyJustPressed(Input.Keys.L)) {
+            submit(w,slot,false,SharedMining.LOCK); return;
+        }
         if (slot<FieldBag.GRID && w.bag.amount==0) for (int i=0;i<9;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) {
             submit(w,slot,false,i); return;
         }
@@ -167,7 +170,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -295,6 +298,8 @@ final class PlayerPack {
         for (int y=0;y<r.rows.length;y++) for (int x=0;x<r.rows[y].length;x++)
             grid[y*edge+x]=r.rows[y][x];
     }
+    private boolean lockMode;
+
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
@@ -314,6 +319,13 @@ final class PlayerPack {
         }
         refresh(w);
         int target=at(w,x,y);
+        if (inside(x,y,storage(w)?390:207,storage(w)?184:247,104,26)) {
+            lockMode=!lockMode;
+            return;
+        }
+        if (lockMode && target>=0 && target<FieldBag.SIZE) {
+            submit(w,target,false,SharedMining.LOCK); return;
+        }
         if (target>=0) {
             if (target!=RESULT && !right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
             drag=!right && w.bag.amount==0 ? target : -1;
@@ -466,11 +478,20 @@ final class PlayerPack {
             text(b,f,"E / Esc   Close",x+672,y+327,MUTED);
             if (!storage(w)) text(b,f,"Carry slots",x+18,y+271,GOLD);
             if (!storage(w)) text(b,f,"Quick belt",x+18,y+80,GOLD);
+            float actionsX=x+(storage(w)?390:207), actionsY=y+(storage(w)?184:247);
+            box(b,actionsX,actionsY,104,26,lockMode ? GOLD : INK);
+            text(b,f,lockMode ? "L  Lock: on" : "L  Lock slots",actionsX+5,actionsY+19,lockMode ? INK : GOLD);
             String equipment=w.equipmentDetail();
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);
                 target(x+sx(i),y+row,w.bag.kind[i]);
                 slot(b,f,x+sx(i),y+row,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
+                if (w.bag.locked(i)) {
+                    float lx=x+sx(i)+3, ly=y+row+23;
+                    box(b,lx,ly,10,7,GOLD);
+                    box(b,lx+2,ly+6,6,5,GOLD);
+                    box(b,lx+3,ly+7,4,3,INK);
+                }
             }
             x+=188;
             if (storage(w)) {

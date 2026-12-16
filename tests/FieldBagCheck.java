@@ -30,15 +30,20 @@ public final class FieldBagCheck {
         legacy.selectSlot(7); legacy.pick=true; legacy.pickWear=9;
         legacy.save(checkpoint,()->{});
         byte[] bytes=Files.readAllBytes(checkpoint);
-        int header=bytes.length-24-1-72-5;
+        int header=bytes.length-32-1-72-5;
         bytes[3]=13;
-        System.arraycopy(bytes,header+24,bytes,header,37);
+        System.arraycopy(bytes,header+32,bytes,header,37);
         System.arraycopy(bytes,bytes.length-5,bytes,header+37,5);
         Files.write(checkpoint,Arrays.copyOf(bytes,header+42));
         var upgraded=new TripWorld(fixture,41027,2);
         upgraded.load(checkpoint);
         check(upgraded.hand==7 && upgraded.pickWear==9 && Arrays.equals(legacy.bag.quantity,upgraded.bag.quantity)
             && Arrays.equals(legacy.bag.kind,upgraded.bag.kind),"Historical slot order or condition");
+        check(upgraded.bag.locks==0,"Legacy slots default unlocked");
+        upgraded.bag.locks=1L<<35;
+        upgraded.save(checkpoint,()->{});
+        legacy.load(checkpoint);
+        check(legacy.bag.locked(35) && !legacy.bag.locked(3),"High lock bit survives save");
         var moving=new TripWorld(fixture);
         moving.bag.add(TripWorld.SOIL,7);
         moving.bag.move(0,false);
