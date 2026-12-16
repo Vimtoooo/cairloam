@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut) {
         Move(int slot,int observed,int pointer,boolean right) { this(slot,observed,pointer,right,-1); }
         static Move read(DataInput in) throws IOException {
@@ -77,7 +77,8 @@ final class SharedMining {
                 else if (shortcut==-1) bag.cells[i]=bag.exchange(slot,observed,right);
             }
             else if (slot>=0 && slot<FieldBag.SIZE && bag.token(slot)==observed) {
-                if (shortcut==LOCK) bag.locks^=1L<<slot;
+                if (shortcut==COLLECT) bag.collect(slot);
+                else if (shortcut==LOCK) bag.locks^=1L<<slot;
                 else if (shortcut==-1) bag.move(slot,right);
                 else if (pointer==0 && shortcut==-2) bag.shift(slot);
                 else if (pointer==0 && shortcut>=0 && shortcut<FieldBag.QUICK) bag.swap(slot,shortcut);
@@ -101,7 +102,8 @@ final class SharedMining {
             }
             long i=index*27L+move.slot-FieldBag.SIZE;
             if (move.slot>=FieldBag.SIZE+27 || chest.get(i)!=move.observed || w.bag.pointer()!=move.pointer) return;
-            if (move.shortcut==-1) chest.move(w.bag,i,move.right);
+            if (move.shortcut==COLLECT) chest.collect(w.bag);
+            else if (move.shortcut==-1) chest.move(w.bag,i,move.right);
             else if (move.pointer==0 && move.shortcut==-2 && move.observed!=0) {
                 int kind=move.observed>>>8, count=move.observed&255;
                 int left=count-w.bag.add(kind,count);

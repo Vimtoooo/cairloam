@@ -29,6 +29,18 @@ public final class FieldBagCheck {
             bag.sortReserve();
             for (int i=0;i<36;i++) check(bag.token(i)==before[i],"Sort unstable");
         }
+        var gather=new FieldBag();
+        for (int i=0;i<4;i++) { gather.kind[i]=1; gather.quantity[i]=new int[]{7,31,2,1}[i]; }
+        gather.locks=8;
+        gather.move(0,false);
+        gather.collect(0);
+        check(gather.amount==32 && gather.quantity[1]==8 && gather.quantity[2]==0 && gather.quantity[3]==1,"Smallest first");
+        var remote=new TripWorld.Chest(new int[34]);
+        remote.put(0,263); remote.put(1000000,258); remote.put(1000001,258);
+        var cursor=new FieldBag();
+        remote.move(cursor,0,false);
+        remote.collect(cursor);
+        check(cursor.amount==11 && remote.totals[1]==0,"Same chest across compressed pages");
         var pointer=new FieldBag();
         pointer.add(TripWorld.SOIL,7);
         pointer.move(0,true);

@@ -30,6 +30,9 @@ final class PlayerPack {
     private int resultX(TripWorld w) { return bench(w) ? 382 : 348; }
     private int resultY(TripWorld w) { return bench(w) ? 166 : 185; }
     private int drag=-1;
+    private long liftedAt;
+    private int lifted=-1, liftedToken, liftedPage;
+    private long liftedChest;
 
     void submit(TripWorld w,int i,boolean right) { submit(w,i,right,-1); }
 
@@ -170,7 +173,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -303,6 +306,8 @@ final class PlayerPack {
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
+        int previous=lifted;
+        lifted=-1;
         feedback="";
         typing=false;
         if (!storage(w)) {
@@ -332,6 +337,19 @@ final class PlayerPack {
         }
         if (target>=0) {
             if (target!=RESULT && !right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
+            long now=System.nanoTime();
+            if (!right && !shift() && target<FieldBag.GRID && (target>=FieldBag.SIZE || !w.bag.locked(target))) {
+                if (target==previous && now-liftedAt<=300_000_000L && identity==liftedChest
+                        && chestPage==liftedPage && w.bag.pointer()==liftedToken) {
+                    drag=-1;
+                    submit(w,target,false,SharedMining.COLLECT);
+                    return;
+                }
+                int token=target<FieldBag.SIZE ? w.bag.token(target) : contents[target-FieldBag.SIZE];
+                if (w.bag.amount==0 && token!=0) {
+                    lifted=target; liftedToken=token; liftedAt=now; liftedChest=identity; liftedPage=chestPage;
+                }
+            }
             drag=!right && w.bag.amount==0 ? target : -1;
             submit(w,target,right);
             return;
