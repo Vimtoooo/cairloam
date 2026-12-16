@@ -64,16 +64,16 @@ Place abandoned reed camps, ridge observatories and underground cisterns using d
 
 Add three peaceful species in every mode. Reed ducks gather at shallow margins, terrace goats graze on slopes and glow moths appear at dusk near water. Let players approach and observe them for journal credit. Ducks paddle away from sprinting players, goats seek stable ledges and glow moths cluster near lamps. Keep the current hare, hunting and food recipes.
 
-Add a territorial stoneback near valuable ruin caches. A visible warning and a low rumble precede a short rush. A marked side route and a lit approach allow avoidance. Additional roaming dusk prowlers patrol outside the starter corridor when roaming threats are enabled. Stonebacks stop pursuit at the edge of their territory. Prowlers retreat at dawn. Protect the meadow and safe respawn cells. Preserve independent light, sound and reduced-flash cues.
+Add a territorial stoneback near valuable ruin caches. A visible warning and a low rumble precede a short rush. A marked side route and a lit approach allow avoidance. Additional roaming dusk prowlers patrol outside the starter corridor when roaming threats are enabled. Stonebacks stop pursuit at the edge of their territory. From 19:00 until 06:00 check every 600 active ticks for an unlit dry site 16 to 32 blocks from a player outside protected areas. Prowlers retreat at dawn including after sleep. Protect the meadow and safe respawn cells. Preserve independent light, sound and reduced-flash cues.
 
 #### World difficulty and custom rules
 
-**Owner direction, 2026-12-16.** The original choice between fixed Standard and Challenging worlds is superseded. Selecting a difficulty should configure the world automatically. Players can also adjust Keep Inventory, local threats and other rules independently. Preserve the earlier Standard and Challenging defaults, peaceful wildlife and unanimous sleep. Deliver this with F33 in focused commits for the settings model, UI and simulation. The following extra presets, values and editing flow are proposed.
+**Owner direction, 2026-12-16.** The original choice between fixed Standard and Challenging worlds is superseded. Selecting a difficulty should configure the world automatically. Players can also adjust Keep Inventory, local threats and other rules independently. The owner subsequently chose Keep Inventory off and higher local danger on Standard. Preserve peaceful wildlife and unanimous sleep. Deliver this with F33 in focused commits for the settings model, UI and simulation. The following extra presets, values and editing flow are proposed.
 
 | World rule | Peaceful | Easy | Standard (default) | Challenging |
 |---|---|---|---|---|
-| Keep Inventory | On | On | On | Off |
-| Local threats | Off | Reduced | Normal | Normal |
+| Keep Inventory | On | On | Off | Off |
+| Local threats | Off | Reduced | High | High |
 | Roaming threats | Off | Off | Off | On |
 | Hunger | Off | Slow | Normal | Normal |
 | Storm damage | Off | Off | On | On |
@@ -85,7 +85,7 @@ Add a territorial stoneback near valuable ruin caches. A visible warning and a l
 
 **Simulation effects**
 
-- Local threats control the existing grazer contact, rust beetle, dusk moth and new stoneback. Off suppresses hostile spawns and contact damage, including from a still-visible grazer. Reduced keeps the normal local encounters with double the contact grace period. Normal uses the existing 90 ticks. Roaming threats independently control dusk prowlers. Disabling either group stops its attacks immediately and retires its hostile actors without loot. Re-enabling resumes at the next eligible spawn check. Peaceful species remain present at every difficulty.
+- Local threats control the existing grazer contact, rust beetle, dusk moth and new stoneback. Off suppresses hostile spawns and contact damage, including from a still-visible grazer. Reduced keeps the normal local encounters with double the contact grace period. Normal uses the existing 90 ticks. High uses 75 ticks. Roaming threats independently control dusk prowlers. Disabling either group stops its attacks immediately and retires its hostile actors without loot. Re-enabling resumes at the next eligible spawn check. Peaceful species remain present at every difficulty.
 - Hunger Off freezes depletion and prevents starvation damage. Slow doubles both depletion and starvation intervals. Normal preserves the current timers. Preserve food and fractional progress through changes. Never apply accumulated damage on switching rules.
 - Storm damage governs strike damage only. Wildfires governs ignition and spread. Turning it off extinguishes active fires without further block loss. Weather visuals, rain, shelter, audio preferences and protection of player-built blocks remain independent.
 - Keep Inventory is evaluated once at death. On uses the existing pack and crafting recovery path. Off uses the recovery cache below. Changes never create, delete or transfer earlier caches, restore lost health or change equipment. A recovery marker stays available until its cache is empty.
