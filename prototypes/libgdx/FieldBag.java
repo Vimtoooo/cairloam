@@ -81,6 +81,35 @@ final class FieldBag {
         kind[i]=result>>>8; quantity[i]=result&255;
     }
 
+    private static int group(int k) {
+        return switch (k) {
+            case TripWorld.MASONRY, TripWorld.DOOR, TripWorld.WINDOW, TripWorld.STAIRS,
+                 TripWorld.FENCE, TripWorld.SLAB, TripWorld.PLANKS, TripWorld.GLASS -> 1;
+            case TripWorld.BOX, TripWorld.BENCH, TripWorld.TRAIL_MARKER, TripWorld.TORCH,
+                 TripWorld.LAMP, TripWorld.CAMPFIRE -> 2;
+            case TripWorld.BERRIES, TripWorld.MUSHROOM, TripWorld.SEED, TripWorld.GRAIN,
+                 TripWorld.STEW, TripWorld.RAW_MEAT, TripWorld.ROAST -> 3;
+            default -> 0;
+        };
+    }
+
+    void sortReserve() {
+        if (amount!=0) return;
+        var counts=new java.util.TreeMap<Integer,Integer>(java.util.Comparator
+            .comparingInt(FieldBag::group).thenComparing(k->TripWorld.BLOCK_NAMES[k]).thenComparingInt(k->k));
+        for (int i=QUICK;i<SIZE;i++)
+            if (!locked(i) && kind[i]!=0) counts.merge(kind[i],quantity[i],Integer::sum);
+        for (int i=QUICK;i<SIZE;i++) {
+            if (locked(i)) continue;
+            if (counts.isEmpty()) { kind[i]=quantity[i]=0; continue; }
+            int k=counts.firstKey(), n=counts.get(k);
+            kind[i]=k;
+            quantity[i]=Math.min(n,LIMIT);
+            if (n<=LIMIT) counts.remove(k);
+            else counts.put(k,n-LIMIT);
+        }
+    }
+
     void shift(int slot) {
         if (amount!=0 || kind[slot]==0) return;
         move(slot,false);

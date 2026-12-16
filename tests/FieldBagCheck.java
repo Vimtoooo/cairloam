@@ -9,6 +9,26 @@ public final class FieldBagCheck {
         var fixture=new JsonReader().parse(Files.readString(Path.of(args[0])));
         var w=new TripWorld(fixture);
         check(FieldBag.SIZE==36 && FieldBag.LIMIT==32,"Pack dimensions");
+        var random=new java.util.Random(20);
+        for (int trial=0;trial<100;trial++) {
+            var bag=new FieldBag();
+            int[] before=new int[36];
+            for (int i=0;i<36;i++) {
+                if (random.nextBoolean()) bag.locks|=1L<<i;
+                bag.kind[i]=random.nextInt(1,8);
+                bag.quantity[i]=random.nextInt(1,33);
+                before[i]=bag.token(i);
+            }
+            var totals=bag.totals();
+            bag.sortReserve();
+            check(Arrays.equals(totals,bag.totals()),"Sort conservation");
+            for (int i=0;i<36;i++) {
+                if (i<9 || bag.locked(i)) check(bag.token(i)==before[i],"Sort moved fixed slot");
+                before[i]=bag.token(i);
+            }
+            bag.sortReserve();
+            for (int i=0;i<36;i++) check(bag.token(i)==before[i],"Sort unstable");
+        }
         var pointer=new FieldBag();
         pointer.add(TripWorld.SOIL,7);
         pointer.move(0,true);
