@@ -125,6 +125,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F13 - World details and rename
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 - **F13-AC1.** Add Manage beside each eligible solo and locally hosted world in the [picker](../prototypes/libgdx/HomeDesktop.java). Show name, seed, mode and last played. Rename one of two same-name worlds through [WorldLibrary](../prototypes/libgdx/WorldLibrary.java) by updating its metadata atomically. Reopen and verify Continue, progress, waypoints and the other world are unchanged.
 - **F13-AC2.** Reject blank names and report failed writes without losing the original. Keep seed, generator, mode and folder identity fixed. Show why guests, active sessions, legacy loose files or damaged entries cannot be edited. Review further editable fields with the owner before expanding scope.
 

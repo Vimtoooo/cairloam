@@ -203,6 +203,17 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(solo != null && page.equals("pause"),"Save failure lost world");
         Files.delete(stage);
         choose("Save and return to title");
+        var originalWorld=library.last(library.list(false).entries());
+        var duplicate=library.create("Fern",19,false);
+        try { library.rename(originalWorld,false,"  "); throw new AssertionError("Blank rename"); }
+        catch (java.io.IOException expected) { }
+        library.rename(originalWorld,false,"Fern ridge");
+        var renamed=library.last(library.list(false).entries());
+        TripReplay.check(renamed.save().equals(first) && renamed.name().equals("Fern ridge")
+            && library.list(false).entries().stream().anyMatch(e->e.save().equals(duplicate.save()) && e.name().equals("Fern")),
+            "Rename changed identity or duplicate");
+        library.rename(renamed,false,"Fern");
+        library.rename(duplicate,false,"Other fern");
         var broken=library.create("Slate",37,false);
         Path metadata=broken.save().resolveSibling("world.properties");
         byte[] original=Files.readAllBytes(metadata);
@@ -252,6 +263,8 @@ public class HomeDesktopCheck extends HomeDesktop {
         pauseSolo(); choose("Save and return to title");
         try (var channel = java.nio.channels.FileChannel.open(first.resolveSibling("world.save.lock"),
                  java.nio.file.StandardOpenOption.WRITE); var lock = channel.lock()) {
+            try { library.rename(originalWorld,false,"Busy"); throw new AssertionError("Active rename"); }
+            catch (java.io.IOException expected) { }
             enterSolo(library.list(false).entries().stream().filter(w -> w.save().equals(first)).findFirst().orElseThrow());
             TripReplay.check(solo == null && page.equals("Singleplayer"),"Locked world opened");
         }
