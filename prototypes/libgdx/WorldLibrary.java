@@ -70,13 +70,40 @@ final class WorldLibrary {
     }
 
     private interface LockedAction { void run(Path dir) throws IOException; }
+    private static FileChannel acquire(Path file) throws IOException {
+        var channel=FileChannel.open(file,StandardOpenOption.CREATE,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+        try {
+            if (channel.tryLock()!=null) return channel;
+        } catch (OverlappingFileLockException busy) {
+            // A second window in this process already owns the lock.
+        } catch (IOException ex) { channel.close(); throw ex; }
+        channel.close();
+        throw new IOException("Close the active world first.");
+    }
+
+    // Hold the outside lock only while opening a session or changing a directory.
+    // Windows cannot rename a directory with an open lock file inside it.
+    static FileChannel openSession(Path save) throws IOException {
+        var dir=save.toAbsolutePath().getParent();
+        var group=dir.getParent();
+        if (save.getFileName().toString().equals("world.save") && group!=null
+                && ("solo".equals(String.valueOf(group.getFileName())) || "shared".equals(String.valueOf(group.getFileName())))) {
+            try (var gate=acquire(group.getParent().resolve(".management.lock"))) {
+                if (!Files.isRegularFile(dir.resolve("world.properties"),LinkOption.NOFOLLOW_LINKS))
+                    throw new IOException("World moved. Reopen the list.");
+                return acquire(dir.resolve("world.save.lock"));
+            }
+        }
+        Files.createDirectories(dir);
+        return acquire(save.resolveSibling(save.getFileName()+".lock"));
+    }
+
     private void locked(Entry entry,Path parent,LockedAction action) throws IOException {
-        Path dir=validate(entry,parent);
-        try (var channel=FileChannel.open(dir.resolve("world.save.lock"),StandardOpenOption.CREATE,
-                StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS); var lock=channel.tryLock()) {
-            if (lock==null) throw new IOException("Close the active world first.");
+        try (var gate=acquire(root.resolve(".management.lock"))) {
+            Path dir=validate(entry,parent);
+            try (var check=acquire(dir.resolve("world.save.lock"))) { /* reject active sessions */ }
             action.run(dir);
-        } catch (OverlappingFileLockException ex) { throw new IOException("Close the active world first."); }
+        }
     }
 
     void rename(Entry entry,boolean shared,String name) throws IOException {
@@ -89,12 +116,57 @@ final class WorldLibrary {
         });
     }
 
+    private Path trash(boolean hosted) { return root.resolve(hosted ? "shared-trash" : "solo-trash"); }
+
+    private void checkGroup(Path path) throws IOException {
+        if (!Files.isDirectory(path,LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(path)
+                || !path.toRealPath().equals(path.toAbsolutePath().normalize()))
+            throw new IOException("Unavailable or linked world group.");
+    }
+
+    Listing deleted(boolean hosted) throws IOException { return scan(hosted,true); }
+
+    void relocate(Entry entry,boolean hosted,boolean restore) throws IOException {
+        relocate(entry,hosted,restore,()->{});
+    }
+
+    interface BeforeMove { void run() throws IOException; }
+
+    void relocate(Entry entry,boolean hosted,boolean restore,BeforeMove beforeMove) throws IOException {
+        var from=restore ? trash(hosted) : group(hosted);
+        var to=restore ? group(hosted) : trash(hosted);
+        locked(entry,from,dir->{
+            if (Files.notExists(to,LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(to);
+            checkGroup(to);
+            var target=to.resolve(dir.getFileName());
+            if (!Files.notExists(target,LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Destination occupied. Both worlds are unchanged.");
+            var shortcut=root.resolve("continue.properties");
+            boolean clear=false;
+            if (!hosted && !restore && Files.exists(shortcut,LinkOption.NOFOLLOW_LINKS)) {
+                if (!Files.isRegularFile(shortcut,LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid Continue file.");
+                clear=last(List.of(entry))!=null;
+                if (clear) write(shortcut,new Properties());
+            }
+            try {
+                // Same-volume directory rename. Do not fall back to a partial copy.
+                beforeMove.run();
+                Files.move(dir,target,StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException ex) {
+                if (clear && Files.isDirectory(dir)) remember(entry);
+                throw ex;
+            }
+        });
+    }
+
     record Listing(List<Entry> entries,int unavailable) {}
 
-    Listing list(boolean shared) throws IOException {
+    Listing list(boolean shared) throws IOException { return scan(shared,false); }
+
+    private Listing scan(boolean shared,boolean deleted) throws IOException {
         var result = new ArrayList<Entry>();
         int unavailable = 0;
-        if (!shared && Files.isDirectory(root)) try (var files = Files.newDirectoryStream(root,"*.save")) {
+        if (!deleted && !shared && Files.isDirectory(root)) try (var files = Files.newDirectoryStream(root,"*.save")) {
             for (var file : files) {
                 String name = file.getFileName().toString();
                 var match = RIDGE.matcher(name);
@@ -107,10 +179,14 @@ final class WorldLibrary {
                 catch (IOException ex) { unavailable++; }
             }
         }
-        Path group = root.resolve(shared ? "shared" : "solo");
+        Path group=deleted ? trash(shared) : group(shared);
+        if (Files.exists(group,LinkOption.NOFOLLOW_LINKS)) checkGroup(group);
         if (Files.isDirectory(group)) try (var dirs = Files.newDirectoryStream(group)) {
             for (var dir : dirs) {
+                if (!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(dir)
+                        || !dir.toRealPath().equals(dir.toAbsolutePath().normalize())) { unavailable++; continue; }
                 Path metadata = dir.resolve("world.properties"), save = dir.resolve("world.save");
+                if (Files.isSymbolicLink(metadata) || Files.isSymbolicLink(save)) { unavailable++; continue; }
                 if (Files.notExists(metadata) && Files.notExists(save)) continue;
                 try {
                     var props = read(metadata);

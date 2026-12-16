@@ -53,3 +53,10 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 
 - **F13-AC1.** Use Manage on a local world and change only its display name. Reopen Continue and verify its folder and progress with a second same-name world present.
 - **F13-AC2.** Reject blank input, active locks, changed metadata and unmanaged folders. Keep the original metadata on write errors. HomeDesktopCheck exercises duplicate names and Continue.
+
+## F14 Recoverable deletion
+
+- **F14-AC1.** Confirm name, mode and seed with Cancel focused. Move an inactive managed directory to the corresponding trash group. Reopen Recently deleted and restore without replacing an existing path. Continue clears only for the affected world.
+- **F14-AC2.** Simulate a failed move, a lock, a wrong mode and a collision. Verify unchanged save bytes in solo and hosted tests. Refuse links and unexpected folders. An interrupted atomic rename leaves the directory on one side. If interrupted before rename, reopen by name to recreate Continue.
+
+Windows initially denied moving a directory with an open lock inside. A separate management lock now coordinates session opening and folder changes. No permanent deletion is offered.

@@ -132,6 +132,8 @@ Replace the current [pack click behavior](../prototypes/libgdx/PlayerPack.java) 
 
 ### F14 - Recoverable world deletion
 
+[Implementation draft](specs/23-quality-of-life.md) available for review.
+
 - **F14-AC1.** Select Delete, show the exact name, mode and seed, and default to Cancel. Confirming moves only that managed world into a recoverable trash area. Remove stale Continue references. Restore and verify both seat inventories, terrain and maps. Permanent purge is outside this proposal.
 - **F14-AC2.** Use disposable worlds only. Simulate a lock, interrupted move, invalid path and restore collision. Refuse links and paths outside managed storage. Preserve existing worlds and offer recovery without overwriting another entry. Cover the [home checks](../prototypes/libgdx/check_home.py).
 

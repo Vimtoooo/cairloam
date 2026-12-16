@@ -118,6 +118,7 @@ class HomeDesktop extends ApplicationAdapter {
             }
             menu.button("Create world",this::createSolo);
         }
+        menu.button("Recently deleted",()->trash(hosted),32);
         int count = worlds.unavailable();
         if (count>0) menu.note(count + (count==1 ? " world unavailable." : " worlds unavailable.")
             + " Check the world files and reopen this menu.");
@@ -144,7 +145,38 @@ class HomeDesktop extends ApplicationAdapter {
             try { library.rename(entry,hosted,name.getText()); picker(hosted); }
             catch (IOException | IllegalArgumentException ex) { menu.note("Rename failed. "+ex.getMessage()); }
         });
+        menu.button("Delete",()->confirmDelete(entry,hosted));
         menu.button("Back",()->picker(hosted));
+    }
+
+    private void confirmDelete(WorldLibrary.Entry entry,boolean hosted) {
+        Runnable cancel=()->manage(entry,hosted);
+        menu.page("Move to trash?",cancel);
+        menu.note(entry.name());
+        menu.note((hosted ? "Hosted" : "Solo")+"   Seed "+entry.seed());
+        menu.note("Restore this world from Recently deleted.");
+        menu.button("Cancel",cancel);
+        menu.button("Move to trash",()->{
+            try { library.relocate(entry,hosted,false); picker(hosted); }
+            catch (IOException | IllegalArgumentException ex) { menu.note("Move failed. "+ex.getMessage()); }
+        });
+    }
+
+    private void trash(boolean hosted) {
+        menu.page("Recently deleted",()->picker(hosted));
+        menu.button("Back",()->picker(hosted));
+        try {
+            var list=library.deleted(hosted);
+            if (list.entries().isEmpty()) menu.note("No worlds to restore.");
+            if (list.unavailable()>0) menu.note("Some world files are unavailable.");
+            for (var entry:list.entries()) {
+                menu.note(entry.name()+"   "+entry.detail());
+                menu.button("Restore",()->{
+                    try { library.relocate(entry,hosted,true); picker(hosted); }
+                    catch (IOException | IllegalArgumentException ex) { menu.note("Restore failed. "+ex.getMessage()); }
+                });
+            }
+        } catch (IOException ex) { menu.note("Cannot read deleted worlds. "+ex.getMessage()); }
     }
 
     void createSolo() {
