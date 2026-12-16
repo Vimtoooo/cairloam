@@ -15,3 +15,7 @@ Solo 14 and shared 0x434D350B add the wider pack. Solo 15 and shared 0x434D350C 
 The owner requested real stack placement in hand and bench cells. Keeping a client-only drawing would allow a disconnect to lose or duplicate items. Store nine bounded cell tokens per player. The host checks the current pattern, station, recipe and pointer before spending ingredients. On recovery, return the pointer and then each cell to the pack. Retain anything that does not fit. The result is derived from the current pattern, so it is never serialized as an extra item.
 
 Solo 17 and shared 0x434D350E add these cells. Older worlds open with an empty grid. Desktop handshake 7 carries the current cells with the pointer. Previous desktop builds must be upgraded together.
+
+## 2026-12-16 protected positions amendment
+
+Proposed. The owner chose per-world, per-seat protection and device-wide recipe pins. Use a validated 36-bit mask in solo format 18 and shared 0x434D350F. Earlier saves default to zero. Position flags survive manual swaps. A device-only mask could silently apply to another seat. Desktop protocol 8 carries locks in each full pack snapshot. Keep the compact protocol separate. Older builds cannot open upgraded saves. Revisit the mask if pack capacity exceeds 64.

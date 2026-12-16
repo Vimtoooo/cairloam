@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=7, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=8, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -55,6 +55,7 @@ final class SharedMining {
         }
     }
 
+    static final int LOCK=-3;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut) {
         Move(int slot,int observed,int pointer,boolean right) { this(slot,observed,pointer,right,-1); }
         static Move read(DataInput in) throws IOException {
@@ -75,7 +76,8 @@ final class SharedMining {
                 else if (shortcut==-1) bag.cells[i]=bag.exchange(slot,observed,right);
             }
             else if (slot>=0 && slot<FieldBag.SIZE && bag.token(slot)==observed) {
-                if (shortcut==-1) bag.move(slot,right);
+                if (shortcut==LOCK) bag.locks^=1L<<slot;
+                else if (shortcut==-1) bag.move(slot,right);
                 else if (pointer==0 && shortcut==-2) bag.shift(slot);
                 else if (pointer==0 && shortcut>=0 && shortcut<FieldBag.QUICK) bag.swap(slot,shortcut);
             }
@@ -346,7 +348,7 @@ final class SharedMining {
             snapshot.writeBoolean(players[other].verticalSpeed != 0);
             snapshot.writeInt(gestures[other]);
         }
-        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); if ((capabilities & WEAR)!=0) { w.bag.writePointer(snapshot); w.bag.writeGrid(snapshot); } }
+        if (action != FRAME) { snapshot.writeByte(w.hand); w.bag.write(snapshot); if ((capabilities & WEAR)!=0) { w.bag.writePointer(snapshot); w.bag.writeGrid(snapshot); snapshot.writeLong(w.bag.locks); } }
         else {
             int[] totals = w.bag.totals();
             // The legacy aggregate frame predates the single-player trail marker.

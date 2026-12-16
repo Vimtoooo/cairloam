@@ -50,9 +50,9 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage D quality of life
 
-On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). Each feature has a draft PR. Merge permission is pending.
+On 2026-12-15 the owner prioritized a right-side recipe browser, instant names, a larger inventory, a simpler chest and visible stack movement and splitting. The owner approved all ten features, the 36-slot pack and expandable chest pages. Implementation is tracked in the [Stage D specification](specs/23-quality-of-life.md). The owner approved PRs #76 through #86 on 2026-12-16. All merged in order. Continue with [F20 through F26](specs/24-inventory-actions.md).
 
-**Draft review order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
+**Merged order.** F16, F17, F18, F10, F11, F12, F19, F13, F14, F15. The new inventory and chest work comes first so the recipe browser and tooltips can reuse the same slot layout and pointer behavior. Existing IDs remain stable.
 
 ### F16 - Larger player inventory
 
