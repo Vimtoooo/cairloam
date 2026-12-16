@@ -1,12 +1,16 @@
 # Current state
 
+**Next priority - [Stage D quality of life](roadmap.md#stage-d-quality-of-life).** On 2026-12-15 the owner requested a plan for easier crafting, instant item names, world management and volume adjustment. Start with F10 when implementation is approved. This handoff covers planning only.
+
+**First check for the next agent.** In a disposable generator 11 expedition, open the pack, bench and campfire. Find a window, identify the missing glass and locate the sand recipe. Record the steps and compare them after F10 and F11. Read the [pack rules](specs/09-field-pack.md) and inspect [PlayerPack](../prototypes/libgdx/PlayerPack.java), [ItemArt](../prototypes/libgdx/ItemArt.java) and the [recipe catalogs](../prototypes/libgdx/TripWorld.java). Cover solo and hosted play. Keep browsing free of inventory changes.
+
+**Merged - [Stage C world expansion](specs/22-world-expansion.md).** On 2026-12-15 PRs #71 through #74 merged in order. Main at `3ef5002` matched the tested navigation tree `9cad297` exactly. Use matching builds and a fresh world for the full generator 11 feature set. Intermediate drafts used different save layouts. See the [storage proposal](adr/0008-world-expansion.md).
+
 **Merged · [F1 mining depth](specs/20-mining-depth.md).** PR #64 merged into main at `71e3781` on 2026-12-14. Its tree matched the reviewed branch and its gameplay and tests matched `9f19b26`. Read the [condition record](adr/0006-pick-condition.md) before upgrading a world. Older builds cannot reopen upgraded saves.
 
 **Merged - [Stage B survival](specs/21-survival.md).** PRs #65 through #70 merged in order on 2026-12-14. Main at d1b8104 matched the meals tree 432ed02. Food balance and discovery still need player feedback.
 
-**In review - [Stage C](specs/22-world-expansion.md).** Review water, weather, construction and navigation in order. Each draft targets main and includes its predecessors. Use the navigation branch for the full playtest. Start a disposable generator 11 world with matching clients. Each intermediate draft extends the save and network layout, so keep draft worlds separate. The [storage proposal](adr/0008-world-expansion.md) awaits review. Wait for separate owner approval before merging.
-
-**Next check.** On 2026-12-15 the desktop, recovery, map privacy and benchmark checks passed. Try a dam and doorway at a chunk edge, then share a pin with a player who has never visited it. Compare shelter, thunder delay and visibility during a storm. Record any stalls with large waterways or builds.
+**Stage C playtest follow-up.** On 2026-12-15 the desktop, recovery, map privacy and benchmark checks passed. Try a dam and doorway at a chunk edge, then share a pin with a player who has never visited it. Compare shelter, thunder delay and visibility during a storm. Record any stalls with large waterways or builds.
 
 **Merged · [F9 player settings](specs/19-player-settings.md).** PRs #56 through #59 merged on 2026-12-13, including stabilization and F2 audio. Check the pause menus, Controls guide and solo Save now. Listen for channel balance and assess HUD readability and motion comfort. Use the [home checks](../prototypes/libgdx/check_home.py) with disposable directories. The owner authorizes merges after review.
 
@@ -29,11 +33,14 @@
 
 ## Recommended order
 
-The owner requested the following [backlog](roadmap.md#future-feature-proposals) on 2026-12-13. Stages A and B merged. Stage C is ready for review. Collect player feedback before proposing further work.
+Stages A through C are merged. Keep the [earlier playtest checks](roadmap.md#future-feature-proposals) open. The proposed [next PRs](roadmap.md#stage-d-quality-of-life) are ordered by player impact and dependencies.
 
-1. **A · Polish.** Playtest mining feel, sharpening discovery and maintenance cost.
-2. **B · Survival.** F3 foraging, crops and campfire cooking. F4 roaming animals, hunting and meat as food.
-3. **C · World expansion.** F5 extended water flow, waterfalls and transparency. F6 thunderstorms, fog, lightning and environmental effects. F7 doors, windows, stairs, fences and slabs. F8 explored map, landmarks and waypoints.
+1. **F10 and F11.** Right-side pixel recipe browser, then instant tooltips across every item surface.
+2. **F12.** Search recipes by name or ingredient and show what an item can make.
+3. **F13 and F14.** Rename and inspect worlds, then add recoverable deletion.
+4. **F15.** Improve the existing Settings > Audio controls with sliders and immediate feedback.
+
+Keep each feature in its own draft PR. Record verification and remaining playtest risks, then request explicit merge permission under the [delivery loop](../AGENTS.md#delivery-loop).
 
 ## Verified baseline
 
