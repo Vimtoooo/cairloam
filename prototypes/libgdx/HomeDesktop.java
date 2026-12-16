@@ -127,7 +127,24 @@ class HomeDesktop extends ApplicationAdapter {
                 else enterSolo(entry);
             });
             menu.note(entry.detail());
+            if (entry.save().getParent().equals(directory)) menu.note("Legacy file. Management unavailable.");
+            else menu.button("Manage",()->manage(entry,hosted),32);
         }
+    }
+
+    private void picker(boolean hosted) { if (hosted) hostMenu(); else soloMenu(); }
+
+    private void manage(WorldLibrary.Entry entry,boolean hosted) {
+        page="manage";
+        menu.page("Manage world",()->picker(hosted));
+        menu.note((hosted ? "Hosted" : "Solo")+"   "+entry.name());
+        menu.note(entry.detail());
+        var name=menu.field("World name",entry.name());
+        menu.button("Rename",()->{
+            try { library.rename(entry,hosted,name.getText()); picker(hosted); }
+            catch (IOException | IllegalArgumentException ex) { menu.note("Rename failed. "+ex.getMessage()); }
+        });
+        menu.button("Back",()->picker(hosted));
     }
 
     void createSolo() {
@@ -213,6 +230,7 @@ class HomeDesktop extends ApplicationAdapter {
         if (host == null) {
             menu.button("Host a world",this::hostMenu);
             menu.button("Join local host",() -> seats(null));
+            menu.note("Only the host can manage shared worlds.");
         } else {
             menu.note("Hosting " + host.world.name());
             menu.button("Rejoin",() -> seats(null));

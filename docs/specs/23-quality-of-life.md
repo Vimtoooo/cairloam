@@ -48,3 +48,8 @@ Replay and shared suites passed on disposable worlds. The staged publication che
 
 - **F19-AC1.** Shift-click to fill matching stacks before empty slots. A numbered shortcut swaps with the corresponding belt slot. Suppress both during search.
 - **F19-AC2.** Use Tab, Enter, Space and Esc to transfer seven, keep four and store three. FieldBagCheck passed matching-first and reverse transfers. Human learnability remains open.
+
+## F13 World details and rename
+
+- **F13-AC1.** Use Manage on a local world and change only its display name. Reopen Continue and verify its folder and progress with a second same-name world present.
+- **F13-AC2.** Reject blank input, active locks, changed metadata and unmanaged folders. Keep the original metadata on write errors. HomeDesktopCheck exercises duplicate names and Continue.

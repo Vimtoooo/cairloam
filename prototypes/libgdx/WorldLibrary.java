@@ -1,5 +1,6 @@
 import java.io.*;
 import java.nio.file.*;
+import java.nio.channels.*;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -43,6 +44,49 @@ final class WorldLibrary {
         props.setProperty("seed",Integer.toString(seed));
         write(folder.resolve("world.properties"),props);
         return new Entry(folder.resolve("world.save"),name.strip(),seed,true,0);
+    }
+
+    private Path group(boolean shared) { return root.resolve(shared ? "shared" : "solo"); }
+
+    private Path validate(Entry entry,Path parent) throws IOException {
+        var dir=entry.save.getParent();
+        if (dir==null || !parent.equals(dir.getParent()) || !entry.save.equals(dir.resolve("world.save"))
+                || !dir.getFileName().toString().matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"))
+            throw new IOException("Only managed worlds can be edited.");
+        for (Path p=dir; p!=null && p.startsWith(root); p=p.getParent())
+            if (!Files.isDirectory(p,LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(p)
+                    || !p.toRealPath().equals(p.toAbsolutePath().normalize()))
+                throw new IOException("Linked folders are unavailable.");
+        try (var files=Files.newDirectoryStream(dir)) {
+            for (var file:files)
+                if (!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(file))
+                    throw new IOException("Unexpected world file or link.");
+        }
+        var meta=dir.resolve("world.properties");
+        var props=read(meta);
+        if (!entry.name.equals(props.getProperty("name")) || !Integer.toString(entry.seed).equals(props.getProperty("seed")))
+            throw new IOException("World details changed. Reopen the list.");
+        return dir;
+    }
+
+    private interface LockedAction { void run(Path dir) throws IOException; }
+    private void locked(Entry entry,Path parent,LockedAction action) throws IOException {
+        Path dir=validate(entry,parent);
+        try (var channel=FileChannel.open(dir.resolve("world.save.lock"),StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS); var lock=channel.tryLock()) {
+            if (lock==null) throw new IOException("Close the active world first.");
+            action.run(dir);
+        } catch (OverlappingFileLockException ex) { throw new IOException("Close the active world first."); }
+    }
+
+    void rename(Entry entry,boolean shared,String name) throws IOException {
+        if (name.isBlank()) throw new IOException("Enter a world name.");
+        locked(entry,group(shared),dir->{
+            var meta=dir.resolve("world.properties");
+            var props=read(meta);
+            props.setProperty("name",name.strip());
+            write(meta,props);
+        });
     }
 
     record Listing(List<Entry> entries,int unavailable) {}
