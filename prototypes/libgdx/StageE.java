@@ -4,6 +4,70 @@ import java.util.*;
 /** Shared simulation and per-seat progress for new expeditions. */
 final class StageE {
     Land land=new Land();
+    final Map<TripWorld.Cell,Integer> terrain=new HashMap<>();
+    final Map<TripWorld.Cell,String> sites=new LinkedHashMap<>();
+    final Set<TripWorld.Cell> visited=new HashSet<>();
+
+    // Separate candidate bands leave a guaranteed margin between footprints.
+    void generate(TripWorld w) {
+        var random=new Random(w.seed*37L+911);
+        for (int row=-3;row<=3;row++) for (int col=-3;col<=3;col++) {
+            if (row==0) continue;
+            int type=Math.floorMod(row+col,3);
+            for (int attempt=0;attempt<80;attempt++) {
+                int x=col*132+random.nextInt(-45,46), z=row*132+random.nextInt(-45,46);
+                int h=w.height(x,z);
+                if (type==0 && h>10 || type==1 && h<14 || h<7 || h+7>w.maxY) continue;
+                boolean flat=true;
+                for (int i=-3;i<=3;i++) for (int j=-4;j<=3;j++)
+                    if (Math.abs(w.height(x+i,z+j)-h)>1 || w.tile(new TripWorld.Cell(x+i,h+2,z+j))!=0) flat=false;
+                if (!flat) continue;
+                build(w,new TripWorld.Cell(x,h,z),type);
+                break;
+            }
+        }
+    }
+    private void build(TripWorld w,TripWorld.Cell base,int type) {
+        boolean vault=type==2;
+        int floor=vault ? -4 : 0;
+        int wall=type==0 ? TripWorld.PLANKS : TripWorld.MASONRY;
+        for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
+            boolean edge=Math.abs(x)==3 || Math.abs(z)==3;
+            terrain.put(offset(base,x,floor-1,z),TripWorld.STONE);
+            terrain.put(offset(base,x,floor,z),wall);
+            for (int y=1;y<=4;y++) {
+                boolean entrance=z==-3 && Math.abs(x)<2;
+                boolean corner=Math.abs(x)==3 && Math.abs(z)==3;
+                int k=0;
+                if (vault && (edge || y==4)) k=TripWorld.SLATE;
+                if (!vault && edge && !entrance && (corner || y==1 || type==1 && y<=3 && x!=0 && z!=0)) k=wall;
+                if (type==0 && y==4 && x<=0) k=TripWorld.PLANKS;
+                if (type==1 && y==4 && corner) k=TripWorld.GLASS;
+                terrain.put(offset(base,x,floor+y,z),k);
+            }
+        }
+        if (vault) {
+            for (int i=0;i<=4;i++) {
+                terrain.put(offset(base,0,-i,-4+i),TripWorld.STONE);
+                for (int y=1;y<=4;y++) terrain.put(offset(base,0,y-i,-4+i),0);
+            }
+            terrain.put(offset(base,2,1,-3),TripWorld.TILE);
+        }
+        var cache=offset(base,1,floor+1,1);
+        terrain.put(cache,TripWorld.BOX);
+        sites.put(cache,new String[]{"Reed camp","Ridge observatory","Underground cistern"}[type]);
+        var stock=new int[TripWorld.BLOCK_NAMES.length];
+        stock[TripWorld.TILE]=1; stock[TripWorld.TORCH]=3; stock[TripWorld.PLANKS]=4;
+        w.boxes.putIfAbsent(cache,stock);
+    }
+    static double distance(TripWorld w,TripWorld.Cell c) {
+        double dx=w.x-c.x()-.5,dy=w.y-c.y(),dz=w.z-c.z()-.5;
+        return dx*dx+dy*dy+dz*dz;
+    }
+    void visit(TripWorld w) {
+        for (var e:sites.entrySet()) if (distance(w,e.getKey())<20 && visited.add(e.getKey()))
+            notice="Discovered "+e.getValue();
+    }
     static final class Furnace {
         int id=UUID.randomUUID().hashCode(), heat, ticks, product;
         final int[] slots=new int[3];
@@ -123,6 +187,8 @@ final class StageE {
         for (int n:armor) out.writeByte(n);
         out.writeByte(tool);
         for (int i=1;i<=2;i++) out.writeByte(uses[i]);
+        out.writeInt(visited.size());
+        for (var c:visited) Runoff.put(out,c);
         out.writeLong(home);
     }
     void read(DataInput in,TripWorld w) throws IOException {
@@ -138,6 +204,8 @@ final class StageE {
             if (uses[i]<-1 || uses[i]>64) throw new IOException("Tool condition");
         }
         if (tool>2 || uses[tool]<0) throw new IOException("Missing tool");
+        visited.clear();
+        for (int n=size(in);n>0;n--) visited.add(Runoff.get(in,w));
         home=in.readLong();
     }
     static TripWorld.Cell offset(TripWorld.Cell c,int x,int y,int z) {
@@ -193,6 +261,8 @@ final class StageE {
         }
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
+        if (first!=null) first.stage.visit(first);
+        if (second!=null) second.stage.visit(second);
         for (var f:land.furnaces.values()) f.tick();
         land.online=first!=null && second!=null ? 2 : 1;
         if (!night(w)) land.ready.clear();

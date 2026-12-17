@@ -61,6 +61,16 @@ final class StageECheck {
             marsh|=r.equals("Reedfen"); plateau|=r.equals("Windscar");
         }
         check(marsh && plateau,"Districts");
+        check(new java.util.HashSet<>(w.stage.sites.values()).size()==3,"Three site types");
+        var cache=w.stage.sites.keySet().iterator().next();
+        var chest=w.chest(cache);
+        chest.put(2,0);
+        var save=Files.createTempFile("site",".save");
+        try {
+            w.save(save,()->{});
+            var restored=world(); restored.load(save);
+            check(restored.chest(cache).totals[TripWorld.TILE]==0,"Regenerated cache");
+        } finally { Files.deleteIfExists(save); }
         System.out.println("Stage E passed");
     }
 }

@@ -319,7 +319,7 @@ final class TripTerrain {
                     case 1 -> 0xc47b52ff;
                     default -> 0xd79c66ff;
                 } : 0xa5a1b6ff;
-            case TripWorld.CLAY,TripWorld.SLATE -> PlayerPack.MATERIAL[kind];
+            case TripWorld.CLAY,TripWorld.SLATE,TripWorld.TILE -> PlayerPack.MATERIAL[kind];
             case TripWorld.STONE -> alt ? 0x88959aff : 0x828d94ff;
             default -> 0xffffffff;
         };

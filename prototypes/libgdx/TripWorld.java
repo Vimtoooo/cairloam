@@ -22,6 +22,7 @@ final class TripWorld {
     static final int CO_BAR=37;
     static final int CLAY=38;
     static final int SLATE=39;
+    static final int TILE=40;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
     final StageE stage=new StageE();
     final Survey survey=new Survey();
@@ -29,7 +30,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -283,7 +284,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, CURRENT = DISTRICTS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, CURRENT = SITES;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -324,6 +325,7 @@ final class TripWorld {
         flintCell = new Cell(14, height(14, 1), 1);
         secondFlint = version >= EXPEDITION ? new Cell(16,height(16,1),1) : null;
         glassCell = new Cell(102, height(102, 2), 2);
+        if (version>=SITES) stage.generate(this);
         meadow.populate(this);
     }
 
@@ -367,6 +369,10 @@ final class TripWorld {
     }
 
     private int generatedTile(Cell c) {
+        if (version>=SITES && !stage.terrain.isEmpty()) {
+            Integer built=stage.terrain.get(c);
+            if (built!=null) return built;
+        }
         if (version >= ORES && c.y < 0 && c.y > minY && Math.abs(c.z)>3) {
             int ore=landscape.ore(c.x,c.y,c.z);
             if (ore!=0) return ore;
@@ -1095,7 +1101,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==BED || material==FURNACE || material==CLAY || material==SLATE)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1148,6 +1154,12 @@ final class TripWorld {
             out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z);
             for (int i=1; i<=materialLimit(); i++) out.writeInt(entry.getValue()[i]);
         }
+    }
+
+    boolean completeStorage() {
+        for (var e:edits.entrySet()) if (e.getValue()==BOX && !boxes.containsKey(e.getKey())) return false;
+        for (var c:stage.sites.keySet()) if (tile(c)==BOX && !boxes.containsKey(c)) return false;
+        return true;
     }
 
     void readStacks(DataInputStream in, Map<Cell,int[]> locations, int expectedTile, int lastKind) throws IOException {
@@ -1262,7 +1274,7 @@ final class TripWorld {
                 stacks[BOX] = in.readInt();
                 if (stacks[BOX] < 0) throw new IOException("Negative box count");
                 readStacks(in,boxes,BOX,lastKind); readStacks(in,piles,0,lastKind);
-                if (edits.values().stream().filter(k -> k == BOX).count() != boxes.size())
+                if (!completeStorage())
                     throw new IOException("Missing box inventory");
             }
             stacks[BENCH] = stacks[VEINSTONE] = 0; chiselUses = -1; chiselEquipped = false;
