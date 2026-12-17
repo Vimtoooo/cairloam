@@ -61,7 +61,7 @@ final class MeadowView3D {
                 part.setColor(.16f,.085f,.06f,1);
                 part.box(.16f,.88f,side*.09f,.105f,.055f,.076f);
             }
-        } else if (kind==TripWorld.SEED || kind==TripWorld.GRAIN || kind<0) {
+        } else if (Meadow.seed(kind) || Meadow.crop(kind) || kind==TripWorld.GRAIN || kind<0) {
             float h=kind==-1?.15f:kind==-2?.38f:kind==TripWorld.SEED?.48f:.7f;
             for (int i=-1;i<=1;i++) {
                 float x=i*.18f,z=i==0?.14f:-.08f;
@@ -69,6 +69,8 @@ final class MeadowView3D {
                 part.box(x+.075f,h*.63f,z,.17f,.07f,.08f);
                 if (kind>0) {
                     part.setColor(1,kind==TripWorld.GRAIN?.72f:.93f,kind==TripWorld.GRAIN?.13f:.62f,1);
+                    if (kind==TripWorld.ROOT || kind==TripWorld.ROOT_SEED) part.setColor(.96f,.29f,.18f,1);
+                    if (kind==TripWorld.BEAN || kind==TripWorld.BEAN_SEED) part.setColor(.46f,.89f,.23f,1);
                     part.box(x,h,z,.12f,.2f,.12f);
                 }
             }

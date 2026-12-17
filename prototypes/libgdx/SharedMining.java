@@ -29,7 +29,7 @@ final class SharedMining {
             boolean manual=world.bag.staged();
             if (manual && (!pickup || !Arrays.equals(grid,world.bag.pattern(edge)))) return false;
             for (var recipe : TripWorld.Recipe.shared)
-                if (recipe.matches(grid,edge)) return pickup ? world.takeResult(station,recipe,manual) : world.applyRecipe(station,recipe);
+                if (!recipe.smelting() && recipe.matches(grid,edge)) return pickup ? world.takeResult(station,recipe,manual) : world.applyRecipe(station,recipe);
             return false;
         }
     }

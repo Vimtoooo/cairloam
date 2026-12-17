@@ -45,7 +45,32 @@ final class Meadow {
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
         ticks++;
+        // Garden crops store remaining half-ticks so a dam never rounds away growth.
+        for (var e:patches.entrySet()) {
+            Patch p=e.getValue();
+            if (crop(p.kind) && p.ready>0)
+                e.setValue(new Patch(p.kind,Math.max(0,p.ready-(irrigated(world,e.getKey())?3:2))));
+        }
         for (var hare:hares) hare.tick(world,first,second,ticks);
+    }
+
+    static boolean crop(int k) { return k==TripWorld.BEAN || k==TripWorld.ROOT; }
+    static boolean seed(int k) { return k==TripWorld.SEED || k==TripWorld.BEAN_SEED || k==TripWorld.ROOT_SEED; }
+    static boolean irrigated(TripWorld w,TripWorld.Cell c) {
+        if (c.y()>6) return false;
+        var seen=new HashSet<TripWorld.Cell>();
+        var queue=new ArrayDeque<TripWorld.Cell>();
+        seen.add(c); queue.add(c);
+        for (int step=0;step<4;step++) for (int i=queue.size();i>0;i--) {
+            var cell=queue.remove();
+            for (var side:Runoff.sides) {
+                var next=StageE.offset(cell,side[0],0,side[1]);
+                if (!seen.add(next)) continue;
+                if (w.water(next.x(),next.y(),next.z())) return true;
+                if (w.tile(next)==TripWorld.SOIL && w.tile(Pieces.above(next))==0) queue.add(next);
+            }
+        }
+        return false;
     }
 
     private void populateHares(TripWorld w) {
@@ -60,6 +85,18 @@ final class Meadow {
         if (w.version<TripWorld.HOMESTEAD) return;
         populateHares(w);
         var rng=new Random(w.seed);
+        if (w.version>=TripWorld.DISTRICTS) {
+            var wild=new Random(w.seed+1759L);
+            int beans=0,roots=0;
+            for (int i=0;i<2400 && (beans<44 || roots<44);i++) {
+                int x=wild.nextInt(-480,481),z=wild.nextInt(-480,481);
+                var c=new TripWorld.Cell(x,w.height(x,z),z);
+                String region=w.landscape.at(x,z).region();
+                if (!clear(w,c) || patches.containsKey(c)) continue;
+                if (region.equals("Reedfen") && beans<44) { patches.put(c,new Patch(TripWorld.BEAN_SEED,0)); beans++; }
+                if (region.equals("Windscar") && roots<44) { patches.put(c,new Patch(TripWorld.ROOT_SEED,0)); roots++; }
+            }
+        }
         int berries=0,caps=0;
         for (int i=0;i<1800 && (berries<18 || caps<12);i++) {
             int x=rng.nextInt(49)-24,z=(rng.nextBoolean()?1:-1)*(3+rng.nextInt(15));
@@ -77,23 +114,33 @@ final class Meadow {
 
     static boolean clear(TripWorld w,TripWorld.Cell c) {
         var above=new TripWorld.Cell(c.x(),c.y()+1,c.z());
-        return w.tile(c)==TripWorld.SOIL && w.inside(above) && w.tile(above)==0
+        return (w.tile(c)==TripWorld.SOIL || w.tile(c)==TripWorld.SLATE || w.tile(c)==TripWorld.CLAY) && w.inside(above) && w.tile(above)==0
             && !w.water(c.x(),c.y()+1,c.z());
     }
 
     boolean handles(TripWorld w,TripWorld.Cell c) {
         return w.version>=TripWorld.HOMESTEAD && (patches.containsKey(c)
-            || w.bag.kind[w.hand]==TripWorld.SEED && w.tile(c)==TripWorld.SOIL);
+            || seed(w.bag.kind[w.hand]) && w.tile(c)==TripWorld.SOIL);
     }
 
     boolean gather(TripWorld w,TripWorld.Cell c) {
         if (!clear(w,c)) return false;
         var patch=patches.get(c);
         if (patch==null) {
-            if (w.bag.kind[w.hand]!=TripWorld.SEED || patches.size()>=LIMIT) return false;
-            w.bag.take(TripWorld.SEED,1,w.hand);
-            patches.put(c,new Patch(TripWorld.GRAIN,ticks+GROW));
+            int k=w.bag.kind[w.hand];
+            if (!seed(k) || w.tile(c)!=TripWorld.SOIL || patches.size()>=LIMIT) return false;
+            w.bag.take(k,1,w.hand);
+            patches.put(c,k==TripWorld.SEED?new Patch(TripWorld.GRAIN,ticks+GROW):
+                k==TripWorld.BEAN_SEED?new Patch(TripWorld.BEAN,10800):new Patch(TripWorld.ROOT,14400));
             w.selectSlot(w.hand);
+            return true;
+        }
+        if (crop(patch.kind)) {
+            if (patch.ready>0) return false;
+            var trial=new FieldBag(); trial.copyFrom(w.bag);
+            if (trial.add(patch.kind,2)!=2 || trial.add(patch.kind==TripWorld.BEAN?TripWorld.BEAN_SEED:TripWorld.ROOT_SEED,1)!=1) return false;
+            w.bag.copyFrom(trial); w.selectSlot(w.hand);
+            patches.remove(c);
             return true;
         }
         if (ticks<patch.ready) return false;
@@ -114,6 +161,7 @@ final class Meadow {
     }
 
     int stage(Patch p) {
+        if (crop(p.kind) && p.ready>0) return p.ready>(p.kind==TripWorld.BEAN?5400:7200)?-1:-2;
         if (ticks>=p.ready) return p.kind;
         if (p.kind!=TripWorld.GRAIN) return 0;
         return p.ready-ticks>GROW/2 ? -1 : -2;
@@ -142,7 +190,7 @@ final class Meadow {
             var c=new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt());
             int kind=in.readUnsignedByte();
             long ready=in.readLong();
-            if (!w.inside(c) || ready<0 || (kind<TripWorld.BERRIES || kind>TripWorld.GRAIN)
+            if (!w.inside(c) || ready<0 || ((kind<TripWorld.BERRIES || kind>TripWorld.GRAIN) && !(w.version>=TripWorld.CAMP && (seed(kind) || crop(kind))))
                 || patches.put(c,new Patch(kind,ready))!=null) throw new IOException("Invalid forage patch");
         }
         if (format==1) populateHares(w);
