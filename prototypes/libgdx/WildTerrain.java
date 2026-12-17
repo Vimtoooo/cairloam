@@ -1,12 +1,13 @@
 /** Generator 4. Every sample depends only on the signed seed and absolute block coordinates. */
 final class WildTerrain {
     private final long seed;
-    private final boolean regions, waterways;
+    private final boolean regions, waterways, districts;
     // Direct-mapped column cache. A collision only costs another sample.
     private final Column[] cache = new Column[256*256];
     record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling,String region) {}
 
-    WildTerrain(int seed,boolean regions,boolean waterways) {
+    WildTerrain(int seed,boolean regions,boolean waterways,boolean districts) {
+        this.districts=districts;
         this.waterways=waterways;
         this.seed=mix(seed);
         this.regions=regions;
@@ -140,6 +141,19 @@ final class WildTerrain {
                 kind=TripWorld.SOIL;
                 ceiling=hollow;
             }
+        }
+        if (districts && away>54 && Math.abs(z)>48) {
+            double exposure=noise(x,z,80,36)+.14*(moisture-.5);
+            double fade=smooth((away-54)/24)*smooth((Math.abs(z)-48)/25.0);
+            boolean marsh=exposure<.5;
+            double strength=fade*smooth((Math.abs(exposure-.5)-.13)*6);
+            h=(int)Math.round(blend(h,marsh?4+4*hills:21+3*Math.floor(3*hills),strength));
+            if (strength>.65) {
+                region=marsh?"Reedfen":"Windscar";
+                grass=marsh?0x4c9881ff:0xa6a070ff;
+                kind=marsh?(h<=6?TripWorld.CLAY:TripWorld.SOIL):TripWorld.SLATE;
+            }
+            if (h>=hollow && h<ceiling) ceiling=hollow;
         }
         return new Column(x,z,h,kind,grass,hollow,ceiling,region);
     }

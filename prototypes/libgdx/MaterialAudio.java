@@ -64,8 +64,8 @@ final class MaterialAudio {
         gain*=prefs.effectsGain();
         if (gain==0) return;
         String family=switch (kind) {
-            case TripWorld.SOIL -> "soil";
-            case TripWorld.STONE -> "stone";
+            case TripWorld.SOIL,TripWorld.CLAY -> "soil";
+            case TripWorld.STONE,TripWorld.SLATE -> "stone";
             case TripWorld.WOOD,TripWorld.PLANKS,TripWorld.FENCE,TripWorld.DOOR -> "wood";
             default -> null;
         };

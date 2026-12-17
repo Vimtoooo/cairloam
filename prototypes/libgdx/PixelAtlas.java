@@ -128,7 +128,7 @@ final class PixelAtlas {
             case TripWorld.FURNACE -> up==0 ? Tile.EMBERS : Tile.STONE;
             case TripWorld.BED -> up==1 ? Tile.LEAF : Tile.PLANKS;
             case TripWorld.DOOR,TripWorld.FENCE -> Tile.PLANKS;
-            case TripWorld.SAND,TripWorld.STAIRS,TripWorld.SLAB -> Tile.STONE;
+            case TripWorld.CLAY,TripWorld.SLATE,TripWorld.SAND,TripWorld.STAIRS,TripWorld.SLAB -> Tile.STONE;
             case TripWorld.GLASS,TripWorld.WINDOW -> Tile.WHITE;
             case TripWorld.CAMPFIRE -> Tile.EMBERS;
             case TripWorld.LAMP -> Tile.LAMP;

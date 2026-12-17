@@ -111,6 +111,8 @@ final class FieldMap {
                 var col=w.landscape.at(u+2,v+2);
                 int color=switch(col.region()) {
                     case "Lake","River" -> 0x4386a5ff;
+                    case "Reedfen" -> 0x47998cff;
+                    case "Windscar" -> 0x7975a6ff;
                     case "Sunstep Terraces" -> 0xc68658ff;
                     default -> col.height()>15?0x89959aff:col.grass();
                 };

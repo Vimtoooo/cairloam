@@ -55,6 +55,12 @@ final class StageECheck {
         check(protectedPlayer.health==2 && gear.guard==2 && gear.armor[1]==7,"Armor charge");
         gear.equip(0,gear.gearState(0)); check(gear.guard==0,"Remove guard");
         protectedPlayer.damage(); check(protectedPlayer.health==1,"Unguarded damage");
+        boolean marsh=false,plateau=false;
+        for (int x=-480;x<=480;x+=16) for (int z=-480;z<=480;z+=16) {
+            String r=w.landscape.at(x,z).region();
+            marsh|=r.equals("Reedfen"); plateau|=r.equals("Windscar");
+        }
+        check(marsh && plateau,"Districts");
         System.out.println("Stage E passed");
     }
 }
