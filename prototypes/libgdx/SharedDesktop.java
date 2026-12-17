@@ -105,7 +105,7 @@ class SharedDesktop extends ApplicationAdapter {
         var ray = action==Interaction.MINE || action==Interaction.PLACE ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
         if (action == Interaction.PLACE && ray != null && !world.crouched
-                && (world.tile(ray.cell())==TripWorld.FURNACE || world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX || world.tile(ray.cell())==TripWorld.CAMPFIRE)) {
+                && (world.tile(ray.cell())==TripWorld.FURNACE || world.tile(ray.cell()) == TripWorld.BENCH || TripWorld.storage(world.tile(ray.cell())) || world.tile(ray.cell())==TripWorld.CAMPFIRE)) {
             pack.resetPattern();
             pack.container = ray.cell();
             pack.toggleInventory();
@@ -119,7 +119,7 @@ class SharedDesktop extends ApplicationAdapter {
         } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
         boolean swap = pack != null && pack.move != null;
-        boolean box = pack != null && pack.container != null && world.tile(pack.container) == TripWorld.BOX;
+        boolean box = pack != null && pack.container != null && TripWorld.storage(world.tile(pack.container));
         boolean transfer = box && swap;
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
         boolean plant=gather && !world.meadow.patches.containsKey(ray.cell());
@@ -254,7 +254,7 @@ class SharedDesktop extends ApplicationAdapter {
             }
             return;
         }
-        if (pack.textInput()) { if (System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; } return; }
+        if (pack.textInput(world)) { if (System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; } return; }
         boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             if (pack.open && world.bag.amount!=0 && !toggle) {

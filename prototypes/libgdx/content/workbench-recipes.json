@@ -65,5 +65,74 @@
         "Stone"
       ]
     ]
+  },
+  {
+    "title": "Plank chair",
+    "output": "Plank chair",
+    "purpose": "Face the backrest to place.",
+    "pattern": [
+      [
+        "Planks",
+        null
+      ],
+      [
+        "Planks",
+        "Planks"
+      ],
+      [
+        "Planks",
+        null
+      ]
+    ]
+  },
+  {
+    "title": "Low table",
+    "output": "Low table",
+    "purpose": "A low surface for the workshop.",
+    "pattern": [
+      [
+        "Planks",
+        "Planks",
+        "Planks"
+      ],
+      [
+        "Planks",
+        null,
+        "Planks"
+      ]
+    ]
+  },
+  {
+    "title": "Wall shelf",
+    "output": "Wall shelf",
+    "purpose": "Face a solid wall to mount.",
+    "pattern": [
+      [
+        "Planks",
+        "Planks",
+        "Planks"
+      ],
+      [
+        "Copper bar",
+        null,
+        "Copper bar"
+      ]
+    ]
+  },
+  {
+    "title": "Cabinet",
+    "output": "Cabinet",
+    "purpose": "Open and press R to label.",
+    "pattern": [
+      [
+        "Wall shelf"
+      ],
+      [
+        "Box"
+      ],
+      [
+        "Glazed tile"
+      ]
+    ]
   }
 ]

@@ -28,6 +28,10 @@ final class TripWorld {
     static final int BEAN=43;
     static final int ROOT=44;
     static final int POT=45;
+    static final int CHAIR=46;
+    static final int LOW_TABLE=47;
+    static final int SHELF=48;
+    static final int CABINET=49;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
     final StageE stage=new StageE();
     final Survey survey=new Survey();
@@ -35,7 +39,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -1013,6 +1017,7 @@ final class TripWorld {
         bag.take(kind,amount,slot);
         box[kind]+=amount;
         stage.land.furnaces.remove(cell);
+        stage.land.labels.remove(cell);
         chests.remove(cell);
     }
 
@@ -1023,6 +1028,7 @@ final class TripWorld {
         if (half) amount=amount/2+amount%2;
         box[kind]-=bag.add(kind,amount);
         stage.land.furnaces.remove(cell);
+        stage.land.labels.remove(cell);
         chests.remove(cell);
     }
 
@@ -1050,7 +1056,18 @@ final class TripWorld {
         return "";
     }
 
+    static boolean storage(int kind) { return kind==BOX || kind==CABINET; }
+
     void mine(Cell cell) {
+        for (var d:Runoff.sides) {
+            var n=StageE.offset(cell,d[0],0,d[1]);
+            if (tile(n)==SHELF && StageE.end(n,pieces.at(n)*Math.PI/2).equals(cell)) {
+                stage.notice="Remove the shelf first"; return;
+            }
+        }
+        if (tile(cell)==CABINET && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
+            stage.notice="Empty the cabinet first"; return;
+        }
         int kind = tile(cell);
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
         if (kind==FURNACE) {
@@ -1074,6 +1091,7 @@ final class TripWorld {
         if (needsPick(kind) && !dull()) pickWear++;
         setTile(cell, 0);
         stage.land.furnaces.remove(cell);
+        stage.land.labels.remove(cell);
         chests.remove(cell);
         spill(cell, boxes.remove(cell));
         spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
@@ -1109,11 +1127,15 @@ final class TripWorld {
 
     boolean place(Cell cell,int material,double yaw,boolean upper) {
         var top=Pieces.above(cell);
+        if (material==SHELF) {
+            int support=tile(StageE.end(cell,yaw));
+            if (support==0 || Pieces.shaped(support) || support==TORCH) return false;
+        }
         if (material==DOOR && (!inside(top) || tile(top)!=0 || piles.containsKey(top)
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1136,7 +1158,7 @@ final class TripWorld {
             long id=UUID.randomUUID().getLeastSignificantBits() | 1;
             stage.land.beds.put(cell,id); stage.land.beds.put(end,id);
         }
-        if (material==BOX) boxes.put(cell,new int[BLOCK_NAMES.length]);
+        if (storage(material)) boxes.put(cell,new int[BLOCK_NAMES.length]);
         bag.take(material,1,hand);
         return true;
     }
@@ -1169,7 +1191,7 @@ final class TripWorld {
     }
 
     boolean completeStorage() {
-        for (var e:edits.entrySet()) if (e.getValue()==BOX && !boxes.containsKey(e.getKey())) return false;
+        for (var e:edits.entrySet()) if (storage(e.getValue()) && !boxes.containsKey(e.getKey())) return false;
         for (var c:stage.sites.keySet()) if (tile(c)==BOX && !boxes.containsKey(c)) return false;
         return true;
     }
@@ -1179,7 +1201,7 @@ final class TripWorld {
         if (count < 0) throw new IOException("Invalid location count");
         for (int n=0; n<count; n++) {
             var c = new Cell(in.readInt(),in.readInt(),in.readInt());
-            if (!inside(c) || tile(c) != expectedTile || locations.containsKey(c)) throw new IOException("Invalid storage location");
+            if (!inside(c) || (expectedTile==BOX?!storage(tile(c)):tile(c)!=expectedTile) || locations.containsKey(c)) throw new IOException("Invalid storage location");
             int[] items = new int[BLOCK_NAMES.length];
             for (int i=1; i<=lastKind; i++) {
                 items[i] = in.readInt();
