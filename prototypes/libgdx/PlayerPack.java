@@ -674,6 +674,7 @@ final class PlayerPack {
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
                 text(b,f,w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+240,67,MUTED);
             condition(b,f,w,x);
+            if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w),x,133,SHORT);
             if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,108,GOLD);
             else if (!w.stage.notice.isEmpty()) text(b,f,w.stage.notice,x,108,CREAM);
         } else {

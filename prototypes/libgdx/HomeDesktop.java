@@ -140,6 +140,7 @@ class HomeDesktop extends ApplicationAdapter {
         menu.page("Manage world",()->picker(hosted));
         menu.note((hosted ? "Hosted" : "Solo")+"   "+entry.name());
         menu.note(entry.detail());
+        showRules(entry);
         var name=menu.field("World name",entry.name());
         menu.button("Rename",()->{
             try { library.rename(entry,hosted,name.getText()); picker(hosted); }
@@ -188,9 +189,33 @@ class HomeDesktop extends ApplicationAdapter {
 
     int randomSeed() { return ThreadLocalRandom.current().nextInt(); }
 
+    private void showRules(WorldLibrary.Entry entry) {
+        try {
+            var rules=WorldLibrary.rules(entry.save());
+            menu.note(rules.title()+"   "+rules.death());
+            menu.note("Local "+rules.value(1)+"   Roaming "+rules.value(2));
+            menu.note("Hunger "+rules.value(3)+"   Storm "+rules.value(4)+"   Fire "+rules.value(5));
+        } catch (IOException | IllegalArgumentException ex) { menu.note("Settings unavailable"); }
+    }
+
+    private WorldRules creation=WorldRules.defaults(2,0);
+    private String pendingName="",pendingSeed="";
     private void creationFields(boolean hosted) {
+        boolean restoring=returning;
+        returning=false;
+        if (!restoring) creation=WorldRules.defaults(2,0);
         var name = menu.field(hosted ? "New meadow name" : "World name","");
         var seed = menu.field("Seed (leave blank for a random seed)","");
+        if (restoring) { name.setText(pendingName); seed.setText(pendingSeed); }
+        menu.button("Difficulty   "+creation.title(),()->{
+            pendingName=name.getText(); pendingSeed=seed.getText();
+            Runnable resume=()->{
+                returning=true;
+                if (hosted) hostMenu(); else createSolo();
+            };
+            new RulesMenu(menu,creation,false,resume,r->creation=r).open();
+        });
+        menu.note(creation.death());
         menu.button(hosted ? "Create meadow" : "Create and play",() -> {
             if (name.getText().isBlank()) {
                 menu.note("Enter a world name.");
@@ -199,7 +224,7 @@ class HomeDesktop extends ApplicationAdapter {
             try {
                 String input = seed.getText().strip();
                 int value = input.isEmpty() ? randomSeed() : Integer.parseInt(input);
-                var entry = library.create(name.getText(),value,hosted);
+                var entry = library.create(name.getText(),value,hosted,creation);
                 if (hosted) seats(entry);
                 else enterSolo(entry);
             } catch (NumberFormatException ex) { menu.note("Enter a whole number between -2147483648 and 2147483647."); }
@@ -282,6 +307,7 @@ class HomeDesktop extends ApplicationAdapter {
     void seats(WorldLibrary.Entry start) {
         page = "seats";
         menu.page("Choose a seat",this::multiMenu);
+        if (start!=null) showRules(start);
         if (start != null) menu.note(start.name()+"    Seed "+start.seed());
         menu.button("Player A",() -> connect(start,1));
         menu.button("Player B",() -> connect(start,2));
@@ -380,7 +406,26 @@ class HomeDesktop extends ApplicationAdapter {
         settingsMenu.open(this::returnToMenu);
     }
 
+    private boolean returning;
+    private void worldSettings() {
+        var w=solo!=null ? solo.world : shared.world;
+        new RulesMenu(menu,w.rules(),solo==null && host==null,this::returnToMenu,draft->{
+            if (solo==null) { host.session.applyRules(draft); return; }
+            var old=w.rules();
+            var fires=new java.util.HashMap<>(w.storm.fires);
+            w.stage.land.rules=draft.next();
+            if (!draft.fires()) w.storm.fires.clear();
+            if (!solo.persist()) {
+                w.stage.land.rules=old;
+                w.storm.fires.putAll(fires);
+                throw new IOException("Save failed. Original rules retained.");
+            }
+        }).open();
+    }
+
     private void pauseTools() {
+        if ((solo!=null ? solo.world : shared.world).version>=TripWorld.CAMP)
+            menu.button("World Settings",this::worldSettings);
         menu.button("Settings",this::settings);
         menu.button("Controls guide",()->{
             page="guide";

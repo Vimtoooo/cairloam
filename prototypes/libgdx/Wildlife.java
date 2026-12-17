@@ -1,0 +1,127 @@
+import java.io.*;
+import java.util.*;
+
+final class Wildlife {
+    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4;
+    static final class Actor {
+        int kind,charge;
+        TripWorld.Cell home;
+        double x,y,z,angle;
+        Actor(int k,TripWorld.Cell c) { kind=k; home=c; x=c.x()+.5; y=c.y(); z=c.z()+.5; }
+        double range(TripWorld p) { return p==null?Double.MAX_VALUE:Math.hypot(x-p.x,z-p.z); }
+    }
+    final List<Actor> actors=new ArrayList<>();
+    static boolean safe(TripWorld w,double x,double z) {
+        if (Math.abs(z)<7 && x>-36 && x<128) return true;
+        for (var c:w.stage.land.beds.keySet()) if (Math.hypot(c.x()-x,c.z()-z)<9) return true;
+        return false;
+    }
+    static boolean lit(TripWorld w,double x,double y,double z) {
+        for (var e:w.edits.entrySet()) if (e.getValue()==TripWorld.LAMP || e.getValue()==TripWorld.TORCH) {
+            var c=e.getKey();
+            if (Math.abs(c.y()-y)<5 && Math.hypot(c.x()-x,c.z()-z)<7) return true;
+        }
+        return false;
+    }
+    void retire(TripWorld w) {
+        actors.removeIf(a->a.kind==STONE && w.rules().local()==0 ||
+            a.kind==PROWLER && (!w.rules().roaming() || !StageE.night(w)) ||
+            a.kind==GLOW && !StageE.night(w));
+    }
+    void spawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
+        if (p==null || actors.stream().anyMatch(a->a.kind==kind && a.range(p)<34)) return;
+        var rng=new Random(w.seed+w.meadow.ticks+kind*971L+(int)p.x);
+        for (int i=0;i<72;i++) {
+            double angle=rng.nextDouble()*Math.PI*2,r=kind==PROWLER?17+rng.nextDouble()*14:5+rng.nextDouble()*20;
+            int x=(int)Math.floor(p.x+Math.cos(angle)*r),z=(int)Math.floor(p.z+Math.sin(angle)*r);
+            if (kind==STONE) {
+                var site=w.stage.sites.keySet().stream().filter(c->StageE.distance(p,c)<30).findFirst().orElse(null);
+                if (site==null) return;
+                x=site.x()+5; z=site.z();
+            }
+            int y=w.standingY(x,z);
+            var c=new TripWorld.Cell(x,y,z);
+            if (!w.inside(c) || y<=w.minY || y>=w.maxY) continue;
+            boolean wet=w.water(x,y,z);
+            if (kind==DUCK || kind==GLOW) {
+                if (!wet || w.water(x,y+1,z)) continue;
+            } else if (wet || !StageE.clear(w,c)) continue;
+            if (kind==GOAT && w.height(x,z)<12) continue;
+            if (kind>=STONE && (safe(w,x,z) || lit(w,x,y,z))) continue;
+            var a=new Actor(kind,c);
+            if (kind==PROWLER && a.range(other)<16) continue;
+            a.angle=angle; actors.add(a); return;
+        }
+    }
+    void tick(TripWorld w,TripWorld first,TripWorld second) {
+        retire(w);
+        actors.removeIf(a->Math.min(a.range(first),a.range(second))>48);
+        long time=w.meadow.ticks;
+        if (time%600==0) for (int k=0;k<=4;k++) {
+            if (k==GLOW && !StageE.night(w) || k==STONE && w.rules().local()==0 ||
+                k==PROWLER && (!w.rules().roaming() || !StageE.night(w))) continue;
+            spawn(w,first,second,k);
+            spawn(w,second,first,k);
+        }
+        for (var a:actors) {
+            var p=a.range(first)<a.range(second)?first:second;
+            double d=a.range(p),speed=.012,home=Math.hypot(a.x-a.home.x(),a.z-a.home.z());
+            double toward=Math.atan2(p.z-a.z,p.x-a.x);
+            if (time%120==0) a.angle+=1.4;
+            if (home>5 && a.kind!=PROWLER) a.angle=Math.atan2(a.home.z()-a.z,a.home.x()-a.x);
+            if (a.kind==DUCK && d<6 && p.stage.running) { a.angle=toward+Math.PI; speed=.045; }
+            if (a.kind==GLOW && time%90==0) for (var e:w.edits.entrySet()) {
+                var c=e.getKey();
+                if (e.getValue()==TripWorld.LAMP && Math.hypot(c.x()-a.x,c.z()-a.z)<9)
+                    a.angle=Math.atan2(c.z()-a.z,c.x()-a.x);
+            }
+            if (a.kind>=STONE) {
+                boolean retreat=safe(w,p.x,p.z) || lit(w,p.x,p.y,p.z) || a.kind==STONE && home>=7;
+                if (retreat) {
+                    a.charge=0;
+                    a.angle=a.kind==STONE?Math.atan2(a.home.z()-a.z,a.home.x()-a.x):toward+Math.PI;
+                } else {
+                    if (a.charge<0) a.charge++;
+                    if (a.charge==0 && d<5 && Math.abs(a.y-p.y)<2) {
+                        a.charge=70; a.angle=toward;
+                        p.stage.notice=a.kind==STONE?"Stoneback rush! Step aside":"Prowler rush! Step aside";
+                    }
+                    if (a.charge>0) {
+                        speed=a.charge>30?0:.16;
+                        if (speed>0 && d<1.25 && Math.abs(a.y-p.y)<1.5 && p.graceTicks==0) p.creatureHit();
+                        if (--a.charge==0) a.charge=-120;
+                    } else if (a.kind==PROWLER && a.charge==0) { a.angle=toward; speed=.043; }
+                }
+            }
+            double x=a.x+speed*Math.cos(a.angle),z=a.z+speed*Math.sin(a.angle);
+            int bx=(int)Math.floor(x),bz=(int)Math.floor(z),y=w.standingY(bx,bz);
+            var c=new TripWorld.Cell(bx,y,bz);
+            if (w.inside(c) && Math.abs(y-a.y)<=1 && (a.kind==GLOW ||
+                (a.kind==DUCK?w.water(bx,y,bz):StageE.clear(w,c))) &&
+                (a.kind!=PROWLER || !safe(w,x,z) && !lit(w,x,y,z))) {
+                a.x=x; a.y=y; a.z=z;
+            } else a.angle+=1.7;
+        }
+    }
+    void write(DataOutput out) throws IOException {
+        out.writeInt(actors.size());
+        for (var a:actors) {
+            out.writeByte(a.kind); Runoff.put(out,a.home);
+            out.writeDouble(a.x); out.writeDouble(a.y); out.writeDouble(a.z);
+            out.writeDouble(a.angle); out.writeInt(a.charge);
+        }
+    }
+    void read(DataInput in,TripWorld w) throws IOException {
+        actors.clear();
+        int n=StageE.size(in);
+        if (n>128) throw new IOException("Wildlife limit");
+        while (n-->0) {
+            var a=new Actor(in.readUnsignedByte(),Runoff.get(in,w));
+            a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble();
+            a.angle=in.readDouble(); a.charge=in.readInt();
+            if (a.kind>4 || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -120 || a.charge>70)
+                throw new IOException("Invalid wildlife");
+            actors.add(a);
+        }
+    }
+}

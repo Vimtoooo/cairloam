@@ -131,6 +131,11 @@ final class FieldMap {
             rect(b,dot,0x15292ce6,a-length,d-34,length,21);
             f.draw(b,label,a-length+6,d-17);
         }
+        for (var c:w.stage.graves.keySet()) {
+            int u=cx+(int)((c.x()-x)*scale),v=cy-(int)((c.z()-z)*scale);
+            rect(b,dot,0xffbc55ff,u-6,v-2,13,5);
+            rect(b,dot,0xffbc55ff,u-2,v-6,5,13);
+        }
         int px=cx+(int)((w.x-x)*scale),py=cy-(int)((w.z-z)*scale);
         rect(b,dot,0x112334ff,px-6,py-6,13,13);
         rect(b,dot,0xffffffff,px-4,py-4,9,9);

@@ -203,7 +203,9 @@ final class TripWorld {
         return true;
     }
 
+    WorldRules rules() { return stage.land.rules; }
     void hungerTick() {
+        if (version>=CAMP && (rules().hunger()==0 || rules().hunger()==1 && (meadow.ticks&1)!=0)) return;
         if (version<WATERWAYS || ++hungerTicks<(food>0?MEAL_TICKS:STARVE_TICKS)) return;
         hungerTicks=0;
         if (food>0) food--;
@@ -252,6 +254,7 @@ final class TripWorld {
             if (second!=null) second.survey.explore(second);
         }
         timeOfDay=(timeOfDay+1)%DAY;
+        if (timeOfDay==6*HOUR) stage.land.wildlife.retire(this);
     }
 
     static int readTime(DataInput in) throws IOException {
@@ -505,6 +508,8 @@ final class TripWorld {
     void playerStep(int forward, int right, double yaw, boolean sprint, boolean sneak, boolean jump) {
         crouched = sneak || blocked(x, y, z, 1.8);
         boolean wet=swimming();
+        stage.running=sprint && forward>0;
+        if (stage.resting && (forward!=0 || right!=0 || jump)) stage.wake();
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
         if (speed>5 && !wet && rain()>0 && !sheltered()) speed-=(Storm.heavy(this)?2.3:1.5)*rain();
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
@@ -630,7 +635,7 @@ final class TripWorld {
     private void tickEncounters() {
         grazerPhase = (grazerPhase + 1) % 480;
         if (graceTicks > 0) graceTicks--;
-        if (graceTicks > 0) return;
+        if (graceTicks > 0 || version>=CAMP && rules().local()==0) return;
         if (Patrol.BEETLE.touches(this)) lastContact=Patrol.BEETLE.name;
         else if (Patrol.MOTH.touches(this)) lastContact=Patrol.MOTH.name;
         else {
@@ -643,15 +648,16 @@ final class TripWorld {
     }
 
     void creatureHit() {
-        if (stage.absorb()) graceTicks=90;
-        else damage();
+        stage.wake();
+        if (!stage.absorb()) damage();
+        graceTicks=version<CAMP ? 90 : switch(rules().local()) { case 1 -> 180; case 3 -> 75; default -> 90; };
     }
 
     void damage() {
         stage.wake();
         graceTicks = 90;
         if (--health == 0) {
-            bag.closeGrid();
+            if (version>=CAMP && !rules().keep()) stage.drop(this); else bag.closeGrid();
             food=FULL;
             hungerTicks=0;
             stride=0;
@@ -1084,7 +1090,7 @@ final class TripWorld {
                 bag.take(selected,items[selected],hand);
                 spill(feet, items);
             }
-            case "collect" -> collectAtFeet();
+            case "collect" -> { stage.recover(this); collectAtFeet(); }
             case "deposit", "depositHalf" -> deposit(cell,bag.kind[hand]==selected ? hand : bag.first(selected),action.endsWith("Half"));
             case "withdraw", "withdrawHalf" -> withdraw(cell,selected,action.endsWith("Half"));
             case "upgrade" -> applyRecipe(null,Recipe.PICK);
@@ -1181,6 +1187,7 @@ final class TripWorld {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
             out.writeInt(version>=CAMP ? 19 : 18); out.writeInt(seed); out.writeInt(version);
+            if (version>=CAMP) rules().write(out);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -1236,6 +1243,7 @@ final class TripWorld {
             int format = in.readInt();
             if (format < 1 || format > 19 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
+            if (version>=CAMP) stage.land.rules=WorldRules.read(in);
             // Format 13 extends the generator-specific layout with one wear byte.
             boolean locks=format>=18, grid=format>=17, ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
@@ -1258,7 +1266,7 @@ final class TripWorld {
             if (format >= 2 && version >= 2) {
                 health = in.readInt(); graceTicks = in.readInt(); grazerPhase = in.readInt();
                 stacks[FLINT] = in.readInt(); pick = in.readBoolean(); stacks[RIDGEGLASS] = in.readInt();
-                if (health < 1 || health > MAX_HEALTH || graceTicks < 0 || graceTicks > 90
+                if (health < 1 || health > MAX_HEALTH || graceTicks < 0 || graceTicks > 180
                     || grazerPhase < 0 || grazerPhase >= 480 || stacks[FLINT] < 0 || stacks[RIDGEGLASS] < 0)
                     throw new IOException("Invalid survival state");
             }

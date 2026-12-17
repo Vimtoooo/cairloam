@@ -5,6 +5,7 @@ import java.util.concurrent.*;
 /** The owning window retains this listener when its graphical miner leaves. */
 final class MenuHost implements AutoCloseable {
     final WorldLibrary.Entry world;
+    final SharedMining session;
     private final ServerSocket listener;
     private final FutureTask<Void> finished;
 
@@ -14,7 +15,7 @@ final class MenuHost implements AutoCloseable {
         try {
             var save = new SharedSave(world.save(),count -> {});
             try {
-                var session = new SharedMining(save,world.seed());
+                session = new SharedMining(save,world.seed());
                 finished = new FutureTask<>(() -> {
                     try (save; listener) { session.host(listener); }
                     return null;

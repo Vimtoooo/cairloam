@@ -71,6 +71,25 @@ final class StageECheck {
             var restored=world(); restored.load(save);
             check(restored.chest(cache).totals[TripWorld.TILE]==0,"Regenerated cache");
         } finally { Files.deleteIfExists(save); }
+        check(!w.rules().keep() && w.rules().local()==3 && !w.rules().roaming(),"Standard settings");
+        var lost=world();
+        lost.bag.copyFrom(new FieldBag());
+        lost.bag.add(1,7); lost.bag.locks=1; lost.bag.move(0,true); lost.bag.cells[2]=258;
+        lost.health=1; lost.damage();
+        check(lost.bag.locks==1 && lost.bag.count(1)==0 && lost.stage.graves.size()==1,"Death cache");
+        lost.stage.land.rules=lost.rules().cycle(0);
+        lost.stage.recover(lost); lost.stage.recover(lost);
+        check(lost.bag.count(1)==9 && lost.stage.graves.isEmpty(),"Recovery once after rule change");
+        lost.health=1; lost.damage();
+        check(lost.bag.count(1)==9,"Keep inventory");
+        var hunt=world();
+        hunt.z=70; hunt.timeOfDay=19*TripWorld.HOUR;
+        hunt.stage.land.rules=WorldRules.defaults(3,0);
+        var fauna=hunt.stage.land.wildlife;
+        hunt.advanceClock();
+        check(fauna.actors.stream().anyMatch(a->a.kind==4),"Night patrol");
+        hunt.timeOfDay=6*TripWorld.HOUR-1; hunt.advanceClock();
+        check(fauna.actors.stream().noneMatch(a->a.kind==4),"Dawn retreat");
         System.out.println("Stage E passed");
     }
 }

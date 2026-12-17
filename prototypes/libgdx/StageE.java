@@ -3,6 +3,7 @@ import java.util.*;
 
 /** Shared simulation and per-seat progress for new expeditions. */
 final class StageE {
+    boolean running;
     Land land=new Land();
     final Map<TripWorld.Cell,Integer> terrain=new HashMap<>();
     final Map<TripWorld.Cell,String> sites=new LinkedHashMap<>();
@@ -112,17 +113,21 @@ final class StageE {
         }
     }
     static final class Land {
+        final Wildlife wildlife=new Wildlife();
+        WorldRules rules=WorldRules.defaults(2,0);
         final Map<TripWorld.Cell,Furnace> furnaces=new HashMap<>();
         final Map<TripWorld.Cell,Long> beds=new HashMap<>();
         final Set<Long> ready=new HashSet<>();
         int online=1;
         void write(DataOutput out) throws IOException {
+            rules.write(out); wildlife.write(out);
             out.writeInt(furnaces.size());
             for (var e:furnaces.entrySet()) { Runoff.put(out,e.getKey()); e.getValue().write(out); }
             out.writeInt(beds.size());
             for (var e:beds.entrySet()) { Runoff.put(out,e.getKey()); out.writeLong(e.getValue()); }
         }
         void read(DataInput in,TripWorld w) throws IOException {
+            rules=WorldRules.read(in); wildlife.read(in,w);
             furnaces.clear();
             for (int n=size(in);n>0;n--) {
                 var c=Runoff.get(in,w);
@@ -180,7 +185,49 @@ final class StageE {
     boolean specialized(int k) {
         return uses[tool]>0 && (tool==1 && k==TripWorld.WOOD || tool==2 && (k==TripWorld.SOIL || k==TripWorld.SAND));
     }
+    final Map<TripWorld.Cell,int[]> graves=new LinkedHashMap<>();
     long home;
+    void drop(TripWorld w) {
+        var origin=new TripWorld.Cell(TripWorld.floor(w.x),TripWorld.floor(w.y+.1),TripWorld.floor(w.z));
+        var safe=origin;
+        if (!clear(w,safe)) {
+            safe=new TripWorld.Cell(-17,w.standingY(-17,0),0);
+            double nearest=Double.MAX_VALUE;
+            for (int a=-4;a<=4;a++) for (int b=-4;b<=4;b++) for (int y=-3;y<=3;y++) {
+                var candidate=offset(origin,a,y,b);
+                if (clear(w,candidate) && distance(w,candidate)<nearest) {
+                    safe=candidate; nearest=distance(w,candidate);
+                }
+            }
+        }
+        var bag=w.bag;
+        var left=bag.totals();
+        left[bag.held]+=bag.amount;
+        for (int t:bag.cells) left[t>>>8]+=t&255;
+        if (Arrays.stream(left).sum()==0) return;
+        var store=graves.computeIfAbsent(safe,c->new int[TripWorld.BLOCK_NAMES.length]);
+        for (int i=1;i<left.length;i++) store[i]=Math.addExact(store[i],left[i]);
+        long locks=bag.locks;
+        bag.copyFrom(new FieldBag()); bag.locks=locks;
+        w.selectSlot(w.hand);
+        notice="Recover your pack with F";
+    }
+    void recover(TripWorld w) {
+        var iterator=graves.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry=iterator.next();
+            if (distance(w,entry.getKey())>9) continue;
+            int[] stock=entry.getValue();
+            for (int k=1;k<stock.length;k++) if (stock[k]>0) stock[k]-=w.bag.add(k,stock[k]);
+            if (Arrays.stream(stock).sum()==0) iterator.remove();
+            w.selectSlot(w.hand);
+            notice=graves.isEmpty()?"Pack recovered":"Some items remain";
+        }
+    }
+    String marker(TripWorld w) {
+        var c=graves.keySet().stream().min(Comparator.comparingDouble(p->distance(w,p))).orElse(null);
+        return c==null?"":"F  Recover   "+c.x()+", "+c.y()+", "+c.z()+"   "+(int)Math.sqrt(distance(w,c))+" m";
+    }
     String notice="";
     void write(DataOutput out) throws IOException {
         out.writeByte(worn); out.writeByte(guard);
@@ -189,6 +236,12 @@ final class StageE {
         for (int i=1;i<=2;i++) out.writeByte(uses[i]);
         out.writeInt(visited.size());
         for (var c:visited) Runoff.put(out,c);
+        out.writeInt(graves.size());
+        for (var e:graves.entrySet()) {
+            Runoff.put(out,e.getKey());
+            out.writeByte(e.getValue().length);
+            for (int n:e.getValue()) out.writeInt(n);
+        }
         out.writeLong(home);
     }
     void read(DataInput in,TripWorld w) throws IOException {
@@ -206,6 +259,14 @@ final class StageE {
         if (tool>2 || uses[tool]<0) throw new IOException("Missing tool");
         visited.clear();
         for (int n=size(in);n>0;n--) visited.add(Runoff.get(in,w));
+        graves.clear();
+        for (int n=size(in);n>0;n--) {
+            var c=Runoff.get(in,w);
+            int count=in.readUnsignedByte();
+            var stock=new int[TripWorld.BLOCK_NAMES.length];
+            if (count>stock.length || graves.put(c,stock)!=null) throw new IOException("Invalid recovery cache");
+            for (int k=0;k<count;k++) if ((stock[k]=in.readInt())<0) throw new IOException("Invalid cache count");
+        }
         home=in.readLong();
     }
     static TripWorld.Cell offset(TripWorld.Cell c,int x,int y,int z) {
@@ -240,6 +301,7 @@ final class StageE {
         land.ready.add(home); resting=true;
         if (land.ready.size()>=land.online) {
             w.timeOfDay=6*TripWorld.HOUR;
+            land.wildlife.retire(w);
             land.ready.clear();
             resting=false;
             notice="Good morning";
@@ -261,6 +323,7 @@ final class StageE {
         }
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
+        land.wildlife.tick(w,first,second);
         if (first!=null) first.stage.visit(first);
         if (second!=null) second.stage.visit(second);
         for (var f:land.furnaces.values()) f.tick();
