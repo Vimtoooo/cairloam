@@ -256,7 +256,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { gearPanel=false; depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -409,6 +409,7 @@ final class PlayerPack {
         }
     }
 
+    private boolean gearPanel;
     private boolean lockMode;
     private int depositBefore=-1;
     private long depositUntil;
@@ -433,6 +434,16 @@ final class PlayerPack {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
         if (gesture!=null) return;
+        if (w.version>=TripWorld.CAMP && !storage(w) && !browsing(w)) {
+            if (inside(x,y,115,248,85,26)) { gearPanel=!gearPanel; return; }
+            if (gearPanel) {
+                for (int i=0;i<3;i++) if (inside(x,y,412,213-i*43,184,36)) {
+                    send(w,new SharedMining.Move(i,w.stage.gearState(i),w.bag.pointer(),false,SharedMining.ARMOR));
+                    return;
+                }
+                gearPanel=false; return;
+            }
+        }
         int previous=lifted;
         lifted=-1;
         feedback="";
@@ -808,6 +819,22 @@ final class PlayerPack {
                     : !feedback.isEmpty() ? feedback : w.bag.amount==0 ? "Shift-click moves   1-9 swaps   U uses"
                     : gesture==null ? "Drag to split   Right-drag for singles" : "Esc cancels distribution";
                 text(b,f,hint,x-170,y+102,MUTED);
+            }
+            if (w.version>=TripWorld.CAMP && !storage(w) && !browsing(w)) {
+                box(b,x-73,y+248,85,26,gearPanel?GOLD:INK);
+                text(b,f,"Armor",x-55,y+267,gearPanel?INK:GOLD);
+                if (gearPanel) {
+                    box(b,x+208,y+55,218,232,PANEL);
+                    text(b,f,"Guard   "+w.stage.guard+" / 4",x+229,y+276,GOLD);
+                    for (int i=0;i<3;i++) {
+                        float line=y+213-i*43;
+                        int n=w.stage.armor[i];
+                        box(b,x+224,line,184,36,INK);
+                        text(b,f,StageE.PART[i]+"   "+(n<0?"Missing":n+"/8    "+((w.stage.worn&(1<<i))!=0?"On":"Off")),x+235,line+24,n<0?MUTED:CREAM);
+                    }
+                    text(b,f,"Click to equip or remove",x+222,y+101,MUTED);
+                    text(b,f,"T   Cycle tools",x+224,y+79,GOLD);
+                }
             }
             int tool=ItemArt.tool(w);
             if (tool!=0 && related==0) {

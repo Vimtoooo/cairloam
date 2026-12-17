@@ -48,6 +48,13 @@ final class StageECheck {
         check(tools.miningMillis(TripWorld.WOOD)==250 && tools.miningMillis(TripWorld.SOIL)==300,"Axe timing");
         tools.setTile(c,TripWorld.WOOD); tools.mine(c); tools.mine(c);
         check(tools.stage.uses[1]==63,"Single wear");
+        var protectedPlayer=world();
+        var gear=protectedPlayer.stage;
+        java.util.Arrays.fill(gear.armor,8); gear.worn=7;
+        protectedPlayer.creatureHit(); protectedPlayer.creatureHit();
+        check(protectedPlayer.health==2 && gear.guard==2 && gear.armor[1]==7,"Armor charge");
+        gear.equip(0,gear.gearState(0)); check(gear.guard==0,"Remove guard");
+        protectedPlayer.damage(); check(protectedPlayer.health==1,"Unguarded damage");
         System.out.println("Stage E passed");
     }
 }
