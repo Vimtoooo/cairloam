@@ -43,5 +43,27 @@
         "Planks"
       ]
     ]
+  },
+  {
+    "title": "Furnace",
+    "output": "Furnace",
+    "purpose": "Refine ore and glass using alder fuel.",
+    "pattern": [
+      [
+        "Stone",
+        "Stone",
+        "Stone"
+      ],
+      [
+        "Stone",
+        null,
+        "Stone"
+      ],
+      [
+        "Stone",
+        "Stone",
+        "Stone"
+      ]
+    ]
   }
 ]

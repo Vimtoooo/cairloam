@@ -4,15 +4,67 @@ import java.util.*;
 /** Shared simulation and per-seat progress for new expeditions. */
 final class StageE {
     Land land=new Land();
+    static final class Furnace {
+        int id=UUID.randomUUID().hashCode(), heat, ticks, product;
+        final int[] slots=new int[3];
+        static int output(int k) {
+            return switch(k) {
+                case TripWorld.COPPER -> TripWorld.CU_BAR;
+                case TripWorld.COBALT -> TripWorld.CO_BAR;
+                case TripWorld.SAND -> TripWorld.GLASS;
+                default -> 0;
+            };
+        }
+        static int fuel(int k) { return k==TripWorld.WOOD ? 2 : k==TripWorld.PLANKS ? 1 : 0; }
+        boolean accepts(int i,int k) { return i==0 ? output(k)!=0 : i==1 && fuel(k)!=0; }
+        boolean empty() { return ticks==0 && slots[0]==0 && slots[1]==0 && slots[2]==0; }
+        void spend(int i) { slots[i]=(slots[i]&255)==1 ? 0 : slots[i]-1; }
+        void tick() {
+            if (ticks==0) {
+                int result=output(slots[0]>>>8);
+                if (result==0 || slots[2]!=0 && (slots[2]>>>8!=result || (slots[2]&255)>=32)) return;
+                if (heat==0) {
+                    heat=fuel(slots[1]>>>8);
+                    if (heat==0) return;
+                    spend(1);
+                }
+                heat--; spend(0); product=result; ticks=600;
+            }
+            if (--ticks==0) { slots[2]=product*256+(slots[2]&255)+1; product=0; }
+        }
+        void write(DataOutput out) throws IOException {
+            out.writeInt(id); out.writeByte(heat); out.writeShort(ticks); out.writeByte(product);
+            for (int s:slots) out.writeShort(s);
+        }
+        void read(DataInput in) throws IOException {
+            id=in.readInt(); heat=in.readUnsignedByte(); ticks=in.readUnsignedShort(); product=in.readUnsignedByte();
+            if (ticks>600 || heat>1 || (ticks==0)!=(product==0) || product>=TripWorld.BLOCK_NAMES.length)
+                throw new IOException("Invalid furnace batch");
+            for (int i=0;i<3;i++) {
+                int t=slots[i]=in.readUnsignedShort();
+                if (t!=0 && ((t&255)>32 || (t&255)==0 || t>>>8>=TripWorld.BLOCK_NAMES.length || i<2 && !accepts(i,t>>>8)))
+                    throw new IOException("Invalid furnace contents");
+            }
+        }
+    }
     static final class Land {
+        final Map<TripWorld.Cell,Furnace> furnaces=new HashMap<>();
         final Map<TripWorld.Cell,Long> beds=new HashMap<>();
         final Set<Long> ready=new HashSet<>();
         int online=1;
         void write(DataOutput out) throws IOException {
+            out.writeInt(furnaces.size());
+            for (var e:furnaces.entrySet()) { Runoff.put(out,e.getKey()); e.getValue().write(out); }
             out.writeInt(beds.size());
             for (var e:beds.entrySet()) { Runoff.put(out,e.getKey()); out.writeLong(e.getValue()); }
         }
         void read(DataInput in,TripWorld w) throws IOException {
+            furnaces.clear();
+            for (int n=size(in);n>0;n--) {
+                var c=Runoff.get(in,w);
+                var f=new Furnace(); f.read(in);
+                if (w.tile(c)!=TripWorld.FURNACE || furnaces.put(c,f)!=null) throw new IOException("Invalid furnace");
+            }
             beds.clear();
             for (int n=size(in);n>0;n--) {
                 var c=Runoff.get(in,w);
@@ -89,6 +141,7 @@ final class StageE {
         }
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
+        for (var f:land.furnaces.values()) f.tick();
         land.online=first!=null && second!=null ? 2 : 1;
         if (!night(w)) land.ready.clear();
         for (var p:new TripWorld[]{first,second}) if (p!=null && p.stage.resting && !land.ready.contains(p.stage.home))

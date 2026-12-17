@@ -13,7 +13,7 @@ final class PlayerPack {
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff,
         ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff};
     final Texture pixel;
     private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL)};
     private final Texture[] icons = new Texture[MATERIAL.length];
@@ -49,6 +49,17 @@ final class PlayerPack {
     }
 
     private void send(TripWorld w,SharedMining.Move op) {
+        if (furnace(w)!=null) {
+            var f=furnace(w);
+            if (op.shortcut()==SharedMining.DISTRIBUTE)
+                op=new SharedMining.Move(f.id,0,op.pointer(),op.right(),SharedMining.POUR,op.targets());
+            else if (op.slot()>=36)
+                op=new SharedMining.Move(f.id,op.observed(),op.pointer(),op.right(),SharedMining.FURNACE,java.util.Map.of(op.slot(),op.observed()));
+            if (shared) move=op;
+            else if (op.shortcut()==SharedMining.FURNACE || op.shortcut()==SharedMining.POUR) op.furnace(w,container);
+            else op.apply(w);
+            return;
+        }
         if (shared) move=op;
         else if (storage(w)) { new SharedMining.Page(chestPage,identity,op).apply(w,w.chest(container)); refresh(w); }
         else op.apply(w);
@@ -114,6 +125,7 @@ final class PlayerPack {
     private void visit(TripWorld w,int i) {
         if (i<0 || i==RESULT) return;
         if (i!=gesture.slot()) crossed=true;
+        if (furnace(w)!=null && i>=36 && !furnace(w).accepts(i-36,w.bag.held)) return;
         int token=observed(w,i);
         if (gesture.targets().size()<w.bag.amount && (token==0 || token>>>8==w.bag.held && (token&255)<FieldBag.LIMIT))
             gesture.targets().putIfAbsent(i,token);
@@ -250,8 +262,9 @@ final class PlayerPack {
     static int storedX(int i) { return 18+i%9*STEP; }
     static int storedY(int i) { return 273-i/9*STEP; }
 
+    private StageE.Furnace furnace(TripWorld w) { return w.stage.land.furnaces.get(container); }
     private boolean boxOpen(TripWorld w) { return container!=null && w.tile(container)==TripWorld.BOX; }
-    private boolean storage(TripWorld w) { return boxOpen(w) && related==0; }
+    private boolean storage(TripWorld w) { return (boxOpen(w) || furnace(w)!=null) && related==0; }
     private boolean browsing(TripWorld w) { return usesOnly || boxOpen(w) && related!=0; }
     private static float sx(int i) { return 18+i%9*STEP; }
     private static float sy(int i) { return i<FieldBag.QUICK ? 18 : 205-(i-FieldBag.QUICK)/9*STEP; }
@@ -268,6 +281,11 @@ final class PlayerPack {
     final int[] contents=new int[27];
 
     void refresh(TripWorld w) {
+        if (furnace(w)!=null) {
+            identity=furnace(w).id;
+            System.arraycopy(furnace(w).slots,0,contents,0,3);
+            return;
+        }
         if (shared || !storage(w)) return;
         var chest=w.chest(container);
         pages=chest.pages(); chestPage=Math.min(chestPage,pages-1);
@@ -278,7 +296,7 @@ final class PlayerPack {
     private int at(TripWorld w,float x,float y) {
         for (int i=0;i<FieldBag.SIZE;i++)
             if (inside(x,y,sx(i),sy(i)-(storage(w) && i>=9 ? 53 : 0),36,36)) return i;
-        if (storage(w)) for (int i=0;i<27;i++)
+        if (storage(w)) for (int i=0;i<(furnace(w)!=null?3:27);i++)
             if (inside(x,y,storedX(i),storedY(i),36,36)) return FieldBag.SIZE+i;
         if (!storage(w)) {
             int edge=bench(w) ? 3 : 2;
@@ -295,6 +313,7 @@ final class PlayerPack {
     }
 
     private boolean supported(TripWorld w,TripWorld.Recipe r) {
+        if (r.smelting() && w.version<TripWorld.CAMP) return false;
         if (r.output>=TripWorld.BED && w.version<TripWorld.CAMP) return false;
         if (r.output>=TripWorld.SAND && w.version<TripWorld.EXPANSION) return false;
         if ((r.cooking() || r==TripWorld.Recipe.FIRE) && w.version<TripWorld.HOMESTEAD) return false;
@@ -308,7 +327,7 @@ final class PlayerPack {
     }
 
     private boolean available(TripWorld w,TripWorld.Recipe r) {
-        return supported(w,r) && r.cooking()==fire(w) && (!r.bench || bench(w));
+        return !r.smelting() && supported(w,r) && r.cooking()==fire(w) && (!r.bench || bench(w));
     }
 
     static int group(TripWorld.Recipe r) {
@@ -444,6 +463,7 @@ final class PlayerPack {
             if (w.bag.amount==0) submit(w,-3,false,SharedMining.SORT);
             return;
         }
+        if (furnace(w)!=null && inside(x,y,390,240,170,28)) { submit(w,39,false); return; }
         if (storage(w) && inside(x,y,575,184,168,26)) {
             if (canDeposit(w)) {
                 depositBefore=reserveCount(w.bag);
@@ -457,7 +477,7 @@ final class PlayerPack {
         if (target>=0) {
             if (target!=RESULT && !right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
             long now=System.nanoTime();
-            if (!right && !shift() && target<FieldBag.GRID && (target>=FieldBag.SIZE || !w.bag.locked(target))) {
+            if (furnace(w)==null && !right && !shift() && target<FieldBag.GRID && (target>=FieldBag.SIZE || !w.bag.locked(target))) {
                 if (target==previous && now-liftedAt<=300_000_000L && identity==liftedChest
                         && chestPage==liftedPage && w.bag.pointer()==liftedToken) {
                     drag=-1;
@@ -646,7 +666,7 @@ final class PlayerPack {
             box(b,0,0,width,height,0x101916c9);
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
-            text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
+            text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : furnace(w)!=null ? "Furnace" : storage(w) ? "Storage box" : "Field pack",x+18,y+327,CREAM);
             text(b,f,"E / Esc   Close",x+672,y+327,MUTED);
             if (!storage(w)) text(b,f,"Carry slots",x+18,y+271,GOLD);
             if (!storage(w)) text(b,f,"Quick belt",x+18,y+80,GOLD);
@@ -674,6 +694,20 @@ final class PlayerPack {
             x+=188;
             if (storage(w)) {
                 refresh(w);
+                if (furnace(w)!=null) {
+                    var kiln=furnace(w);
+                    for (int i=0;i<3;i++) {
+                        int t=previewToken(36+i,contents[i]);
+                        target(x-188+storedX(i),y+273,t>>>8);
+                        slot(b,f,x-188+storedX(i),y+273,t>>>8,t&255,i==2);
+                    }
+                    text(b,f,"Ore     Fuel    Out",x-170,y+263,GOLD);
+                    text(b,f,"Copper, cobalt or sand   /   Fuel with wood or planks",x-170,y+225,CREAM);
+                    box(b,x+202,y+275,240,8,INK);
+                    box(b,x+202,y+275,kiln.ticks==0?0:240*(600-kiln.ticks)/600f,8,GOLD);
+                    text(b,f,kiln.ticks==0?"Ready for a batch":TripWorld.BLOCK_NAMES[kiln.product]+"  "+(kiln.ticks+59)/60+" s",x+202,y+305,CREAM);
+                    text(b,f,"Vent remaining heat ("+kiln.heat+")",x+202,y+260,kiln.empty()?GOLD:MUTED);
+                } else {
                 for (int i=0;i<27;i++) {
                     int token=previewToken(FieldBag.SIZE+i,contents[i]);
                     target(x-188+storedX(i),y+storedY(i),token>>>8);
@@ -694,6 +728,7 @@ final class PlayerPack {
                     text(b,f,"< Prev",x+202,y+248,chestPage>0 ? GOLD : MUTED);
                     text(b,f,(chestPage+1)+" / "+pages,x+279,y+248,CREAM);
                     text(b,f,"Next >",x+347,y+248,chestPage+1<pages ? GOLD : MUTED);
+                }
                 }
                 text(b,f,"Shift-click moves    1-9 swaps",x+202,y+163,GOLD);
                 text(b,f,"Tab focus    Enter move    Space split    Esc return",x+202,y+140,MUTED);
@@ -749,7 +784,7 @@ final class PlayerPack {
                 String why=r==null ? "" : !available(w,r) ? (r.cooking() ? "Needs campfire" : r.bench ? "Needs bench" : "Use hand grid")
                     : r.blockedReason(w,manual);
                 boolean ready=r!=null && !browsing(w) && why.isEmpty();
-                if (browsing(w) && r!=null) why=r.cooking() ? "Campfire" : r.bench ? "Workbench" : "Hand grid";
+                if (browsing(w) && r!=null) why=r.smelting() ? "Furnace" : r.cooking() ? "Campfire" : r.bench ? "Workbench" : "Hand grid";
                 text(b,f,">",rx-21,ry+24,MUTED);
                 boolean shown=ready || browsing(w) && r!=null;
                 slot(b,f,rx,ry,shown ? art(r) : 0,shown && r.output!=0 ? r.amount : 0,ready);

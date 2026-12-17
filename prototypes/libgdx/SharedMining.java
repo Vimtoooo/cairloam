@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut) {
             this(slot,observed,pointer,right,shortcut,Map.of());
@@ -65,7 +65,7 @@ final class SharedMining {
             int slot=in.readInt(), observed=in.readUnsignedShort(), pointer=in.readUnsignedShort();
             boolean right=in.readBoolean();
             int shortcut=in.readByte();
-            if (shortcut!=DISTRIBUTE) return new Move(slot,observed,pointer,right,shortcut);
+            if (shortcut!=DISTRIBUTE && shortcut!=FURNACE && shortcut!=POUR) return new Move(slot,observed,pointer,right,shortcut);
             int n=in.readUnsignedByte();
             if (n==0 || n>FieldBag.LIMIT) throw new IOException("Invalid distribution size");
             var targets=new LinkedHashMap<Integer,Integer>();
@@ -76,10 +76,39 @@ final class SharedMining {
         }
         void write(DataOutput out) throws IOException {
             out.writeInt(slot); out.writeShort(observed); out.writeShort(pointer); out.writeBoolean(right); out.writeByte(shortcut);
-            if (shortcut==DISTRIBUTE) {
+            if (shortcut==DISTRIBUTE || shortcut==FURNACE || shortcut==POUR) {
                 out.writeByte(targets.size());
                 for (var e:targets.entrySet()) { out.writeByte(e.getKey()); out.writeShort(e.getValue()); }
             }
+        }
+
+        void furnace(TripWorld w,TripWorld.Cell c) {
+            var f=w.stage.land.furnaces.get(c);
+            var b=w.bag;
+            if (f==null || slot!=f.id || pointer!=b.pointer() || targets.isEmpty()) return;
+            if (shortcut==FURNACE && targets.size()==1) {
+                int i=targets.keySet().iterator().next()-FieldBag.SIZE;
+                if (i==3 && f.empty() && b.amount==0) f.heat=0;
+                if (i<0 || i>2 || f.slots[i]!=observed) return;
+                if (b.amount==0 || f.accepts(i,b.held)) f.slots[i]=b.exchange(FieldBag.SIZE+i,observed,right);
+                else if (i==2 && observed>>>8==b.held && (observed&255)+b.amount<=32) {
+                    b.amount+=observed&255; f.slots[i]=0;
+                }
+                return;
+            }
+            if (shortcut!=POUR || targets.size()>b.amount) return;
+            for (var e:targets.entrySet()) {
+                int i=e.getKey(), t=e.getValue();
+                if (i<0 || i>=38 || portion(t)<=0 || t!=0 && t>>>8!=b.held) return;
+                if (i<36 ? b.token(i)!=t : !f.accepts(i-36,b.held) || f.slots[i-36]!=t) return;
+            }
+            for (var e:targets.entrySet()) {
+                int i=e.getKey(), t=e.getValue(), n=portion(t), q=(t&255)+n;
+                if (i<36) { b.kind[i]=b.held; b.quantity[i]=q; }
+                else f.slots[i-36]=b.held*256+q;
+                b.amount-=n;
+            }
+            if (b.amount==0) { b.held=0; b.source=-1; }
         }
 
         int portion(int token) {
@@ -349,7 +378,9 @@ final class SharedMining {
                     crafted = pattern.craft(w,expected,(capabilities & WEAR)!=0);
             } else if (action == SWAP_FRAME) {
                 lastIntent[player] = intent;
-                if (move!=null) move.apply(w);
+                if (move!=null && (move.shortcut==FURNACE || move.shortcut==POUR)) {
+                    if (ray!=null) move.furnace(w,ray.cell());
+                } else if (move!=null) move.apply(w);
                 else if (swap >= 0 && swap < FieldBag.SIZE) w.bag.swap(swap,w.hand);
             } else if (placement == null) mine(player, intent, hit ? expected : null);
             else {
