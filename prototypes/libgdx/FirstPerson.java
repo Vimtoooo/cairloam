@@ -7,7 +7,7 @@ import com.badlogic.gdx.math.*;
 /** A local camera keeps the hand independent of world scale and collision. */
 final class FirstPerson {
     private final OrthographicCamera camera=new OrthographicCamera();
-    private final ModelInstance[] held=new ModelInstance[TripWorld.BLOCK_NAMES.length+3];
+    private final ModelInstance[] held=new ModelInstance[TripWorld.BLOCK_NAMES.length+6];
     private final ModelInstance arm;
     private final SkinSheet sheet=new SkinSheet(SkinSheet.Style.MINER);
     private final Matrix4 pivot=new Matrix4();
@@ -86,7 +86,7 @@ final class FirstPerson {
         arm.userData=w;
         batch.render(arm);
         if (kind!=0) {
-            int slot=kind+3;
+            int slot=kind+6;
             if (held[slot]==null) held[slot]=ItemArt.model(kind,atlas);
             var item=held[slot];
             if (kind<0) {

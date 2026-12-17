@@ -80,12 +80,34 @@ final class StageE {
         return n;
     }
 
+    int tool; // 0 pick or hands, 1 axe, 2 spade
+    boolean cobalt;
+    final int[] uses={0,-1,-1};
+    void cycle(TripWorld w) {
+        int current=w.chiselEquipped ? 3 : tool;
+        do { current=(current+1)%4; }
+        while (current==3 ? w.chiselUses<0 : uses[current]<0);
+        w.chiselEquipped=current==3;
+        tool=w.chiselEquipped ? 0 : current;
+        notice=w.equipmentDetail();
+    }
+    boolean specialized(int k) {
+        return uses[tool]>0 && (tool==1 && k==TripWorld.WOOD || tool==2 && (k==TripWorld.SOIL || k==TripWorld.SAND));
+    }
     long home;
     String notice="";
     void write(DataOutput out) throws IOException {
+        out.writeByte(tool);
+        for (int i=1;i<=2;i++) out.writeByte(uses[i]);
         out.writeLong(home);
     }
     void read(DataInput in,TripWorld w) throws IOException {
+        tool=in.readUnsignedByte();
+        for (int i=1;i<=2;i++) {
+            uses[i]=in.readByte();
+            if (uses[i]<-1 || uses[i]>64) throw new IOException("Tool condition");
+        }
+        if (tool>2 || uses[tool]<0) throw new IOException("Missing tool");
         home=in.readLong();
     }
     static TripWorld.Cell offset(TripWorld.Cell c,int x,int y,int z) {

@@ -8,6 +8,8 @@ final class ItemArt {
     static final int FLINT_PICK=-1, COPPER_PICK=-2, CHISEL=-3;
 
     static int tool(TripWorld w) {
+        if (w.stage.tool!=0) return -4-w.stage.tool;
+        if (w.stage.cobalt && !w.chiselEquipped) return -4;
         return w.chiselEquipped ? CHISEL : w.copperPick ? COPPER_PICK : w.pick ? FLINT_PICK : 0;
     }
 
@@ -26,7 +28,13 @@ final class ItemArt {
     };
 
     static int toolPixel(int k,int x,int y) {
+        if (k==-5 || k==-6) {
+            if (k==-5 && x>=7 && x<=14 && y>1 && y<8 && x+y<21) return x>12?0xffdbadff:0xb56435ff;
+            if (k==-6 && Math.abs(x-11)+Math.abs(y-4)<5) return y<4?0xffdbadff:0xb56435ff;
+            return x+y>=14 && x+y<=16 && x>1 && x<=10 ? 0x9c6543ff : 0;
+        }
         char mark=(k==CHISEL ? CUTTER : PICK)[y].charAt(x);
+        if (k==-4 && (mark=='+' || mark=='=')) return mark=='+' ? 0x85deffff : 0x3e68caff;
         return switch(mark) {
             case '#' -> 0x392e32ff;
             case 'o' -> 0xd6934fff;

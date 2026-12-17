@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut) {
             this(slot,observed,pointer,right,shortcut,Map.of());
@@ -145,7 +145,8 @@ final class SharedMining {
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (shortcut==DISTRIBUTE) distribute(w,null,0);
+            if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
+            else if (shortcut==DISTRIBUTE) distribute(w,null,0);
             else if (shortcut==SORT) bag.sortReserve();
             else if (slot==-2) bag.closeGrid();
             else if (slot==-1) bag.recover();
@@ -435,6 +436,7 @@ final class SharedMining {
         snapshot.writeInt(w.grazerPhase);
         if ((capabilities & EXPLORER) != 0) snapshot.writeBoolean(w.pick);
         if ((capabilities & ORES)!=0) snapshot.writeBoolean(w.copperPick);
+        if ((capabilities & WEAR)!=0 && w.version>=TripWorld.CAMP) snapshot.writeBoolean(w.stage.cobalt);
         if ((capabilities & WEAR)!=0) snapshot.writeByte(w.pickWear);
         if ((capabilities & CLOCK) != 0) snapshot.writeInt(players[0].timeOfDay);
         if ((capabilities & CHARACTERS) != 0) {

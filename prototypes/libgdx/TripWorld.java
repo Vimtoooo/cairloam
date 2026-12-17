@@ -268,11 +268,13 @@ final class TripWorld {
     boolean pick, copperPick;
     int pickWear; // Successful pick harvests since crafting or sharpening.
 
-    int pickCapacity() { return copperPick ? 128 : pick ? 64 : 0; }
+    int pickCapacity() { return stage.cobalt ? 192 : copperPick ? 128 : pick ? 64 : 0; }
     int pickRemaining() { return pickCapacity()-pickWear; }
     boolean dull() { return pick && pickRemaining()==0; }
 
     void readWear(DataInput in) throws IOException {
+        stage.cobalt=version>=CAMP && in.readBoolean();
+        if (stage.cobalt && !copperPick) throw new IOException("Missing copper pick");
         int wear=in.readUnsignedByte();
         if (wear>pickCapacity()) throw new IOException("Invalid pick condition");
         pickWear=wear;
@@ -666,26 +668,33 @@ final class TripWorld {
 
     boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
-    enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL }
+    enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL, AXE, SPADE, COBALT_PICK }
 
     Tool equippedTool() {
+        if (stage.tool==1) return Tool.AXE;
+        if (stage.tool==2) return Tool.SPADE;
         if (chiselEquipped) return Tool.CHISEL;
+        if (stage.cobalt) return Tool.COBALT_PICK;
         if (copperPick) return Tool.COPPER_PICK;
         return pick ? Tool.FLINT_PICK : Tool.HANDS;
     }
 
     // Eligibility is checked separately so a failed attempt can explain the missing tool.
     int miningMillis(int kind) {
-        if (!needsPick(kind)) return kind==SOIL || kind==LEAVES ? 300 : 500;
+        if (!needsPick(kind)) {
+            int ms=kind==SOIL || kind==LEAVES ? 300 : 500;
+            return stage.specialized(kind) ? ms/2 : ms;
+        }
         int duration=switch (kind) {
             case RIDGEGLASS -> copperPick ? 650 : 1000;
             case COBALT -> 800;
             default -> copperPick ? 500 : 800;
         };
-        return dull() ? duration*2 : duration;
+        return dull() ? duration*2 : stage.cobalt ? duration*2/3 : duration;
     }
 
     String equipmentDetail() {
+        if (stage.tool!=0) return toolName()+" "+stage.uses[stage.tool]+"/64";
         return pick && !chiselEquipped ? toolName()+" "+pickRemaining()+"/"+pickCapacity() : toolName();
     }
 
@@ -699,6 +708,8 @@ final class TripWorld {
 
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
+        if (stage.tool!=0) return stage.tool==1 ? "Wood axe" : "Spade";
+        if (stage.cobalt) return "Cobalt pick";
         if (copperPick) return "Copper pick";
         return pick ? "Flint pick" : "Bare hands";
     }
@@ -714,6 +725,11 @@ final class TripWorld {
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
+        static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{PLANKS,0}});
+        static final Recipe AXE=new Recipe("Wood axe",0,true,"T switches tools.",new int[][]{{CU_BAR,CU_BAR},{PLANKS,0}});
+        static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{PLANKS}});
+        static final Recipe MEND=new Recipe("Mend tool",0,true,"Repair equipped axe or spade.",new int[][]{{CU_BAR}});
+        static final List<Recipe> gear=List.of(DEEP,AXE,SPADE,MEND);
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GRILL = new Recipe("Roast meat",ROAST,true,"Restores three food.",new int[][]{{RAW_MEAT}});
@@ -737,6 +753,7 @@ final class TripWorld {
             for (var recipe : catalog) if (recipe.woodcraft() || recipe.output>=BED || recipe.smelting()) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
+            patterns.addAll(gear);
             return List.copyOf(patterns);
         }
 
@@ -786,6 +803,7 @@ final class TripWorld {
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.addAll(building);
+            recipes.addAll(gear);
             var ids=new HashSet<String>();
             for (var r:recipes) if (!ids.add(r.id)) throw new IllegalArgumentException("Duplicate recipe "+r.id);
             for (int k=1;k<BLOCK_NAMES.length;k++) if (StageE.Furnace.output(k)!=0)
@@ -849,6 +867,10 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
+            if (this==DEEP && (!w.copperPick || w.stage.cobalt)) return "Needs copper pick";
+            if (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0) return "Already equipped";
+            if (this==MEND && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
             if (output>=BED && w.version<CAMP) return "New expeditions only";
             if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
@@ -920,6 +942,11 @@ final class TripWorld {
     }
 
     private void finishRecipe(Recipe recipe) {
+        if (recipe==Recipe.DEEP) { stage.cobalt=true; pickWear=0; }
+        if (recipe==Recipe.DEEP || recipe==Recipe.UPGRADE || recipe==Recipe.CHISEL) stage.tool=0;
+        if (recipe==Recipe.DEEP || recipe==Recipe.AXE || recipe==Recipe.SPADE) chiselEquipped=false;
+        if (recipe==Recipe.AXE || recipe==Recipe.SPADE) stage.tool=recipe==Recipe.AXE ? 1 : 2;
+        if (recipe==Recipe.AXE || recipe==Recipe.SPADE || recipe==Recipe.MEND) stage.uses[stage.tool]=64;
         if (recipe==Recipe.UPGRADE) { copperPick=true; chiselEquipped=false; }
         if (recipe==Recipe.PICK) pick=true;
         if (recipe==Recipe.PICK || recipe==Recipe.UPGRADE || recipe==Recipe.SHARPEN) pickWear=0;
@@ -981,7 +1008,7 @@ final class TripWorld {
     String miningHint(int kind) {
         if (kind==FOUNDATION) return "Solid foundation.";
         if (kind==COBALT && !copperPick) return "Upgrade to a copper pick at a bench.";
-        if (needsPick(kind) && (!pick || chiselEquipped))
+        if (needsPick(kind) && (!pick || chiselEquipped || stage.tool!=0))
             return pick ? "Press T to equip your pick." : "A flint pick is required.";
         if (kind==VEINSTONE && (!chiselEquipped || chiselUses<=0))
             return chiselUses==0 ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
@@ -1008,6 +1035,7 @@ final class TripWorld {
         }
         if (kind==DOOR) setTile(pieces.other(cell),0);
         if (kind==VEINSTONE) chiselUses--;
+        if (stage.specialized(kind)) stage.uses[stage.tool]--;
         if (needsPick(kind) && !dull()) pickWear++;
         setTile(cell, 0);
         stage.land.furnaces.remove(cell);
@@ -1023,7 +1051,7 @@ final class TripWorld {
             case "mine" -> mine(cell);
             case "craftBench" -> applyRecipe(null,Recipe.TABLE);
             case "switchTool" -> {
-                if (chiselUses >= 0) chiselEquipped = !chiselEquipped;
+                stage.cycle(this);
             }
             case "drop", "dropStack" -> {
                 Cell feet = new Cell(floor(x),floor(y),floor(z));
@@ -1152,6 +1180,7 @@ final class TripWorld {
             writeChests(out); out.writeLong(bag.locks); bag.writeGrid(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
             if (version>=WATERWAYS) writeFood(out);
+            if (version>=CAMP) out.writeBoolean(stage.cobalt);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
             if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
