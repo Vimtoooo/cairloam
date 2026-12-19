@@ -31,7 +31,7 @@ final class TripWorld {
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
-    static final int CABINET=49;
+    static final int CABINET=49, COMPASS=50;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
     final StageE stage=new StageE();
     final Survey survey=new Survey();
@@ -39,7 +39,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -829,6 +829,8 @@ final class TripWorld {
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
+        static final Recipe DIAL=new Recipe("Homeward compass",COMPASS,true,"Select a target in Pause > Compass.",
+            new int[][]{{0,CU_BAR,0},{CU_BAR,GLASS,CU_BAR},{0,CU_BAR,0}});
         static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{PLANKS,0}});
         static final Recipe AXE=new Recipe("Wood axe",0,true,"T switches tools.",new int[][]{{CU_BAR,CU_BAR},{PLANKS,0}});
         static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{PLANKS}});
@@ -912,7 +914,7 @@ final class TripWorld {
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.addAll(building);
-            recipes.addAll(gear);
+            recipes.addAll(gear); recipes.add(DIAL);
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {

@@ -1,6 +1,8 @@
 # Current state
 
-**Current work on 2026-12-19.** Four proposed Stage F features remain. Review [F43 through F46](roadmap.md#stage-f-proposal) with the owner before implementation. Start with the homeward compass once approved. Try a cross-region return without F3 and verify that breaking a bound bed clears its target.
+**Current work on 2026-12-19.** Owner approved [F43 through F46](specs/29-trail-and-restoration.md) as separate PRs. Drafts through F43 use matching protocol 12 builds. Next implement the rope ladder. Human playtesting remains open.
+
+**Merged on 2026-12-19.** PR #113 merged at `6a5f59b`. Its tree matched `1a502e0` and 57 documents passed checks.
 
 **Merged on 2026-12-19.** The owner approved [journal tracking](https://github.com/Vimtoooo/cairloam/pull/110), [shopping lists](https://github.com/Vimtoooo/cairloam/pull/111) and [cabinet search](https://github.com/Vimtoooo/cairloam/pull/112). They merged in order. Main at `7c1fc51` exactly matched the reviewed `d5ff0c5` tree. The offline package, PlanningCheck, HomeDesktopCheck join, playtest harness and documentation checks passed on main. LWJGL emitted the existing JNI and deprecated API warnings. See [expedition planning](specs/28-expedition-planning.md). Try the three-window shopping list and reopen a named cabinet after a teammate withdraws clay. Use disposable worlds and matching protocol 11 builds.
 

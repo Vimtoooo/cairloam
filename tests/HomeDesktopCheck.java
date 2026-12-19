@@ -252,7 +252,11 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(solo.map.open && survey.pins.size()==2,"Map navigation changed pins");
         solo.map.open=false;
         solo.pack.plan.clear();
+        solo.world.bag.add(TripWorld.COMPASS,1);
         pauseSolo();
+        choose("Compass"); choose("Pin   Start");
+        TripReplay.check(solo.pack.compass.resolve(solo.world).label().equals("Start"),"Compass target");
+        solo.world.bag.take(TripWorld.COMPASS,1,0);
         int pausedTime=solo.world.timeOfDay;
         var session=solo;
         choose("Controls guide");
