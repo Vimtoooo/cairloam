@@ -215,6 +215,28 @@ final class TripWorld {
     boolean managedRules;
     boolean hasRules() { return managedRules || version>=CAMP; }
     WorldRules rules() { return stage.land.rules; }
+    static final int RECOVERY_TICKS=1200;
+    int recoveryTicks;
+    private boolean injuredThisStep;
+
+    boolean hungerOff() { return hasRules() && rules().hunger()==0; }
+    boolean recovering() {
+        return version>=WATERWAYS && health<MAX_HEALTH && (hungerOff() || food>=5);
+    }
+    private void recoveryTick() {
+        if (injuredThisStep || !recovering()) recoveryTicks=0;
+        else if (++recoveryTicks==RECOVERY_TICKS) {
+            health++;
+            if (!hungerOff()) food--;
+            recoveryTicks=0;
+        }
+        injuredThisStep=false;
+    }
+    void readRecovery(DataInput in) throws IOException {
+        recoveryTicks=in.readUnsignedShort();
+        if (recoveryTicks>=RECOVERY_TICKS) throw new IOException("Invalid recovery clock");
+    }
+
     void hungerTick() {
         if (hasRules() && (rules().hunger()==0 || rules().hunger()==1 && ((version>=HOMESTEAD?meadow.ticks:timeOfDay)&1)!=0)) return;
         if (version<WATERWAYS || ++hungerTicks<(food>0?MEAL_TICKS:STARVE_TICKS)) return;
@@ -600,6 +622,7 @@ final class TripWorld {
         }
         if (version >= 2) tickEncounters();
         hungerTick();
+        recoveryTick();
     }
 
     double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
@@ -665,6 +688,8 @@ final class TripWorld {
     }
 
     void damage() {
+        injuredThisStep=true;
+        recoveryTicks=0;
         stage.wake();
         graceTicks = 90;
         if (--health == 0) {
@@ -1250,7 +1275,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(hasRules() ? 19 : 18); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?21:20)); out.writeInt(seed); out.writeInt(version);
             if (hasRules()) rules().write(out);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
@@ -1279,7 +1304,7 @@ final class TripWorld {
             }
             writeChests(out); out.writeLong(bag.locks); bag.writeGrid(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
-            if (version>=WATERWAYS) writeFood(out);
+            if (version>=WATERWAYS) { writeFood(out); out.writeShort(recoveryTicks); }
             if (version>=CAMP) out.writeBoolean(stage.cobalt);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
@@ -1305,9 +1330,10 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 19 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 21 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            boolean withRules=format==19;
+            boolean recovery=format>=20;
+            boolean withRules=format==19 || format==21;
             managedRules=withRules || path.endsWith("world.save") || path.getFileName().toString().startsWith("ridge-");
             if (withRules) stage.land.rules=WorldRules.read(in);
             // Format 13 extends the generator-specific layout with one wear byte.
@@ -1391,6 +1417,7 @@ final class TripWorld {
             }
             timeOfDay = format>=9 ? readTime(in) : MORNING;
             if (format>=12) readFood(in);
+            if (recovery) readRecovery(in); else recoveryTicks=0;
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }

@@ -50,11 +50,11 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Survival and inventory follow-up
 
-Draft PR #106 follows Stage E. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
+PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
 ## Stage F proposal
 
-Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner has requested a plan for the following features. Scope and tuning still need approval before implementation.
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. F37 is implemented for review. F40 through F46 remain proposals.
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
@@ -62,7 +62,7 @@ Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD 
 
 | Order | Player outcome | First acceptance check |
 |---|---|---|
-| F37 · Recover health | Make high hunger useful after a fight. The current health loop restores hearts on respawn. Propose a first trial of one heart after 20 active seconds without damage at five or six food, costing one food. Hunger Off waives the cost. | F37-AC1. At two hearts and five food, wait 1,199 ticks and verify no gain. Tick 1,200 restores exactly one heart and spends one food. Damage restarts the wait. At full health, four food or below, or during a sleep time jump, grant nothing. Keep partial timers by seat through reconnect. |
+| F37 · Recover health | Make high hunger useful after a fight. The current health loop restores hearts on respawn. Propose a first trial of one heart after 20 active seconds without damage at five or six food, costing one food. Hunger Off waives both threshold and cost. | F37-AC1. At two hearts and five food, wait 1,199 ticks and verify no gain. Tick 1,200 restores exactly one heart and spends one food. Damage restarts the wait. At full health, four food or below, or during a sleep time jump, grant nothing. Keep partial timers by seat through reconnect. |
 | F38 · Read danger | Briefly mark the source of a hit with a directional cue or a distinct hunger or lightning symbol. A low-food prompt shows G and what the selected meal restores. | F38-AC1. With F3 off distinguish starvation, a prowler strike and a blocked hit. Never imply HP loss when armor absorbs a hit. Verify reduced motion, muted audio and no color-only warning. |
 | F39 · Customize controls | Rebind actions including eat, journal and details. Offer icon size and optional numeric health and food. | F39-AC1. Resolve a conflicting key, restart, then restore defaults. Verify typing in a cabinet, search or map never fires an action. Each device keeps its own layout. |
 
