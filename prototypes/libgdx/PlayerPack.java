@@ -15,7 +15,7 @@ final class PlayerPack {
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff, 0xbf8664ff, 0x526075ff, 0x4bb8acff, 0x80af39ff, 0xb26654ff, 0x4cbb34ff, 0xdf5c41ff, 0xf1bd57ff, 0xcb9353ff, 0x976037ff, 0xa96f42ff, 0x86523dff};
     final Texture pixel;
-    private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6)};
+    private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6),ItemArt.texture(-7),ItemArt.texture(-8),ItemArt.texture(-9)};
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
     private final Color tint = new Color();
@@ -380,6 +380,7 @@ final class PlayerPack {
     }
 
     private static int art(TripWorld.Recipe r) {
+        if (TripWorld.Recipe.armor.contains(r)) return -7-TripWorld.Recipe.armor.indexOf(r);
         if (r==TripWorld.Recipe.DEEP) return -4;
         if (r==TripWorld.Recipe.AXE || r==TripWorld.Recipe.MEND) return -5;
         if (r==TripWorld.Recipe.SPADE) return -6;
@@ -688,7 +689,7 @@ final class PlayerPack {
             condition(b,f,w,x);
             if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w),x,133,SHORT);
             if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,108,GOLD);
-            else if (!w.stage.notice.isEmpty()) text(b,f,w.stage.notice,x,108,CREAM);
+            else if (!w.stage.notice.isEmpty() && (!w.stage.notice.startsWith("Journal") || prefs.enabled(PlayerSettings.Option.JOURNAL))) text(b,f,w.stage.notice,x,108,CREAM);
         } else {
             float x=left(), y=bottom();
             box(b,0,0,width,height,0x101916c9);
@@ -729,8 +730,8 @@ final class PlayerPack {
                         target(x-188+storedX(i),y+273,t>>>8);
                         slot(b,f,x-188+storedX(i),y+273,t>>>8,t&255,i==2);
                     }
-                    text(b,f,"Ore     Fuel    Out",x-170,y+263,GOLD);
-                    text(b,f,"Copper, cobalt or sand   /   Fuel with wood or planks",x-170,y+225,CREAM);
+                    text(b,f,"Input   Fuel    Out",x-170,y+263,GOLD);
+                    text(b,f,"Ore, clay or sand   /   Fuel with wood or planks",x-170,y+225,CREAM);
                     box(b,x+202,y+275,240,8,INK);
                     box(b,x+202,y+275,kiln.ticks==0?0:240*(600-kiln.ticks)/600f,8,GOLD);
                     text(b,f,kiln.ticks==0?"Ready for a batch":TripWorld.BLOCK_NAMES[kiln.product]+"  "+(kiln.ticks+59)/60+" s",x+202,y+305,CREAM);
