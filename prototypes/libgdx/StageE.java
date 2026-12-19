@@ -113,6 +113,7 @@ final class StageE {
         }
     }
     static final class Land {
+        final Map<TripWorld.Cell,String> labels=new HashMap<>();
         final Wildlife wildlife=new Wildlife();
         WorldRules rules=WorldRules.defaults(2,0);
         final Map<TripWorld.Cell,Furnace> furnaces=new HashMap<>();
@@ -121,6 +122,8 @@ final class StageE {
         int online=1;
         void write(DataOutput out) throws IOException {
             rules.write(out); wildlife.write(out);
+            out.writeInt(labels.size());
+            for (var e:labels.entrySet()) { Runoff.put(out,e.getKey()); out.writeUTF(e.getValue()); }
             out.writeInt(furnaces.size());
             for (var e:furnaces.entrySet()) { Runoff.put(out,e.getKey()); e.getValue().write(out); }
             out.writeInt(beds.size());
@@ -128,6 +131,11 @@ final class StageE {
         }
         void read(DataInput in,TripWorld w) throws IOException {
             rules=WorldRules.read(in); wildlife.read(in,w);
+            labels.clear();
+            for (int n=size(in);n>0;n--) {
+                var c=Runoff.get(in,w); String value=in.readUTF();
+                if (!value.matches("[ -~]{1,18}") || labels.put(c,value)!=null) throw new IOException("Invalid label");
+            }
             furnaces.clear();
             for (int n=size(in);n>0;n--) {
                 var c=Runoff.get(in,w);

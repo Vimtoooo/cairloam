@@ -98,6 +98,16 @@ final class StageECheck {
         check(!garden.meadow.gather(garden,plot),"Unripe beans");
         garden.meadow.tick(garden,garden,null);
         check(garden.meadow.gather(garden,plot) && garden.bag.count(TripWorld.BEAN)==2,"Bean harvest");
+        var room=world();
+        var spot=new TripWorld.Cell(10,room.standingY(10,0),0);
+        room.bag.add(TripWorld.CABINET,1);
+        check(room.place(spot,TripWorld.CABINET),"Place cabinet");
+        var drawers=room.chest(spot);
+        var label=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"Seed bank");
+        new SharedMining.Page(0,drawers.id,label).apply(room,drawers,spot);
+        check("Seed bank".equals(room.stage.land.labels.get(spot)),"Cabinet name");
+        drawers.put(0,257); room.mine(spot);
+        check(room.tile(spot)==TripWorld.CABINET,"Full cabinet mined");
         System.out.println("Stage E passed");
     }
 }

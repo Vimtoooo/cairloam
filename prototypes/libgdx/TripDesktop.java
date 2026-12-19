@@ -162,7 +162,7 @@ public final class TripDesktop extends ApplicationAdapter {
             }
             return hit;
         }
-        if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit)==TripWorld.FURNACE || world.tile(hit) == TripWorld.BENCH || world.tile(hit)==TripWorld.CAMPFIRE) && !world.crouched) {
+        if (place && (TripWorld.storage(world.tile(hit)) || world.tile(hit)==TripWorld.FURNACE || world.tile(hit) == TripWorld.BENCH || world.tile(hit)==TripWorld.CAMPFIRE) && !world.crouched) {
             pack.resetPattern();
             pack.container = hit;
             pack.open = true;
@@ -235,7 +235,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 pack.resetPattern();
             }
         }
-        if (pack.textInput()) return;
+        if (pack.textInput(world)) return;
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
             if (pack.open && world.bag.amount!=0 && escape) {

@@ -55,8 +55,11 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12;
-    record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13;
+    record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets,String label) {
+        Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
+            this(slot,observed,pointer,right,shortcut,targets,"");
+        }
         Move(int slot,int observed,int pointer,boolean right,int shortcut) {
             this(slot,observed,pointer,right,shortcut,Map.of());
         }
@@ -65,6 +68,7 @@ final class SharedMining {
             int slot=in.readInt(), observed=in.readUnsignedShort(), pointer=in.readUnsignedShort();
             boolean right=in.readBoolean();
             int shortcut=in.readByte();
+            if (shortcut==RENAME) return new Move(slot,observed,pointer,right,shortcut,Map.of(),in.readUTF());
             if (shortcut!=DISTRIBUTE && shortcut!=FURNACE && shortcut!=POUR) return new Move(slot,observed,pointer,right,shortcut);
             int n=in.readUnsignedByte();
             if (n==0 || n>FieldBag.LIMIT) throw new IOException("Invalid distribution size");
@@ -76,6 +80,7 @@ final class SharedMining {
         }
         void write(DataOutput out) throws IOException {
             out.writeInt(slot); out.writeShort(observed); out.writeShort(pointer); out.writeBoolean(right); out.writeByte(shortcut);
+            if (shortcut==RENAME) out.writeUTF(label);
             if (shortcut==DISTRIBUTE || shortcut==FURNACE || shortcut==POUR) {
                 out.writeByte(targets.size());
                 for (var e:targets.entrySet()) { out.writeByte(e.getKey()); out.writeShort(e.getValue()); }
@@ -173,8 +178,16 @@ final class SharedMining {
         static Page read(DataInput in,boolean moving) throws IOException {
             return new Page(in.readInt(),in.readLong(),moving ? Move.read(in) : null);
         }
-        void apply(TripWorld w,TripWorld.Chest chest) {
+        void apply(TripWorld w,TripWorld.Chest chest) { apply(w,chest,null); }
+        void apply(TripWorld w,TripWorld.Chest chest,TripWorld.Cell cell) {
             if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
+            if (move.shortcut==RENAME) {
+                if (cell!=null && w.tile(cell)==TripWorld.CABINET && move.label.matches("[ -~]{0,18}")) {
+                    if (move.label.isBlank()) w.stage.land.labels.remove(cell);
+                    else w.stage.land.labels.put(cell,move.label.strip());
+                }
+                return;
+            }
             if (move.shortcut==DEPOSIT) {
                 if (move.pointer==0) chest.depositMatching(w.bag);
                 return;
@@ -310,7 +323,7 @@ final class SharedMining {
         var w = players[player];
         int before = w.tile(cell);
         // Shared sessions have no loose-pile pickup. Keep stored items recoverable.
-        if (before == TripWorld.BOX && Arrays.stream(w.boxes.get(cell)).anyMatch(n -> n > 0)) return;
+        if (TripWorld.storage(before) && Arrays.stream(w.boxes.get(cell)).anyMatch(n -> n > 0)) return;
         var partner=before==TripWorld.DOOR?w.pieces.other(cell):w.stage.partner(cell);
         w.mine(cell);
         if (partner!=null && w.tile(cell)==0) changes.add(new SharedEdit(partner,0));
@@ -379,13 +392,13 @@ final class SharedMining {
                 commit = intent==lastIntent[player] || belt>=0;
             } else if (action == BOX_FRAME) {
                 // A replacement at the same coordinate is a different container.
-                if (hit && w.tile(expected) == TripWorld.BOX && changes.subList(since,changes.size())
+                if (hit && TripWorld.storage(w.tile(expected)) && changes.subList(since,changes.size())
                         .stream().noneMatch(edit -> edit.cell().equals(expected))) {
                     box = w.boxes.get(expected);
                 }
                 if (intent > lastIntent[player]) {
                     lastIntent[player] = intent;
-                    if (box!=null && page!=null) page.apply(w,w.chest(expected));
+                    if (box!=null && page!=null) page.apply(w,w.chest(expected),expected);
                     else if (box!=null) transfer.apply(w,expected,box);
                 }
             } else if (action == CRAFT_FRAME) {
