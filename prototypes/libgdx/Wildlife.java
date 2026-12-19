@@ -88,7 +88,7 @@ final class Wildlife {
                     }
                     if (a.charge>0) {
                         speed=a.charge>30?0:.16;
-                        if (speed>0 && d<1.25 && Math.abs(a.y-p.y)<1.5 && p.graceTicks==0) p.creatureHit();
+                        if (speed>0 && d<1.25 && Math.abs(a.y-p.y)<1.5 && p.graceTicks==0) p.creatureHit(a.kind==STONE?"Stoneback":"Prowler",a.x,a.z);
                         if (--a.charge==0) a.charge=-120;
                     } else if (a.kind==PROWLER && a.charge==0) { a.angle=toward; speed=.043; }
                 }

@@ -175,6 +175,7 @@ final class TripWorld {
     String foodLabel(boolean hints,boolean reminders) {
         if (version<WATERWAYS) return "";
         String label="Food "+food+"/"+FULL;
+        if (hungerOff()) return label+"   Hunger off";
         if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
         if (food<FULL && hints && nutrition(bag.kind[hand])>0)
             label+=(reminders?"   G eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
@@ -243,7 +244,7 @@ final class TripWorld {
         hungerTicks=0;
         if (food>0) food--;
         else if (graceTicks==0) {
-            lastContact="Hunger";
+            recordHit("Hunger",Float.NaN,false);
             damage();
         }
     }
@@ -664,26 +665,73 @@ final class TripWorld {
         }
     }
 
+    record Hit(int sequence,String source,float bearing,boolean blocked) {
+        String direction(double yaw) {
+            if (!Float.isFinite(bearing)) return "";
+            return switch(Math.floorMod(Math.round((bearing-yaw)*2/Math.PI),4)) {
+                case 0 -> "Front";
+                case 1 -> "Right";
+                case 2 -> "Behind";
+                default -> "Left";
+            };
+        }
+        void write(DataOutput out) throws IOException {
+            out.writeInt(sequence);
+            if (sequence!=0) {
+                out.writeUTF(source);
+                out.writeFloat(bearing);
+                out.writeBoolean(blocked);
+            }
+        }
+    }
+    Hit hit=new Hit(0,"",Float.NaN,false);
+    long hitUntil;
+    void readHit(DataInput in,boolean live) throws IOException {
+        int sequence=in.readInt();
+        if (sequence==0) return;
+        String source=in.readUTF();
+        float bearing=in.readFloat();
+        boolean blocked=in.readBoolean();
+        if (sequence!=hit.sequence()) {
+            hit=new Hit(sequence,source,bearing,blocked);
+            hitUntil=live ? System.nanoTime()+1_500_000_000L : 0;
+        }
+    }
     String lastContact="Grazer";
+    void recordHit(String source,float bearing,boolean blocked) {
+        lastContact=source;
+        hit=new Hit(hit.sequence()+1,source,bearing,blocked);
+        hitUntil=System.nanoTime()+1_500_000_000L;
+    }
+    String mealHint(String eatKey) {
+        if (version<WATERWAYS || hungerOff() || food>2) return "";
+        int kind=bag.kind[hand],gain=nutrition(kind);
+        if (gain==0 && bag.count(LEAVES)<2) return "Low food   Gather 2 alder leaves";
+        String meal=gain==0?"Greens (2 leaves)":BLOCK_NAMES[kind];
+        return (eatKey.isEmpty()?"":eatKey+"   ")+meal+"   +"+Math.min(FULL-food,gain==0?2:gain)+" food";
+    }
 
     private void tickEncounters() {
         grazerPhase = (grazerPhase + 1) % 480;
         if (graceTicks > 0) graceTicks--;
         if (graceTicks > 0 || hasRules() && rules().local()==0) return;
-        if (Patrol.BEETLE.touches(this)) lastContact=Patrol.BEETLE.name;
-        else if (Patrol.MOTH.touches(this)) lastContact=Patrol.MOTH.name;
+        if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
+        else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);
         else {
             if (Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
             int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
-            lastContact="Grazer";
+            creatureHit();
         }
-        creatureHit();
     }
 
-    void creatureHit() {
+    void creatureHit() { creatureHit("Grazer",grazerX(),GRAZER_Z); }
+
+    void creatureHit(String source,double sx,double sz) {
         stage.wake();
-        if (!stage.absorb()) damage();
+        boolean blocked=stage.absorb();
+        recordHit(source,(float)Math.atan2(sz-z,sx-x),blocked);
+        if (!blocked) damage();
         graceTicks=!hasRules() ? 90 : switch(rules().local()) { case 1 -> 180; case 3 -> 75; default -> 90; };
     }
 

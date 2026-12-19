@@ -323,7 +323,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (replay != null) replay.verifyTerrainPixel();
         if (!pack.open && replay==null && ridgeReplay==null) hands.draw(world,terrain.atlas(),models);
         if (!pack.open) drawStatus();
-        if (!map.open) pack.draw(hud,font,world);
+        if (!map.open) pack.draw(hud,font,world,yaw);
         if (!pack.open) {
             hud.setProjectionMatrix(hudProjection);
             map.draw(hud,font,pack.pixel,world,yaw,false);

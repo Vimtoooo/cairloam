@@ -40,7 +40,7 @@ final class Storm {
         ignite(w,impact,0);
         for (var p:players) if ((!w.hasRules() || w.rules().lightning()) && p!=null && p.graceTicks==0 && !p.sheltered() &&
             Math.hypot(p.x-x-.5,p.z-z-.5)<2.5 && Math.abs(p.y-y)<4) {
-            p.lastContact="Lightning";
+            p.recordHit("Lightning",Float.NaN,false);
             p.damage();
         }
     }
