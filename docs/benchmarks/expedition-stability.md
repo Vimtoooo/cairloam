@@ -23,3 +23,14 @@ Windows, RTX 3050 Laptop GPU, driver 621.47, OpenAL. The baseline and first cand
 | Final command · 2 | 7.18 | 7.19 | 7.14 | 9.65 | 329.1 | 6.600 |
 
 The surface is Y 7. The [shore fix](../specs/16-waterways.md#surface-control) kept feet submerged across all candidate runs. Frame medians stayed between 6.94 and 6.95 ms. The worst candidate frame was longer than the baseline maximum. These short, VSync-limited samples cannot establish a speedup, isolate each feature's cost or predict long-session memory growth. Repeat on the same adapter before attributing isolated spikes to gameplay.
+
+## Stage E integration sample on 2026-12-19
+
+Ran the expedition command above with a fresh output directory, memory tracking, JDK 25 and the RTX 3050 Laptop GPU. Both clients reported OpenAL. This measurement was taken during integration, before the final icon and recipe validation changes.
+
+| Run | Grove p95 ms | Rain p95 ms | Swim p95 ms | Worst ms | Peak MiB | Peak swimmer Y |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 7.13 | 7.09 | 7.10 | 8.05 | 354.7 | 6.600 |
+| 2 | 7.10 | 7.11 | 7.07 | 8.76 | 356.4 | 6.600 |
+
+These short runs retained the earlier swim limit and similar frame intervals. Peak memory exceeded the December 13 final samples. The route does not measure a populated Stage E camp, a long trip across regions or shared snapshot bandwidth. Repeat those scenarios before drawing a capacity conclusion.

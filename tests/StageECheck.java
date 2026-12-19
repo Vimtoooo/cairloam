@@ -82,12 +82,24 @@ final class StageECheck {
         check(lost.bag.count(1)==9 && lost.stage.graves.isEmpty(),"Recovery once after rule change");
         lost.health=1; lost.damage();
         check(lost.bag.count(1)==9,"Keep inventory");
+        var quiet=world();
+        quiet.z=70; quiet.timeOfDay=19*TripWorld.HOUR;
+        quiet.advanceClock();
+        check(quiet.stage.land.wildlife.actors.stream().noneMatch(actor->actor.kind==Wildlife.PROWLER),"Standard roaming");
+        quiet.stage.land.rules=WorldRules.defaults(3,0);
+        quiet.advanceClock();
+        check(quiet.stage.land.wildlife.actors.stream().noneMatch(actor->actor.kind==Wildlife.PROWLER),"Early roaming check");
+        quiet.meadow.ticks=600; quiet.timeOfDay=6*TripWorld.HOUR;
+        quiet.advanceClock();
+        check(quiet.stage.land.wildlife.actors.stream().noneMatch(actor->actor.kind==Wildlife.PROWLER),"Day patrol");
         var hunt=world();
         hunt.z=70; hunt.timeOfDay=19*TripWorld.HOUR;
         hunt.stage.land.rules=WorldRules.defaults(3,0);
         var fauna=hunt.stage.land.wildlife;
         hunt.advanceClock();
         check(fauna.actors.stream().anyMatch(a->a.kind==4),"Night patrol");
+        var patrol=fauna.actors.stream().filter(actor->actor.kind==Wildlife.PROWLER).findFirst().orElseThrow();
+        check(patrol.range(hunt)>=16 && patrol.range(hunt)<=32 && !Wildlife.safe(hunt,patrol.x,patrol.z),"Protected spawn");
         hunt.timeOfDay=6*TripWorld.HOUR-1; hunt.advanceClock();
         check(fauna.actors.stream().noneMatch(a->a.kind==4),"Dawn retreat");
         for (int k:new int[]{TripWorld.BEAN_SEED,TripWorld.ROOT_SEED})
@@ -141,6 +153,17 @@ final class StageECheck {
             catch (java.io.IOException expected) { check(expected.getMessage().contains("changed"),"Wrong error"); }
             check(WorldLibrary.rules(hostPath).equals(custom.next()),"Shared custom settings");
             new SharedMining(storage,41027);
+        }
+        for (int preset=0;preset<4;preset++) {
+            var rules=WorldRules.defaults(preset,0);
+            check(rules.keep()==(preset<2) && rules.roaming()==(preset==3) && rules.local()==new int[]{0,1,3,3}[preset]
+                && rules.hunger()==Math.min(2,preset) && rules.lightning()==(preset>=2) && rules.fires()==(preset>=2),
+                "Difficulty preset "+preset);
+            for (int row=0;row<6;row++) {
+                var draft=rules.cycle(row);
+                for (int other=0;other<6;other++)
+                    check((rules.values()[other]!=draft.values()[other])==(row==other),"Independent rule edit");
+            }
         }
         var soil=new TripWorld.Cell(15,5,0);
         var water=StageE.offset(soil,2,0,0);
