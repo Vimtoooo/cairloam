@@ -1,6 +1,8 @@
 # Current state
 
-**Current work on 2026-12-19.** Owner approved [F43 through F46](specs/29-trail-and-restoration.md) as separate PRs. Drafts through F46 use matching protocol 15 builds. Review the stack in order and request owner permission before merging. Try the [third playable review](roadmap.md#third-group--make-the-trip-worthwhile) with disposable worlds. Human playtesting remains open.
+**Current work on 2026-12-19.** All ten Stage F features have merged. Run the three [playable reviews](roadmap.md#stage-f-proposal) in disposable worlds with matching protocol 15 builds. Start with recovery on the ridge with F3 off. Record first-time discovery separately from guided checks. The populated camp measurements and human reviews remain open.
+
+**Merged on 2026-12-19.** The owner approved [compass](https://github.com/Vimtoooo/cairloam/pull/114), [ladders](https://github.com/Vimtoooo/cairloam/pull/115), [shield](https://github.com/Vimtoooo/cairloam/pull/116) and [restoration](https://github.com/Vimtoooo/cairloam/pull/117). They merged in order. Main at `5a94f64` matched the reviewed `203f4d8` tree. The offline package, rendered replay, shared and home suites, playtest harness and 59-document link check passed on main. LWJGL reported existing compatibility warnings. See [trail and restoration](specs/29-trail-and-restoration.md#verification-on-2026-12-19).
 
 **Merged on 2026-12-19.** PR #113 merged at `6a5f59b`. Its tree matched `1a502e0` and 57 documents passed checks.
 
