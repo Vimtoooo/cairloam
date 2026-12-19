@@ -696,7 +696,7 @@ final class PlayerPack {
     private void drawCompass(SpriteBatch b,BitmapFont f,TripWorld w,double yaw) {
         if (w.bag.kind[w.hand]!=TripWorld.COMPASS) return;
         var target=compass.resolve(w);
-        float x=width/2,y=height-40;
+        float x=Math.max(482,width/2),y=height-40;
         box(b,x-116,y-20,232,42,0x111e22ed);
         if (target==null) { text(b,f,"Pause > Compass   Pick a target",x-104,y+7,GOLD); return; }
         double a=target.angle(w,yaw);
