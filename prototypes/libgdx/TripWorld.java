@@ -631,7 +631,12 @@ final class TripWorld {
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             lastContact="Grazer";
         }
-        damage();
+        creatureHit();
+    }
+
+    void creatureHit() {
+        if (stage.absorb()) graceTicks=90;
+        else damage();
     }
 
     void damage() {
@@ -728,8 +733,12 @@ final class TripWorld {
         static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{PLANKS,0}});
         static final Recipe AXE=new Recipe("Wood axe",0,true,"T switches tools.",new int[][]{{CU_BAR,CU_BAR},{PLANKS,0}});
         static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{PLANKS}});
-        static final Recipe MEND=new Recipe("Mend tool",0,true,"Repair equipped axe or spade.",new int[][]{{CU_BAR}});
-        static final List<Recipe> gear=List.of(DEEP,AXE,SPADE,MEND);
+        static final Recipe MEND=new Recipe("Mend gear",0,true,"Broken armor first, then axe or spade.",new int[][]{{CU_BAR}});
+        static final Recipe CAP=new Recipe("Copper cap",0,true,"Guard the head.",new int[][]{{CU_BAR,CU_BAR,CU_BAR}});
+        static final Recipe VEST=new Recipe("Copper vest",0,true,"Guard the torso.",new int[][]{{CU_BAR,0,CU_BAR},{CU_BAR,CU_BAR,CU_BAR}});
+        static final Recipe BOOTS=new Recipe("Copper boots",0,true,"Guard the feet.",new int[][]{{CU_BAR,0,CU_BAR},{CU_BAR,0,CU_BAR}});
+        static final List<Recipe> armor=List.of(CAP,VEST,BOOTS);
+        static final List<Recipe> gear=List.of(DEEP,AXE,SPADE,MEND,CAP,VEST,BOOTS);
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GRILL = new Recipe("Roast meat",ROAST,true,"Restores three food.",new int[][]{{RAW_MEAT}});
@@ -750,7 +759,7 @@ final class TripWorld {
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
-            for (var recipe : catalog) if (recipe.woodcraft() || recipe.output>=BED || recipe.smelting()) patterns.add(recipe);
+            for (var recipe : catalog) if (!gear.contains(recipe) && (recipe.woodcraft() || recipe.output>=BED || recipe.smelting())) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
             patterns.addAll(gear);
@@ -868,9 +877,10 @@ final class TripWorld {
 
         String blockedReason(TripWorld w,boolean staged) {
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
+            if (armor.contains(this) && w.stage.armor[armor.indexOf(this)]>=0) return "Already owned";
             if (this==DEEP && (!w.copperPick || w.stage.cobalt)) return "Needs copper pick";
             if (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0) return "Already equipped";
-            if (this==MEND && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
+            if (this==MEND && w.stage.repairPart()<0 && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
             if (output>=BED && w.version<CAMP) return "New expeditions only";
             if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
@@ -942,6 +952,11 @@ final class TripWorld {
     }
 
     private void finishRecipe(Recipe recipe) {
+        if (Recipe.armor.contains(recipe)) {
+            int i=Recipe.armor.indexOf(recipe);
+            stage.armor[i]=8; stage.worn|=1<<i;
+        }
+        if (recipe==Recipe.MEND && stage.repairPart()>=0) { stage.armor[stage.repairPart()]=8; return; }
         if (recipe==Recipe.DEEP) { stage.cobalt=true; pickWear=0; }
         if (recipe==Recipe.DEEP || recipe==Recipe.UPGRADE || recipe==Recipe.CHISEL) stage.tool=0;
         if (recipe==Recipe.DEEP || recipe==Recipe.AXE || recipe==Recipe.SPADE) chiselEquipped=false;

@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut) {
             this(slot,observed,pointer,right,shortcut,Map.of());
@@ -145,7 +145,8 @@ final class SharedMining {
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
+            if (shortcut==ARMOR && w.version>=TripWorld.CAMP) w.stage.equip(slot,observed);
+            else if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
             else if (shortcut==DISTRIBUTE) distribute(w,null,0);
             else if (shortcut==SORT) bag.sortReserve();
             else if (slot==-2) bag.closeGrid();

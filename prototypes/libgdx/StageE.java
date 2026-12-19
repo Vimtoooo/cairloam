@@ -80,6 +80,28 @@ final class StageE {
         return n;
     }
 
+    static final String[] PART={"Cap","Vest","Boots"};
+    final int[] armor={-1,-1,-1};
+    int worn,guard;
+    int gearState(int index) { return (armor[index]+1)*2+((worn>>index)&1); }
+    void equip(int i,int expected) {
+        if (i<0 || i>=3 || expected!=gearState(i) || armor[i]<0) return;
+        worn^=1<<i;
+        if ((worn&(1<<i))==0) guard=0;
+    }
+    boolean absorb() {
+        for (int i=0;i<3;i++) if ((worn&(1<<i))!=0 && armor[i]>0) guard++;
+        if (guard<4) return false;
+        guard-=4;
+        for (int i:new int[]{1,0,2}) if ((worn&(1<<i))!=0 && armor[i]>0) {
+            armor[i]--; notice=PART[i]+" absorbed a hit"; return true;
+        }
+        return false;
+    }
+    int repairPart() {
+        for (int i=0;i<3;i++) if (armor[i]==0 && (worn&(1<<i))!=0) return i;
+        return -1;
+    }
     int tool; // 0 pick or hands, 1 axe, 2 spade
     boolean cobalt;
     final int[] uses={0,-1,-1};
@@ -97,11 +119,19 @@ final class StageE {
     long home;
     String notice="";
     void write(DataOutput out) throws IOException {
+        out.writeByte(worn); out.writeByte(guard);
+        for (int n:armor) out.writeByte(n);
         out.writeByte(tool);
         for (int i=1;i<=2;i++) out.writeByte(uses[i]);
         out.writeLong(home);
     }
     void read(DataInput in,TripWorld w) throws IOException {
+        worn=in.readUnsignedByte(); guard=in.readUnsignedByte();
+        if (worn>7 || guard>3) throw new IOException("Armor flags");
+        for (int i=0;i<3;i++) {
+            armor[i]=in.readByte();
+            if (armor[i]<-1 || armor[i]>8 || armor[i]<0 && (worn&(1<<i))!=0) throw new IOException("Armor wear");
+        }
         tool=in.readUnsignedByte();
         for (int i=1;i<=2;i++) {
             uses[i]=in.readByte();
