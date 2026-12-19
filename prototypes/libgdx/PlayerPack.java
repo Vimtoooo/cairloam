@@ -278,7 +278,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { naming=false; gearPanel=false; depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { journalRecipe=false; naming=false; gearPanel=false; depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -287,7 +287,7 @@ final class PlayerPack {
     private StageE.Furnace furnace(TripWorld w) { return w.stage.land.furnaces.get(container); }
     private boolean boxOpen(TripWorld w) { return container!=null && TripWorld.storage(w.tile(container)); }
     private boolean storage(TripWorld w) { return (boxOpen(w) || furnace(w)!=null) && related==0; }
-    private boolean browsing(TripWorld w) { return usesOnly || boxOpen(w) && related!=0; }
+    private boolean browsing(TripWorld w) { return journalRecipe || usesOnly || boxOpen(w) && related!=0; }
     private static float sx(int i) { return 18+i%9*STEP; }
     private static float sy(int i) { return i<FieldBag.QUICK ? 18 : 205-(i-FieldBag.QUICK)/9*STEP; }
     private static boolean inside(float x,float y,float l,float b,float w,float h) {
@@ -627,6 +627,18 @@ final class PlayerPack {
         return r==TripWorld.Recipe.SHARPEN ? "Pick sharpened" : "Made: "+r.title;
     }
 
+    final TripPlan plan=new TripPlan();
+    private boolean journalRecipe;
+
+    void openRecipe(TripWorld w,int kind) {
+        resetPattern();
+        journalRecipe=true;
+        var recipe=output(kind);
+        reveal(w,recipe);
+        preview(w,recipe);
+        toggleInventory();
+    }
+
     boolean details, journalOpen;
     void hudKeys(TripWorld w,boolean mapOpen) {
         if (open || mapOpen) { journalOpen=false; return; }
@@ -670,10 +682,10 @@ final class PlayerPack {
             for (int i=path*4;i<Math.min(path*4+4,StageE.GOALS.length);i++) {
                 y-=19;
                 boolean earned=(s.journal&(1<<i))!=0;
-                text(b,f,(earned?"[+]  ":"[ ]  ")+StageE.GOALS[i],x,y,earned?ENOUGH:CREAM);
+                text(b,f,(earned?"[+]  ":plan.goal==i?"[>]  ":"[ ]  ")+StageE.GOALS[i],x,y,earned?ENOUGH:CREAM);
             }
         }
-        text(b,f,"Pause for path details",x,y-24,MUTED);
+        text(b,f,"Pause to track a goal",x,y-24,MUTED);
     }
 
     private void condition(SpriteBatch b,BitmapFont f,TripWorld w,float beltX) {
@@ -799,6 +811,13 @@ final class PlayerPack {
                     text(b,f,w.food+"/"+TripWorld.FULL,end+4,68,CREAM);
             }
             text(b,f,held,x,labelY,CREAM);
+            String hint=plan.hint(w);
+            if (!hint.isEmpty() && !journalOpen) {
+                float top=height-(details?145:14);
+                box(b,12,top-46,346,46,0x111e22ed);
+                text(b,f,StageE.GOALS[plan.goal],20,top-6,GOLD);
+                text(b,f,hint,20,top-25,CREAM);
+            }
             if (journalOpen) quickJournal(b,f,w.stage);
             feedback(b,f,w,yaw,x);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
@@ -816,7 +835,7 @@ final class PlayerPack {
             text(b,f,prefs.keys.name(Bind.PACK)+" / Esc   Close",x+672,y+327,MUTED);
             if (!storage(w)) text(b,f,"Carry slots",x+18,y+271,GOLD);
             if (!storage(w)) text(b,f,"Quick belt",x+18,y+80,GOLD);
-            if (browsing(w)) text(b,f,"Recipe preview   /   Back to return",x+142,y+266,MUTED);
+            if (browsing(w)) text(b,f,journalRecipe?"Journal recipe   /   Esc to close":"Recipe preview   /   Back to return",x+142,y+266,MUTED);
             else {
                 float actionsX=x+(storage(w)?390:207), actionsY=y+(storage(w)?184:247);
                 box(b,actionsX,actionsY,104,26,lockMode ? GOLD : INK);

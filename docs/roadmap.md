@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. Review [Stage F](#stage-f-proposal). Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. Review [expedition planning](specs/28-expedition-planning.md). Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -54,7 +54,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage F proposal
 
-Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. F37 through F39 are implemented for review. F40 through F46 remain proposals.
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. F40 is ready for review. F43 through F46 remain proposals.
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
