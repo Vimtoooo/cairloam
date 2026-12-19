@@ -49,6 +49,7 @@ final class SharedSave implements AutoCloseable {
                 w.bag.write(out); w.bag.writePointer(out); w.bag.writeGrid(out); out.writeLong(w.bag.locks);
                 out.writeBoolean(w.pick);
                 if (w.version>=TripWorld.ORES) out.writeBoolean(w.copperPick);
+                if (w.version>=TripWorld.CAMP) out.writeBoolean(w.stage.cobalt);
                 out.writeByte(w.pickWear);
             }
             out.writeInt(players[0].timeOfDay);

@@ -43,6 +43,11 @@ final class StageECheck {
         check(kiln.slots[2]==TripWorld.CU_BAR*256+1,"Copper result");
         kiln.slots[2]+=31; kiln.tick();
         check(kiln.ticks==0 && kiln.heat==1,"Full output");
+        var tools=world();
+        tools.stage.uses[1]=64; tools.stage.cycle(tools);
+        check(tools.miningMillis(TripWorld.WOOD)==250 && tools.miningMillis(TripWorld.SOIL)==300,"Axe timing");
+        tools.setTile(c,TripWorld.WOOD); tools.mine(c); tools.mine(c);
+        check(tools.stage.uses[1]==63,"Single wear");
         System.out.println("Stage E passed");
     }
 }

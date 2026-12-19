@@ -291,6 +291,7 @@ class SharedDesktop extends ApplicationAdapter {
         } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
         if (captured && !click && !rightClick && Gdx.input.isKeyJustPressed(Input.Keys.U)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
+        if (captured && world.version>=TripWorld.CAMP && Gdx.input.isKeyJustPressed(Input.Keys.T)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.TOOL);
         boolean hunt=captured && Gdx.input.isKeyJustPressed(Input.Keys.H);
         boolean eat=captured && Gdx.input.isKeyJustPressed(Input.Keys.G);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
