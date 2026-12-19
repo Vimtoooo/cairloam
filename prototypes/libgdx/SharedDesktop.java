@@ -43,6 +43,11 @@ class SharedDesktop extends ApplicationAdapter {
     private FirstPerson hands;
     private BitmapFont font;
     PlayerPack pack;
+    SharedMining.Move fieldAction;
+
+    void requestRestoration() {
+        fieldAction=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.RESTORE);
+    }
     private final Matrix4 projection = new Matrix4();
 
     SharedDesktop(int port, int seat) { this.port = port; this.seat = seat; }
@@ -119,7 +124,7 @@ class SharedDesktop extends ApplicationAdapter {
             else { dig.face=ray; dig.cell=ray.cell(); }
         } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
-        boolean swap = pack != null && pack.move != null;
+        boolean swap = fieldAction!=null || pack != null && pack.move != null;
         boolean box = pack != null && pack.container != null && TripWorld.storage(world.tile(pack.container));
         boolean transfer = box && swap;
         boolean gather=action==Interaction.PLACE && ray!=null && !world.crouched && world.meadow.handles(world,ray.cell());
@@ -164,7 +169,9 @@ class SharedDesktop extends ApplicationAdapter {
             out.writeByte((pack.bulk?2:0) | (world.bag.staged()?1:0));
             for (int kind : pack.pattern(world)) out.writeByte(kind);
         } else if (swap) {
-            out.writeByte(255); pack.move.write(out); pack.move=null;
+            out.writeByte(255);
+            if (fieldAction!=null) { fieldAction.write(out); fieldAction=null; }
+            else { pack.move.write(out); pack.move=null; }
         } else if (ray != null) {
             out.writeInt(ray.cell().x()); out.writeInt(ray.cell().y()); out.writeInt(ray.cell().z());
             if (frame == SharedMining.PLACE_FRAME) {
@@ -231,6 +238,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.managedRules=in.readBoolean();
         if (world.managedRules) {
             world.stage.land.read(in,world); world.stage.read(in,world); world.readGuard(in);
+            world.stage.readRestored(in,world);
             world.stage.notice=in.readUTF(); world.stage.resting=in.readBoolean();
             world.stage.land.online=in.readUnsignedByte();
             world.stage.land.ready.clear();
@@ -300,13 +308,14 @@ class SharedDesktop extends ApplicationAdapter {
         if (captured && !click && !rightClick && prefs.keys.tap(Bind.PICK)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
         if (captured && world.version>=TripWorld.CAMP && prefs.keys.tap(Bind.TOOL)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.TOOL);
+        if (captured && prefs.keys.tap(Bind.RESTORE)) requestRestoration();
         if (captured && prefs.keys.tap(Bind.GUARD)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.GUARD);
         if (captured && prefs.keys.tap(Bind.COLLECT)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.RECOVER);
         boolean hunt=captured && prefs.keys.tap(Bind.HUNT);
         boolean eat=captured && prefs.keys.tap(Bind.EAT);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         boolean released=!holding && (dig.progress>0 || !dig.hint.isEmpty());
-        if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null) return;
+        if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null && fieldAction==null) return;
         try {
             Interaction action = Interaction.LOOK;
             if (hunt) action=Interaction.HUNT;

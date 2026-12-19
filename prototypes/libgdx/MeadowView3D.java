@@ -14,7 +14,17 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-16) {
+        if (kind==-17) {
+            part.setColor(.35f,.88f,1,1);
+            for (int i=0;i<16;i++) {
+                double a=i*Math.PI/8;
+                part.box(.78f*(float)Math.cos(a),0,.78f*(float)Math.sin(a),.17f,.13f,.17f);
+            }
+            part.setColor(1,.72f,.24f,1);
+            part.box(0,0,0,.18f,1.32f,.18f);
+            part.box(0,0,0,1.06f,.18f,.18f);
+            part.box(0,0,0,.18f,.18f,1.06f);
+        } else if (kind==-16) {
             part.setColor(1,.69f,.13f,1); part.box(0,.4f,0,.16f,.8f,.16f); part.box(0,.54f,0,.62f,.14f,.16f);
         } else if (kind==-12) {
             part.setColor(1,.92f,.34f,1); part.box(0,0,0,.22f,.13f,.12f);
@@ -93,6 +103,13 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for (var c:w.stage.land.restored) {
+            if (!w.stage.visited.contains(c) || StageE.distance(w,c)>48*48) continue;
+            var beacon=shapes.computeIfAbsent(-17,this::build);
+            beacon.transform.setToTranslation(c.x()-.5f,c.y()+4.5f,c.z()-.5f)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,w.meadow.ticks%360);
+            batch.render(beacon);
+        }
         for (var c:w.stage.graves.keySet()) {
             var marker=shapes.computeIfAbsent(-16,this::build);
             marker.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);

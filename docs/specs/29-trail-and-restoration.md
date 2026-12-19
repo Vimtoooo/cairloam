@@ -13,3 +13,21 @@ The owner approved four ordered drafts on 2026-12-19. See the [roadmap](../roadm
 ## F45 Active defense
 
 **F45-AC1.** Craft an alder shield. Tap Guard (V by default) facing the rush within 18 ticks of contact. A successful block shoves the attacker away and spends one of eight uses. The bar refills over 72 ticks from activation. TrailCheck passed a warned Stoneback contact, cooldown reload, late, early and rear misses, hunger and lightning. Rules saves advance to 22 and shared 0x434D3513 for food-enabled worlds. Try the timing at different frame rates.
+
+## F46 Landmark restoration
+
+**F46-AC1.** Visit a ridge observatory and press Restore observatory (B by default) nearby with a glazed tile, cobalt bar and glass. A turning star appears above the ridge. Place the star spindle at camp. Pause > Bearings lists routes from restored ridges to your other visited sites. TrailCheck interrupted publication, rejoined B first twice and confirmed one debit, one decoration, a private marker and intact player and cache blocks.
+
+## Verification on 2026-12-19
+
+The offline desktop package and TrailCheck passed across the combined stack. Additional cases included top dismount, controlled descent, protection of a lower rung on an occupied ladder, a full pack rejecting repair without spending materials and a solo save retaining the placed spindle.
+
+These checks passed on disposable fixtures during development.
+
+- `python prototypes/libgdx/check_replay.py --rendered`
+- `python prototypes/libgdx/check_shared.py --rendered`
+- `python prototypes/libgdx/check_home.py` including pin selection and the visited-only Bearings page
+- `python prototypes/libgdx/check_playtest.py` for the playtest harness
+- `python scripts/check_docs.py`
+
+The rendered runs reported existing LWJGL compatibility warnings. The full camp to cistern and ridge route still needs human review, including shield timing, ladder handling and compass readability. Record frame times, memory, save growth and network traffic with a populated camp during that review.

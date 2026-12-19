@@ -493,6 +493,20 @@ class HomeDesktop extends ApplicationAdapter {
         menu.button("Back",this::returnToMenu);
     }
 
+    private void bearings() {
+        var stage=(solo!=null?solo.world:shared.world).stage;
+        menu.page("Bearings",this::returnToMenu);
+        menu.note("Directions start at each restored ridge. Visit more sites to add routes.");
+        for (var from:stage.land.restored) if (stage.visited.contains(from)) {
+            menu.note("Ridge observatory   "+from.x()+", "+from.z());
+            for (var to:stage.sites.keySet()) if (!to.equals(from) && stage.visited.contains(to)) {
+                int dx=to.x()-from.x(),dz=to.z()-from.z();
+                menu.note(ExpeditionGuide.bearing(Math.atan2(dz,dx))+"   "+Math.round(Math.hypot(dx,dz))+" m   "+stage.sites.get(to));
+            }
+        }
+        menu.button("Back",this::returnToMenu);
+    }
+
     private void compass() {
         var w=solo!=null?solo.world:shared.world;
         var dial=(solo!=null?solo.pack:shared.pack).compass;
@@ -514,6 +528,8 @@ class HomeDesktop extends ApplicationAdapter {
         if ((solo!=null ? solo.world : shared.world).version>=TripWorld.CAMP) {
             menu.button("Field journal",this::journal,34);
             if ((solo!=null?solo.world:shared.world).bag.count(TripWorld.COMPASS)>0) menu.button("Compass",this::compass,34);
+            var stage=(solo!=null?solo.world:shared.world).stage;
+            if (stage.land.restored.stream().anyMatch(stage.visited::contains)) menu.button("Bearings",this::bearings,34);
             menu.button("Camp supplies",()->supplies("",0),34);
         }
         if ((solo!=null ? solo.world : shared.world).hasRules())

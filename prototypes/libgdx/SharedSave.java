@@ -7,7 +7,7 @@ import java.util.function.IntConsumer;
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
     private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506, LIGHT = 0x434D3507, ORES = 0x434D3508, FOOD = 0x434D3509, WEAR = 0x434D350A, PACK = 0x434D350B, POINTER = 0x434D350C, CHESTS = 0x434D350D, GRID = 0x434D350E, LOCKS = 0x434D350F, CAMP=0x434D3510;
-    private static final int RECOVERY=0x434D3511, CAMP_RECOVERY=0x434D3512, GUARD=0x434D3513;
+    private static final int RECOVERY=0x434D3511, CAMP_RECOVERY=0x434D3512, GUARD=0x434D3513, RESTORED=0x434D3514;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -38,7 +38,7 @@ final class SharedSave implements AutoCloseable {
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
             out.writeInt(players[0].version<TripWorld.WATERWAYS ? (players[0].hasRules()?CAMP:LOCKS)
-                : (players[0].hasRules()?GUARD:RECOVERY));
+                : (players[0].hasRules()?RESTORED:RECOVERY));
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             if (players[0].hasRules()) players[0].rules().write(out);
@@ -68,7 +68,10 @@ final class SharedSave implements AutoCloseable {
             if (players[0].hasRules()) {
                 players[0].stage.land.write(out);
                 for (var seat:players) seat.stage.write(out);
-                if (players[0].version>=TripWorld.WATERWAYS) for (var seat:players) seat.writeGuard(out);
+                if (players[0].version>=TripWorld.WATERWAYS) {
+                    for (var seat:players) seat.writeGuard(out);
+                    players[0].stage.writeRestored(out,false);
+                }
             }
             out.flush();
             file.getFD().sync();
@@ -86,7 +89,8 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            boolean guard=format==GUARD;
+            boolean restored=format==RESTORED;
+            boolean guard=restored || format==GUARD;
             boolean recovery=guard || format==RECOVERY || format==CAMP_RECOVERY;
             boolean withRules=guard || format==CAMP || format==CAMP_RECOVERY;
             for (var seat:players) seat.managedRules=withRules || path.endsWith("world.save");
@@ -145,6 +149,7 @@ final class SharedSave implements AutoCloseable {
                 world.stage.land.read(in,world);
                 for (var seat:players) { seat.stage.land=world.stage.land; seat.stage.read(in,seat); }
                 if (guard) for (var seat:players) seat.readGuard(in);
+                if (restored) world.stage.readRestored(in,world);
             }
             if (in.read() != -1) throw new IOException("Trailing shared session data");
         }
