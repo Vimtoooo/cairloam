@@ -196,6 +196,24 @@ final class StageECheck {
         lift.furnace(a,spot); lift.furnace(b,spot);
         check(a.bag.held==TripWorld.TILE && b.bag.amount==0 && a.stage.journal==2 && b.stage.journal==0,
             "Furnace claimed twice");
+        var batch=world();
+        var boards=TripWorld.Recipe.catalog.stream().filter(r->r.output==TripWorld.PLANKS).findFirst().orElseThrow();
+        var bench=new TripWorld.Cell(1,8,0); batch.setTile(bench,TripWorld.BENCH);
+        batch.bag.add(TripWorld.PLANKS,29);
+        batch.bag.add(TripWorld.STONE,FieldBag.SIZE*32);
+        batch.bag.cells[0]=TripWorld.WOOD*256+12;
+        check(!batch.craftAll(null,boards,true),"Craft without station");
+        check(batch.craftAll(bench,boards,true) && batch.bag.count(TripWorld.PLANKS)==31
+            && batch.bag.cells[0]==TripWorld.WOOD*256+11,"Partial yield consumed materials");
+        check(!batch.craftAll(bench,boards,true) && batch.bag.cells[0]==TripWorld.WOOD*256+11,"Full destination");
+        batch.bag.copyFrom(new FieldBag());
+        batch.bag.add(TripWorld.WOOD,15);
+        batch.bag.cells[0]=TripWorld.WOOD*256+2;
+        check(!batch.craftAll(bench,boards,false),"Changed source");
+        check(batch.craftAll(bench,boards,true) && batch.bag.count(TripWorld.WOOD)==15
+            && batch.bag.count(TripWorld.PLANKS)==4,"Staged craft used reserve");
+        batch.bag.move(0,false);
+        check(!batch.craftAll(bench,boards,false),"Batch with occupied pointer");
         sharedCamp(room,spot);
         System.out.println("Stage E passed");
     }

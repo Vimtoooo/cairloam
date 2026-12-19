@@ -158,6 +158,7 @@ class SharedDesktop extends ApplicationAdapter {
             if (station != null) {
                 out.writeInt(station.x()); out.writeInt(station.y()); out.writeInt(station.z());
             }
+            out.writeByte((pack.bulk?2:0) | (world.bag.staged()?1:0));
             for (int kind : pack.pattern(world)) out.writeByte(kind);
         } else if (swap) {
             out.writeByte(255); pack.move.write(out); pack.move=null;

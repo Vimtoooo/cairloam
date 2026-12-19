@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=9, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=10, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -17,19 +17,25 @@ final class SharedMining {
     private final Dig[] digging={new Dig(),new Dig()};
     private int lastPlacementRevision;
 
-    private record Pattern(int edge, int[] grid) {
-        static Pattern read(DataInput in, boolean bench) throws IOException {
+    private record Pattern(int edge, int[] grid,int mode) {
+        static Pattern read(DataInput in, boolean bench,boolean extended) throws IOException {
+            int mode=extended?in.readUnsignedByte():0;
+            if (mode>3) throw new IOException("Unknown craft mode");
             int edge = bench ? 3 : 2;
             int[] grid = new int[edge*edge];
             for (int i=0; i<grid.length; i++) grid[i] = in.readUnsignedByte();
-            return new Pattern(edge,grid);
+            return new Pattern(edge,grid,mode);
         }
 
         boolean craft(TripWorld world, TripWorld.Cell station,boolean pickup) {
             boolean manual=world.bag.staged();
+            if (manual!=((mode&1)!=0)) return false;
             if (manual && (!pickup || !Arrays.equals(grid,world.bag.pattern(edge)))) return false;
             for (var recipe : TripWorld.Recipe.shared)
-                if (!recipe.smelting() && recipe.matches(grid,edge)) return pickup ? world.takeResult(station,recipe,manual) : world.applyRecipe(station,recipe);
+                if (!recipe.smelting() && recipe.matches(grid,edge)) {
+                    if ((mode&2)!=0) return pickup && world.craftAll(station,recipe,manual);
+                    return pickup ? world.takeResult(station,recipe,manual) : world.applyRecipe(station,recipe);
+                }
             return false;
         }
     }
@@ -55,7 +61,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets,String label) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
             this(slot,observed,pointer,right,shortcut,targets,"");
@@ -168,7 +174,7 @@ final class SharedMining {
                 if (shortcut==COLLECT) bag.collect(slot);
                 else if (shortcut==LOCK) bag.locks^=1L<<slot;
                 else if (shortcut==-1) bag.move(slot,right);
-                else if (pointer==0 && shortcut==-2) bag.shift(slot);
+                else if (pointer==0 && (shortcut==-2 || shortcut==ROWS)) bag.shift(slot);
                 else if (pointer==0 && shortcut>=0 && shortcut<FieldBag.QUICK) bag.swap(slot,shortcut);
             }
             w.selectSlot(w.hand);
@@ -587,7 +593,7 @@ final class SharedMining {
                     var expected = target ? new TripWorld.Cell(in.readInt(), in.readInt(), in.readInt()) : null;
                     var placement = action==PLACE_FRAME && intent>0 ? new Placement(
                         new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt()),in.readUnsignedByte(),in.readUnsignedByte()) : null;
-                    var pattern = action == CRAFT_FRAME ? Pattern.read(in,target) : null;
+                    var pattern = action == CRAFT_FRAME ? Pattern.read(in,target,extended) : null;
                     var page=action==BOX_FRAME && extended ? Page.read(in,intent>0) : null;
                     var transfer = page==null && action == BOX_FRAME && intent > 0 ? Transfer.read(in) : null;
                     int swap = action == SWAP_FRAME ? in.readUnsignedByte() : -1;

@@ -34,10 +34,15 @@ final class PlayerPack {
     private int lifted=-1, liftedToken, liftedPage;
     private long liftedChest;
 
+    private int quickAction(TripWorld w,int slot) {
+        boolean toChest=Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+        return slot>=0 && slot<FieldBag.SIZE && boxOpen(w) && !toChest ? SharedMining.ROWS : -2;
+    }
+
     void submit(TripWorld w,int i,boolean right) { submit(w,i,right,-1); }
 
     void submit(TripWorld w,int i,boolean right,int shortcut) {
-        if (i==RESULT) { take(w); return; }
+        if (i==RESULT) { take(w,shortcut==-2); return; }
         if (i>=FieldBag.GRID) {
             selected=null;
             java.util.Arrays.fill(grid,0);
@@ -112,7 +117,7 @@ final class PlayerPack {
             submit(w,slot,false,i); return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) submit(w,slot,true);
-        else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? -2 : -1);
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? quickAction(w,slot) : -1);
     }
 
     private SharedMining.Move gesture;
@@ -168,6 +173,7 @@ final class PlayerPack {
         int i=at(w,x,y);
         if (i>=0 && i!=from) submit(w,i,false);
     }
+    boolean bulk;
     TripWorld.Recipe pendingRecipe;
 
     PlayerPack() { this(false); }
@@ -321,7 +327,7 @@ final class PlayerPack {
 
     void craftReply(boolean accepted) {
         feedback = accepted ? crafted(pendingRecipe) : "Craft declined";
-        pendingRecipe = null;
+        pendingRecipe = null; bulk=false;
     }
 
     private boolean supported(TripWorld w,TripWorld.Recipe r) {
@@ -399,12 +405,13 @@ final class PlayerPack {
         for (var r : patterns()) if (available(w,r) && r.matches(layout,edge)) return r;
         return null;
     }
-    private void take(TripWorld w) {
+    private void take(TripWorld w,boolean all) {
         if (browsing(w)) return;
         var r=match(w,bench(w) ? 3 : 2);
         if (r==null || !r.blockedReason(w,w.bag.staged()).isEmpty()) return;
         if (w.bag.amount!=0 && (w.bag.held!=r.output || w.bag.amount+r.amount>FieldBag.LIMIT)) return;
-        if (shared) pendingRecipe=r;
+        if (shared) { pendingRecipe=r; bulk=all; }
+        else if (all) feedback=w.craftAll(container,r,w.bag.staged())?crafted(r):"No room for a batch";
         else if (w.takeResult(container,r,w.bag.staged())) feedback=crafted(r);
     }
 
@@ -503,7 +510,7 @@ final class PlayerPack {
             submit(w,target,false,SharedMining.LOCK); return;
         }
         if (target>=0) {
-            if (target!=RESULT && !right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
+            if (!right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,quickAction(w,target)); return; }
             long now=System.nanoTime();
             if (furnace(w)==null && !right && !shift() && target<FieldBag.GRID && (target>=FieldBag.SIZE || !w.bag.locked(target))) {
                 if (target==previous && now-liftedAt<=300_000_000L && identity==liftedChest
@@ -794,7 +801,7 @@ final class PlayerPack {
                     slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,token!=contents[i]);
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
-                text(b,f,"Right-click for half or place one",x+202,y+274,MUTED);
+                text(b,f,"Ctrl + Shift-click to store",x+202,y+274,MUTED);
                 box(b,x+387,y+184,168,26,INK);
                 text(b,f,"Deposit Matching",x+400,y+203,canDeposit(w) ? GOLD : MUTED);
                 if (depositBefore>=0 && move==null) {
@@ -879,7 +886,7 @@ final class PlayerPack {
                 box(b,x+234,y+18,141,28,favoritesOnly ? GOLD : INK);
                 text(b,f,favoritesOnly ? "Favorites only" : "Show favorites",x+244,y+39,favoritesOnly ? INK : GOLD);
                 if (manual) text(b,f,"Return ingredients",x+234,y+69,GOLD);
-                else if (ready) text(b,f,"Click result to take",x+234,y+88,GOLD);
+                else if (ready) text(b,f,"Shift-click to craft all",x+234,y+88,GOLD);
                 String hint=guide ? "U  Follow an ingredient or product"
                     : !feedback.isEmpty() ? feedback : w.bag.amount==0 ? "Shift-click moves   1-9 swaps   U uses"
                     : gesture==null ? "Drag to split   Right-drag for singles" : "Esc cancels distribution";
