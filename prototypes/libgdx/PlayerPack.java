@@ -616,6 +616,53 @@ final class PlayerPack {
         return r==TripWorld.Recipe.SHARPEN ? "Pick sharpened" : "Made: "+r.title;
     }
 
+    boolean details, journalOpen;
+    void hudKeys(TripWorld w,boolean mapOpen) {
+        if (open || mapOpen) { journalOpen=false; return; }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F3)) details=!details;
+        if (w.version>=TripWorld.CAMP && Gdx.input.isKeyJustPressed(Input.Keys.J)) journalOpen=!journalOpen;
+    }
+
+    private static final String[] HEART={
+        ".###.###.","#+++##++#","#+**++++#","#+*+++++#",".#+++++#.",
+        "..#+++#..","...#+#...","....#...."
+    };
+    private static final String[] FRUIT={
+        "....#.##.","...#o#o#.","..##oo#..",".##+##+#.","#+**++++#",
+        "#+*+++++#","#+++++++#",".#+++++#.","..#####.."
+    };
+
+    private void meter(SpriteBatch b,float left,int value,int total,boolean food) {
+        String[] art=food?FRUIT:HEART;
+        for (int n=0;n<total;n++) {
+            boolean filled=n<value;
+            for (int j=0;j<art.length;j++) for (int i=0;i<art[j].length();i++) {
+                char mark=art[j].charAt(i);
+                if (mark=='.') continue;
+                int rgba=mark=='#'?0x211e28ff:!filled?0x494452ff:mark=='*'?0xffefc7ff:
+                    mark=='o'?0x99c964ff:food?(j<6?0xffbc45ff:0xe47b26ff):(j<4?0xff5462ff:0xc52d49ff);
+                box(b,left+22*n+2*i,52+2*(art.length-1-j),2,2,rgba);
+            }
+        }
+    }
+
+    private void quickJournal(SpriteBatch b,BitmapFont f,StageE s) {
+        float x=width-256,y=height-24;
+        box(b,x-14,y-331,258,346,0x111e22f2);
+        text(b,f,"FIELD JOURNAL        J   Close",x,y,GOLD);
+        for (int path=0;path<3;path++) {
+            y-=27;
+            int done=Integer.bitCount(s.journal&StageE.MASK[path]);
+            text(b,f,StageE.PATHS[path]+"    "+done+" / "+Integer.bitCount(StageE.MASK[path]),x,y,GOLD);
+            for (int i=path*4;i<Math.min(path*4+4,StageE.GOALS.length);i++) {
+                y-=19;
+                boolean earned=(s.journal&(1<<i))!=0;
+                text(b,f,(earned?"[+]  ":"[ ]  ")+StageE.GOALS[i],x,y,earned?ENOUGH:CREAM);
+            }
+        }
+        text(b,f,"Pause for path details",x,y-24,MUTED);
+    }
+
     private void condition(SpriteBatch b,BitmapFont f,TripWorld w,float beltX) {
         int tool=ItemArt.tool(w);
         if (tool==0) return;
@@ -630,8 +677,8 @@ final class PlayerPack {
         if (left>0) box(b,x+4,14,Math.max(1,32f*left/max),4,left*5<=max ? GOLD : ENOUGH);
         String warning=w.conditionWarning();
         if (!warning.isEmpty()) {
-            box(b,beltX-48,74,444,24,INK);
-            text(b,f,warning,beltX-40,92,left==0 ? SHORT : GOLD);
+            box(b,beltX-48,147,444,24,INK);
+            text(b,f,warning,beltX-40,165,left==0 ? SHORT : GOLD);
         }
     }
 
@@ -683,9 +730,13 @@ final class PlayerPack {
             for (int i=0;i<FieldBag.QUICK;i++)
                 slot(b,f,x+i*STEP,10,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
-            text(b,f,held,x,67,CREAM);
+            meter(b,x+2,w.health,TripWorld.MAX_HEALTH,false);
+            if (w.version>=TripWorld.WATERWAYS)
+                meter(b,x+FieldBag.QUICK*STEP-TripWorld.FULL*22,w.food,TripWorld.FULL,true);
+            text(b,f,held,x,90,CREAM);
+            if (journalOpen) quickJournal(b,f,w.stage);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-                text(b,f,w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+240,67,MUTED);
+                text(b,f,w.version>=TripWorld.CAMP?"E  Pack   M  Map   J  Journal":w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+176,90,MUTED);
             condition(b,f,w,x);
             if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w),x,133,SHORT);
             if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,108,GOLD);

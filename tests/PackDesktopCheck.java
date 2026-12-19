@@ -162,6 +162,22 @@ public class PackDesktopCheck extends ApplicationAdapter {
             return;
         }
         switch (frame) {
+            case 0 -> {
+                check(!game.pack.details && !game.pack.journalOpen,"HUD defaults");
+                w.health=2; w.food=3;
+                renderAction(); capture("vitals.png");
+                key=Input.Keys.F3; renderAction();
+                check(game.pack.details,"Details key");
+                renderAction();
+                check(!game.pack.details,"Hide details");
+                key=Input.Keys.J; renderAction();
+                check(game.pack.journalOpen,"Journal key");
+                capture("journal.png");
+                renderAction();
+                check(!game.pack.journalOpen,"Close journal");
+                w.health=TripWorld.MAX_HEALTH; w.food=TripWorld.FULL;
+                key=-1;
+            }
             case 1,14 -> key=Input.Keys.E;
             case 2 -> pattern(TripWorld.Recipe.MASON);
             case 3,5,16,22,29,31 -> output();
