@@ -14,7 +14,28 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-4) {
+        if (kind==-16) {
+            part.setColor(1,.69f,.13f,1); part.box(0,.4f,0,.16f,.8f,.16f); part.box(0,.54f,0,.62f,.14f,.16f);
+        } else if (kind==-12) {
+            part.setColor(1,.92f,.34f,1); part.box(0,0,0,.22f,.13f,.12f);
+            part.setColor(.49f,1,.87f,1);
+            for (int s:new int[]{-1,1}) part.box(0,.07f,s*.16f,.2f,.12f,.23f);
+        } else if (kind<=-10) {
+            boolean duck=kind==-10,goat=kind==-11,rock=kind==-13;
+            float h=duck?.14f:goat?.52f:.35f;
+            part.setColor(duck?.14f:goat?.91f:.23f,duck?.5f:goat?.8f:.26f,rock?.27f:.46f,1);
+            part.box(0,h,0,duck?.53f:.87f,rock?.62f:.38f,rock?.72f:.44f);
+            part.box(duck?.23f:.42f,h+(goat?.28f:.17f),0,.31f,.32f,.32f);
+            for (int s:new int[]{-1,1}) {
+                part.setColor(.21f,.14f,.13f,1);
+                if (!duck) for (int t:new int[]{-1,1}) part.box(.29f*t,h/2,s*.16f,.12f,h,.12f);
+                if (goat) part.box(.34f,h+.5f,s*.1f,.07f,.26f,.075f);
+                if (rock) part.box(0,h+.3f,s*.19f,.6f,.2f,.31f);
+                if (!goat && !duck) part.setColor(1,.41f,.1f,1);
+                part.box(duck?.32f:.54f,h+(goat?.32f:.21f),s*.15f,.076f,.07f,.06f);
+            }
+            if (duck) { part.setColor(1,.6f,.08f,1); part.box(.42f,h+.13f,0,.17f,.07f,.2f); }
+        } else if (kind==-4) {
             part.setColor(.8f,.25f,.21f,1); part.box(0,.12f,0,.36f,.19f,.25f);
             part.setColor(1,.75f,.58f,1); part.box(.06f,.205f,0,.17f,.04f,.2f);
         } else if (kind==-3) {
@@ -70,6 +91,19 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for (var c:w.stage.graves.keySet()) {
+            var marker=shapes.computeIfAbsent(-16,this::build);
+            marker.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
+            batch.render(marker);
+        }
+        for (var a:w.stage.land.wildlife.actors) {
+            var model=shapes.computeIfAbsent(-10-a.kind,this::build);
+            float lift=a.kind==0?.72f:a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
+            model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
+            if (a.charge>30) model.transform.scale(1.18f,.72f,1.25f);
+            batch.render(model);
+        }
         for (var h:w.meadow.hares) {
             if (h==null || Math.abs(w.x-h.x)>32 || Math.abs(w.z-h.z)>32) continue;
             if (!h.alive() && !h.dropped) continue;

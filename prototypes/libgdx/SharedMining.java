@@ -55,7 +55,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut) {
             this(slot,observed,pointer,right,shortcut,Map.of());
@@ -145,7 +145,8 @@ final class SharedMining {
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (shortcut==ARMOR && w.version>=TripWorld.CAMP) w.stage.equip(slot,observed);
+            if (shortcut==RECOVER) w.stage.recover(w);
+            else if (shortcut==ARMOR && w.version>=TripWorld.CAMP) w.stage.equip(slot,observed);
             else if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
             else if (shortcut==DISTRIBUTE) distribute(w,null,0);
             else if (shortcut==SORT) bag.sortReserve();
@@ -255,6 +256,21 @@ final class SharedMining {
             System.err.println("Shared save failed. Stop and reopen the session: " + ex.getMessage());
             throw ex;
         }
+    }
+
+    synchronized void applyRules(WorldRules draft) throws IOException {
+        var w=players[0];
+        if (w.rules().revision()!=draft.revision()) throw new IOException("Settings changed. Reopen World Settings.");
+        if (save==null || failed) throw new IOException("World unavailable");
+        var old=w.rules();
+        var fire=new HashMap<>(w.storm.fires);
+        w.stage.land.rules=draft.next();
+        if (!draft.fires()) w.storm.fires.clear();
+        try { save.commit(players,lastIntent,changes); }
+        catch (IOException ex) {
+            w.stage.land.rules=old; w.storm.fires.putAll(fire); throw ex;
+        }
+        for (var seat:players) seat.stage.notice=draft.title()+"   "+draft.death();
     }
 
     private synchronized void checkpointQuietly() {

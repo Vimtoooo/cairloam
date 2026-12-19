@@ -34,7 +34,26 @@ final class WorldLibrary {
         } finally { Files.deleteIfExists(temp); }
     }
 
+    static WorldRules rules(Path save) throws IOException {
+        if (Files.exists(save)) {
+            try (var in=new java.io.DataInputStream(Files.newInputStream(save))) {
+                int format=in.readInt();
+                in.readInt(); in.readInt();
+                if (format==19 || format==0x434D3510) return WorldRules.read(in);
+            }
+        } else if (save.endsWith("world.save")) {
+            String encoded=read(save.resolveSibling("world.properties")).getProperty("initialRules","");
+            if (!encoded.isEmpty()) return WorldRules.read(new java.io.DataInputStream(
+                new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(encoded))));
+        }
+        return WorldRules.defaults(2,0);
+    }
+
     Entry create(String name,int seed,boolean shared) throws IOException {
+        return create(name,seed,shared,WorldRules.defaults(2,0));
+    }
+
+    Entry create(String name,int seed,boolean shared,WorldRules rules) throws IOException {
         if (name.isBlank()) throw new IOException("Enter a world name.");
         Path group = root.resolve(shared ? "shared" : "solo");
         Files.createDirectories(group);
@@ -42,6 +61,9 @@ final class WorldLibrary {
         var props = new Properties();
         props.setProperty("name",name.strip());
         props.setProperty("seed",Integer.toString(seed));
+        var bytes=new java.io.ByteArrayOutputStream();
+        rules.write(new java.io.DataOutputStream(bytes));
+        props.setProperty("initialRules",java.util.Base64.getEncoder().encodeToString(bytes.toByteArray()));
         write(folder.resolve("world.properties"),props);
         return new Entry(folder.resolve("world.save"),name.strip(),seed,true,0);
     }

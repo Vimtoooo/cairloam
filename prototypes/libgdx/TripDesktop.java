@@ -80,6 +80,7 @@ public final class TripDesktop extends ApplicationAdapter {
             lockChannel=WorldLibrary.openSession(save);
             world = exploration ? new TripWorld(fixture,seed,TripWorld.soloGenerator(save)) : new TripWorld(fixture);
             if (Files.exists(save)) world.load(save);
+            else if (world.version>=TripWorld.CAMP) world.stage.land.rules=WorldLibrary.rules(save);
             boolean ridgeBenchmark = args.length == 3 && args[0].equals("ridge");
             int meshEdge = ridgeBenchmark ? Integer.getInteger("cairloam.meshEdge", world.edge) : world.edge;
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"), meshEdge);
@@ -214,7 +215,7 @@ public final class TripDesktop extends ApplicationAdapter {
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
         if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
-        if (world.health > previousHealth) message = "Back in the meadow. You kept your pack.";
+        if (world.health > previousHealth) message = world.stage.graves.isEmpty() ? "Respawned." : world.stage.marker(world);
         updateCamera();
     }
 
