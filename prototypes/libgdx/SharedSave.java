@@ -119,13 +119,11 @@ final class SharedSave implements AutoCloseable {
                 world.setTile(edit.cell(),edit.kind());
                 changes.add(edit);
             }
+            world.boxes.clear();
             if (format >= STORAGE)
                 world.readStacks(in,world.boxes,TripWorld.BOX,format >= LIGHT ? limit : format >= STRATA ? TripWorld.STONE : TripWorld.TRAIL_MARKER);
             if (ordered) world.readChests(in);
-            // The generator has no natural boxes. Every placed box needs one inventory.
-            for (var entry : world.edits.entrySet())
-                if (entry.getValue() == TripWorld.BOX && !world.boxes.containsKey(entry.getKey()))
-                    throw new IOException("Missing shared box contents");
+            if (!world.completeStorage()) throw new IOException("Missing shared box contents");
             if (format>=FOOD) for (var w:players) w.readFood(in);
             if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
             if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
