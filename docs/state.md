@@ -2,7 +2,7 @@
 
 **Current work on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
 
-**Stage F on 2026-12-19.** PR #106 merged at `dc4376d`. [F37 recovery](specs/27-survival-accessibility.md) is implemented for review. Next implement F38 danger cues. Preserve three hearts and six food. Use disposable saves only. See the [compatibility proposal](adr/0011-recovery.md). Merge requires explicit permission.
+**Stage F on 2026-12-19.** PR #106 merged at `dc4376d`. [F37 recovery](specs/27-survival-accessibility.md) is implemented for review. F38 danger cues are implemented on desktop protocol 11. Use matching hosts and clients. Next implement F39 controls. Preserve three hearts and six food. Use disposable saves only. See the [compatibility proposal](adr/0011-recovery.md). Merge requires explicit permission.
 
 **Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 

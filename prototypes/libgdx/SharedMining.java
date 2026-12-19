@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=10, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=11, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -499,6 +499,8 @@ final class SharedMining {
         if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.pieces.write(snapshot); w.runoff.write(snapshot); w.storm.write(snapshot);
             w.survey.write(snapshot); snapshot.writeUTF(w.survey.notice); }
         if ((capabilities & WEAR)!=0) {
+            if (w.hitUntil!=0 && System.nanoTime()<w.hitUntil) w.hit.write(snapshot);
+            else snapshot.writeInt(0);
             snapshot.writeBoolean(w.hasRules());
             if (!w.hasRules()) return;
             w.stage.land.write(snapshot); w.stage.write(snapshot);
