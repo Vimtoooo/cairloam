@@ -215,7 +215,7 @@ public final class TripDesktop extends ApplicationAdapter {
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
         if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
-        if (world.health > previousHealth) message = world.stage.graves.isEmpty() ? "Respawned." : world.stage.marker(world);
+        if (world.health > previousHealth && world.graceTicks>0) message = world.stage.graves.isEmpty() ? "Respawned." : world.stage.marker(world);
         updateCamera();
     }
 

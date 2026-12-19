@@ -2,9 +2,7 @@
 
 **Current work on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
 
-**Draft PR #106.** The owner requested [survival meters and quick crafting](specs/26-survival-hud.md). Branch `codex/survival-hud-quick-craft` targets main. Use matching desktop protocol 10 clients and host. Save formats are unchanged. In a disposable world check F3, J and Shift-click with a chest open, then craft 40 planks at a shared bench. Use Ctrl+Shift-click to send a player stack to the chest. The offline build, focused checks, rendered solo and shared suites, home, playtest and docs checks passed. See [evidence](specs/26-survival-hud.md#verification-on-2026-12-19). This follow-up needs separate merge approval.
-
-**Next agent.** The [Stage F proposal](roadmap.md#stage-f-proposal) is planning work only. The owner asked for recommendations and a written handoff. Obtain approval for gameplay scope before starting implementation. Keep live saves and installed builds read-only. Preserve the original three-heart and six-food scale unless the owner decides to change it.
+**Stage F on 2026-12-19.** PR #106 merged at `dc4376d`. [F37 recovery](specs/27-survival-accessibility.md) is implemented for review. Next implement F38 danger cues. Preserve three hearts and six food. Use disposable saves only. See the [compatibility proposal](adr/0011-recovery.md). Merge requires explicit permission.
 
 **Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 
@@ -41,8 +39,8 @@
 
 ## Recommended order
 
-1. Verify and close the [current follow-up](specs/26-survival-hud.md) with merge permission. Check that the player can recognize health, hunger and a worn tool with F3 off. Repeat the [Stage E two-player demo](specs/25-stage-e.md#verification-and-handoff) with fresh saves. Keep the [first-time session](specs/03-ridge-survival.md#first-time-session) separate from guided tests.
-2. **F37–F39** cover health recovery, damage and hunger cues, then control remapping and HUD sizing. Start with F37 after approval. Write a focused specification and failing test for an injured player at five food. The proposed trial restores one heart at 1,200 uninterrupted active ticks, spends one food and resets the wait on damage. Verify full health, low food, Hunger Off, sleep, two seats and reconnect. Inspect `TripWorld.hungerTick`, `damage`, the shared tick in `SharedMining`, and the solo and shared save paths before changing state.
+1. Playtest the [merged follow-up](specs/26-survival-hud.md). Check that the player can recognize health, hunger and a worn tool with F3 off. Repeat the [Stage E two-player demo](specs/25-stage-e.md#verification-and-handoff) with fresh saves. Keep the [first-time session](specs/03-ridge-survival.md#first-time-session) separate from guided tests.
+2. **F37–F39** cover health recovery, damage and hunger cues, then control remapping and HUD sizing. See [acceptance checks](specs/27-survival-accessibility.md).
 3. **F40–F42** add one tracked journal objective, a recipe shopping list and a last-seen cabinet index. Test a three-window target with staged glass and a teammate moving supplies.
 4. **F43–F46** add a homeward compass, rope ladders, a timed shield and observatory restoration. Test returning from a cistern without F3 and resuming a shared repair after interruption. See [the roadmap](roadmap.md#stage-f-proposal) for individual criteria and demo order.
 

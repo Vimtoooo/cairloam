@@ -45,6 +45,8 @@ public class PickCheck {
             Files.write(path,bytes);
             try { world().load(path); throw new AssertionError("Invalid wear accepted"); }
             catch (IOException expected) { check(expected.getMessage().contains("condition"),"Unexpected load failure"); }
+            // Remove the two-byte recovery timer immediately before wear.
+            bytes=Arrays.copyOf(bytes,bytes.length-2);
             bytes[3]=12;
             int hand=bytes.length-81;
             System.arraycopy(bytes,hand,bytes,hand-32,81);

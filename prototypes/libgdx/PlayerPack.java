@@ -738,6 +738,10 @@ final class PlayerPack {
                 slot(b,f,x+i*STEP,10,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
             meter(b,x+2,w.health,TripWorld.MAX_HEALTH,false);
+            if (w.recovering()) {
+                box(b,x+74,59,10,4,0x99e59aff);
+                box(b,x+77,56,4,10,0x99e59aff);
+            }
             if (w.version>=TripWorld.WATERWAYS)
                 meter(b,x+FieldBag.QUICK*STEP-TripWorld.FULL*22,w.food,TripWorld.FULL,true);
             text(b,f,held,x,90,CREAM);
