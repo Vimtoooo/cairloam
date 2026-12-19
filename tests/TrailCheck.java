@@ -65,6 +65,15 @@ public class TrailCheck {
         restored.move(0,0,false);
         check(restored.y==w.y && restored.onRope(),"Lost grip after reconnect");
         check(restored.usingRung(edits.get(2).cell()),"Climber protection");
+        var bottom=edits.get(3).cell();
+        check(restored.usingRung(bottom),"Lower rung exposed");
+        restored.mine(bottom);
+        check(restored.tile(bottom)==TripWorld.ROPE,"Lower rung removed");
+        for (int i=0;i<48;i++) restored.move(0,0,true);
+        check(Math.abs(restored.y-33)<.01 && restored.usingRung(bottom),"Dismount height");
+        restored.crouched=true;
+        for (int i=0;i<16;i++) restored.move(0,0,false);
+        check(restored.y<32.3 && restored.onRope(),"Controlled descent");
         restored.x=18;
         for (int i=3;i>0;i--) {
             restored.mine(edits.get(i).cell());
