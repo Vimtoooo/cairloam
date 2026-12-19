@@ -177,7 +177,16 @@ public class HomeDesktopCheck extends HomeDesktop {
         choose("World Settings"); choose("Standard"); choose("Use Standard");
         choose("Review changes"); choose("Apply");
         TripReplay.check(WorldLibrary.rules(solo.save).equals(WorldRules.defaults(2,1)),"Paused world settings");
-        choose("Field journal"); choose("Back");
+        choose("Field journal"); choose("Homestead    0 / 4");
+        choose("Track   Collect a furnace product");
+        expectNote("Tracking   Collect a furnace product");
+        choose("View recipe   "+TripWorld.BLOCK_NAMES[TripWorld.FURNACE]);
+        TripReplay.check(solo.pack.open && solo.pack.plan.goal==1 && !solo.world.bag.staged(),"Journal preview");
+        solo.pack.draw(solo.hud,solo.font,solo.world);
+        solo.pack.toggleInventory();
+        solo.pack.resetPattern();
+        pauseSolo();
+        choose("Field journal"); choose("Stop tracking"); choose("Back");
         int pausedTime=solo.world.timeOfDay;
         var session=solo;
         choose("Controls guide");

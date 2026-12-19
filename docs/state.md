@@ -1,8 +1,8 @@
 # Current state
 
-**Current work on 2026-12-19.** PR #106 merged at `dc4376d`. Review [F37 through F39](specs/27-survival-accessibility.md) on `codex/customizable-controls`, stacked on [danger cues](https://github.com/Vimtoooo/cairloam/pull/108) and [recovery](https://github.com/Vimtoooo/cairloam/pull/107). Use matching desktop protocol 11 hosts and clients and disposable worlds. Older builds cannot read upgraded food-enabled saves. See the [compatibility proposal](adr/0011-recovery.md).
+**Current work on 2026-12-19.** [Expedition planning](specs/28-expedition-planning.md) is approved in three separate PRs. F40 is ready for review. Next implement F41 shopping lists with a staged glass test. Use disposable worlds and matching protocol 11 builds.
 
-**Next step.** With details hidden, rebind Eat and take a hit on the ridge. Eat to five food, wait 20 active seconds and check the three-heart and six-food meters. Repeat in both seats and reconnect B first. Assess direction, legibility and balance. Get explicit merge approval for the stack. F40 and later still need scope approval.
+**Merged on 2026-12-19.** The owner approved [recovery](https://github.com/Vimtoooo/cairloam/pull/107), [danger cues](https://github.com/Vimtoooo/cairloam/pull/108) and [controls](https://github.com/Vimtoooo/cairloam/pull/109). They merged in order. Main at `c28685c` exactly matched `0743953`. Offline package, Stage F, rendered home, playtest harness and docs checks passed on main. See [survival and accessibility](specs/27-survival-accessibility.md) and the [compatibility proposal](adr/0011-recovery.md). Human playtesting remains open. Older builds cannot read upgraded food-enabled saves.
 
 **Stage E baseline on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
 

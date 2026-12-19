@@ -14,6 +14,13 @@ final class FieldMap {
     Survey.Command pending;
 
     private boolean key(int code) { return Gdx.input.isKeyJustPressed(code); }
+    void showPin(Survey.Pin pin) {
+        open=true;
+        id=pin.id();
+        x=pin.x();
+        z=pin.z();
+        Gdx.input.setCursorCatched(false);
+    }
     private void center(TripWorld w) { x=TripWorld.floor(w.x); z=TripWorld.floor(w.z); }
     private void issue(TripWorld w,boolean shared,int op,String name) {
         var cmd=new Survey.Command(op,id,x,z,name);

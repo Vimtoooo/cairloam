@@ -424,8 +424,31 @@ class HomeDesktop extends ApplicationAdapter {
     }
 
     private void journal() {
-        var s=(solo!=null?solo.world:shared.world).stage;
+        var w=solo!=null?solo.world:shared.world;
+        var pack=solo!=null?solo.pack:shared.pack;
+        var s=w.stage;
+        var plan=pack.plan;
         menu.page("Field journal",this::returnToMenu);
+        String tip=plan.hint(w);
+        if (!tip.isEmpty()) {
+            menu.note("Tracking   "+StageE.GOALS[plan.goal]);
+            menu.note(tip);
+            menu.button("Stop tracking",()->{ plan.clear(); journal(); });
+            int kind=plan.recipe();
+            if (kind!=0) menu.button("View recipe   "+TripWorld.BLOCK_NAMES[kind],()->{
+                if (solo!=null) resumeSolo(); else resumeShared();
+                pack.openRecipe(w,kind);
+            });
+            else for (var pin:w.survey.pins.values()) {
+                if (!w.survey.known(w,pin.x(),pin.z())) continue;
+                menu.button("Map   "+pin.name(),()->{
+                    var current=w.survey.pins.get(pin.id());
+                    if (current==null || !w.survey.known(w,current.x(),current.z())) { journal(); return; }
+                    if (solo!=null) resumeSolo(); else resumeShared();
+                    (solo!=null?solo.map:shared.map).showPin(current);
+                });
+            }
+        }
         for (int i=0;i<3;i++) {
             int path=i;
             int done=Integer.bitCount(s.journal&StageE.MASK[i]);
@@ -436,7 +459,9 @@ class HomeDesktop extends ApplicationAdapter {
                 for (int j=path*4;j<Math.min(path*4+4,StageE.GOALS.length);j++) {
                     boolean earned=(s.journal&(1<<j))!=0;
                     if (!earned && hint.isEmpty()) hint=StageE.GOALS[j];
-                    menu.note((earned?"[+]  ":"[ ]  ")+StageE.GOALS[j]);
+                    int bit=j;
+                    if (earned) menu.note("[+]  "+StageE.GOALS[j]);
+                    else menu.button("Track   "+StageE.GOALS[j],()->{ plan.track(w,bit); journal(); });
                 }
                 menu.note(hint.isEmpty()?"Your map pins now carry this emblem.":"Next   "+hint);
                 menu.button("Back",this::journal);
