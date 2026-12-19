@@ -161,7 +161,7 @@ public final class TripDesktop extends ApplicationAdapter {
             }
             return hit;
         }
-        if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit) == TripWorld.BENCH || world.tile(hit)==TripWorld.CAMPFIRE) && !world.crouched) {
+        if (place && (world.tile(hit) == TripWorld.BOX || world.tile(hit)==TripWorld.FURNACE || world.tile(hit) == TripWorld.BENCH || world.tile(hit)==TripWorld.CAMPFIRE) && !world.crouched) {
             pack.resetPattern();
             pack.container = hit;
             pack.open = true;

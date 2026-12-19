@@ -105,7 +105,7 @@ class SharedDesktop extends ApplicationAdapter {
         var ray = action==Interaction.MINE || action==Interaction.PLACE ? world.trace((float)world.x, (float)world.y + (world.crouched ? .78f : 1.6f),
             (float)world.z, dx, dy, dz) : null;
         if (action == Interaction.PLACE && ray != null && !world.crouched
-                && (world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX || world.tile(ray.cell())==TripWorld.CAMPFIRE)) {
+                && (world.tile(ray.cell())==TripWorld.FURNACE || world.tile(ray.cell()) == TripWorld.BENCH || world.tile(ray.cell()) == TripWorld.BOX || world.tile(ray.cell())==TripWorld.CAMPFIRE)) {
             pack.resetPattern();
             pack.container = ray.cell();
             pack.toggleInventory();
@@ -230,7 +230,7 @@ class SharedDesktop extends ApplicationAdapter {
             world.stage.land.ready.clear();
             if (world.stage.resting) world.stage.land.ready.add(world.stage.home);
         }
-        if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
+        if (!box && pack != null && pack.container != null && world.tile(pack.container)!=TripWorld.FURNACE && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
             leaveContainer();
     }
 

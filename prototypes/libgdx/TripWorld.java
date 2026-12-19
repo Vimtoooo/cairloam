@@ -17,6 +17,9 @@ final class TripWorld {
     static final int CAMPFIRE=23, STEW=24;
     static final int RAW_MEAT=25;
     static final int BED=34;
+    static final int FURNACE=35;
+    static final int CU_BAR=36;
+    static final int CO_BAR=37;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
     final StageE stage=new StageE();
     final Survey survey=new Survey();
@@ -24,7 +27,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -721,6 +724,7 @@ final class TripWorld {
             new Recipe("Stone stairs",STAIRS,true,"Face uphill to place.",new int[][]{{STONE,0},{STONE,STONE}},2),
             new Recipe("Alder fence",FENCE,true,"Connects to neighbors.",new int[][]{{WOOD,PLANKS,WOOD}},3),
             new Recipe("Stone slab",SLAB,true,"Aim under a block for an upper slab.",new int[][]{{STONE,STONE}},4));
+        boolean smelting() { return title.startsWith("Smelt "); }
         boolean cooking() { return this==SMELT || this==SOUP || this==GRILL; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
@@ -730,7 +734,7 @@ final class TripWorld {
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
-            for (var recipe : catalog) if (recipe.woodcraft() || recipe.output>=BED) patterns.add(recipe);
+            for (var recipe : catalog) if (recipe.woodcraft() || recipe.output>=BED || recipe.smelting()) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
             return List.copyOf(patterns);
@@ -784,6 +788,8 @@ final class TripWorld {
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.addAll(building);
             var ids=new HashSet<String>();
             for (var r:recipes) if (!ids.add(r.id)) throw new IllegalArgumentException("Duplicate recipe "+r.id);
+            for (int k=1;k<BLOCK_NAMES.length;k++) if (StageE.Furnace.output(k)!=0)
+                recipes.add(new Recipe("Smelt "+BLOCK_NAMES[k],StageE.Furnace.output(k),true,"Furnace   /   10 seconds   /   Alder fuel",new int[][]{{k}}));
             return List.copyOf(recipes);
         }
 
@@ -843,6 +849,7 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (smelting()) return "Use a furnace";
             if (output>=BED && w.version<CAMP) return "New expeditions only";
             if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
             if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
@@ -943,6 +950,7 @@ final class TripWorld {
         amount=Math.min(amount,Integer.MAX_VALUE-box[kind]);
         bag.take(kind,amount,slot);
         box[kind]+=amount;
+        stage.land.furnaces.remove(cell);
         chests.remove(cell);
     }
 
@@ -952,6 +960,7 @@ final class TripWorld {
         int amount=box[kind];
         if (half) amount=amount/2+amount%2;
         box[kind]-=bag.add(kind,amount);
+        stage.land.furnaces.remove(cell);
         chests.remove(cell);
     }
 
@@ -982,6 +991,10 @@ final class TripWorld {
     void mine(Cell cell) {
         int kind = tile(cell);
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
+        if (kind==FURNACE) {
+            var f=stage.land.furnaces.get(cell);
+            if (f!=null && (!f.empty() || f.heat!=0)) { stage.notice="Empty the furnace and vent heat first"; return; }
+        }
         if (kind==SLAB && pieces.at(cell)==Pieces.TOP) {
             var trial=new FieldBag();
             trial.copyFrom(bag);
@@ -997,6 +1010,7 @@ final class TripWorld {
         if (kind==VEINSTONE) chiselUses--;
         if (needsPick(kind) && !dull()) pickWear++;
         setTile(cell, 0);
+        stage.land.furnaces.remove(cell);
         chests.remove(cell);
         spill(cell, boxes.remove(cell));
         spill(cell, piles.remove(new Cell(cell.x,cell.y+1,cell.z)));
@@ -1036,7 +1050,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=CAMP && material==BED) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==BED || material==FURNACE)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1051,6 +1065,7 @@ final class TripWorld {
                 pieces.state.put(top,s|Pieces.TOP);
             }
         }
+        if (material==FURNACE) stage.land.furnaces.put(cell,new StageE.Furnace());
         if (material==BED) {
             var end=StageE.end(cell,yaw);
             setTile(end,BED);

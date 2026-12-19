@@ -35,6 +35,14 @@ final class StageECheck {
             copy.mine(c);
             check(copy.tile(StageE.end(c,0))==0 && copy.bag.count(TripWorld.BED)==1,"Single bed drop");
         } finally { Files.deleteIfExists(file); }
+        var kiln=new StageE.Furnace();
+        kiln.slots[0]=TripWorld.COPPER*256+2; kiln.slots[1]=TripWorld.WOOD*256+1;
+        for (int i=0;i<599;i++) kiln.tick();
+        check(kiln.slots[2]==0 && kiln.heat==1,"Batch too early");
+        kiln.tick();
+        check(kiln.slots[2]==TripWorld.CU_BAR*256+1,"Copper result");
+        kiln.slots[2]+=31; kiln.tick();
+        check(kiln.ticks==0 && kiln.heat==1,"Full output");
         System.out.println("Stage E passed");
     }
 }
