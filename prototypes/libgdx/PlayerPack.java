@@ -90,7 +90,7 @@ final class PlayerPack {
     }
 
     void shortcuts(TripWorld w) {
-        if (!open || typing || gesture!=null) return;
+        if (!open || typing || listOpen || gesture!=null) return;
         if (storage(w) && w.tile(container)==TripWorld.CABINET && prefs.keys.tap(Bind.RENAME)) {
             naming=typing=true; query=w.stage.land.labels.getOrDefault(container,""); return;
         }
@@ -235,6 +235,10 @@ final class PlayerPack {
         related=h.related; usesOnly=h.usesOnly; focus=-1; selected=h.recipe; System.arraycopy(h.grid,0,grid,0,grid.length);
     }
     boolean textInput(TripWorld w) {
+        if (open && listOpen && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            listOpen=false;
+            return true;
+        }
         if (!open || !typing) return false;
         if (naming) {
             boolean accept=Gdx.input.isKeyJustPressed(Input.Keys.ENTER);
@@ -269,7 +273,7 @@ final class PlayerPack {
             return true;
         }
         public boolean scrolled(float x,float y) {
-            if (!open || y==0) return false;
+            if (!open || listOpen || y==0) return false;
             scroll=Math.max(0,scroll+(int)Math.signum(y));
             return true;
         }
@@ -278,7 +282,7 @@ final class PlayerPack {
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
 
-    void resetPattern() { journalRecipe=false; naming=false; gearPanel=false; depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
+    void resetPattern() { listOpen=false; journalRecipe=false; naming=false; gearPanel=false; depositBefore=-1; depositUntil=0; gesture=null; lifted=-1; lockMode=false; clearFilters(); history.clear(); chestPage=0; pages=1; identity=0; drag=-1; selected=null; scroll=0; java.util.Arrays.fill(grid,0); feedback=""; }
     private boolean fire(TripWorld w) { return container!=null && w.tile(container)==TripWorld.CAMPFIRE; }
     private boolean bench(TripWorld w) { return fire(w) || container!=null && w.tile(container)==TripWorld.BENCH; }
     static int storedX(int i) { return 18+i%9*STEP; }
@@ -457,6 +461,7 @@ final class PlayerPack {
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
+        if (listOpen) { if (!right) shoppingClick(x,y); return; }
         if (gesture!=null) return;
         if (w.version>=TripWorld.CAMP && !storage(w) && !browsing(w)) {
             if (inside(x,y,115,248,85,26)) { gearPanel=!gearPanel; return; }
@@ -556,7 +561,10 @@ final class PlayerPack {
         for (int i=0;i<16 && i+4*scroll<list.size();i++) {
             if (inside(x,y,439+i%4*STEP,199-i/4*STEP,36,36)) {
                 var option=list.get(i+4*scroll);
-                if (inside(x,y,439+i%4*STEP+22,199-i/4*STEP+22,14,14)) pin(option);
+                if (right && option.output!=0 && w.bag.amount==0) {
+                    if (shopping==null || shopping.recipe!=option) shopping=new ShoppingList(option);
+                    listOpen=true;
+                } else if (inside(x,y,439+i%4*STEP+22,199-i/4*STEP+22,14,14)) pin(option);
                 else preview(w,option);
                 return;
             }
@@ -625,6 +633,50 @@ final class PlayerPack {
 
     private static String crafted(TripWorld.Recipe r) {
         return r==TripWorld.Recipe.SHARPEN ? "Pick sharpened" : "Made: "+r.title;
+    }
+
+    ShoppingList shopping;
+    boolean listOpen;
+    private static final int[] STEPS={-10,-1,1,10};
+
+    private void shoppingClick(float x,float y) {
+        if (inside(x,y,625,301,80,32)) listOpen=false;
+        for (int i=0;i<STEPS.length;i++)
+            if (inside(x,y,329+i*58,301,50,32)) shopping.adjust(STEPS[i]);
+    }
+
+    private void shoppingPanel(SpriteBatch b,BitmapFont f,TripWorld w,float x,float y) {
+        box(b,0,0,width,height,0x101916df);
+        box(b,x+96,y,618,H,PANEL);
+        box(b,x+96,y+H-5,618,5,GOLD);
+        text(b,f,shopping.recipe.title+"   x"+shopping.target,x+112,y+323,CREAM);
+        for (int i=0;i<STEPS.length;i++) {
+            float left=x+329+i*58;
+            box(b,left,y+301,50,32,INK);
+            text(b,f,(STEPS[i]>0?"+":"")+STEPS[i],left+12,y+323,GOLD);
+        }
+        box(b,x+625,y+301,80,32,INK);
+        text(b,f,"Back",x+646,y+323,GOLD);
+        text(b,f,shopping.station()+"     "+shopping.batches()+(shopping.batches()==1?" batch":" batches")+"     Output "+shopping.batches()*shopping.recipe.amount,x+112,y+289,CREAM);
+        text(b,f,"Material",x+112,y+263,GOLD);
+        String[] labels={"Need","Pack","Staged","Missing"};
+        for (int i=0;i<4;i++) text(b,f,labels[i],x+344+i*90,y+263,GOLD);
+        float line=y+241;
+        for (int k=1;k<shopping.recipe.cost.length;k++) if (shopping.recipe.cost[k]>0) {
+            var item=shopping.need(w.bag,k);
+            icon(b,k,x+112,line-16,18);
+            text(b,f,TripWorld.BLOCK_NAMES[k],x+138,line,CREAM);
+            text(b,f,""+item.total(),x+344,line,CREAM);
+            text(b,f,""+item.pack(),x+434,line,CREAM);
+            text(b,f,""+item.staged(),x+524,line,CREAM);
+            text(b,f,""+item.missing(),x+614,line,item.missing()>0?SHORT:ENOUGH);
+            line-=21;
+        }
+        if (shopping.recipe.cost[TripWorld.GLASS]>0 && shopping.need(w.bag,TripWorld.GLASS).missing()>0) {
+            var sand=shopping.sand(w.bag);
+            text(b,f,"Sand for glass   "+sand.total()+" required     "+sand.missing()+" missing",x+112,y+48,CREAM);
+        }
+        text(b,f,shopping.route(w),x+112,y+26,GOLD);
     }
 
     final TripPlan plan=new TripPlan();
@@ -944,6 +996,7 @@ final class PlayerPack {
                         text(b,f,"+",x+gx+23,y+gy+16,GOLD);
                     if (related!=0 && !usesOnly) text(b,f,option.output==related ? "+" : "-",x+gx+3,y+gy+34,GOLD);
                 }
+                if (related==0) text(b,f,"Right-click to plan",x+439,y+50,GOLD);
                 if (list.size()>16) text(b,f,"<  Up         Down  >",x+439,y+75,MUTED);
                 boolean manual=w.bag.staged() && !browsing(w);
                 String why=r==null ? "" : !available(w,r) ? (r.cooking() ? "Needs campfire" : r.bench ? "Needs bench" : "Use hand grid")
@@ -994,7 +1047,8 @@ final class PlayerPack {
             }
             if (related==0) text(b,f,equipment,x+(tool!=0 ? 420 : 390),y+41,CREAM);
         }
-        if (open) describe(b,f);
+        if (open && listOpen) shoppingPanel(b,f,w,left(),bottom());
+        else if (open) describe(b,f);
         if (open && w.bag.amount>0) {
             int left=w.bag.amount;
             if (gesture!=null) for (int t:gesture.targets().values()) left-=gesture.portion(t);
