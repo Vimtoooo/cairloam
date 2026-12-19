@@ -4,4 +4,4 @@ The owner approved four ordered drafts on 2026-12-19. See the [roadmap](../roadm
 
 ## F43 Homeward compass
 
-**F43-AC1.** Craft a compass at a bench. Hold it with details off and choose Compass in Pause to follow a bed, pin or recovery cache. TrailCheck passed a long bearing distance, broken bed, private pin and emptied cache. Walk home across a region boundary with F3 off to assess readability.
+**F43-AC1.** Craft a compass at a bench. Hold it with details off and choose Compass in Pause to follow a bed, pin or recovery cache. TrailCheck passed a simulated walk across a region boundary on a raised path, a long bearing distance, broken bed, private pin and emptied cache. Walk home across a region boundary with F3 off to assess readability.
