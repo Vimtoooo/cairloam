@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage D quality of life](#stage-d-quality-of-life) merged.** Keep the [player checks](state.md#recommended-order) open during Stage E. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage E](#stage-e) merged.** Review the [HUD and crafting follow-up](specs/26-survival-hud.md) and [Stage F proposal](#stage-f-proposal). Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -48,9 +48,50 @@ The first playable milestone is one complete trip. A player starts a seeded worl
 
 Record first-time hunger observations on the existing route before comparing new sources. Test solo pause, an empty host, two active seats, reverse-order reconnects, replayed actions, interrupted saves and pre-Stage B worlds. Keep the host responsible for shared growth, animal state and awards. The six merges reproduced the tested meals tree.
 
+## Survival and inventory follow-up
+
+Draft PR #106 follows Stage E. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
+
+## Stage F proposal
+
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner has requested a plan for the following features. Scope and tuning still need approval before implementation.
+
+**Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
+
+### First group · Understand and recover
+
+| Order | Player outcome | First acceptance check |
+|---|---|---|
+| F37 · Recover health | Make high hunger useful after a fight. The current health loop restores hearts on respawn. Propose a first trial of one heart after 20 active seconds without damage at five or six food, costing one food. Hunger Off waives the cost. | F37-AC1. At two hearts and five food, wait 1,199 ticks and verify no gain. Tick 1,200 restores exactly one heart and spends one food. Damage restarts the wait. At full health, four food or below, or during a sleep time jump, grant nothing. Keep partial timers by seat through reconnect. |
+| F38 · Read danger | Briefly mark the source of a hit with a directional cue or a distinct hunger or lightning symbol. A low-food prompt shows G and what the selected meal restores. | F38-AC1. With F3 off distinguish starvation, a prowler strike and a blocked hit. Never imply HP loss when armor absorbs a hit. Verify reduced motion, muted audio and no color-only warning. |
+| F39 · Customize controls | Rebind actions including eat, journal and details. Offer icon size and optional numeric health and food. | F39-AC1. Resolve a conflicting key, restart, then restore defaults. Verify typing in a cabinet, search or map never fires an action. Each device keeps its own layout. |
+
+**First playable review.** Start injured on the ridge. Reach a safe spot, eat, recover and continue without opening diagnostics. Repeat in both seats with one player still taking hits. Confirm no timer gain from offline wall time.
+
+### Second group · Plan an expedition
+
+| Order | Player outcome | First acceptance check |
+|---|---|---|
+| F40 · Track one journal goal | Let a player select a next step, see a short contextual hint and dismiss it. Link discovered objectives to the relevant recipe or known pin. | F40-AC1. Track first smelt, follow the furnace recipe and collect the output. Clear the hint only for that player. Never expose an undiscovered site. |
+| F41 · Crafting shopping list | Pick a target quantity and see materials owned, staged and missing, with separate station and fuel requirements. Build on ingredient discovery and Shift crafting. | F41-AC1. Request three windows with one glass in the grid. Count it once. Show the remaining sand and planks and valid glass-making options without spending anything. |
+| F42 · Find supplies at camp | Search named, visited cabinets and highlight the correct page on opening. Show last-seen stock until the player opens the box again. | F42-AC1. Find clay on page two. A teammate withdraws it. Reopening refreshes the result and cannot award stale items. Never reveal unopened caches or allow remote withdrawals. |
+
+**Second playable review.** Track a furnishing, gather supplies, craft it, and find the remaining materials in a labeled cabinet. Check that all three features disappear cleanly when dismissed.
+
+### Third group · Make the trip worthwhile
+
+| Order | Player outcome | First acceptance check |
+|---|---|---|
+| F43 · Homeward compass | Point a crafted compass at a bound bed, a chosen discovered pin or a private death cache. Keep coordinates optional. | F43-AC1. Cross a region boundary and return without F3. Break the bed or empty the cache and clear the stale target. Only explicit pin sharing can reveal another seat's marker. |
+| F44 · Trail equipment | Place recoverable rope ladders down cliff faces and across cistern entrances. Give Windscar and underground trips a safer route back. | F44-AC1. Climb a rope across a chunk edge, reconnect midway and recover each segment once. Reject missing anchors and removal beneath another climber. |
+| F45 · Active defense | Add a timed shield guard with visible recovery and a short shove to escape a rush. Keep lighting and avoidance useful. | F45-AC1. Block a warned frontal rush, miss a late block and verify a single durability debit. A guard must never prevent hunger or storm damage. |
+| F46 · Landmark restoration | Repair a ridge observatory using a glazed tile, a cobalt bar and glass. Completing it reveals bearings between already discovered sites and adds an original camp decoration. | F46-AC1. Interrupt the last repair and reconnect B first. Publish one repair and one reward, preserve private surveys and keep pre-existing structures and player edits intact. |
+
+**Third playable review.** In a disposable world, prepare at camp, descend a cistern, evade a prowler, restore a landmark and navigate home. Recheck frame times, memory, save growth and shared snapshot traffic with a populated camp. Keep broader automation and new dimensions separate until this loop plays well.
+
 ## Stage E
 
-On 2026-12-16 the owner approved all ten features in [the implementation plan](specs/25-stage-e.md). The [state design](adr/0010-stage-e-state.md) is proposed. All ten features have draft implementations as of 2026-12-19. See [current state](state.md) for review order, verification and remaining playtests.
+On 2026-12-16 the owner approved all ten features in [the implementation plan](specs/25-stage-e.md). The [state design](adr/0010-stage-e-state.md) is proposed. All ten features merged in order on 2026-12-19 in PRs #96 through #105. See [current state](state.md) for verification and remaining playtests.
 
 | Group | Implementation order | Playable check |
 |---|---|---|

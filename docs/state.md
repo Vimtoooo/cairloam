@@ -1,10 +1,10 @@
 # Current state
 
-**Stage E draft review, 2026-12-19.** The corrected plan merged in #95. Fetched main at `099b834` matched the plan tree. The owner approved implementation of [F27 through F36](specs/25-stage-e.md), including Standard with Keep Inventory off, High local threats and optional roaming. The ten gameplay changes await review and explicit merge permission. The owner handles deployment.
+**Current work on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
 
-**Review order.** Read #96 beds, #97 furnaces, #98 tools, #99 armor, #100 regions, #101 sites, #102 wildlife and difficulty, #103 farming, #104 furniture, then #105 journal and integration. The last branch `codex/e36-journal` also carries integration corrections for rules migration, protocol framing, clay firing, art and regression checks. Test only with matching final builds. Older builds cannot open the new layouts. Keep live saves read-only. See [state and compatibility](adr/0010-stage-e-state.md#draft-implementation).
+**Draft PR #106.** The owner requested [survival meters and quick crafting](specs/26-survival-hud.md). Branch `codex/survival-hud-quick-craft` targets main. Use matching desktop protocol 10 clients and host. Save formats are unchanged. In a disposable world check F3, J and Shift-click with a chest open, then craft 40 planks at a shared bench. Use Ctrl+Shift-click to send a player stack to the chest. The offline build, focused checks, rendered solo and shared suites, home, playtest and docs checks passed. See [evidence](specs/26-survival-hud.md#verification-on-2026-12-19). This follow-up needs separate merge approval.
 
-**Self-check.** Use the [verification commands and acceptance evidence](specs/25-stage-e.md#verification-and-handoff). The offline package, focused executable, rendered replay, rendered shared tests, home flow and playtest launcher passed on JDK 25. The home suite deliberately blocks a temporary save to verify recovery. The [expedition benchmark](benchmarks/expedition-stability.md) covers a short route. Complete the two-seat campaign, assess control discoverability, observe the new wildlife and measure a populated camp and snapshot traffic before release. No deployment or live save conversion was performed.
+**Next agent.** The [Stage F proposal](roadmap.md#stage-f-proposal) is planning work only. The owner asked for recommendations and a written handoff. Obtain approval for gameplay scope before starting implementation. Keep live saves and installed builds read-only. Preserve the original three-heart and six-food scale unless the owner decides to change it.
 
 **Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 
@@ -41,9 +41,12 @@
 
 ## Recommended order
 
-Stages A through D are merged. Run the [first-time session](specs/03-ridge-survival.md#first-time-session) before giving control hints. Then check whether players can recognize locked slots, distribute seven items, deposit matches and follow sand to a window. Repeat with two players sharing a box. Keep the [earlier playtest checks](roadmap.md#future-feature-proposals) open.
+1. Verify and close the [current follow-up](specs/26-survival-hud.md) with merge permission. Check that the player can recognize health, hunger and a worn tool with F3 off. Repeat the [Stage E two-player demo](specs/25-stage-e.md#verification-and-handoff) with fresh saves. Keep the [first-time session](specs/03-ridge-survival.md#first-time-session) separate from guided tests.
+2. **F37–F39** cover health recovery, damage and hunger cues, then control remapping and HUD sizing. Start with F37 after approval. Write a focused specification and failing test for an injured player at five food. The proposed trial restores one heart at 1,200 uninterrupted active ticks, spends one food and resets the wait on damage. Verify full health, low food, Hunger Off, sleep, two seats and reconnect. Inspect `TripWorld.hungerTick`, `damage`, the shared tick in `SharedMining`, and the solo and shared save paths before changing state.
+3. **F40–F42** add one tracked journal objective, a recipe shopping list and a last-seen cabinet index. Test a three-window target with staged glass and a teammate moving supplies.
+4. **F43–F46** add a homeward compass, rope ladders, a timed shield and observatory restoration. Test returning from a cistern without F3 and resuming a shared repair after interruption. See [the roadmap](roadmap.md#stage-f-proposal) for individual criteria and demo order.
 
-Review the [Stage E drafts](roadmap.md#stage-e) in order. Use a disposable two-seat expedition for the [final demo](specs/25-stage-e.md#verification-and-handoff) and collect explicit merge approval for the stack.
+**Remaining evidence.** Measure a populated camp, cross-region frame times, save growth and shared traffic. The [short expedition sample](benchmarks/expedition-stability.md) does not cover these cases. Keep a first-time player's discoveries and accessibility feedback separate from automated results.
 
 ## Verified baseline
 
