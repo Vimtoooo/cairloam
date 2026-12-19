@@ -34,10 +34,15 @@ final class PlayerPack {
     private int lifted=-1, liftedToken, liftedPage;
     private long liftedChest;
 
+    private int quickAction(TripWorld w,int slot) {
+        boolean toChest=Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+        return slot>=0 && slot<FieldBag.SIZE && boxOpen(w) && !toChest ? SharedMining.ROWS : -2;
+    }
+
     void submit(TripWorld w,int i,boolean right) { submit(w,i,right,-1); }
 
     void submit(TripWorld w,int i,boolean right,int shortcut) {
-        if (i==RESULT) { take(w); return; }
+        if (i==RESULT) { take(w,shortcut==-2); return; }
         if (i>=FieldBag.GRID) {
             selected=null;
             java.util.Arrays.fill(grid,0);
@@ -112,7 +117,7 @@ final class PlayerPack {
             submit(w,slot,false,i); return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) submit(w,slot,true);
-        else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? -2 : -1);
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? quickAction(w,slot) : -1);
     }
 
     private SharedMining.Move gesture;
@@ -168,6 +173,7 @@ final class PlayerPack {
         int i=at(w,x,y);
         if (i>=0 && i!=from) submit(w,i,false);
     }
+    boolean bulk;
     TripWorld.Recipe pendingRecipe;
 
     PlayerPack() { this(false); }
@@ -321,7 +327,7 @@ final class PlayerPack {
 
     void craftReply(boolean accepted) {
         feedback = accepted ? crafted(pendingRecipe) : "Craft declined";
-        pendingRecipe = null;
+        pendingRecipe = null; bulk=false;
     }
 
     private boolean supported(TripWorld w,TripWorld.Recipe r) {
@@ -399,12 +405,13 @@ final class PlayerPack {
         for (var r : patterns()) if (available(w,r) && r.matches(layout,edge)) return r;
         return null;
     }
-    private void take(TripWorld w) {
+    private void take(TripWorld w,boolean all) {
         if (browsing(w)) return;
         var r=match(w,bench(w) ? 3 : 2);
         if (r==null || !r.blockedReason(w,w.bag.staged()).isEmpty()) return;
         if (w.bag.amount!=0 && (w.bag.held!=r.output || w.bag.amount+r.amount>FieldBag.LIMIT)) return;
-        if (shared) pendingRecipe=r;
+        if (shared) { pendingRecipe=r; bulk=all; }
+        else if (all) feedback=w.craftAll(container,r,w.bag.staged())?crafted(r):"No room for a batch";
         else if (w.takeResult(container,r,w.bag.staged())) feedback=crafted(r);
     }
 
@@ -503,7 +510,7 @@ final class PlayerPack {
             submit(w,target,false,SharedMining.LOCK); return;
         }
         if (target>=0) {
-            if (target!=RESULT && !right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,-2); return; }
+            if (!right && w.bag.amount==0 && shift()) { drag=-1; submit(w,target,false,quickAction(w,target)); return; }
             long now=System.nanoTime();
             if (furnace(w)==null && !right && !shift() && target<FieldBag.GRID && (target>=FieldBag.SIZE || !w.bag.locked(target))) {
                 if (target==previous && now-liftedAt<=300_000_000L && identity==liftedChest
@@ -616,6 +623,53 @@ final class PlayerPack {
         return r==TripWorld.Recipe.SHARPEN ? "Pick sharpened" : "Made: "+r.title;
     }
 
+    boolean details, journalOpen;
+    void hudKeys(TripWorld w,boolean mapOpen) {
+        if (open || mapOpen) { journalOpen=false; return; }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F3)) details=!details;
+        if (w.version>=TripWorld.CAMP && Gdx.input.isKeyJustPressed(Input.Keys.J)) journalOpen=!journalOpen;
+    }
+
+    private static final String[] HEART={
+        ".###.###.","#+++##++#","#+**++++#","#+*+++++#",".#+++++#.",
+        "..#+++#..","...#+#...","....#...."
+    };
+    private static final String[] FRUIT={
+        "....#.##.","...#o#o#.","..##oo#..",".##+##+#.","#+**++++#",
+        "#+*+++++#","#+++++++#",".#+++++#.","..#####.."
+    };
+
+    private void meter(SpriteBatch b,float left,int value,int total,boolean food) {
+        String[] art=food?FRUIT:HEART;
+        for (int n=0;n<total;n++) {
+            boolean filled=n<value;
+            for (int j=0;j<art.length;j++) for (int i=0;i<art[j].length();i++) {
+                char mark=art[j].charAt(i);
+                if (mark=='.') continue;
+                int rgba=mark=='#'?0x211e28ff:!filled?0x494452ff:mark=='*'?0xffefc7ff:
+                    mark=='o'?0x99c964ff:food?(j<6?0xffbc45ff:0xe47b26ff):(j<4?0xff5462ff:0xc52d49ff);
+                box(b,left+22*n+2*i,52+2*(art.length-1-j),2,2,rgba);
+            }
+        }
+    }
+
+    private void quickJournal(SpriteBatch b,BitmapFont f,StageE s) {
+        float x=width-256,y=height-24;
+        box(b,x-14,y-331,258,346,0x111e22f2);
+        text(b,f,"FIELD JOURNAL        J   Close",x,y,GOLD);
+        for (int path=0;path<3;path++) {
+            y-=27;
+            int done=Integer.bitCount(s.journal&StageE.MASK[path]);
+            text(b,f,StageE.PATHS[path]+"    "+done+" / "+Integer.bitCount(StageE.MASK[path]),x,y,GOLD);
+            for (int i=path*4;i<Math.min(path*4+4,StageE.GOALS.length);i++) {
+                y-=19;
+                boolean earned=(s.journal&(1<<i))!=0;
+                text(b,f,(earned?"[+]  ":"[ ]  ")+StageE.GOALS[i],x,y,earned?ENOUGH:CREAM);
+            }
+        }
+        text(b,f,"Pause for path details",x,y-24,MUTED);
+    }
+
     private void condition(SpriteBatch b,BitmapFont f,TripWorld w,float beltX) {
         int tool=ItemArt.tool(w);
         if (tool==0) return;
@@ -630,8 +684,8 @@ final class PlayerPack {
         if (left>0) box(b,x+4,14,Math.max(1,32f*left/max),4,left*5<=max ? GOLD : ENOUGH);
         String warning=w.conditionWarning();
         if (!warning.isEmpty()) {
-            box(b,beltX-48,74,444,24,INK);
-            text(b,f,warning,beltX-40,92,left==0 ? SHORT : GOLD);
+            box(b,beltX-48,147,444,24,INK);
+            text(b,f,warning,beltX-40,165,left==0 ? SHORT : GOLD);
         }
     }
 
@@ -683,9 +737,13 @@ final class PlayerPack {
             for (int i=0;i<FieldBag.QUICK;i++)
                 slot(b,f,x+i*STEP,10,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
-            text(b,f,held,x,67,CREAM);
+            meter(b,x+2,w.health,TripWorld.MAX_HEALTH,false);
+            if (w.version>=TripWorld.WATERWAYS)
+                meter(b,x+FieldBag.QUICK*STEP-TripWorld.FULL*22,w.food,TripWorld.FULL,true);
+            text(b,f,held,x,90,CREAM);
+            if (journalOpen) quickJournal(b,f,w.stage);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-                text(b,f,w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+240,67,MUTED);
+                text(b,f,w.version>=TripWorld.CAMP?"E  Pack   M  Map   J  Journal":w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+176,90,MUTED);
             condition(b,f,w,x);
             if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w),x,133,SHORT);
             if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,108,GOLD);
@@ -743,7 +801,7 @@ final class PlayerPack {
                     slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,token!=contents[i]);
                 }
                 text(b,f,"Click to lift or place",x+202,y+296,CREAM);
-                text(b,f,"Right-click for half or place one",x+202,y+274,MUTED);
+                text(b,f,"Ctrl + Shift-click to store",x+202,y+274,MUTED);
                 box(b,x+387,y+184,168,26,INK);
                 text(b,f,"Deposit Matching",x+400,y+203,canDeposit(w) ? GOLD : MUTED);
                 if (depositBefore>=0 && move==null) {
@@ -828,7 +886,7 @@ final class PlayerPack {
                 box(b,x+234,y+18,141,28,favoritesOnly ? GOLD : INK);
                 text(b,f,favoritesOnly ? "Favorites only" : "Show favorites",x+244,y+39,favoritesOnly ? INK : GOLD);
                 if (manual) text(b,f,"Return ingredients",x+234,y+69,GOLD);
-                else if (ready) text(b,f,"Click result to take",x+234,y+88,GOLD);
+                else if (ready) text(b,f,"Shift-click to craft all",x+234,y+88,GOLD);
                 String hint=guide ? "U  Follow an ingredient or product"
                     : !feedback.isEmpty() ? feedback : w.bag.amount==0 ? "Shift-click moves   1-9 swaps   U uses"
                     : gesture==null ? "Drag to split   Right-drag for singles" : "Esc cancels distribution";

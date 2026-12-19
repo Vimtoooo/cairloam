@@ -158,6 +158,7 @@ class SharedDesktop extends ApplicationAdapter {
             if (station != null) {
                 out.writeInt(station.x()); out.writeInt(station.y()); out.writeInt(station.z());
             }
+            out.writeByte((pack.bulk?2:0) | (world.bag.staged()?1:0));
             for (int kind : pack.pattern(world)) out.writeByte(kind);
         } else if (swap) {
             out.writeByte(255); pack.move.write(out); pack.move=null;
@@ -244,6 +245,7 @@ class SharedDesktop extends ApplicationAdapter {
     private int pressed(int key, int mask) { return Gdx.input.isKeyPressed(key) ? mask : 0; }
 
     private void input() {
+        pack.hudKeys(world,map.open);
         if (disconnected != null) return;
         if (!pack.open && map.input(world,true)) {
             command=map.pending;
@@ -368,20 +370,22 @@ class SharedDesktop extends ApplicationAdapter {
         hud.setProjectionMatrix(projection);
         hud.begin();
         if (peerPresent && disconnected==null) peer.label(camera,this,hud,font);
-        int top = Gdx.graphics.getHeight();
-        if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
-            + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel()+world.regionLabel(),14,top-14);
-        String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
-            +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
-        String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
-            ? ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)+"     |     " : "";
-        if (!peer.covers(top-38)) font.draw(hud,position+partner,14,top-38);
-        if ((!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) && !peer.covers(top-62))
-            font.draw(hud,routeHint(),14,top-62);
-        String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Hold left to mine   Right place/use   1-9 belt   Esc pause"
-            : "Click to control this miner";
-        if (disconnected!=null || (prefs.enabled(PlayerSettings.Option.REMINDERS) && !peer.covers(top-86))) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
-        if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,top-110);
+        if (pack.details || disconnected!=null) {
+            int top = Gdx.graphics.getHeight();
+            if (!peer.covers(top-14)) font.draw(hud,"Player " + (player==1 ? "A" : "B") + "   |   Health " + world.health
+                + "   |   " + world.toolName() + "   |   Seed " + world.seed + "   |   " + world.clockLabel()+world.regionLabel(),14,top-14);
+            String partner = peerPresent ? "Partner "+destination(TripWorld.floor(peerX),TripWorld.floor(peerZ))
+                +"  ("+Math.round(Math.hypot(peerX-world.x,peerZ-world.z))+" blocks, "+peerAmber+" amber)" : "Partner offline";
+            String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
+                ? ExpeditionGuide.bearing(yaw)+"   X "+TripWorld.floor(world.x)+"  Y "+TripWorld.floor(world.y)+"  Z "+TripWorld.floor(world.z)+"     |     " : "";
+            if (!peer.covers(top-38)) font.draw(hud,position+partner,14,top-38);
+            if ((!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) && !peer.covers(top-62))
+                font.draw(hud,routeHint(),14,top-62);
+            String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Hold left to mine   Right place/use   1-9 belt   Esc pause"
+                : "Click to control this miner";
+            if (disconnected!=null || (prefs.enabled(PlayerSettings.Option.REMINDERS) && !peer.covers(top-86))) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
+            if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,top-110);
+        }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
             font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);

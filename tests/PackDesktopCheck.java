@@ -32,7 +32,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
         Input original = Gdx.input;
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
-                case "isKeyJustPressed", "isKeyPressed" -> args[0].equals(key);
+                case "isKeyJustPressed" -> args[0].equals(key);
+                case "isKeyPressed" -> args[0].equals(key) || frame==89 && args[0].equals(Input.Keys.CONTROL_LEFT);
                 case "isButtonPressed" -> (game.pack==null || !game.pack.open) ? args[0].equals(button)
                     : ((frame>=62 && frame<=64 || frame>=81 && frame<=83) && args[0].equals(Input.Buttons.LEFT)
                     || frame>=67 && frame<=69 && args[0].equals(Input.Buttons.RIGHT));
@@ -162,6 +163,22 @@ public class PackDesktopCheck extends ApplicationAdapter {
             return;
         }
         switch (frame) {
+            case 0 -> {
+                check(!game.pack.details && !game.pack.journalOpen,"HUD defaults");
+                w.health=2; w.food=3;
+                renderAction(); capture("vitals.png");
+                key=Input.Keys.F3; renderAction();
+                check(game.pack.details,"Details key");
+                renderAction();
+                check(!game.pack.details,"Hide details");
+                key=Input.Keys.J; renderAction();
+                check(game.pack.journalOpen,"Journal key");
+                capture("journal.png");
+                renderAction();
+                check(!game.pack.journalOpen,"Close journal");
+                w.health=TripWorld.MAX_HEALTH; w.food=TripWorld.FULL;
+                key=-1;
+            }
             case 1,14 -> key=Input.Keys.E;
             case 2 -> pattern(TripWorld.Recipe.MASON);
             case 3,5,16,22,29,31 -> output();
@@ -234,6 +251,23 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 81 -> click(245,218);
             case 82 -> { click(284,218); button=-1; }
             case 83 -> key=Input.Keys.ESCAPE;
+            case 84 -> {
+                game.pack.resetPattern(); game.pack.container=null;
+                w.bag.copyFrom(new FieldBag());
+                w.bag.cells[0]=TripWorld.AMBER*256+7; w.bag.cells[1]=TripWorld.AMBER*256+5;
+                key=Input.Keys.SHIFT_LEFT; click(366,203);
+            }
+            case 85 -> { key=Input.Keys.SHIFT_RIGHT; click(30,218); }
+            case 86 -> {
+                var box=new TripWorld.Cell(TripWorld.floor(w.x)+2,TripWorld.floor(w.y),TripWorld.floor(w.z));
+                w.setTile(box,TripWorld.BOX); w.boxes.put(box,new int[TripWorld.BLOCK_NAMES.length]);
+                game.pack.container=box; game.pack.resetPattern();
+                w.bag.cells[0]=0;
+            }
+            case 87 -> { key=Input.Keys.SHIFT_LEFT; click(30,34); }
+            case 88 -> { key=Input.Keys.SHIFT_LEFT; click(30,164); }
+            case 89 -> { key=Input.Keys.SHIFT_LEFT; click(30,34); }
+            case 90 -> { key=Input.Keys.SHIFT_LEFT; click(30,285); }
             case 59 -> key=Input.Keys.ESCAPE;
             case 60 -> {
                 w.bag.copyFrom(new FieldBag());
@@ -347,6 +381,19 @@ public class PackDesktopCheck extends ApplicationAdapter {
             }
             case 83 -> {
                 check(game.pack.open && !w.bag.staged() && w.bag.amount==4,"Escape committed or recovered preview");
+            }
+            case 84 -> check(w.bag.amount==0 && w.bag.cells[0]==514 && w.bag.cells[1]==0 &&
+                w.bag.token(9)==TripWorld.MASONRY*256+5,"Shift result");
+            case 85 -> check(w.bag.quantity[0]==5 && w.bag.kind[9]==0,"Shift to belt");
+            case 87 -> check(w.bag.quantity[9]==5 && w.bag.kind[0]==0,"Chest open to reserve");
+            case 88 -> {
+                check(w.bag.quantity[0]==5 && w.bag.kind[9]==0,"Chest open to belt");
+            }
+            case 89 -> check(w.bag.count(TripWorld.MASONRY)==0 &&
+                w.chest(game.pack.container).totals[TripWorld.MASONRY]==5,"Direct chest deposit");
+            case 90 -> {
+                check(w.bag.count(TripWorld.MASONRY)==5 &&
+                    w.chest(game.pack.container).totals[TripWorld.MASONRY]==0,"Direct chest retrieval");
                 Gdx.app.exit();
             }
         }

@@ -160,12 +160,15 @@ final class FieldBag {
         return -1;
     }
 
-    int add(int material, int amount) {
+    int add(int material, int amount) { return addFrom(material,amount,0); }
+
+    int addFrom(int material,int amount,int start) {
         if (material <= 0 || material >= TripWorld.BLOCK_NAMES.length || amount < 0)
             throw new IllegalArgumentException("Invalid material stack");
         int left = amount;
         for (int pass=0; pass<2; pass++) {
-            for (int i=0; i<SIZE && left>0; i++) {
+            for (int n=0; n<SIZE && left>0; n++) {
+                int i=(start+n)%SIZE;
                 if (kind[i] != (pass==0 ? material : 0)) continue;
                 int moved = Math.min(left,LIMIT-quantity[i]);
                 kind[i]=material; quantity[i]+=moved; left-=moved;

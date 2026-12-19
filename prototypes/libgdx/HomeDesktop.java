@@ -456,6 +456,9 @@ class HomeDesktop extends ApplicationAdapter {
             page="guide";
             menu.page("Controls guide",this::returnToMenu);
             menu.note("WASD   Move     Mouse   Look");
+            menu.note("F3   Toggle details     J   Field journal");
+            menu.note("Shift-click result   Craft all that fit");
+            menu.note("Ctrl + Shift-click   Store in chest");
             menu.note("Left Ctrl   Sprint     Shift   Crouch or dive");
             menu.note("Space   Jump, surface or climb out");
             menu.note("Hold left mouse to mine. Release or aim away to cancel.");

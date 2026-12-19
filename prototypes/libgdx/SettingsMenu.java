@@ -43,6 +43,10 @@ final class SettingsMenu {
 
     private void category(PlayerSettings.Group group) {
         menu.page(group.label,this::categories);
+        if (group==PlayerSettings.Group.INTERFACE) {
+            menu.note("F3   Toggle corner details during play");
+            menu.note("J   Field journal    /    Pause for path details");
+        }
         if (!warning.isEmpty()) menu.note(warning);
         var status=new com.badlogic.gdx.scenes.scene2d.ui.Label("",menu.skin);
         for (var option:PlayerSettings.Option.values()) {

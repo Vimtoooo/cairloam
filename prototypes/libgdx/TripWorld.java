@@ -957,6 +957,41 @@ final class TripWorld {
         return true;
     }
 
+    // One intent, one recipe and one source. Only commit complete yields.
+    boolean craftAll(Cell station,Recipe recipe,boolean manual) {
+        if (bag.amount!=0 || manual!=bag.staged()) return false;
+        if (recipe.output==0) return takeResult(station,recipe,manual);
+        int at=station==null?0:tile(station),edge=station==null?2:3;
+        if (station!=null && at!=BENCH && at!=CAMPFIRE || recipe.cooking()!=(at==CAMPFIRE)
+                || recipe.bench && station==null || !recipe.blockedReason(this,true).isEmpty()) return false;
+        int limit=manual?FieldBag.LIMIT:FieldBag.SIZE*FieldBag.LIMIT;
+        if (!manual) for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0)
+            limit=Math.min(limit,bag.count(k)/recipe.cost[k]);
+        var trial=new FieldBag();
+        boolean made=false;
+        for (int n=0;n<limit;n++) {
+            trial.copyFrom(bag);
+            if (manual) {
+                if (!recipe.matches(trial.pattern(edge),edge)) break;
+                debitCells(trial,edge);
+            } else {
+                for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) trial.take(k,recipe.cost[k],hand);
+            }
+            if (trial.addFrom(recipe.output,recipe.amount,FieldBag.QUICK)!=recipe.amount) break;
+            bag.copyFrom(trial);
+            made=true;
+        }
+        if (made) { finishRecipe(recipe); selectSlot(hand); }
+        return made;
+    }
+
+    private static void debitCells(FieldBag pack,int edge) {
+        for (int i=0;i<edge*edge;i++) {
+            int token=pack.cells[i];
+            if (token!=0) pack.cells[i]=(token&255)==1 ? 0 : token-1;
+        }
+    }
+
     // Validate the station and real cell contents before debiting either source.
     boolean takeResult(Cell station,Recipe recipe,boolean manual) {
         int at=station==null ? 0 : tile(station);
@@ -967,10 +1002,7 @@ final class TripWorld {
         if (bag.amount>0 && (bag.held!=recipe.output || bag.amount+recipe.amount>FieldBag.LIMIT)) return false;
         if (manual) {
             if (!recipe.matches(bag.pattern(edge),edge)) return false;
-            for (int i=0;i<edge*edge;i++) {
-                int token=bag.cells[i];
-                if (token!=0) bag.cells[i]=(token&255)==1 ? 0 : token-1;
-            }
+            debitCells(bag,edge);
         } else {
             for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) bag.take(k,recipe.cost[k],hand);
         }

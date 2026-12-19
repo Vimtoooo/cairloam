@@ -220,6 +220,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     void play() {
+        pack.hudKeys(world,map.open);
         if (!pack.open && map.input(world,false)) {
             dig.cancel();
             accumulator=0;
@@ -362,17 +363,19 @@ public final class TripDesktop extends ApplicationAdapter {
     private void drawStatus() {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
-        String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
-            : "Mine the two amber blocks near x = 0, craft once, then place the block.";
-        if (!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
-        String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
-            ? (exploration?ExpeditionGuide.bearing(yaw)+"   ":"")+"x "+TripWorld.floor(world.x)+"   y "+TripWorld.floor(world.y)+"   z "+TripWorld.floor(world.z)+"   " : "";
-        font.draw(hud,position+"Milestone "+world.milestone+"     "+message,14,Gdx.graphics.getHeight()-35);
-        if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Hold left to mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
-        if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
-            + (world.graceTicks > 0 ? "   Recovering" : ""),
-            14,Gdx.graphics.getHeight()-58);
-        if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,Gdx.graphics.getHeight()-104);
+        if (pack.details) {
+            String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
+                : "Mine the two amber blocks near x = 0, craft once, then place the block.";
+            if (!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
+            String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
+                ? (exploration?ExpeditionGuide.bearing(yaw)+"   ":"")+"x "+TripWorld.floor(world.x)+"   y "+TripWorld.floor(world.y)+"   z "+TripWorld.floor(world.z)+"   " : "";
+            font.draw(hud,position+"Milestone "+world.milestone+"     "+message,14,Gdx.graphics.getHeight()-35);
+            if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Hold left to mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
+            if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
+                + (world.graceTicks > 0 ? "   Recovering" : ""),
+                14,Gdx.graphics.getHeight()-58);
+            if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,Gdx.graphics.getHeight()-104);
+        }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
             font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);

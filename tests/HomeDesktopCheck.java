@@ -48,6 +48,7 @@ public class HomeDesktopCheck extends HomeDesktop {
             a.x=-1.5; b.x=.5; a.z=b.z=-.5; a.y=b.y=7;
             b.pick=true;
             b.pickWear=64;
+            b.bag.add(TripWorld.WOOD,20);
             b.bag.add(TripWorld.SHALE,2);
             b.bag.add(TripWorld.RAW_MEAT,1);
             b.food=2;
@@ -71,6 +72,12 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.pitch=Math.atan2(-1.1,2);
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(shared.pack.open,"Bench not reachable");
+        shared.pack.preview(w,shared.pack.output(TripWorld.PLANKS));
+        shared.pack.submit(w,80,false,-2);
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.bag.count(TripWorld.WOOD)==0 && w.bag.amount==0 &&
+            w.bag.token(9)==TripWorld.PLANKS*256+32 && w.bag.token(10)==TripWorld.PLANKS*256+8,
+            "Host batch did not split 40 planks");
         shared.pack.preview(w,TripWorld.Recipe.SHARPEN);
         clickBench(400,184);
         TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.SHARPEN,"Missing sharpening pattern");
