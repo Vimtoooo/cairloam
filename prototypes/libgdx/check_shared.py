@@ -617,9 +617,10 @@ def main():
         javac = args.jdk / "bin/javac" if args.jdk else "javac"
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
-                        tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
+                        tests / "StageFCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
+        subprocess.run([java, "-cp", runtime, "StageFCheck", folder], check=True)
         subprocess.run([java, "-cp", runtime, "StageECheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageCCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageBCheck"], check=True)

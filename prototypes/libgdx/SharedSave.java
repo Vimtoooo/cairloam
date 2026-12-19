@@ -7,6 +7,7 @@ import java.util.function.IntConsumer;
 /** One versioned commit contains both fixed seats and their common ordered edit history. */
 final class SharedSave implements AutoCloseable {
     private static final int MINING_ONLY = 0x434D3501, TYPED_EDITS = 0x434D3502, STORAGE = 0x434D3503, TOOLS = 0x434D3504, STRATA = 0x434D3505, CLOCK = 0x434D3506, LIGHT = 0x434D3507, ORES = 0x434D3508, FOOD = 0x434D3509, WEAR = 0x434D350A, PACK = 0x434D350B, POINTER = 0x434D350C, CHESTS = 0x434D350D, GRID = 0x434D350E, LOCKS = 0x434D350F, CAMP=0x434D3510;
+    private static final int RECOVERY=0x434D3511, CAMP_RECOVERY=0x434D3512;
     private final Path path;
     private final FileChannel lock;
     private final IntConsumer beforePublish;
@@ -36,7 +37,8 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(players[0].hasRules() ? CAMP : LOCKS);
+            out.writeInt(players[0].version<TripWorld.WATERWAYS ? (players[0].hasRules()?CAMP:LOCKS)
+                : (players[0].hasRules()?CAMP_RECOVERY:RECOVERY));
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
             if (players[0].hasRules()) players[0].rules().write(out);
@@ -59,7 +61,7 @@ final class SharedSave implements AutoCloseable {
             for (var edit : changes) edit.write(out,true);
             players[0].writeStacks(out,players[0].boxes);
             players[0].writeChests(out);
-            if (players[0].version>=TripWorld.WATERWAYS) for (var w:players) w.writeFood(out);
+            if (players[0].version>=TripWorld.WATERWAYS) for (var w:players) { w.writeFood(out); out.writeShort(w.recoveryTicks); }
             if (players[0].version>=TripWorld.HOMESTEAD) players[0].meadow.write(out);
             if (players[0].version>=TripWorld.EXPANSION) { players[0].pieces.write(out); players[0].runoff.write(out); players[0].storm.write(out);
                 for (var seat:players) seat.survey.write(out); }
@@ -83,9 +85,10 @@ final class SharedSave implements AutoCloseable {
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
-            boolean withRules=format==CAMP;
+            boolean recovery=format==RECOVERY || format==CAMP_RECOVERY;
+            boolean withRules=format==CAMP || format==CAMP_RECOVERY;
             for (var seat:players) seat.managedRules=withRules || path.endsWith("world.save");
-            boolean locks=format==CAMP || format==LOCKS, grid=locks || format==GRID, ordered=grid || format==CHESTS, pointer=ordered || format==POINTER, wide=pointer || format==PACK, hasWear=wide || format==WEAR;
+            boolean locks=recovery || format==CAMP || format==LOCKS, grid=locks || format==GRID, ordered=grid || format==CHESTS, pointer=ordered || format==POINTER, wide=pointer || format==PACK, hasWear=wide || format==WEAR;
             if (hasWear) format=world.version>=TripWorld.WATERWAYS ? FOOD : world.version>=TripWorld.ORES ? ORES : LIGHT;
             if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA && format != CLOCK && format != LIGHT && format != ORES && format != FOOD) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
@@ -129,7 +132,10 @@ final class SharedSave implements AutoCloseable {
                 world.readStacks(in,world.boxes,TripWorld.BOX,format >= LIGHT ? limit : format >= STRATA ? TripWorld.STONE : TripWorld.TRAIL_MARKER);
             if (ordered) world.readChests(in);
             if (!world.completeStorage()) throw new IOException("Missing shared box contents");
-            if (format>=FOOD) for (var w:players) w.readFood(in);
+            if (format>=FOOD) for (var w:players) {
+                w.readFood(in);
+                if (recovery) w.readRecovery(in); else w.recoveryTicks=0;
+            }
             if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
             if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
                 for (var seat:players) seat.survey.read(in,seat); }
