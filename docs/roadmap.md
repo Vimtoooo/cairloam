@@ -54,7 +54,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage F proposal
 
-Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. PRs #110 through #112 merged in order at `7c1fc51`. F43 through F46 remain proposals.
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. PRs #110 through #112 merged in order at `7c1fc51`. The owner approved [F43 through F46](specs/29-trail-and-restoration.md) on 2026-12-19 in four PRs.
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
@@ -82,7 +82,7 @@ Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD 
 
 | Order | Player outcome | First acceptance check |
 |---|---|---|
-| F43 · Homeward compass | Point a crafted compass at a bound bed, a chosen discovered pin or a private death cache. Keep coordinates optional. | F43-AC1. Cross a region boundary and return without F3. Break the bed or empty the cache and clear the stale target. Only explicit pin sharing can reveal another seat's marker. |
+| F43 (draft) · Homeward compass | Point a crafted compass at a bound bed, a chosen discovered pin or a private death cache. Keep coordinates optional. | F43-AC1. Cross a region boundary and return without F3. Break the bed or empty the cache and clear the stale target. Only explicit pin sharing can reveal another seat's marker. |
 | F44 · Trail equipment | Place recoverable rope ladders down cliff faces and across cistern entrances. Give Windscar and underground trips a safer route back. | F44-AC1. Climb a rope across a chunk edge, reconnect midway and recover each segment once. Reject missing anchors and removal beneath another climber. |
 | F45 · Active defense | Add a timed shield guard with visible recovery and a short shove to escape a rush. Keep lighting and avoidance useful. | F45-AC1. Block a warned frontal rush, miss a late block and verify a single durability debit. A guard must never prevent hunger or storm damage. |
 | F46 · Landmark restoration | Repair a ridge observatory using a glazed tile, a cobalt bar and glass. Completing it reveals bearings between already discovered sites and adds an original camp decoration. | F46-AC1. Interrupt the last repair and reconnect B first. Publish one repair and one reward, preserve private surveys and keep pre-existing structures and player edits intact. |

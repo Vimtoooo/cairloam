@@ -493,9 +493,27 @@ class HomeDesktop extends ApplicationAdapter {
         menu.button("Back",this::returnToMenu);
     }
 
+    private void compass() {
+        var w=solo!=null?solo.world:shared.world;
+        var dial=(solo!=null?solo.pack:shared.pack).compass;
+        menu.page("Compass",this::returnToMenu);
+        menu.note("Hold the compass with details off. Gold points toward your target.");
+        if (w.stage.home!=0 && w.stage.land.beds.containsValue(w.stage.home))
+            menu.button("Bound bed",()->{ dial.bed(); returnToMenu(); });
+        for (var pin:w.survey.pins.values())
+            menu.button("Pin   "+pin.name(),()->{ dial.pin(pin.id()); returnToMenu(); });
+        for (var c:w.stage.graves.keySet()) {
+            long meters=Math.round(Math.hypot(c.x()+.5-w.x,c.z()+.5-w.z));
+            menu.button("Recovery   "+meters+" m",()->{ dial.cache(c); returnToMenu(); });
+        }
+        menu.button("Clear target",()->{ dial.clear(); returnToMenu(); });
+        menu.button("Back",this::returnToMenu);
+    }
+
     private void pauseTools() {
         if ((solo!=null ? solo.world : shared.world).version>=TripWorld.CAMP) {
             menu.button("Field journal",this::journal,34);
+            if ((solo!=null?solo.world:shared.world).bag.count(TripWorld.COMPASS)>0) menu.button("Compass",this::compass,34);
             menu.button("Camp supplies",()->supplies("",0),34);
         }
         if ((solo!=null ? solo.world : shared.world).hasRules())
