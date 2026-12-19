@@ -28,6 +28,11 @@ final class ItemArt {
     };
 
     static int toolPixel(int k,int x,int y) {
+        if (k==-10) {
+            int d=Math.abs(2*x-15);
+            if (y<1 || y>14 || d>Math.min(11,2*y+1)) return 0;
+            return d>=Math.min(11,2*y+1)-1 || y==14 || d<=1?0xfbb572ff:0x48738bff;
+        }
         if (k<=-7) {
             int d=Math.abs(2*x-15);
             boolean metal=switch(k) {

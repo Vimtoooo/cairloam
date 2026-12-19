@@ -230,7 +230,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.readHit(in,live);
         world.managedRules=in.readBoolean();
         if (world.managedRules) {
-            world.stage.land.read(in,world); world.stage.read(in,world);
+            world.stage.land.read(in,world); world.stage.read(in,world); world.readGuard(in);
             world.stage.notice=in.readUTF(); world.stage.resting=in.readBoolean();
             world.stage.land.online=in.readUnsignedByte();
             world.stage.land.ready.clear();
@@ -300,6 +300,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (captured && !click && !rightClick && prefs.keys.tap(Bind.PICK)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
         if (captured && world.version>=TripWorld.CAMP && prefs.keys.tap(Bind.TOOL)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.TOOL);
+        if (captured && prefs.keys.tap(Bind.GUARD)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.GUARD);
         if (captured && prefs.keys.tap(Bind.COLLECT)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.RECOVER);
         boolean hunt=captured && prefs.keys.tap(Bind.HUNT);
         boolean eat=captured && prefs.keys.tap(Bind.EAT);

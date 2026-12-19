@@ -15,7 +15,7 @@ final class PlayerPack {
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff, 0xbf8664ff, 0x526075ff, 0x4bb8acff, 0x80af39ff, 0xb26654ff, 0x4cbb34ff, 0xdf5c41ff, 0xf1bd57ff, 0xcb9353ff, 0x976037ff, 0xa96f42ff, 0x86523dff,0xe7ae59ff,0xd5ad72ff};
     final Texture pixel;
-    private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6),ItemArt.texture(-7),ItemArt.texture(-8),ItemArt.texture(-9)};
+    private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6),ItemArt.texture(-7),ItemArt.texture(-8),ItemArt.texture(-9),ItemArt.texture(-10)};
     private final Texture[] icons = new Texture[MATERIAL.length];
     private final Matrix4 projection = new Matrix4();
     private final Color tint = new Color();
@@ -408,6 +408,7 @@ final class PlayerPack {
         if (TripWorld.Recipe.armor.contains(r)) return -7-TripWorld.Recipe.armor.indexOf(r);
         if (r==TripWorld.Recipe.DEEP) return -4;
         if (r==TripWorld.Recipe.AXE || r==TripWorld.Recipe.MEND) return -5;
+        if (r==TripWorld.Recipe.SHIELD) return -10;
         if (r==TripWorld.Recipe.SPADE) return -6;
         if (r.output!=0) return r.output;
         if (r==TripWorld.Recipe.CHISEL || r==TripWorld.Recipe.REPAIR) return ItemArt.CHISEL;
@@ -914,6 +915,13 @@ final class PlayerPack {
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
                 text(b,f,prefs.keys.name(Bind.PACK)+" Pack"+(w.version>=TripWorld.EXPANSION?"   "+prefs.keys.name(Bind.MAP)+" Map":"")+(w.version>=TripWorld.CAMP?"   "+prefs.keys.name(Bind.JOURNAL)+" Journal":""),x+176,labelY,MUTED);
             condition(b,f,w,x);
+            if (w.shield>0 || w.cooldown>0) {
+                float left=x+404;
+                box(b,left,10,108,40,INK);
+                text(b,f,prefs.keys.name(Bind.GUARD)+"  "+(w.guardTicks>0?"Raised":w.shield==0?"Broken":"Guard "+w.shield),left+5,43,GOLD);
+                box(b,left+5,15,98,5,SLOT);
+                box(b,left+5,15,98*(72-w.cooldown)/72f,5,w.cooldown>0?GOLD:ENOUGH);
+            }
             if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w,prefs.keys.name(Bind.COLLECT)),x,133,SHORT);
             if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,labelY+18,GOLD);
             else if (!w.stage.notice.isEmpty() && (!w.stage.notice.startsWith("Journal") || prefs.enabled(PlayerSettings.Option.JOURNAL))) text(b,f,w.stage.notice,x,labelY+18,CREAM);

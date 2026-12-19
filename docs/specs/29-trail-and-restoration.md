@@ -9,3 +9,7 @@ The owner approved four ordered drafts on 2026-12-19. See the [roadmap](../roadm
 ## F44 Trail equipment
 
 **F44-AC1.** Craft three rungs, attach beside a solid wall and right-click the lowest rung with another to extend. Jump climbs, crouch descends and idle holds. Remove bottom first. TrailCheck passed placement across x15 to x16, missing support, blocked anchor removal, a shared mid-climb reload, occupancy and exactly-once recovery. Try two live climbers at a cistern during review.
+
+## F45 Active defense
+
+**F45-AC1.** Craft an alder shield. Tap Guard (V by default) facing the rush within 18 ticks of contact. A successful block shoves the attacker away and spends one of eight uses. The bar refills over 72 ticks from activation. TrailCheck passed a warned Stoneback contact, cooldown reload, late, early and rear misses, hunger and lightning. Rules saves advance to 22 and shared 0x434D3513 for food-enabled worlds. Try the timing at different frame rates.
