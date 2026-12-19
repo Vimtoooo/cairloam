@@ -154,6 +154,9 @@ final class StageECheck {
             check(WorldLibrary.rules(hostPath).equals(custom.next()),"Shared custom settings");
             new SharedMining(storage,41027);
         }
+        Files.deleteIfExists(hostPath);
+        Files.deleteIfExists(hostPath.resolveSibling("shared.save.lock"));
+        Files.delete(hostPath.getParent());
         for (int preset=0;preset<4;preset++) {
             var rules=WorldRules.defaults(preset,0);
             check(rules.keep()==(preset<2) && rules.roaming()==(preset==3) && rules.local()==new int[]{0,1,3,3}[preset]
@@ -193,6 +196,55 @@ final class StageECheck {
         lift.furnace(a,spot); lift.furnace(b,spot);
         check(a.bag.held==TripWorld.TILE && b.bag.amount==0 && a.stage.journal==2 && b.stage.journal==0,
             "Furnace claimed twice");
+        sharedCamp(room,spot);
         System.out.println("Stage E passed");
+    }
+
+    private static void sharedCamp(TripWorld camp,TripWorld.Cell cabinet) throws Exception {
+        var guest=world();
+        guest.stage.land=camp.stage.land;
+        guest.bag.add(TripWorld.PLANKS,4);
+        guest.health=1; guest.damage();
+        guest.stage.credit(8);
+        var kilnCell=new TripWorld.Cell(13,camp.standingY(13,0),0);
+        camp.bag.add(TripWorld.FURNACE,1);
+        check(camp.place(kilnCell,TripWorld.FURNACE),"Place shared furnace");
+        var job=camp.stage.land.furnaces.get(kilnCell);
+        job.slots[0]=TripWorld.CLAY*256+1;
+        job.slots[1]=TripWorld.PLANKS*256+1;
+        job.tick();
+        var path=Files.createTempDirectory("stage-e-camp").resolve("world.save");
+        var changes=java.util.List.of(new SharedEdit(cabinet,TripWorld.CABINET),new SharedEdit(kilnCell,TripWorld.FURNACE));
+        try (var storage=new SharedSave(path,n->{})) {
+            storage.commit(new TripWorld[]{camp,guest},new int[2],changes);
+        }
+        try (var interrupted=new SharedSave(path,n->{ throw new IllegalStateException("Interrupted"); })) {
+            camp.stage.land.labels.put(cabinet,"Unpublished");
+            try {
+                interrupted.commit(new TripWorld[]{camp,guest},new int[2],changes);
+                throw new AssertionError("Checkpoint published");
+            } catch (IllegalStateException expected) { check("Interrupted".equals(expected.getMessage()),"Checkpoint failure"); }
+        }
+        var entry=new WorldLibrary.Entry(path,"Terrace",41027,true,0);
+        try (var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                second.prepare(); first.prepare();
+                host.session.applyRules(WorldRules.defaults(3,0).cycle(0));
+                for (var client:java.util.List.of(second,first)) {
+                    client.exchange(0,SharedDesktop.Interaction.LOOK);
+                    var w=client.world;
+                    check("Seed bank".equals(w.stage.land.labels.get(cabinet)),"Unpublished label leaked");
+                    check(w.rules().keep() && w.rules().roaming() && w.rules().revision()==1,"Rule broadcast");
+                    check(w.stage.land.furnaces.get(kilnCell).product==TripWorld.TILE,"Lost furnace job");
+                }
+                check(first.world.stage.complete(0) && first.world.stage.graves.isEmpty(),"Host privacy");
+                check(!second.world.stage.complete(0) && second.world.stage.graves.size()==1,"Guest privacy");
+            } finally { first.closeSocket(); second.closeSocket(); }
+        }
+        Files.deleteIfExists(path);
+        Files.deleteIfExists(path.resolveSibling("world.save.lock"));
+        Files.delete(path.getParent());
     }
 }

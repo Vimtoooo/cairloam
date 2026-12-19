@@ -136,6 +136,8 @@ The owner corrected Standard on 2026-12-17. Keep Inventory is off and local thre
 - F35 uses facing at placement and a support check for shelves. Fire marsh clay into glazed tiles. Press R in a cabinet, type up to 18 printable ASCII characters and press Enter to label it. Esc cancels. Storage uses the existing chest pages. The focused check reopens a labeled cabinet and rejects mining it while full.
 - F36 opens from Pause. Confirmed actions, nearby wildlife and discoveries grant personal credit. The furnace award goes to the collector. Completing paths adds marks to the owner's map pins. Journal alerts can be muted in Interface settings. The focused check verifies independent progress, repeated awards and reopening a completed path.
 
+The shared camp fixture interrupts publication, reconnects seat B first and checks the committed cabinet label, active furnace job, host rule change and private journal and cache state on both clients.
+
 The published drafts evolve together. Test with matching final desktop builds and disposable worlds. The test suite covers components and selected combined scenarios. A full two-seat Stage E trip, large populated camps, long-running network traffic, accessibility and first-time player observations remain open. See the [implementation notes](../adr/0010-stage-e-state.md#draft-implementation) for differences from the proposal.
 
 ## Verification and handoff
