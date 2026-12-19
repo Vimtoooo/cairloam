@@ -1,6 +1,6 @@
 # Current state
 
-**Current work on 2026-12-19.** Owner approved [F43 through F46](specs/29-trail-and-restoration.md) as separate PRs. Drafts through F44 use matching protocol 13 builds. Next implement active defense. Human playtesting remains open.
+**Current work on 2026-12-19.** Owner approved [F43 through F46](specs/29-trail-and-restoration.md) as separate PRs. Drafts through F45 use matching protocol 14 builds. Next implement landmark restoration. Human playtesting remains open.
 
 **Merged on 2026-12-19.** PR #113 merged at `6a5f59b`. Its tree matched `1a502e0` and 57 documents passed checks.
 

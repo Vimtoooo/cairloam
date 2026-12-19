@@ -626,6 +626,8 @@ final class TripWorld {
         } else {
             y = nextY;
         }
+        if (guardTicks>0) guardTicks--;
+        if (cooldown>0) cooldown--;
         if (version >= 2) tickEncounters();
         hungerTick();
         recoveryTick();
@@ -728,6 +730,35 @@ final class TripWorld {
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             creatureHit();
         }
+    }
+
+    int shield,guardTicks,cooldown;
+    double guardYaw;
+    void raiseGuard(double yaw) {
+        if (version<CAMP || shield==0 || cooldown!=0 || stage.resting) return;
+        guardYaw=yaw;
+        guardTicks=18;
+        cooldown=72;
+    }
+    boolean deflect(String source,double sx,double sz) {
+        double angle=Math.atan2(sz-z,sx-x);
+        if (guardTicks==0 || Math.cos(angle-guardYaw)<.5) {
+            creatureHit(source,sx,sz);
+            return false;
+        }
+        guardTicks=0;
+        shield--;
+        recordHit(source,(float)angle,true);
+        stage.notice=shield==0?"Shield broken":"Rush deflected";
+        return true;
+    }
+    void writeGuard(DataOutput out) throws IOException {
+        out.writeByte(shield); out.writeByte(guardTicks); out.writeByte(cooldown); out.writeDouble(guardYaw);
+    }
+    void readGuard(DataInput in) throws IOException {
+        shield=in.readUnsignedByte(); guardTicks=in.readUnsignedByte(); cooldown=in.readUnsignedByte(); guardYaw=in.readDouble();
+        if (shield>8 || guardTicks>18 || cooldown>72 || !Double.isFinite(guardYaw) ||
+                guardTicks>0 && (shield==0 || cooldown!=guardTicks+54)) throw new IOException("Invalid shield");
     }
 
     void creatureHit() { creatureHit("Grazer",grazerX(),GRAZER_Z); }
@@ -833,6 +864,8 @@ final class TripWorld {
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
+        static final Recipe SHIELD=new Recipe("Alder shield",0,true,"Guard just before impact to shove a rushing creature.",
+            new int[][]{{PLANKS,CU_BAR,PLANKS},{0,PLANKS,0}});
         static final Recipe LADDER=new Recipe("Rope ladder",ROPE,true,"Anchor to stone. Use a rung to extend. Jump up, crouch down.",
             new int[][]{{LEAVES,PLANKS,LEAVES},{LEAVES,PLANKS,LEAVES}},3);
         static final Recipe DIAL=new Recipe("Homeward compass",COMPASS,true,"Select a target in Pause > Compass.",
@@ -845,7 +878,7 @@ final class TripWorld {
         static final Recipe VEST=new Recipe("Copper vest",0,true,"Guard the torso.",new int[][]{{CU_BAR,0,CU_BAR},{CU_BAR,CU_BAR,CU_BAR}});
         static final Recipe BOOTS=new Recipe("Copper boots",0,true,"Guard the feet.",new int[][]{{CU_BAR,0,CU_BAR},{CU_BAR,0,CU_BAR}});
         static final List<Recipe> armor=List.of(CAP,VEST,BOOTS);
-        static final List<Recipe> gear=List.of(DEEP,AXE,SPADE,MEND,CAP,VEST,BOOTS);
+        static final List<Recipe> gear=List.of(DEEP,AXE,SPADE,MEND,CAP,VEST,BOOTS,SHIELD);
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
@@ -990,6 +1023,7 @@ final class TripWorld {
 
         String blockedReason(TripWorld w,boolean staged) {
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
+            if (this==SHIELD && w.shield>0) return "Shield equipped";
             if (armor.contains(this) && w.stage.armor[armor.indexOf(this)]>=0) return "Already owned";
             if (this==DEEP && (!w.copperPick || w.stage.cobalt)) return "Needs copper pick";
             if (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0) return "Already equipped";
@@ -1097,6 +1131,7 @@ final class TripWorld {
     }
 
     private void finishRecipe(Recipe recipe) {
+        if (recipe==Recipe.SHIELD) shield=8;
         if (Recipe.armor.contains(recipe)) {
             int i=Recipe.armor.indexOf(recipe);
             stage.armor[i]=8; stage.worn|=1<<i;
@@ -1374,7 +1409,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?21:20)); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?22:20)); out.writeInt(seed); out.writeInt(version);
             if (hasRules()) rules().write(out);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
@@ -1408,7 +1443,7 @@ final class TripWorld {
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
             if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
-            if (hasRules()) { stage.land.write(out); stage.write(out); }
+            if (hasRules()) { stage.land.write(out); stage.write(out); if (version>=WATERWAYS) writeGuard(out); }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1429,10 +1464,11 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 21 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 22 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             boolean recovery=format>=20;
-            boolean withRules=format==19 || format==21;
+            boolean guard=format==22;
+            boolean withRules=format==19 || format==21 || guard;
             managedRules=withRules || path.endsWith("world.save") || path.getFileName().toString().startsWith("ridge-");
             if (withRules) stage.land.rules=WorldRules.read(in);
             // Format 13 extends the generator-specific layout with one wear byte.
@@ -1521,6 +1557,7 @@ final class TripWorld {
             if (version>=HOMESTEAD) meadow.read(in,this);
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
             if (withRules) { stage.land.read(in,this); stage.read(in,this); }
+            if (guard) readGuard(in); else shield=guardTicks=cooldown=0;
             loaded.closeGrid();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");

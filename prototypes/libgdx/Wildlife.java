@@ -81,6 +81,7 @@ final class Wildlife {
                     a.charge=0;
                     a.angle=a.kind==STONE?Math.atan2(a.home.z()-a.z,a.home.x()-a.x):toward+Math.PI;
                 } else {
+                    if (a.charge < -120) { a.angle=toward+Math.PI; speed=.14; }
                     if (a.charge<0) a.charge++;
                     if (a.charge==0 && d<5 && Math.abs(a.y-p.y)<2) {
                         a.charge=70; a.angle=toward;
@@ -88,8 +89,12 @@ final class Wildlife {
                     }
                     if (a.charge>0) {
                         speed=a.charge>30?0:.16;
-                        if (speed>0 && d<1.25 && Math.abs(a.y-p.y)<1.5 && p.graceTicks==0) p.creatureHit(a.kind==STONE?"Stoneback":"Prowler",a.x,a.z);
-                        if (--a.charge==0) a.charge=-120;
+                        if (speed>0 && d<1.25 && Math.abs(a.y-p.y)<1.5 && p.graceTicks==0 &&
+                                p.deflect(a.kind==STONE?"Stoneback":"Prowler",a.x,a.z)) {
+                            a.angle=toward+Math.PI;
+                            speed=.14;
+                            a.charge=-127;
+                        } else if (--a.charge==0) a.charge=-120;
                     } else if (a.kind==PROWLER && a.charge==0) { a.angle=toward; speed=.043; }
                 }
             }
@@ -119,7 +124,7 @@ final class Wildlife {
             var a=new Actor(in.readUnsignedByte(),Runoff.get(in,w));
             a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble();
             a.angle=in.readDouble(); a.charge=in.readInt();
-            if (a.kind>4 || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -120 || a.charge>70)
+            if (a.kind>4 || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
                 throw new IOException("Invalid wildlife");
             actors.add(a);
         }

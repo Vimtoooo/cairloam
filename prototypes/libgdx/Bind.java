@@ -8,7 +8,7 @@ enum Bind {
     EAT("Eat",Keys.G,1), HUNT("Hunt / gather",Keys.H,1), PICK("Make pick",Keys.U,1),
     TOOL("Switch tool",Keys.T,1), COLLECT("Collect",Keys.F,1), DROP("Drop",Keys.Q,1),
     CRAFT("Craft",Keys.C,1), SAVE("Save solo",Keys.F5,1),
-    JOURNAL("Journal",Keys.J,1), DETAILS("Details",Keys.F3,1),
+    GUARD("Guard",Keys.V,1), JOURNAL("Journal",Keys.J,1), DETAILS("Details",Keys.F3,1),
     PACK("Pack",Keys.E,3), MAP("Map",Keys.M,5),
     SLOT1("Slot 1",Keys.NUM_1,3), SLOT2("Slot 2",Keys.NUM_2,3), SLOT3("Slot 3",Keys.NUM_3,3),
     SLOT4("Slot 4",Keys.NUM_4,3), SLOT5("Slot 5",Keys.NUM_5,3), SLOT6("Slot 6",Keys.NUM_6,3),

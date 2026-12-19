@@ -39,7 +39,7 @@ final class WorldLibrary {
             try (var in=new java.io.DataInputStream(Files.newInputStream(save))) {
                 int format=in.readInt();
                 in.readInt(); in.readInt();
-                if (format==19 || format==21 || format==0x434D3510 || format==0x434D3512) return WorldRules.read(in);
+                if (format==19 || format==21 || format==0x434D3510 || format==0x434D3512 || format==22 || format==0x434D3513) return WorldRules.read(in);
             }
         } else if (save.endsWith("world.save")) {
             String encoded=read(save.resolveSibling("world.properties")).getProperty("initialRules","");

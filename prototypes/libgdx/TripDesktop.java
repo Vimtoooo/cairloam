@@ -269,6 +269,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         int forward = (prefs.keys.pressed(Bind.FORWARD)?1:0) - (prefs.keys.pressed(Bind.BACK)?1:0);
         int right = (prefs.keys.pressed(Bind.RIGHT)?1:0) - (prefs.keys.pressed(Bind.LEFT)?1:0);
+        if (prefs.keys.tap(Bind.GUARD)) world.raiseGuard(yaw);
         simulate(forward,right);
         if (prefs.keys.tap(Bind.TOOL)) world.act(world.lastIntent+1,"switchTool",null);
         if (!captured) dig.cancel();
