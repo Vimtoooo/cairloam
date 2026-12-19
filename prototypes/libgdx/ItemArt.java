@@ -57,7 +57,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
-        if (kind==TripWorld.COMPASS || kind==TripWorld.CU_BAR || kind==TripWorld.CO_BAR || kind>=TripWorld.BEAN_SEED && kind<=TripWorld.POT) return true;
+        if (kind==TripWorld.ROPE || kind==TripWorld.COMPASS || kind==TripWorld.CU_BAR || kind==TripWorld.CO_BAR || kind>=TripWorld.BEAN_SEED && kind<=TripWorld.POT) return true;
         if (kind<0 || kind>=TripWorld.BERRIES && kind<=TripWorld.ROAST && kind!=TripWorld.CAMPFIRE) return true;
         return switch(kind) {
             case TripWorld.FLINT, TripWorld.AMBER, TripWorld.COPPER, TripWorld.COBALT,
@@ -73,6 +73,10 @@ final class ItemArt {
     static int icon(int kind,int x,int y) {
         if (kind<0) return toolPixel(kind,x,y);
         int dx=Math.abs(2*x-15), dy=Math.abs(2*y-15);
+        if (kind==TripWorld.ROPE) {
+            if (dx<=11 && (y%5==2 || y%5==3)) return y%5==2?0xf9cf83ff:0xad6038ff;
+            return dx==9 || dx==7?0xd49d61ff:0;
+        }
         if (kind==TripWorld.COMPASS) {
             int r=dx*dx+dy*dy;
             if (r>196) return 0;

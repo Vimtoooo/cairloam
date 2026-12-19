@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=12, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=13, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -337,6 +337,7 @@ final class SharedMining {
         if (cell == null) return;
         var w = players[player];
         int before = w.tile(cell);
+        if (before==TripWorld.ROPE && players[1-player].usingRung(cell)) return;
         // Shared sessions have no loose-pile pickup. Keep stored items recoverable.
         if (TripWorld.storage(before) && Arrays.stream(w.boxes.get(cell)).anyMatch(n -> n > 0)) return;
         var partner=before==TripWorld.DOOR?w.pieces.other(cell):w.stage.partner(cell);
@@ -434,6 +435,7 @@ final class SharedMining {
                 var cell = placement.destination();
                 boolean valid=hit && ray.previous().equals(cell) && w.tile(expected)==placement.supportKind()
                     && changes.subList(since,changes.size()).stream().noneMatch(e->e.cell().equals(expected));
+                if (valid) cell=w.placementCell(expected,cell,placement.material());
                 if (valid && !w.crouched && w.tile(expected)==TripWorld.BED) {
                     w.stage.land.online=present[1-player]?2:1;
                     w.stage.bed(w,expected);

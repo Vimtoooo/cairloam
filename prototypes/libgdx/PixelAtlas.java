@@ -122,7 +122,7 @@ final class PixelAtlas {
             case TripWorld.FOUNDATION -> Tile.FLOOR;
             case TripWorld.WOOD -> up==0 ? Tile.BARK : Tile.RINGS;
             case TripWorld.LEAVES -> Tile.LEAF;
-            case TripWorld.PLANKS -> Tile.PLANKS;
+            case TripWorld.ROPE,TripWorld.PLANKS -> Tile.PLANKS;
             case TripWorld.CHAIR,TripWorld.LOW_TABLE,TripWorld.SHELF -> Tile.PLANKS;
             case TripWorld.CABINET,TripWorld.BOX -> up==0 ? Tile.CRATE : Tile.LID;
             case TripWorld.BENCH -> up==1 ? Tile.TABLE : Tile.BENCH;

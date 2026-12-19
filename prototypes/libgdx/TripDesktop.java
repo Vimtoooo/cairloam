@@ -178,7 +178,7 @@ public final class TripDesktop extends ApplicationAdapter {
             else message = "No " + TripWorld.BLOCK_NAMES[material] + " in your pack.";
             return hit;
         }
-        var target = place ? previous : hit;
+        var target = place ? world.placementCell(hit,previous,world.selected) : hit;
         var partner=place ? StageE.end(target,yaw) : world.stage.partner(target);
         int before = world.tile(target);
         if (place && intent>world.lastIntent) {
