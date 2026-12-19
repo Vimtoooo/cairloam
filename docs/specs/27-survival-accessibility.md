@@ -19,3 +19,22 @@ Run the offline package and [desktop suites](25-stage-e.md#verification-and-hand
 - F38-AC4. Reconnect while a cue is active. The first snapshot establishes a baseline. Duplicate sequences never restart the cue. Test with two seats, Reduced Motion and mute.
 
 The F37 rendered shared suite passed with JDK 25 bin first on PATH. The F38 focused checks verify turning, absorption, a lethal hunger event, greens, a fresh snapshot and replay suppression. Protocol 11 adds four bytes per desktop snapshot at idle. During a cue it adds eleven bytes plus the source name in modified UTF-8 in total. Compact clients keep their layout. Only the latest hit is displayed. Visual comfort needs a player.
+
+## F39 · Keyboard and survival display
+
+- F39-AC1. Open Settings > Controls > Keyboard bindings. Select Eat, press J and cancel, then repeat and swap. Restart and confirm the guide and prompts follow the keys. Reset Controls without changing Interface. Esc cancels capture. A shared action such as a belt slot may require swapping assignments in both gameplay and inventory. Show all affected actions before confirmation.
+- F39-AC2. Exercise movement, hotbar, eating, journal and details in both modes. Check the pack and map shortcuts separately. The same key may have different actions in separate contexts. Keep menu, text and mouse controls fixed.
+- F39-AC3. Type gameplay keys while searching, naming a cabinet and editing a pin. No world action should fire. Reopen a different desktop profile and expect its own layout. Malformed preferences recover independently.
+- F39-AC4. Change Interface > Survival icon size between 100%, 125% and 150%. Independently toggle Numeric health and Numeric food. Check full, partial and empty states with worn equipment at 768 × 576 and 1280 × 720. Defaults retain the original size and hide numbers.
+
+Local preferences store changed `key.<action>` codes plus `iconSize`, `healthNumber` and `foodNumber`. Controls reset clears bindings. No keys are sent to the host.
+
+## Verification on 2026-12-19
+
+Put JDK 25 bin first on PATH to let the shared harness stop its host directly. Use the [package and suite commands](25-stage-e.md#verification-and-handoff). The initial rendered check caught a half-pixel shift from rounding icon origins. Preserving the belt origin fixed it. [Pixel checks](../../tests/PixelCheck.java) sample nine icon centers and both numeric regions in every size and numeric combination. [Menu checks](../../tests/HomeDesktopCheck.java) exercise capture, cancel and swap. [Shared checks](../../tests/StageFCheck.java) include a B-first recovery one tick before healing, sleep and every binding round trip.
+
+Two runs of the [expedition benchmark](../benchmarks/expedition-stability.md) on the RTX 3050 Laptop GPU measured grove, rain and swim p95 intervals of 7.12/7.11/7.11 and 7.11/7.16/7.11 ms. Worst frames were 8.38 and 8.18 ms. Peak working sets were 356.2 and 350.4 MiB, above the earlier 335.7 and 329.1 MiB. Intervening features and short VSync-limited runs prevent attributing that difference to Stage F.
+
+For a direct comparison compile the simulation and save classes from `dc4376d` and the candidate against the same desktop dependencies. Construct seed 41027, generator 14 from the first-trip fixture. Save once solo, then as two identical shared seats with no edits. File lengths changed from 12,861 to 12,863 bytes solo and from 12,853 to 12,857 shared. In separate JVMs run six batches of 12,000 stationary player steps, restoring two hearts, five food and zero hunger ticks every 1,200 steps. Excluding the first batch, baseline times ranged from 266 to 378 ns per step and candidate times from 277 to 631 ns. This short sample excludes world simulation and is too variable to isolate a cost.
+
+The solo replay exercises rebound Eat, Journal, Details, hotbar and Map actions. Typing in recipe search, cabinet and map naming leaves the active panel intact. Human balance, accessibility, a full physical-key sweep in both modes and the combined ridge playtest remain open. The review was a single-agent self-check.

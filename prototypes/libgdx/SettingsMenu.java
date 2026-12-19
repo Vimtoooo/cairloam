@@ -43,9 +43,10 @@ final class SettingsMenu {
 
     private void category(PlayerSettings.Group group) {
         menu.page(group.label,this::categories);
+        if (group==PlayerSettings.Group.CONTROLS) menu.button("Keyboard bindings",()->bindings(0));
         if (group==PlayerSettings.Group.INTERFACE) {
-            menu.note("F3   Toggle corner details during play");
-            menu.note("J   Field journal    /    Pause for path details");
+            menu.note(prefs.keys.name(Bind.DETAILS)+"   Toggle corner details during play");
+            menu.note(prefs.keys.name(Bind.JOURNAL)+"   Field journal    /    Pause for path details");
         }
         if (!warning.isEmpty()) menu.note(warning);
         var status=new com.badlogic.gdx.scenes.scene2d.ui.Label("",menu.skin);
@@ -69,7 +70,7 @@ final class SettingsMenu {
                 menu.button(option.label+": "+state,()->adjust(option,1));
             } else {
                 boolean sensitivity=option==PlayerSettings.Option.SENSITIVITY;
-                boolean volume=option==PlayerSettings.Option.FLASH;
+                boolean volume=option==PlayerSettings.Option.FLASH || option==PlayerSettings.Option.ICON_SIZE;
                 String name=sensitivity?"sensitivity":option.label.toLowerCase(java.util.Locale.ROOT);
                 String value=sensitivity?Math.round(prefs.value(option)*100)+"%":Math.round(prefs.value(option))+(volume?"%":" degrees");
                 menu.note(option.label+"   "+value);
@@ -86,6 +87,44 @@ final class SettingsMenu {
             menu.note("Reduced motion suspends bobbing and softens swings. Mining progress stays visible.");
         menu.button("Restore defaults",()->confirm(group));
         menu.button("Back",this::categories);
+    }
+
+    private void bindings(int index) {
+        Runnable back=()->category(PlayerSettings.Group.CONTROLS);
+        menu.page("Keyboard",back);
+        if (!warning.isEmpty()) menu.note(warning);
+        for (var a:Bind.values()) {
+            if (a==Bind.FORWARD) menu.note("Gameplay");
+            if (a==Bind.SLOT1) menu.note("Hotbar and slot swaps");
+            if (a==Bind.RENAME) menu.note("Inventory");
+            if (a==Bind.CENTER) menu.note("Map");
+            menu.button(a.label+"   "+prefs.keys.name(a),()->capture(a));
+        }
+        menu.button("Back",back);
+        menu.restoreFocus(index);
+    }
+
+    private void capture(Bind action) {
+        Runnable cancel=()->bindings(action.ordinal());
+        menu.page("Choose key",cancel);
+        menu.note(action.label+"   Press a key or Esc to cancel.");
+        menu.button("Cancel",cancel);
+        menu.capture=code->{
+            if (code==com.badlogic.gdx.Input.Keys.ESCAPE) { cancel.run(); return; }
+            if (!KeyBindings.valid(code)) return;
+            Runnable apply=()->{
+                prefs.keys.assign(action,code);
+                save(PlayerSettings.Group.CONTROLS);
+                cancel.run();
+            };
+            var conflicts=prefs.keys.conflicts(action,code);
+            if (conflicts.isEmpty()) { apply.run(); return; }
+            menu.page("Swap keys?",cancel);
+            menu.note(action.label+"   "+prefs.keys.name(action)+" to "+com.badlogic.gdx.Input.Keys.toString(code));
+            for (var other:conflicts) menu.note(other.label+"   "+prefs.keys.name(other));
+            menu.button("Cancel",cancel);
+            menu.button("Swap",apply);
+        };
     }
 
     private void confirm(PlayerSettings.Group group) {

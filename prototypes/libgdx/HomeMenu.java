@@ -50,6 +50,11 @@ final class HomeMenu {
         root.add(panel).width(374).growY();
         stage.addCaptureListener(new InputListener() {
             public boolean keyDown(InputEvent e,int key) {
+                if (capture!=null) {
+                    capture.accept(key);
+                    e.stop();
+                    return true;
+                }
                 boolean backwards = key == Input.Keys.UP || (key == Input.Keys.TAB &&
                     (Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT)));
                 if (key == Input.Keys.TAB || key == Input.Keys.DOWN || key == Input.Keys.UP) {
@@ -64,7 +69,10 @@ final class HomeMenu {
         });
     }
 
+    java.util.function.IntConsumer capture;
+
     void page(String title,Runnable previous) {
+        capture=null;
         controls.clear(); rows.clearChildren(); rows.defaults().growX().spaceBottom(8);
         rows.left();
         back = previous;
