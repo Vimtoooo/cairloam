@@ -252,11 +252,24 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(solo.map.open && survey.pins.size()==2,"Map navigation changed pins");
         solo.map.open=false;
         solo.pack.plan.clear();
+        var progress=solo.world.stage;
+        var ridge=progress.sites.keySet().stream().filter(progress::observatory).findFirst().orElseThrow();
+        var camp=progress.sites.keySet().stream().filter(c->"Reed camp".equals(progress.sites.get(c))).findFirst().orElseThrow();
+        progress.visited.add(ridge); progress.visited.add(camp);
+        progress.land.restored.add(ridge);
         solo.world.bag.add(TripWorld.COMPASS,1);
         pauseSolo();
         choose("Compass"); choose("Pin   Start");
         TripReplay.check(solo.pack.compass.resolve(solo.world).label().equals("Start"),"Compass target");
         solo.world.bag.take(TripWorld.COMPASS,1,0);
+        choose("Bearings");
+        expectNote("Ridge observatory");
+        expectNote(ExpeditionGuide.bearing(Math.atan2(camp.z()-ridge.z(),camp.x()-ridge.x()))+"   ");
+        for (Actor actor:menu.rows.getChildren()) if (actor instanceof Label label)
+            TripReplay.check(!label.getText().toString().contains("cistern"),"Unvisited bearing");
+        choose("Back");
+        progress.land.restored.remove(ridge);
+        progress.visited.remove(ridge); progress.visited.remove(camp);
         int pausedTime=solo.world.timeOfDay;
         var session=solo;
         choose("Controls guide");

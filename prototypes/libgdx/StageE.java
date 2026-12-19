@@ -132,7 +132,46 @@ final class StageE {
             }
         }
     }
+    boolean observatory(TripWorld.Cell c) { return "Ridge observatory".equals(sites.get(c)); }
+
+    TripWorld.Cell nearbyRidge(TripWorld w) {
+        for (var c:visited) if (observatory(c) && distance(w,c)<20) return c;
+        return null;
+    }
+
+    boolean restore(TripWorld w) {
+        var c=nearbyRidge(w);
+        if (c==null || land.restored.contains(c) || resting) return false;
+        var trial=new FieldBag();
+        trial.copyFrom(w.bag);
+        for (int k:new int[]{TripWorld.TILE,TripWorld.CO_BAR,TripWorld.GLASS}) {
+            if (trial.count(k)==0) { notice="Need "+TripWorld.BLOCK_NAMES[k]; return false; }
+            trial.take(k,1,w.hand);
+        }
+        if (trial.add(TripWorld.STAR,1)==0) { notice="Make room for the star spindle"; return false; }
+        w.bag.copyFrom(trial);
+        w.selectSlot(w.hand);
+        land.restored.add(c);
+        notice="Restored! Star spindle added. See Pause > Bearings";
+        return true;
+    }
+
+    void writeRestored(DataOutput out,boolean personal) throws IOException {
+        var visible=new LinkedHashSet<>(land.restored);
+        if (personal) visible.retainAll(visited);
+        out.writeInt(visible.size());
+        for (var c:visible) Runoff.put(out,c);
+    }
+    void readRestored(DataInput in,TripWorld w) throws IOException {
+        land.restored.clear();
+        for (int n=size(in);n>0;n--) {
+            var c=Runoff.get(in,w);
+            if (!observatory(c) || !land.restored.add(c)) throw new IOException("Invalid observatory");
+        }
+    }
+
     static final class Land {
+        final Set<TripWorld.Cell> restored=new LinkedHashSet<>();
         final Map<TripWorld.Cell,String> labels=new HashMap<>();
         final Wildlife wildlife=new Wildlife();
         WorldRules rules=WorldRules.defaults(2,0);

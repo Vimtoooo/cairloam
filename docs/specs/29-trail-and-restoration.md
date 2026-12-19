@@ -13,3 +13,7 @@ The owner approved four ordered drafts on 2026-12-19. See the [roadmap](../roadm
 ## F45 Active defense
 
 **F45-AC1.** Craft an alder shield. Tap Guard (V by default) facing the rush within 18 ticks of contact. A successful block shoves the attacker away and spends one of eight uses. The bar refills over 72 ticks from activation. TrailCheck passed a warned Stoneback contact, cooldown reload, late, early and rear misses, hunger and lightning. Rules saves advance to 22 and shared 0x434D3513 for food-enabled worlds. Try the timing at different frame rates.
+
+## F46 Landmark restoration
+
+**F46-AC1.** Visit a ridge observatory and press Restore observatory (B by default) nearby with a glazed tile, cobalt bar and glass. A turning star appears above the ridge. Place the star spindle at camp. Pause > Bearings lists routes from restored ridges to your other visited sites. TrailCheck interrupted publication, rejoined B first twice and confirmed one debit, one decoration, a private marker and intact player and cache blocks.

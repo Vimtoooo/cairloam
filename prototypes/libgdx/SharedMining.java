@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=14, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=15, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -61,7 +61,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14, GUARD=-15;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14, GUARD=-15, RESTORE=-16;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets,String label) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
             this(slot,observed,pointer,right,shortcut,targets,"");
@@ -428,6 +428,7 @@ final class SharedMining {
                 if (move!=null && (move.shortcut==FURNACE || move.shortcut==POUR)) {
                     if (ray!=null) move.furnace(w,ray.cell());
                 } else if (move!=null && move.shortcut==GUARD) w.raiseGuard(yaw);
+                else if (move!=null && move.shortcut==RESTORE) w.stage.restore(w);
                 else if (move!=null) move.apply(w);
                 else if (swap >= 0 && swap < FieldBag.SIZE) w.bag.swap(swap,w.hand);
             } else if (placement == null) mine(player, intent, hit ? expected : null);
@@ -515,6 +516,7 @@ final class SharedMining {
             snapshot.writeBoolean(w.hasRules());
             if (!w.hasRules()) return;
             w.stage.land.write(snapshot); w.stage.write(snapshot); w.writeGuard(snapshot);
+            w.stage.writeRestored(snapshot,true);
             snapshot.writeUTF(w.stage.notice); snapshot.writeBoolean(w.stage.resting);
             snapshot.writeByte(w.stage.land.online);
         }

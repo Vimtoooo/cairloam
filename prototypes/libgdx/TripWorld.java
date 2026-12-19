@@ -31,7 +31,7 @@ final class TripWorld {
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
-    static final int CABINET=49, COMPASS=50, ROPE=51;
+    static final int CABINET=49, COMPASS=50, ROPE=51, STAR=52;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
     final StageE stage=new StageE();
     final Survey survey=new Survey();
@@ -39,7 +39,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -1324,7 +1324,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1404,7 +1404,7 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?22:20)); out.writeInt(seed); out.writeInt(version);
+            out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?23:20)); out.writeInt(seed); out.writeInt(version);
             if (hasRules()) rules().write(out);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
@@ -1438,7 +1438,7 @@ final class TripWorld {
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
             if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
-            if (hasRules()) { stage.land.write(out); stage.write(out); if (version>=WATERWAYS) writeGuard(out); }
+            if (hasRules()) { stage.land.write(out); stage.write(out); if (version>=WATERWAYS) { writeGuard(out); stage.writeRestored(out,false); } }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1459,10 +1459,11 @@ final class TripWorld {
         try (var in = new DataInputStream(Files.newInputStream(path))) {
             int[] stacks=new int[BLOCK_NAMES.length];
             int format = in.readInt();
-            if (format < 1 || format > 22 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
+            if (format < 1 || format > 23 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
             boolean recovery=format>=20;
-            boolean guard=format==22;
+            boolean restored=format==23;
+            boolean guard=restored || format==22;
             boolean withRules=format==19 || format==21 || guard;
             managedRules=withRules || path.endsWith("world.save") || path.getFileName().toString().startsWith("ridge-");
             if (withRules) stage.land.rules=WorldRules.read(in);
@@ -1553,6 +1554,7 @@ final class TripWorld {
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
             if (withRules) { stage.land.read(in,this); stage.read(in,this); }
             if (guard) readGuard(in); else shield=guardTicks=cooldown=0;
+            if (restored) stage.readRestored(in,this); else stage.land.restored.clear();
             loaded.closeGrid();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");

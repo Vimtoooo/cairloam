@@ -132,7 +132,7 @@ final class PixelAtlas {
             case TripWorld.TILE,TripWorld.CLAY,TripWorld.SLATE,TripWorld.SAND,TripWorld.STAIRS,TripWorld.SLAB -> Tile.STONE;
             case TripWorld.GLASS,TripWorld.WINDOW -> Tile.WHITE;
             case TripWorld.CAMPFIRE -> Tile.EMBERS;
-            case TripWorld.LAMP -> Tile.LAMP;
+            case TripWorld.STAR,TripWorld.LAMP -> Tile.LAMP;
             case TripWorld.MASONRY -> Tile.MASONRY;
             case TripWorld.TORCH -> Tile.WICK;
             case TripWorld.TRAIL_MARKER -> Tile.CAP;

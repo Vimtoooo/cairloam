@@ -88,6 +88,63 @@ public class TrailCheck {
         storm.raiseGuard(0); storm.storm.strike(storm,22,12,storm);
         check(storm.health==2 && storm.shield==8,"Guard stopped lightning");
     }
+    static void restoration() throws Exception {
+        var a=world(); var b=world();
+        b.stage.land=a.stage.land;
+        var ridge=b.stage.sites.keySet().stream().filter(b.stage::observatory).findFirst().orElseThrow();
+        var edit=StageE.offset(ridge,1,0,0);
+        check(a.tile(edit)==0,"Fixture occupied");
+        a.setTile(edit,TripWorld.PLANKS);
+        var changes=List.of(new SharedEdit(edit,TripWorld.PLANKS));
+        b.x=ridge.x()-.5; b.y=ridge.y(); b.z=ridge.z()+.5;
+        b.stage.visit(b);
+        b.survey.add(ridge.x(),ridge.z(),"Personal",1);
+        b.bag.add(TripWorld.CO_BAR,2); b.bag.add(TripWorld.GLASS,2);
+        check(!b.stage.restore(b) && b.bag.count(TripWorld.CO_BAR)==2,"Partial debit");
+        b.bag.add(TripWorld.TILE,2);
+        var packed=new FieldBag();
+        packed.copyFrom(b.bag);
+        b.bag.add(TripWorld.STONE,FieldBag.SIZE*FieldBag.LIMIT);
+        check(!b.stage.restore(b) && b.bag.count(TripWorld.GLASS)==2 && b.stage.land.restored.isEmpty(),"Full pack");
+        b.bag.copyFrom(packed);
+        var path=Files.createTempDirectory("observatory").resolve("world.save");
+        try (var storage=new SharedSave(path,n->{})) {
+            storage.commit(new TripWorld[]{a,b},new int[2],changes);
+        }
+        check(b.stage.restore(b),"Restore");
+        try (var interrupted=new SharedSave(path,n->{throw new IllegalStateException("interrupt");})) {
+            try { interrupted.commit(new TripWorld[]{a,b},new int[2],changes); throw new AssertionError("Published"); }
+            catch (IllegalStateException e) { check("interrupt".equals(e.getMessage()),"Unexpected interruption"); }
+        }
+        var entry=new WorldLibrary.Entry(path,"Ridge",41027,true,0);
+        for (int pass=0;pass<2;pass++) try (var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                second.prepare(); first.prepare();
+                var guest=second.world;
+                check(guest.bag.count(TripWorld.STAR)==pass,"Interrupted publication");
+                for (int i=0;i<2;i++) {
+                    second.requestRestoration(); second.exchange(0,SharedDesktop.Interaction.LOOK);
+                }
+                first.exchange(0,SharedDesktop.Interaction.LOOK);
+                check(guest.stage.land.restored.equals(Set.of(ridge)) && guest.bag.count(TripWorld.STAR)==1,"Reward count");
+                check(guest.bag.count(TripWorld.TILE)==1 && guest.bag.count(TripWorld.CO_BAR)==1 &&
+                    guest.bag.count(TripWorld.GLASS)==1,"Material count");
+                check(guest.tile(edit)==TripWorld.PLANKS && guest.tile(ridge)==TripWorld.BOX,"Terrain changed");
+                check(first.world.stage.land.restored.isEmpty() && first.world.survey.pins.isEmpty() &&
+                    guest.survey.pins.size()==1 && first.world.bag.count(TripWorld.STAR)==0,"Discovery leaked");
+            } finally { first.closeSocket(); second.closeSocket(); }
+        }
+        Files.delete(path); Files.delete(path.resolveSibling("world.save.lock")); Files.delete(path.getParent());
+        var display=StageE.offset(ridge,0,1,0);
+        check(b.place(display,TripWorld.STAR),"Display decoration");
+        var solo=Files.createTempFile("spindle",".save");
+        b.save(solo,()->{});
+        var loaded=world();
+        loaded.load(solo); Files.delete(solo);
+        check(loaded.tile(display)==TripWorld.STAR && loaded.stage.land.restored.contains(ridge),"Lost spindle");
+    }
     public static void main(String[] args) throws Exception {
         var w=world();
         var dial=new HomeCompass();
@@ -108,7 +165,7 @@ public class TrailCheck {
         check(dial.resolve(w)!=null,"Cache target");
         w.stage.graves.clear();
         check(dial.resolve(w)==null,"Stale cache");
-        ladders(); defense();
+        ladders(); defense(); restoration();
         System.out.println("Trail checks passed");
     }
 }
