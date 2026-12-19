@@ -54,7 +54,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage F proposal
 
-Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. F40 and F41 are ready for review. F43 through F46 remain proposals.
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. F40 through F42 are ready for review. F43 through F46 remain proposals.
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 

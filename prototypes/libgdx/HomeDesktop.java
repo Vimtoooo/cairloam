@@ -471,9 +471,33 @@ class HomeDesktop extends ApplicationAdapter {
         menu.button("Back",this::returnToMenu);
     }
 
+    private void supplies(String query,int offset) {
+        var index=(solo!=null?solo.pack:shared.pack).cabinets;
+        menu.page("Camp supplies",this::returnToMenu);
+        var field=menu.field("Item or cabinet name",query);
+        menu.button("Search",()->supplies(field.getText(),0));
+        if (index.selected()!=null) menu.button("Clear destination",()->{ index.clear(); supplies(query,offset); });
+        var results=index.search(query);
+        menu.note(results.isEmpty()?"No matches. Open a named cabinet first.":"Last seen   /   Open the cabinet to check stock.");
+        for (int i=offset;i<Math.min(offset+8,results.size());i++) {
+            var row=results.get(i);
+            menu.note(row.location());
+            if (row.kind()==0) menu.note("Empty");
+            else menu.button(row.item(),()->{
+                index.select(row);
+                if (solo!=null) resumeSolo(); else resumeShared();
+            });
+        }
+        if (offset>0) menu.button("Previous results",()->supplies(query,offset-8));
+        if (offset+8<results.size()) menu.button("More results",()->supplies(query,offset+8));
+        menu.button("Back",this::returnToMenu);
+    }
+
     private void pauseTools() {
-        if ((solo!=null ? solo.world : shared.world).version>=TripWorld.CAMP)
+        if ((solo!=null ? solo.world : shared.world).version>=TripWorld.CAMP) {
             menu.button("Field journal",this::journal,34);
+            menu.button("Camp supplies",()->supplies("",0),34);
+        }
         if ((solo!=null ? solo.world : shared.world).hasRules())
             menu.button("World Settings",this::worldSettings);
         menu.button("Settings",this::settings);

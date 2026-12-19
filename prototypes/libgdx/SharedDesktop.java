@@ -151,7 +151,9 @@ class SharedDesktop extends ApplicationAdapter {
         else if (box) {
             var cell = pack.container;
             out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
-            out.writeInt(pack.chestPage); out.writeLong(pack.identity);
+            boolean find=!transfer && pack.identity==0 && pack.cabinets.request(cell)<0;
+            out.writeInt(find?pack.cabinets.request(cell):pack.chestPage);
+            out.writeLong(find?pack.cabinets.identity(cell):pack.identity);
             if (transfer) { pack.move.write(out); pack.move=null; }
         } else if (craft) {
             var station = pack.container;
@@ -234,6 +236,7 @@ class SharedDesktop extends ApplicationAdapter {
             world.stage.land.ready.clear();
             if (world.stage.resting) world.stage.land.ready.add(world.stage.home);
         }
+        if (box && pack.container!=null) pack.rememberCabinet(world);
         if (!box && pack != null && pack.container != null && world.tile(pack.container)!=TripWorld.FURNACE && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
             leaveContainer();
     }

@@ -12,6 +12,7 @@ public class HomeDesktopCheck extends HomeDesktop {
     boolean reopening;
     String savedScale, savedDisplay;
     boolean direct;
+    int fixturePort;
     HomeDesktopCheck(Path directory,String... startup) {
         super(directory,startup);
         direct=startup.length>0;
@@ -23,7 +24,9 @@ public class HomeDesktopCheck extends HomeDesktop {
         Path directory=Path.of(args[0]);
         if (args.length>1 && args[1].equals("join")) {
             try (var server=new MenuHost(benchWorld(directory),0)) {
-                new Lwjgl3Application(new HomeDesktopCheck(directory,"--join-world",Integer.toString(server.port()),"B"),config);
+                var client=new HomeDesktopCheck(directory,"--join-world",Integer.toString(server.port()),"B");
+                client.fixturePort=server.port();
+                new Lwjgl3Application(client,config);
             } catch (java.io.IOException ex) { throw new RuntimeException(ex); }
             return;
         }
@@ -54,7 +57,13 @@ public class HomeDesktopCheck extends HomeDesktop {
             b.food=2;
             var fire=new SharedEdit(new TripWorld.Cell(2,7,-1),TripWorld.CAMPFIRE);
             var bench=new SharedEdit(new TripWorld.Cell(0,7,1),TripWorld.BENCH);
-            save.commit(new TripWorld[]{a,b},new int[2],java.util.List.of(bench,fire));
+            var cabinet=new TripWorld.Cell(0,7,-3);
+            var stock=new int[TripWorld.BLOCK_NAMES.length];
+            stock[TripWorld.SOIL]=864;
+            stock[TripWorld.CLAY]=3;
+            a.boxes.put(cabinet,stock);
+            a.stage.land.labels.put(cabinet,"Kiln");
+            save.commit(new TripWorld[]{a,b},new int[2],java.util.List.of(bench,fire,new SharedEdit(cabinet,TripWorld.CABINET)));
         }
         return entry;
     }
@@ -100,6 +109,50 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.pack.container=null;
         shared.exchange(0,SharedDesktop.Interaction.EAT);
         TripReplay.check(w.food==5 && w.bag.count(TripWorld.ROAST)==0,"Guest ate roast");
+    }
+
+    void cabinetSearch() throws java.io.IOException {
+        var pack=shared.pack;
+        TripReplay.check(pack.cabinets.search("clay").isEmpty(),"Unopened cabinet disclosed");
+        shared.yaw=-Math.PI/2;
+        shared.pitch=Math.atan2(-1.1,2);
+        shared.exchange(0,SharedDesktop.Interaction.PLACE);
+        TripReplay.check(pack.open && pack.pages==2 && pack.chestPage==0,"Cabinet not reachable");
+        pack.toggleInventory();
+        pack.container=null;
+        pauseShared();
+        choose("Camp supplies");
+        var fields=menu.rows.getChildren().select(actor -> actor instanceof TextField).iterator();
+        ((TextField)fields.next()).setText("clay");
+        choose("Search");
+        expectNote("Kiln");
+        choose("Marsh clay   x3");
+        shared.exchange(0,SharedDesktop.Interaction.PLACE);
+        TripReplay.check(pack.chestPage==1 && pack.contents[0]==TripWorld.CLAY*256+3,"Wrong stock page");
+        pack.toggleInventory();
+        pack.container=null;
+        var peer=new SharedDesktop(fixturePort,1);
+        try {
+            peer.prepare();
+            peer.pack=new PlayerPack(true);
+            peer.yaw=-Math.PI/4;
+            peer.pitch=Math.atan2(-1.1,Math.sqrt(8));
+            peer.exchange(0,SharedDesktop.Interaction.PLACE);
+            TripReplay.check(peer.pack.chestPage==0,"Shared private destination");
+            peer.pack.chestPage=1;
+            peer.exchange(0,SharedDesktop.Interaction.LOOK);
+            peer.pack.submit(peer.world,36,false);
+            peer.exchange(0,SharedDesktop.Interaction.LOOK);
+            TripReplay.check(peer.world.bag.amount==3,"Peer withdrawal");
+            TripReplay.check(pack.cabinets.search("clay").size()==1,"Live remote inventory leak");
+            shared.exchange(0,SharedDesktop.Interaction.PLACE);
+            TripReplay.check(pack.open && pack.cabinets.search("clay").isEmpty() && shared.world.bag.amount==0,"Stale stock");
+            pack.toggleInventory();
+            pack.container=null;
+        } finally {
+            peer.closeSocket();
+            if (peer.pack!=null) peer.pack.dispose();
+        }
     }
 
     int draws, drawnSeed;
@@ -187,6 +240,19 @@ public class HomeDesktopCheck extends HomeDesktop {
         solo.pack.resetPattern();
         pauseSolo();
         choose("Field journal"); choose("Stop tracking"); choose("Back");
+        var survey=solo.world.survey;
+        survey.explore(solo.world);
+        survey.add(TripWorld.floor(solo.world.x),TripWorld.floor(solo.world.z),"Start",0);
+        survey.add(240,240,"Unseen",0);
+        solo.pack.plan.track(solo.world,6);
+        choose("Field journal");
+        for (Actor actor:menu.rows.getChildren()) if (actor instanceof TextButton button)
+            TripReplay.check(!button.getText().toString().contains("Unseen"),"Unsighted pin link");
+        choose("Map   Start");
+        TripReplay.check(solo.map.open && survey.pins.size()==2,"Map navigation changed pins");
+        solo.map.open=false;
+        solo.pack.plan.clear();
+        pauseSolo();
         int pausedTime=solo.world.timeOfDay;
         var session=solo;
         choose("Controls guide");
@@ -420,7 +486,7 @@ public class HomeDesktopCheck extends HomeDesktop {
                     pauseSolo();
                 } else {
                     TripReplay.check(shared!=null && shared.player==2 && shared.world.seed==123,"Direct join");
-                    try { sharpenGuestPick(); }
+                    try { sharpenGuestPick(); cabinetSearch(); }
                     catch (java.io.IOException ex) { throw new RuntimeException(ex); }
                     pauseShared();
                 }
