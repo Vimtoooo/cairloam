@@ -223,6 +223,13 @@ class SharedDesktop extends ApplicationAdapter {
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
         if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
             world.survey.read(in,world); world.survey.notice=in.readUTF(); }
+        if (world.version>=TripWorld.CAMP) {
+            world.stage.land.read(in,world); world.stage.read(in,world);
+            world.stage.notice=in.readUTF(); world.stage.resting=in.readBoolean();
+            world.stage.land.online=in.readUnsignedByte();
+            world.stage.land.ready.clear();
+            if (world.stage.resting) world.stage.land.ready.add(world.stage.home);
+        }
         if (!box && pack != null && pack.container != null && world.tile(pack.container) != TripWorld.BENCH && world.tile(pack.container)!=TripWorld.CAMPFIRE)
             leaveContainer();
     }

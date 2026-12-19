@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=8, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=9, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -204,6 +204,7 @@ final class SharedMining {
                 players[i] = w;
             }
         }
+        players[1].stage.land=players[0].stage.land;
         players[1].chests=players[0].chests;
         players[1].pieces=players[0].pieces;
         players[1].storm=players[0].storm;
@@ -263,7 +264,7 @@ final class SharedMining {
         int before = w.tile(cell);
         // Shared sessions have no loose-pile pickup. Keep stored items recoverable.
         if (before == TripWorld.BOX && Arrays.stream(w.boxes.get(cell)).anyMatch(n -> n > 0)) return;
-        var partner=before==TripWorld.DOOR?w.pieces.other(cell):null;
+        var partner=before==TripWorld.DOOR?w.pieces.other(cell):w.stage.partner(cell);
         w.mine(cell);
         if (partner!=null && w.tile(cell)==0) changes.add(new SharedEdit(partner,0));
         if (w.tile(cell) != before) changes.add(new SharedEdit(cell,w.tile(cell)));
@@ -356,13 +357,19 @@ final class SharedMining {
                 var cell = placement.destination();
                 boolean valid=hit && ray.previous().equals(cell) && w.tile(expected)==placement.supportKind()
                     && changes.subList(since,changes.size()).stream().noneMatch(e->e.cell().equals(expected));
-                if (valid && (w.tile(expected)==TripWorld.DOOR && !w.crouched ||
+                if (valid && !w.crouched && w.tile(expected)==TripWorld.BED) {
+                    w.stage.land.online=present[1-player]?2:1;
+                    w.stage.bed(w,expected);
+                    players[1-player].timeOfDay=w.timeOfDay;
+                } else if (valid && (w.tile(expected)==TripWorld.DOOR && !w.crouched ||
                         w.tile(expected)==TripWorld.SLAB && placement.material()==TripWorld.SLAB && w.pieces.at(expected)!=Pieces.TOP)) {
                     if (w.pieces.interact(w,expected,players[1-player])) gestures[player]++;
-                } else if (valid && (placement.material()!=TripWorld.DOOR || !players[1-player].overlaps(Pieces.above(cell)))
+                } else if (valid && (placement.material()!=TripWorld.BED || !players[1-player].overlaps(StageE.end(cell,yaw)))
+                        && (placement.material()!=TripWorld.DOOR || !players[1-player].overlaps(Pieces.above(cell)))
                         && w.bag.kind[w.hand]==placement.material() && !players[1-player].overlaps(cell)
                         && w.place(cell,placement.material(),yaw,cell.y()<expected.y())) {
                     changes.add(new SharedEdit(cell,placement.material()));
+                    if (placement.material()==TripWorld.BED) changes.add(new SharedEdit(StageE.end(cell,yaw),TripWorld.BED));
                     if (placement.material()==TripWorld.DOOR) changes.add(new SharedEdit(Pieces.above(cell),TripWorld.DOOR));
                     lastPlacementRevision = changes.size();
                 }
@@ -421,6 +428,11 @@ final class SharedMining {
         if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
         if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.pieces.write(snapshot); w.runoff.write(snapshot); w.storm.write(snapshot);
             w.survey.write(snapshot); snapshot.writeUTF(w.survey.notice); }
+        if (w.version>=TripWorld.CAMP && (capabilities & WEAR)!=0) {
+            w.stage.land.write(snapshot); w.stage.write(snapshot);
+            snapshot.writeUTF(w.stage.notice); snapshot.writeBoolean(w.stage.resting);
+            snapshot.writeByte(w.stage.land.online);
+        }
     }
 
     // Zero requests the first available seat. Explicit seats are stable across connections.
@@ -430,6 +442,7 @@ final class SharedMining {
             if (!present[i] && (seat == 0 || seat == i + 1)) {
                 digging[i].cancel();
                 players[i].stride=0;
+                players[0].stage.land.ready.clear();
                 present[i] = true;
                 return i;
             }
@@ -524,7 +537,7 @@ final class SharedMining {
         } catch (IOException ex) {
             System.err.println("Player " + (player + 1) + " disconnected: " + ex.getMessage());
         } finally {
-            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); present[player] = false; movement[player] = 0; checkpointQuietly(); }
+            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); players[0].stage.land.ready.clear(); present[player] = false; movement[player] = 0; checkpointQuietly(); }
         }
     }
 
