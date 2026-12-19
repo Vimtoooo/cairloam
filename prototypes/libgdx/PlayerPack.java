@@ -728,7 +728,47 @@ final class PlayerPack {
         text(b,f,tooltip,l+9,bottom+19,CREAM);
     }
 
-    void draw(SpriteBatch b,BitmapFont f,TripWorld w) {
+    private static final String[] SHIELD={"#######","#.....#","#.....#","#.....#",".#...#.","..#.#..","...#..."};
+    private static final String[] BOLT={"...###.","..###..",".###...",".#####.","...##..","..##...",".#....."};
+    private static final String[] EMPTY={"..###..",".#.....",".......","#.....#","#.....#",".#...#.","..###.."};
+    private static final String[] STRIKE={"...#...","..###..",".#.#.#.","...#...","...#...","...#...","...#..."};
+
+    private void feedback(SpriteBatch b,BitmapFont f,TripWorld w,double yaw,float x) {
+        if (prefs.enabled(PlayerSettings.Option.HINTS)) {
+            String meal=w.mealHint(prefs.enabled(PlayerSettings.Option.REMINDERS)?"G":"");
+            if (!meal.isEmpty()) {
+                float y=w.conditionWarning().isEmpty()?143:175;
+                box(b,x,y,300,24,0x111e22ed);
+                text(b,f,meal,x+7,y+18,GOLD);
+            }
+        }
+        if (w.hitUntil==0 || System.nanoTime()>=w.hitUntil) return;
+        var hit=w.hit;
+        String direction=hit.direction(yaw);
+        String[] art=hit.blocked()?SHIELD:switch(hit.source()) {
+            case "Hunger" -> EMPTY;
+            case "Lightning" -> BOLT;
+            default -> STRIKE;
+        };
+        float left=width/2f-118, bottom=height/2f-85;
+        box(b,left,bottom,236,32,0x111e22ed);
+        for (int j=0;j<7;j++) for (int i=0;i<7;i++) if (art[j].charAt(i)=='#') {
+            int dx=i-3,dy=3-j;
+            if (art==STRIKE) {
+                int old=dx;
+                switch(direction) {
+                    case "Right" -> { dx=dy; dy=-old; }
+                    case "Behind" -> dy=-dy;
+                    case "Left" -> { dx=-dy; dy=old; }
+                }
+            }
+            box(b,left+15+3*dx,bottom+15+3*dy,3,3,hit.blocked()?0x99e59aff:0xffbc45ff);
+        }
+        text(b,f,(hit.blocked()?"Blocked  ":"")+hit.source()+"  "+direction,left+34,bottom+22,CREAM);
+    }
+
+    void draw(SpriteBatch b,BitmapFont f,TripWorld w) { draw(b,f,w,0); }
+    void draw(SpriteBatch b,BitmapFont f,TripWorld w,double yaw) {
         tooltip=""; targets.clear(); ingredients.clear(); materials.clear();
         if (!open) focus=-1;
         b.setProjectionMatrix(projection); b.begin();
@@ -746,6 +786,7 @@ final class PlayerPack {
                 meter(b,x+FieldBag.QUICK*STEP-TripWorld.FULL*22,w.food,TripWorld.FULL,true);
             text(b,f,held,x,90,CREAM);
             if (journalOpen) quickJournal(b,f,w.stage);
+            feedback(b,f,w,yaw,x);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
                 text(b,f,w.version>=TripWorld.CAMP?"E  Pack   M  Map   J  Journal":w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+176,90,MUTED);
             condition(b,f,w,x);

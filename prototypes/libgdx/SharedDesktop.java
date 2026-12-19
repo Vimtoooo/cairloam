@@ -224,6 +224,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
         if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
             world.survey.read(in,world); world.survey.notice=in.readUTF(); }
+        world.readHit(in,live);
         world.managedRules=in.readBoolean();
         if (world.managedRules) {
             world.stage.land.read(in,world); world.stage.read(in,world);
@@ -390,7 +391,7 @@ class SharedDesktop extends ApplicationAdapter {
             font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
-        if (!map.open) pack.draw(hud,font,world);
+        if (!map.open) pack.draw(hud,font,world,yaw);
         if (!pack.open) {
             hud.setProjectionMatrix(projection);
             map.draw(hud,font,pack.pixel,world,yaw,true);
