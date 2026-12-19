@@ -90,6 +90,14 @@ final class StageECheck {
         check(fauna.actors.stream().anyMatch(a->a.kind==4),"Night patrol");
         hunt.timeOfDay=6*TripWorld.HOUR-1; hunt.advanceClock();
         check(fauna.actors.stream().noneMatch(a->a.kind==4),"Dawn retreat");
+        for (int k:new int[]{TripWorld.BEAN_SEED,TripWorld.ROOT_SEED})
+            check(w.meadow.patches.values().stream().anyMatch(p->p.kind()==k),"Missing seeds "+k);
+        var garden=world();
+        var plot=garden.meadow.patches.keySet().stream().filter(pos->garden.tile(pos)==TripWorld.SOIL && pos.y()>6).findFirst().orElseThrow();
+        garden.meadow.patches.put(plot,new Meadow.Patch(TripWorld.BEAN,2));
+        check(!garden.meadow.gather(garden,plot),"Unripe beans");
+        garden.meadow.tick(garden,garden,null);
+        check(garden.meadow.gather(garden,plot) && garden.bag.count(TripWorld.BEAN)==2,"Bean harvest");
         System.out.println("Stage E passed");
     }
 }
