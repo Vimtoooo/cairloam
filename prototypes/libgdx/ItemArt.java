@@ -28,6 +28,16 @@ final class ItemArt {
     };
 
     static int toolPixel(int k,int x,int y) {
+        if (k<=-7) {
+            int d=Math.abs(2*x-15);
+            boolean metal=switch(k) {
+                case -7 -> y>=2 && y<12 && d<=Math.min(13,2*y+3) && (y<8 || d>8);
+                case -8 -> y>=2 && y<14 && d<=(y<6?13:9) && (y>4 || d>=5);
+                case -9 -> y>=4 && y<=13 && d>1 && d<=(y<10?9:13);
+                default -> false;
+            };
+            return !metal?0:y==7 || x==4?0xffdbadff:y>=12 || x>10?0x7d3924ff:0xd88855ff;
+        }
         if (k==-5 || k==-6) {
             if (k==-5 && x>=7 && x<=14 && y>1 && y<8 && x+y<21) return x>12?0xffdbadff:0xb56435ff;
             if (k==-6 && Math.abs(x-11)+Math.abs(y-4)<5) return y<4?0xffdbadff:0xb56435ff;
@@ -47,6 +57,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
+        if (kind==TripWorld.CU_BAR || kind==TripWorld.CO_BAR || kind>=TripWorld.BEAN_SEED && kind<=TripWorld.POT) return true;
         if (kind<0 || kind>=TripWorld.BERRIES && kind<=TripWorld.ROAST && kind!=TripWorld.CAMPFIRE) return true;
         return switch(kind) {
             case TripWorld.FLINT, TripWorld.AMBER, TripWorld.COPPER, TripWorld.COBALT,
@@ -72,9 +83,12 @@ final class ItemArt {
         }
         if (sprite(kind)) {
             boolean inside=switch(kind) {
-                case TripWorld.SEED -> dx+dy<10 && dx<=5;
+                case TripWorld.CU_BAR,TripWorld.CO_BAR -> y>=5 && y<=11 && dx<=Math.min(13,y*2-3);
+                case TripWorld.BEAN -> dx*dx+dy*dy<138 && (x<9 || dy>=5);
+                case TripWorld.ROOT -> y>=2 && y<=14 && dx<=14-y;
+                case TripWorld.BEAN_SEED,TripWorld.ROOT_SEED,TripWorld.SEED -> dx+dy<10 && dx<=5;
                 case TripWorld.GRAIN -> y>=1 && y<15 && (dx<=1 || dx<8 && (x+y)%4<2);
-                case TripWorld.STEW -> y>=5 && y<=13 && dx<=17-y/2;
+                case TripWorld.POT,TripWorld.STEW -> y>=5 && y<=13 && dx<=17-y/2;
                 case TripWorld.RAW_MEAT -> dx*dx+dy*dy<136 && y>3;
                 case TripWorld.ROAST -> dx*dx+dy*dy<136 && y>3 && (x+y)%6!=0;
                 case TripWorld.BERRIES -> (dx-5)*(dx-5)+(dy-4)*(dy-4)<32;

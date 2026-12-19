@@ -82,12 +82,24 @@ final class StageECheck {
         check(lost.bag.count(1)==9 && lost.stage.graves.isEmpty(),"Recovery once after rule change");
         lost.health=1; lost.damage();
         check(lost.bag.count(1)==9,"Keep inventory");
+        var quiet=world();
+        quiet.z=70; quiet.timeOfDay=19*TripWorld.HOUR;
+        quiet.advanceClock();
+        check(quiet.stage.land.wildlife.actors.stream().noneMatch(actor->actor.kind==Wildlife.PROWLER),"Standard roaming");
+        quiet.stage.land.rules=WorldRules.defaults(3,0);
+        quiet.advanceClock();
+        check(quiet.stage.land.wildlife.actors.stream().noneMatch(actor->actor.kind==Wildlife.PROWLER),"Early roaming check");
+        quiet.meadow.ticks=600; quiet.timeOfDay=6*TripWorld.HOUR;
+        quiet.advanceClock();
+        check(quiet.stage.land.wildlife.actors.stream().noneMatch(actor->actor.kind==Wildlife.PROWLER),"Day patrol");
         var hunt=world();
         hunt.z=70; hunt.timeOfDay=19*TripWorld.HOUR;
         hunt.stage.land.rules=WorldRules.defaults(3,0);
         var fauna=hunt.stage.land.wildlife;
         hunt.advanceClock();
         check(fauna.actors.stream().anyMatch(a->a.kind==4),"Night patrol");
+        var patrol=fauna.actors.stream().filter(actor->actor.kind==Wildlife.PROWLER).findFirst().orElseThrow();
+        check(patrol.range(hunt)>=16 && patrol.range(hunt)<=32 && !Wildlife.safe(hunt,patrol.x,patrol.z),"Protected spawn");
         hunt.timeOfDay=6*TripWorld.HOUR-1; hunt.advanceClock();
         check(fauna.actors.stream().noneMatch(a->a.kind==4),"Dawn retreat");
         for (int k:new int[]{TripWorld.BEAN_SEED,TripWorld.ROOT_SEED})
@@ -108,6 +120,131 @@ final class StageECheck {
         check("Seed bank".equals(room.stage.land.labels.get(spot)),"Cabinet name");
         drawers.put(0,257); room.mine(spot);
         check(room.tile(spot)==TripWorld.CABINET,"Full cabinet mined");
+        check(room.stage.journal==8 && garden.stage.journal==4,"Personal journals");
+        room.stage.credit(0); room.stage.credit(1); room.stage.credit(2); room.stage.credit(2);
+        check(room.stage.complete(0) && !garden.stage.complete(0),"Unique path reward");
+        var journalFile=Files.createTempFile("journal",".save");
+        try {
+            room.save(journalFile,()->{});
+            var restored=world(); restored.load(journalFile);
+            check(restored.stage.complete(0) && restored.chest(spot).get(0)==257
+                && "Seed bank".equals(restored.stage.land.labels.get(spot)),"Journal and cabinet persistence");
+        } finally { Files.deleteIfExists(journalFile); }
+        check(StageE.Furnace.output(TripWorld.CLAY)==TripWorld.TILE,"Clay firing");
+        var libraryDir=Files.createTempDirectory("e-rules");
+        var oldPath=libraryDir.resolve("world.save");
+        try (var fixture=StageECheck.class.getResourceAsStream("/m1-trip.json")) {
+            var data=new JsonReader().parse(fixture);
+            var old=new TripWorld(data,41027,11);
+            old.save(oldPath,()->{});
+            old.load(oldPath);
+            check(old.hasRules() && old.version==11 && !old.rules().keep(),"Old Standard");
+            old.bag.add(1,2); old.health=1; old.damage();
+            old.save(oldPath,()->{});
+            var reloaded=new TripWorld(data,41027,11); reloaded.load(oldPath);
+            check(reloaded.stage.graves.size()==1 && reloaded.version==11,"Old generator recovery");
+        } finally { Files.deleteIfExists(oldPath); Files.deleteIfExists(libraryDir); }
+        var hostPath=Files.createTempDirectory("e-host").resolve("shared.save");
+        try (var storage=new SharedSave(hostPath,n->{})) {
+            var server=new SharedMining(storage,41027);
+            var custom=WorldRules.defaults(3,0).cycle(0);
+            server.applyRules(custom);
+            try { server.applyRules(custom); throw new AssertionError("Stale rules accepted"); }
+            catch (java.io.IOException expected) { check(expected.getMessage().contains("changed"),"Wrong error"); }
+            check(WorldLibrary.rules(hostPath).equals(custom.next()),"Shared custom settings");
+            new SharedMining(storage,41027);
+        }
+        Files.deleteIfExists(hostPath);
+        Files.deleteIfExists(hostPath.resolveSibling("shared.save.lock"));
+        Files.delete(hostPath.getParent());
+        for (int preset=0;preset<4;preset++) {
+            var rules=WorldRules.defaults(preset,0);
+            check(rules.keep()==(preset<2) && rules.roaming()==(preset==3) && rules.local()==new int[]{0,1,3,3}[preset]
+                && rules.hunger()==Math.min(2,preset) && rules.lightning()==(preset>=2) && rules.fires()==(preset>=2),
+                "Difficulty preset "+preset);
+            for (int row=0;row<6;row++) {
+                var draft=rules.cycle(row);
+                for (int other=0;other<6;other++)
+                    check((rules.values()[other]!=draft.values()[other])==(row==other),"Independent rule edit");
+            }
+        }
+        var soil=new TripWorld.Cell(15,5,0);
+        var water=StageE.offset(soil,2,0,0);
+        for (int i=0;i<3;i++) {
+            garden.setTile(StageE.offset(soil,i,0,0),i==2?0:TripWorld.SOIL);
+            garden.setTile(StageE.offset(soil,i,1,0),0);
+        }
+        garden.runoff.wet.add(water);
+        garden.meadow.patches.put(soil,new Meadow.Patch(TripWorld.ROOT,5));
+        garden.meadow.tick(garden,garden,null);
+        check(garden.meadow.patches.get(soil).ready()==2,"Wet growth across chunk");
+        garden.runoff.wet.remove(water);
+        check(!Meadow.irrigated(garden,soil),"Drainage");
+        garden.meadow.tick(garden,garden,null);
+        garden.bag.add(TripWorld.STONE,FieldBag.SIZE*32);
+        check(!garden.meadow.gather(garden,soil) && garden.meadow.patches.containsKey(soil),"Full pack harvest");
+        garden.bag.take(TripWorld.STONE,64,0);
+        check(garden.meadow.gather(garden,soil) && garden.bag.count(TripWorld.ROOT)==2
+            && garden.bag.count(TripWorld.ROOT_SEED)==1,"Single root crop");
+        var smelter=new StageE.Furnace();
+        smelter.slots[2]=TripWorld.TILE*256+1;
+        var a=world(); var b=world();
+        b.stage.land=a.stage.land;
+        a.stage.land.furnaces.put(spot,smelter);
+        var lift=new SharedMining.Move(smelter.id,smelter.slots[2],0,false,SharedMining.FURNACE,
+            java.util.Map.of(38,smelter.slots[2]));
+        lift.furnace(a,spot); lift.furnace(b,spot);
+        check(a.bag.held==TripWorld.TILE && b.bag.amount==0 && a.stage.journal==2 && b.stage.journal==0,
+            "Furnace claimed twice");
+        sharedCamp(room,spot);
         System.out.println("Stage E passed");
+    }
+
+    private static void sharedCamp(TripWorld camp,TripWorld.Cell cabinet) throws Exception {
+        var guest=world();
+        guest.stage.land=camp.stage.land;
+        guest.bag.add(TripWorld.PLANKS,4);
+        guest.health=1; guest.damage();
+        guest.stage.credit(8);
+        var kilnCell=new TripWorld.Cell(13,camp.standingY(13,0),0);
+        camp.bag.add(TripWorld.FURNACE,1);
+        check(camp.place(kilnCell,TripWorld.FURNACE),"Place shared furnace");
+        var job=camp.stage.land.furnaces.get(kilnCell);
+        job.slots[0]=TripWorld.CLAY*256+1;
+        job.slots[1]=TripWorld.PLANKS*256+1;
+        job.tick();
+        var path=Files.createTempDirectory("stage-e-camp").resolve("world.save");
+        var changes=java.util.List.of(new SharedEdit(cabinet,TripWorld.CABINET),new SharedEdit(kilnCell,TripWorld.FURNACE));
+        try (var storage=new SharedSave(path,n->{})) {
+            storage.commit(new TripWorld[]{camp,guest},new int[2],changes);
+        }
+        try (var interrupted=new SharedSave(path,n->{ throw new IllegalStateException("Interrupted"); })) {
+            camp.stage.land.labels.put(cabinet,"Unpublished");
+            try {
+                interrupted.commit(new TripWorld[]{camp,guest},new int[2],changes);
+                throw new AssertionError("Checkpoint published");
+            } catch (IllegalStateException expected) { check("Interrupted".equals(expected.getMessage()),"Checkpoint failure"); }
+        }
+        var entry=new WorldLibrary.Entry(path,"Terrace",41027,true,0);
+        try (var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                second.prepare(); first.prepare();
+                host.session.applyRules(WorldRules.defaults(3,0).cycle(0));
+                for (var client:java.util.List.of(second,first)) {
+                    client.exchange(0,SharedDesktop.Interaction.LOOK);
+                    var w=client.world;
+                    check("Seed bank".equals(w.stage.land.labels.get(cabinet)),"Unpublished label leaked");
+                    check(w.rules().keep() && w.rules().roaming() && w.rules().revision()==1,"Rule broadcast");
+                    check(w.stage.land.furnaces.get(kilnCell).product==TripWorld.TILE,"Lost furnace job");
+                }
+                check(first.world.stage.complete(0) && first.world.stage.graves.isEmpty(),"Host privacy");
+                check(!second.world.stage.complete(0) && second.world.stage.graves.size()==1,"Guest privacy");
+            } finally { first.closeSocket(); second.closeSocket(); }
+        }
+        Files.deleteIfExists(path);
+        Files.deleteIfExists(path.resolveSibling("world.save.lock"));
+        Files.delete(path.getParent());
     }
 }

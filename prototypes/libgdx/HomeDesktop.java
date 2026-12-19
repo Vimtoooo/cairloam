@@ -423,8 +423,33 @@ class HomeDesktop extends ApplicationAdapter {
         }).open();
     }
 
+    private void journal() {
+        var s=(solo!=null?solo.world:shared.world).stage;
+        menu.page("Field journal",this::returnToMenu);
+        for (int i=0;i<3;i++) {
+            int path=i;
+            int done=Integer.bitCount(s.journal&StageE.MASK[i]);
+            String progress=done+" / "+Integer.bitCount(StageE.MASK[i]);
+            menu.button(StageE.PATHS[i]+"    "+(s.complete(i)?"Pin unlocked":progress),()->{
+                menu.page(StageE.PATHS[path],this::journal);
+                String hint="";
+                for (int j=path*4;j<Math.min(path*4+4,StageE.GOALS.length);j++) {
+                    boolean earned=(s.journal&(1<<j))!=0;
+                    if (!earned && hint.isEmpty()) hint=StageE.GOALS[j];
+                    menu.note((earned?"[+]  ":"[ ]  ")+StageE.GOALS[j]);
+                }
+                menu.note(hint.isEmpty()?"Your map pins now carry this emblem.":"Next   "+hint);
+                menu.button("Back",this::journal);
+            });
+        }
+        menu.note("Toggle journal alerts in Interface settings.");
+        menu.button("Back",this::returnToMenu);
+    }
+
     private void pauseTools() {
         if ((solo!=null ? solo.world : shared.world).version>=TripWorld.CAMP)
+            menu.button("Field journal",this::journal,34);
+        if ((solo!=null ? solo.world : shared.world).hasRules())
             menu.button("World Settings",this::worldSettings);
         menu.button("Settings",this::settings);
         menu.button("Controls guide",()->{

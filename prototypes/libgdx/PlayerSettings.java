@@ -22,6 +22,7 @@ final class PlayerSettings {
         REDUCED(Group.ACCESSIBILITY,"reducedMotion","Reduced motion",false),
         CROSSHAIR(Group.INTERFACE,"crosshair","Crosshair",true),
         COORDINATES(Group.INTERFACE,"coordinates","Coordinates",true),
+        JOURNAL(Group.INTERFACE,"journalAlerts","Journal alerts",true),
         HINTS(Group.INTERFACE,"gameplayHints","Gameplay hints",true),
         REMINDERS(Group.INTERFACE,"controlReminders","Control reminders",true);
 

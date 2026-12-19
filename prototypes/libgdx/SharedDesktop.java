@@ -223,7 +223,8 @@ class SharedDesktop extends ApplicationAdapter {
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
         if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
             world.survey.read(in,world); world.survey.notice=in.readUTF(); }
-        if (world.version>=TripWorld.CAMP) {
+        world.managedRules=in.readBoolean();
+        if (world.managedRules) {
             world.stage.land.read(in,world); world.stage.read(in,world);
             world.stage.notice=in.readUTF(); world.stage.resting=in.readBoolean();
             world.stage.land.online=in.readUnsignedByte();
@@ -355,6 +356,7 @@ class SharedDesktop extends ApplicationAdapter {
         else peer.hide();
         grazer.position(world);
         models.render(grazer.model);
+        audio.warning(world);
         meadowView.draw(models,world);
         dust.weather=prefs.enabled(PlayerSettings.Option.PARTICLES) && !prefs.enabled(PlayerSettings.Option.REDUCED);
         dust.draw(models,camera,world);

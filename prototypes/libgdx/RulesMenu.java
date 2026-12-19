@@ -14,6 +14,7 @@ final class RulesMenu {
     void open() {
         menu.page(draft.title(),back);
         menu.note(draft.death());
+        menu.note("Local "+draft.value(1)+"    Roaming "+draft.value(2));
         if (guest) menu.note("Only the host can change world rules.");
         else for (int i=0;i<4;i++) {
             int level=i;

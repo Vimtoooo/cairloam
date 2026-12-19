@@ -31,7 +31,7 @@ public class ExpeditionCheck {
             w.graceTicks=0;
             w.health=3;
             w.playerStep(0,0,0,false,false,false);
-            check(w.health==2 && w.graceTicks==90 && w.lastContact.equals(patrol.name),"Missed night contact");
+            check(w.health==2 && w.graceTicks==75 && w.lastContact.equals(patrol.name),"Missed High night contact");
             w.move(0,0,false);
             check(w.health==2,"Ignored immunity");
             if (patrol==beetle) {
@@ -47,7 +47,13 @@ public class ExpeditionCheck {
         w.bag.add(TripWorld.LAMP,2);
         w.health=1;
         w.playerStep(0,0,0,false,false,false);
-        check(w.x<0 && w.health==3 && w.bag.count(TripWorld.LAMP)==2,"Night respawn");
+        check(w.x<0 && w.health==3 && w.bag.count(TripWorld.LAMP)==0 && w.stage.graves.size()==1,"Standard night respawn");
+        double campX=w.x,campY=w.y,campZ=w.z;
+        var grave=w.stage.graves.keySet().iterator().next();
+        w.x=grave.x()+.5; w.y=grave.y(); w.z=grave.z()+.5;
+        w.act(w.lastIntent+1,"collect",null);
+        check(w.bag.count(TripWorld.LAMP)==2 && w.stage.graves.isEmpty(),"Recover ward lamps");
+        w.x=campX; w.y=campY; w.z=campZ;
         w.timeOfDay=0;
         w.bag.add(TripWorld.RIDGEGLASS,1);
         check(ExpeditionGuide.expedition(w)==null,"Lamp objective hid return home");

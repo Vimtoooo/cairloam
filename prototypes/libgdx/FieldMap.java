@@ -148,6 +148,9 @@ final class FieldMap {
             int color=COLORS[p.color()];
             rect(b,dot,0x17262aff,a-5,d-5,11,11);
             rect(b,dot,color,a-3,d-3,7,7);
+            if (w.stage.complete(0)) rect(b,dot,color,a-5,d+5,11,3);
+            if (w.stage.complete(1)) rect(b,dot,color,a-1,d-8,3,17);
+            if (w.stage.complete(2)) for (int side:new int[]{-1,1}) rect(b,dot,color,a+side*7-1,d-1,3,5);
             if (p.id()==id) {
                 rect(b,dot,0x15292cee,a+8,d-10,p.name().length()*9+14,21);
                 f.setColor(new Color(color));

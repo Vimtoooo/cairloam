@@ -1,6 +1,10 @@
 # Current state
 
-**Stage E planning, 2026-12-16.** The owner approved [F27 through F36](specs/25-stage-e.md) in order. Review [the state design](adr/0010-stage-e-state.md) and start implementation with F27 beds and personal respawn after the plan review. All connected players must sleep to skip night. F33 replaces the fixed creation choice with automatic difficulty presets and customizable world rules. Older worlds start on Standard. No Stage E gameplay has shipped. The owner approved PR #94 and the fetched main tree at `8067192` matched `08fd354`.
+**Stage E draft review, 2026-12-19.** The corrected plan merged in #95. Fetched main at `099b834` matched the plan tree. The owner approved implementation of [F27 through F36](specs/25-stage-e.md), including Standard with Keep Inventory off, High local threats and optional roaming. The ten gameplay changes await review and explicit merge permission. The owner handles deployment.
+
+**Review order.** Read #96 beds, #97 furnaces, #98 tools, #99 armor, #100 regions, #101 sites, #102 wildlife and difficulty, #103 farming, #104 furniture, then #105 journal and integration. The last branch `codex/e36-journal` also carries integration corrections for rules migration, protocol framing, clay firing, art and regression checks. Test only with matching final builds. Older builds cannot open the new layouts. Keep live saves read-only. See [state and compatibility](adr/0010-stage-e-state.md#draft-implementation).
+
+**Self-check.** Use the [verification commands and acceptance evidence](specs/25-stage-e.md#verification-and-handoff). The offline package, focused executable, rendered replay, rendered shared tests, home flow and playtest launcher passed on JDK 25. The home suite deliberately blocks a temporary save to verify recovery. The [expedition benchmark](benchmarks/expedition-stability.md) covers a short route. Complete the two-seat campaign, assess control discoverability, observe the new wildlife and measure a populated camp and snapshot traffic before release. No deployment or live save conversion was performed.
 
 **Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 
@@ -39,7 +43,7 @@
 
 Stages A through D are merged. Run the [first-time session](specs/03-ridge-survival.md#first-time-session) before giving control hints. Then check whether players can recognize locked slots, distribute seven items, deposit matches and follow sand to a window. Repeat with two players sharing a box. Keep the [earlier playtest checks](roadmap.md#future-feature-proposals) open.
 
-Proceed in [Stage E order](roadmap.md#stage-e). Keep existing worlds and live saves read-only for testing. Verify a fresh solo expedition and a two-seat restart at each group boundary.
+Review the [Stage E drafts](roadmap.md#stage-e) in order. Use a disposable two-seat expedition for the [final demo](specs/25-stage-e.md#verification-and-handoff) and collect explicit merge approval for the stack.
 
 ## Verified baseline
 

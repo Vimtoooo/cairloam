@@ -65,9 +65,28 @@ final class StageE {
         double dx=w.x-c.x()-.5,dy=w.y-c.y(),dz=w.z-c.z()-.5;
         return dx*dx+dy*dy+dz*dz;
     }
+    static final String[] PATHS={"Homestead","Wayfinder","Naturalist"};
+    static final String[] GOALS={"Bind a bed","Collect a furnace product","Harvest a crop","Place furniture",
+        "Enter Reedfen","Enter Windscar","Find a settlement or ruin","Return to camp after discovery",
+        "Watch a reed duck","Watch a terrace goat","Watch a glow moth"};
+    static final int[] MASK={15,240,1792};
+    int journal;
+    boolean complete(int path) { return (journal&MASK[path])==MASK[path]; }
+    void credit(int bit) {
+        if ((journal&(1<<bit))!=0) return;
+        journal|=1<<bit;
+        int path=bit/4;
+        notice="Journal   "+(complete(path)?PATHS[path]+" pin unlocked":GOALS[bit]);
+    }
     void visit(TripWorld w) {
+        String region=w.landscape.at((int)Math.floor(w.x),(int)Math.floor(w.z)).region();
+        if ("Reedfen".equals(region)) credit(4);
+        if ("Windscar".equals(region)) credit(5);
+        if (!visited.isEmpty() && Math.hypot(w.x,w.z)<7) credit(7);
+        for (var a:land.wildlife.actors)
+            if (a.kind<=2 && a.range(w)<6 && Math.abs(w.y-a.y)<4) credit(8+a.kind);
         for (var e:sites.entrySet()) if (distance(w,e.getKey())<20 && visited.add(e.getKey()))
-            notice="Discovered "+e.getValue();
+            { credit(6); notice="Discovered "+e.getValue(); }
     }
     static final class Furnace {
         int id=UUID.randomUUID().hashCode(), heat, ticks, product;
@@ -77,6 +96,7 @@ final class StageE {
                 case TripWorld.COPPER -> TripWorld.CU_BAR;
                 case TripWorld.COBALT -> TripWorld.CO_BAR;
                 case TripWorld.SAND -> TripWorld.GLASS;
+                case TripWorld.CLAY -> TripWorld.TILE;
                 default -> 0;
             };
         }
@@ -250,7 +270,7 @@ final class StageE {
             out.writeByte(e.getValue().length);
             for (int n:e.getValue()) out.writeInt(n);
         }
-        out.writeLong(home);
+        out.writeLong(home); out.writeShort(journal);
     }
     void read(DataInput in,TripWorld w) throws IOException {
         worn=in.readUnsignedByte(); guard=in.readUnsignedByte();
@@ -275,7 +295,8 @@ final class StageE {
             if (count>stock.length || graves.put(c,stock)!=null) throw new IOException("Invalid recovery cache");
             for (int k=0;k<count;k++) if ((stock[k]=in.readInt())<0) throw new IOException("Invalid cache count");
         }
-        home=in.readLong();
+        home=in.readLong(); journal=in.readUnsignedShort();
+        if (journal>2047) throw new IOException("Journal flags");
     }
     static TripWorld.Cell offset(TripWorld.Cell c,int x,int y,int z) {
         return new TripWorld.Cell(c.x()+x,c.y()+y,c.z()+z);
@@ -303,7 +324,7 @@ final class StageE {
         if (resting && home==id) { wake(); notice="Got up"; return; }
         if (land.ready.contains(id)) { notice="Bed occupied"; return; }
         wake();
-        home=id;
+        home=id; credit(0);
         notice="Return point set";
         if (!night(w)) return;
         land.ready.add(home); resting=true;

@@ -50,7 +50,7 @@ Record first-time hunger observations on the existing route before comparing new
 
 ## Stage E
 
-On 2026-12-16 the owner approved all ten features in [the implementation plan](specs/25-stage-e.md). The [state design](adr/0010-stage-e-state.md) is proposed. These features are planned. No gameplay PR is open yet.
+On 2026-12-16 the owner approved all ten features in [the implementation plan](specs/25-stage-e.md). The [state design](adr/0010-stage-e-state.md) is proposed. All ten features have draft implementations as of 2026-12-19. See [current state](state.md) for review order, verification and remaining playtests.
 
 | Group | Implementation order | Playable check |
 |---|---|---|

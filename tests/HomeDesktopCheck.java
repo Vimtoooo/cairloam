@@ -153,6 +153,9 @@ public class HomeDesktopCheck extends HomeDesktop {
         choose("Create and play");
         TripReplay.check(page.equals("create") && library.list(false).entries().isEmpty() && draws==0,"Invalid world created");
         seed.setText(" 19 ");
+        choose("Difficulty   Standard");
+        choose("Challenging"); choose("Customize"); choose("Keep Inventory    Off");
+        choose("Back"); choose("Review changes"); choose("Apply");
         choose("Create and play");
         TripReplay.check(solo.world.seed==19 && draws==0,"Typed seed replaced");
         TripReplay.check(solo.prefs.sensitivity() == .002 * 1.25,"Solo sensitivity");
@@ -161,6 +164,13 @@ public class HomeDesktopCheck extends HomeDesktop {
         solo.world.mine(solo.world.resources.get(0));
         Path first = solo.save;
         pauseSolo();
+        TripReplay.check(solo.world.rules().roaming() && solo.world.rules().keep(),"Creation rules");
+        choose("World Settings"); choose("Standard"); choose("Cancel"); choose("Back");
+        TripReplay.check(solo.world.rules().keep(),"Cancelled preset replaced custom rules");
+        choose("World Settings"); choose("Standard"); choose("Use Standard");
+        choose("Review changes"); choose("Apply");
+        TripReplay.check(WorldLibrary.rules(solo.save).equals(WorldRules.defaults(2,1)),"Paused world settings");
+        choose("Field journal"); choose("Back");
         int pausedTime=solo.world.timeOfDay;
         var session=solo;
         choose("Controls guide");

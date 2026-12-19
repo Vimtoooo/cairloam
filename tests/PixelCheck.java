@@ -182,7 +182,10 @@ public class PixelCheck extends ApplicationAdapter {
             TripReplay.check(game.pack.query.equals("window"),"Lost search history");
             w.bag.cells[0]=TripWorld.SOIL*256+7;
             game.pack.uses(TripWorld.SAND);
-            TripReplay.check(game.pack.recipes(w).equals(java.util.List.of(TripWorld.Recipe.SMELT)),"Direct sand uses");
+            var uses=game.pack.recipes(w);
+            TripReplay.check(uses.contains(TripWorld.Recipe.SMELT) && uses.size()==(w.version>=TripWorld.CAMP?2:1)
+                && uses.stream().allMatch(r->r.output==TripWorld.GLASS && r.cost[TripWorld.SAND]==1)
+                && uses.stream().map(r->r.id).distinct().count()==uses.size(),"Direct sand uses");
             game.pack.preview(w,TripWorld.Recipe.SMELT);
             game.pack.uses(TripWorld.GLASS);
             var window=game.pack.output(TripWorld.WINDOW);

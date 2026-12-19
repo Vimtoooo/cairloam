@@ -99,6 +99,7 @@ final class SharedMining {
                 else if (i==2 && observed>>>8==b.held && (observed&255)+b.amount<=32) {
                     b.amount+=observed&255; f.slots[i]=0;
                 }
+                if (i==2 && f.slots[i]!=observed) w.stage.credit(1);
                 return;
             }
             if (shortcut!=POUR || targets.size()>b.amount) return;
@@ -491,7 +492,9 @@ final class SharedMining {
         if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
         if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.pieces.write(snapshot); w.runoff.write(snapshot); w.storm.write(snapshot);
             w.survey.write(snapshot); snapshot.writeUTF(w.survey.notice); }
-        if (w.version>=TripWorld.CAMP && (capabilities & WEAR)!=0) {
+        if ((capabilities & WEAR)!=0) {
+            snapshot.writeBoolean(w.hasRules());
+            if (!w.hasRules()) return;
             w.stage.land.write(snapshot); w.stage.write(snapshot);
             snapshot.writeUTF(w.stage.notice); snapshot.writeBoolean(w.stage.resting);
             snapshot.writeByte(w.stage.land.online);

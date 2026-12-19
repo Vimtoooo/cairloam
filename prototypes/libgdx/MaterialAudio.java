@@ -45,6 +45,18 @@ final class MaterialAudio {
         variants[variation(key)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
     }
 
+    private boolean charging;
+    void warning(TripWorld world) {
+        boolean active=false;
+        for (var a:world.stage.land.wildlife.actors)
+            if (a.charge>30 && a.range(world)<9) active=true;
+        if (active && !charging && prefs.effectsGain()>0 && samples.containsKey("stone-break")) {
+            var sounds=samples.get("stone-break");
+            sounds[variation("stone-break")].play(.8f*prefs.effectsGain(),.55f,0);
+        }
+        charging=active;
+    }
+
     void refreshMix() {
         if (prefs.effectsGain()==0)
             for (var variants:samples.values()) for (Sound sound:variants) sound.stop();

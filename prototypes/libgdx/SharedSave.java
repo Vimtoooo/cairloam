@@ -36,10 +36,10 @@ final class SharedSave implements AutoCloseable {
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {
-            out.writeInt(players[0].version>=TripWorld.CAMP ? CAMP : LOCKS);
+            out.writeInt(players[0].hasRules() ? CAMP : LOCKS);
             out.writeInt(players[0].seed);
             out.writeInt(players[0].version);
-            if (players[0].version>=TripWorld.CAMP) players[0].rules().write(out);
+            if (players[0].hasRules()) players[0].rules().write(out);
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
                 out.writeInt(intents[i]);
@@ -63,7 +63,7 @@ final class SharedSave implements AutoCloseable {
             if (players[0].version>=TripWorld.HOMESTEAD) players[0].meadow.write(out);
             if (players[0].version>=TripWorld.EXPANSION) { players[0].pieces.write(out); players[0].runoff.write(out); players[0].storm.write(out);
                 for (var seat:players) seat.survey.write(out); }
-            if (players[0].version>=TripWorld.CAMP) {
+            if (players[0].hasRules()) {
                 players[0].stage.land.write(out);
                 for (var seat:players) seat.stage.write(out);
             }
@@ -76,18 +76,20 @@ final class SharedSave implements AutoCloseable {
 
     void open(TripWorld[] players, int[] intents, List<SharedEdit> changes) throws IOException {
         if (Files.notExists(path)) {
-            if (players[0].version>=TripWorld.CAMP) players[0].stage.land.rules=WorldLibrary.rules(path);
+            if (players[0].hasRules()) players[0].stage.land.rules=WorldLibrary.rules(path);
             commit(players, intents, changes);
             return;
         }
         var world = players[0];
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             int format = in.readInt();
+            boolean withRules=format==CAMP;
+            for (var seat:players) seat.managedRules=withRules || path.endsWith("world.save");
             boolean locks=format==CAMP || format==LOCKS, grid=locks || format==GRID, ordered=grid || format==CHESTS, pointer=ordered || format==POINTER, wide=pointer || format==PACK, hasWear=wide || format==WEAR;
             if (hasWear) format=world.version>=TripWorld.WATERWAYS ? FOOD : world.version>=TripWorld.ORES ? ORES : LIGHT;
             if ((format != MINING_ONLY && format != TYPED_EDITS && format != STORAGE && format != TOOLS && format != STRATA && format != CLOCK && format != LIGHT && format != ORES && format != FOOD) || in.readInt() != world.seed || in.readInt() != world.version)
                 throw new IOException("Incompatible shared session");
-            if (world.version>=TripWorld.CAMP) world.stage.land.rules=WorldRules.read(in);
+            if (withRules) world.stage.land.rules=WorldRules.read(in);
             for (int i = 0; i < players.length; i++) {
                 var w = players[i];
                 intents[i] = in.readInt();
@@ -131,7 +133,7 @@ final class SharedSave implements AutoCloseable {
             if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
             if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
                 for (var seat:players) seat.survey.read(in,seat); }
-            if (world.version>=TripWorld.CAMP) {
+            if (withRules) {
                 world.stage.land.read(in,world);
                 for (var seat:players) { seat.stage.land=world.stage.land; seat.stage.read(in,seat); }
             }
