@@ -31,7 +31,7 @@ final class TripWorld {
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
-    static final int CABINET=49, COMPASS=50;
+    static final int CABINET=49, COMPASS=50, ROPE=51;
     static final int ROAST=26, SAND=27, GLASS=28, DOOR=29, WINDOW=30, STAIRS=31, FENCE=32, SLAB=33;
     final StageE stage=new StageE();
     final Survey survey=new Survey();
@@ -39,7 +39,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -602,10 +602,14 @@ final class TripWorld {
         if (version>=EXPANSION && !wet && !jump && verticalSpeed==0 && blocked(x,y-.001,z)
                 && blocked(x+dx,y,z+dz) && !blocked(x,y+.5,z) && !blocked(x+dx,y+.5,z+dz)
                 && blocked(x+dx,y+.499,z+dz)) y+=.5;
-        boolean guardEdge = !wet && crouched && !jump && blocked(x, y - .001, z);
+        boolean guardEdge = !onRope() && !wet && crouched && !jump && blocked(x, y - .001, z);
         if (!blocked(x + dx, y, z) && (!guardEdge || blocked(x + dx, y - .001, z))) x += dx;
         if (!blocked(x, y, z + dz) && (!guardEdge || blocked(x, y - .001, z + dz))) z += dz;
-        if (wet) {
+        if (onRope()) {
+            verticalSpeed=crouched?-3:jump?3:0;
+            if (verticalSpeed>0 && tile(new Cell(floor(x),floor(y+.05),floor(z)))!=ROPE && tile(new Cell(floor(x),floor(y+.6),floor(z)))!=ROPE)
+                verticalSpeed=Math.max(0,(Math.ceil(y)-y)*60);
+        } else if (wet) {
             // Stop just below the surface, including in a single flooded cell.
             if (jump) verticalSpeed=water(floor(x),floor(y+.45),floor(z))?3:0;
             else if (crouched) verticalSpeed=-2;
@@ -829,6 +833,8 @@ final class TripWorld {
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
+        static final Recipe LADDER=new Recipe("Rope ladder",ROPE,true,"Anchor to stone. Use a rung to extend. Jump up, crouch down.",
+            new int[][]{{LEAVES,PLANKS,LEAVES},{LEAVES,PLANKS,LEAVES}},3);
         static final Recipe DIAL=new Recipe("Homeward compass",COMPASS,true,"Select a target in Pause > Compass.",
             new int[][]{{0,CU_BAR,0},{CU_BAR,GLASS,CU_BAR},{0,CU_BAR,0}});
         static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{PLANKS,0}});
@@ -914,7 +920,7 @@ final class TripWorld {
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.addAll(building);
-            recipes.addAll(gear); recipes.add(DIAL);
+            recipes.addAll(gear); recipes.add(DIAL); recipes.add(LADDER);
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
@@ -1170,7 +1176,42 @@ final class TripWorld {
 
     static boolean storage(int kind) { return kind==BOX || kind==CABINET; }
 
+    boolean onRope() {
+        if (version<CAMP) return false;
+        int bx=floor(x), bz=floor(z);
+        return tile(new Cell(bx,floor(y-.01),bz))==ROPE || tile(new Cell(bx,floor(y),bz))==ROPE || tile(new Cell(bx,floor(y+.6),bz))==ROPE;
+    }
+
+    boolean usingRung(Cell c) {
+        return overlaps(c) || floor(x)==c.x && floor(z)==c.z && floor(y-.01)==c.y;
+    }
+
+    int ropeDirection(Cell c) {
+        var top=Pieces.above(c);
+        if (tile(top)==ROPE) return pieces.at(top);
+        for (int s=0;s<4;s++) {
+            int k=tile(StageE.end(c,s*Math.PI/2));
+            if (k!=0 && k!=WOOD && k!=LEAVES && k!=TORCH && !Pieces.shaped(k)) return s;
+        }
+        return -1;
+    }
+
+    Cell placementCell(Cell hit,Cell previous,int material) {
+        return material==ROPE && tile(hit)==ROPE ? StageE.offset(hit,0,-1,0) : previous;
+    }
+
     void mine(Cell cell) {
+        if (version>=CAMP) {
+            if (tile(cell)==ROPE && (usingRung(cell) || tile(StageE.offset(cell,0,-1,0))==ROPE)) {
+                stage.notice="Clear lower rungs and step off first"; return;
+            }
+            for (var d:Runoff.sides) {
+                var n=StageE.offset(cell,d[0],0,d[1]);
+                if (tile(n)==ROPE && tile(Pieces.above(n))!=ROPE && StageE.end(n,pieces.at(n)*Math.PI/2).equals(cell)) {
+                    stage.notice="Remove the ladder first"; return;
+                }
+            }
+        }
         for (var d:Runoff.sides) {
             var n=StageE.offset(cell,d[0],0,d[1]);
             if (tile(n)==SHELF && StageE.end(n,pieces.at(n)*Math.PI/2).equals(cell)) {
@@ -1239,6 +1280,7 @@ final class TripWorld {
 
     boolean place(Cell cell,int material,double yaw,boolean upper) {
         var top=Pieces.above(cell);
+        if (material==ROPE && ropeDirection(cell)<0) { stage.notice="Anchor to a solid wall"; return false; }
         if (material==SHELF) {
             int support=tile(StageE.end(cell,yaw));
             if (support==0 || Pieces.shaped(support) || support==TORCH) return false;
@@ -1247,7 +1289,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1255,7 +1297,7 @@ final class TripWorld {
         meadow.patches.remove(below);
         setTile(cell,material);
         if (Pieces.shaped(material)) {
-            int s=material==SLAB?(upper?Pieces.OPEN:0):Math.floorMod((int)Math.round(yaw*2/Math.PI),4);
+            int s=material==ROPE?ropeDirection(cell):material==SLAB?(upper?Pieces.OPEN:0):Math.floorMod((int)Math.round(yaw*2/Math.PI),4);
             pieces.state.put(cell,s);
             if (material==DOOR) {
                 setTile(top,material);

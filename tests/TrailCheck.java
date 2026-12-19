@@ -15,6 +15,43 @@ public class TrailCheck {
         for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) w.bag.add(k,recipe.cost[k]);
         check(w.applyRecipe(bench,recipe),recipe.title);
     }
+    static void ladders() throws Exception {
+        var w=world();
+        craft(w,TripWorld.Recipe.LADDER);
+        var wall=new TripWorld.Cell(15,32,0);
+        var top=new TripWorld.Cell(16,32,0);
+        check(!w.place(top,TripWorld.ROPE),"Floating anchor");
+        w.setTile(wall,TripWorld.STONE);
+        var edits=new ArrayList<SharedEdit>();
+        edits.add(new SharedEdit(wall,TripWorld.STONE));
+        var c=top;
+        for (int i=0;i<3;i++) {
+            check(w.place(c,TripWorld.ROPE),"Attach rung");
+            edits.add(new SharedEdit(c,TripWorld.ROPE));
+            c=w.placementCell(c,top,TripWorld.ROPE);
+        }
+        w.mine(wall); w.mine(top);
+        check(w.tile(wall)!=0 && w.tile(top)!=0,"Anchor released");
+        w.x=16.5; w.z=.5; w.y=30;
+        for (int i=0;i<25;i++) w.move(0,0,true);
+        check(w.y>31 && w.y<32,"Climb");
+        var path=Files.createTempDirectory("rope").resolve("world.save");
+        var restored=world();
+        try (var storage=new SharedSave(path,n->{})) {
+            storage.commit(new TripWorld[]{w,world()},new int[2],edits);
+            storage.open(new TripWorld[]{restored,world()},new int[2],new ArrayList<>());
+        }
+        Files.delete(path); Files.delete(path.resolveSibling("world.save.lock")); Files.delete(path.getParent());
+        restored.move(0,0,false);
+        check(restored.y==w.y && restored.onRope(),"Lost grip after reconnect");
+        check(restored.usingRung(edits.get(2).cell()),"Climber protection");
+        restored.x=18;
+        for (int i=3;i>0;i--) {
+            restored.mine(edits.get(i).cell());
+            restored.mine(edits.get(i).cell());
+        }
+        check(restored.bag.count(TripWorld.ROPE)==3,"Recover once");
+    }
     public static void main(String[] args) throws Exception {
         var w=world();
         var dial=new HomeCompass();
@@ -35,6 +72,7 @@ public class TrailCheck {
         check(dial.resolve(w)!=null,"Cache target");
         w.stage.graves.clear();
         check(dial.resolve(w)==null,"Stale cache");
+        ladders();
         System.out.println("Trail checks passed");
     }
 }
