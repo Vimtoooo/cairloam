@@ -93,6 +93,7 @@ public final class TripDesktop extends ApplicationAdapter {
             font = new BitmapFont();
             pack = new PlayerPack();
             pack.prefs=prefs;
+            map.keys=prefs.keys;
             looseItems = new LooseItems();
             hands=new FirstPerson(1);
             hands.prefs=prefs;
@@ -191,13 +192,12 @@ public final class TripDesktop extends ApplicationAdapter {
             if (!place) dust.chips(target,before);
             terrain.refresh(target);
             if (partner!=null && (before==TripWorld.BED || world.tile(target)==TripWorld.BED)) terrain.refresh(partner);
-        } else if (!place && !world.miningHint(before).isEmpty()) message=world.miningHint(before);
+        } else if (!place && !world.miningHint(before).isEmpty()) message=world.miningHint(before,prefs.keys.name(Bind.TOOL));
         else if (!place) message = "Pack full. Free a slot to harvest.";
         else if (place) message = world.bag.count(world.selected) == 0 ? "Selected stack is empty." : "No room to place here.";
         return target;
     }
 
-    private boolean key(int k) { return Gdx.input.isKeyPressed(k); }
     private void simulate(int forward,int right) {
         accumulator += Math.min(.1, Gdx.graphics.getDeltaTime());
         int previousHealth = world.health;
@@ -207,15 +207,15 @@ public final class TripDesktop extends ApplicationAdapter {
                 for (var c:world.storm.burned) terrain.refresh(c);
                 world.storm.burned.clear();
             }
-            world.playerStep(forward,right,yaw,!pack.open && key(Input.Keys.CONTROL_LEFT),
-                !pack.open && key(Input.Keys.SHIFT_LEFT),!pack.open && key(Input.Keys.SPACE));
+            world.playerStep(forward,right,yaw,!pack.open && prefs.keys.pressed(Bind.SPRINT),
+                !pack.open && prefs.keys.pressed(Bind.CROUCH),!pack.open && prefs.keys.pressed(Bind.JUMP));
             audio.step(1,world.stepSound,world,true);
             accumulator -= 1.0/60;
         }
         var feet=new TripWorld.Cell(TripWorld.floor(world.x),TripWorld.floor(world.y),TripWorld.floor(world.z));
         if (!feet.equals(lastPickupCell)) { world.collectAtFeet(); lastPickupCell=feet; }
         if (world.health < previousHealth) message = world.lastContact.equals("Hunger") ? "Lost health to hunger." : world.lastContact+" hit! Step away.";
-        if (world.health > previousHealth && world.graceTicks>0) message = world.stage.graves.isEmpty() ? "Respawned." : world.stage.marker(world);
+        if (world.health > previousHealth && world.graceTicks>0) message = world.stage.graves.isEmpty() ? "Respawned." : world.stage.marker(world,prefs.keys.name(Bind.COLLECT));
         updateCamera();
     }
 
@@ -238,7 +238,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         if (pack.textInput(world)) return;
         boolean escape = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.E) || (escape && pack.open)) {
+        if (prefs.keys.tap(Bind.PACK) || (escape && pack.open)) {
             if (pack.open && world.bag.amount!=0 && escape) {
                 pack.cancel(world);
                 return;
@@ -253,7 +253,7 @@ public final class TripDesktop extends ApplicationAdapter {
         }
         if (pack.open) pack.shortcuts(world);
         else for (int slot = 1; slot <= FieldBag.QUICK; slot++)
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + slot - 1)) world.selectSlot(slot-1);
+            if (prefs.keys.tap(Bind.slot(slot-1))) world.selectSlot(slot-1);
         if (pack.open) {
             pack.release(world);
             boolean half = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
@@ -267,27 +267,27 @@ public final class TripDesktop extends ApplicationAdapter {
             yaw += Gdx.input.getDeltaX() * prefs.sensitivity();
             pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * prefs.verticalSensitivity(), -1.52, 1.52);
         }
-        int forward = (key(Input.Keys.W)?1:0) - (key(Input.Keys.S)?1:0);
-        int right = (key(Input.Keys.D)?1:0) - (key(Input.Keys.A)?1:0);
+        int forward = (prefs.keys.pressed(Bind.FORWARD)?1:0) - (prefs.keys.pressed(Bind.BACK)?1:0);
+        int right = (prefs.keys.pressed(Bind.RIGHT)?1:0) - (prefs.keys.pressed(Bind.LEFT)?1:0);
         simulate(forward,right);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) world.act(world.lastIntent+1,"switchTool",null);
+        if (prefs.keys.tap(Bind.TOOL)) world.act(world.lastIntent+1,"switchTool",null);
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
+            if (prefs.keys.tap(Bind.HUNT)) {
                 var target=world.meadow.target(world,yaw,pitch);
                 if (target!=null) message=target.claim(world) ? "Gathered raw meat." : "Pack full. Meat remains here.";
             }
-            if (Gdx.input.isKeyJustPressed(Input.Keys.G) && world.eat()) message="";
-            if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) world.act(world.lastIntent+1,
-                key(Input.Keys.CONTROL_LEFT) ? "dropStack" : "drop",null);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.F)) world.act(world.lastIntent+1,"collect",null);
+            if (prefs.keys.tap(Bind.EAT) && world.eat()) message="";
+            if (prefs.keys.tap(Bind.DROP)) world.act(world.lastIntent+1,
+                prefs.keys.pressed(Bind.SPRINT) ? "dropStack" : "drop",null);
+            if (prefs.keys.tap(Bind.COLLECT)) world.act(world.lastIntent+1,"collect",null);
             if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
                 var p=camera.position;
                 var d=camera.direction;
                 var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
                 if (ray==null) dig.cancel();
-                else if (!dig.blocked(world,ray.cell())) {
+                else if (!dig.blocked(world,ray.cell(),prefs.keys.name(Bind.TOOL))) {
                     dig.face=ray;
                     hands.holdStroke();
                     if (dig.hold(world,ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
@@ -299,12 +299,12 @@ public final class TripDesktop extends ApplicationAdapter {
             if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) edit(true,world.lastIntent+1);
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.C)) world.act(world.lastIntent+1,"craft",null);
-        if (exploration && Gdx.input.isKeyJustPressed(Input.Keys.U)) {
+        if (prefs.keys.tap(Bind.CRAFT)) world.act(world.lastIntent+1,"craft",null);
+        if (exploration && prefs.keys.tap(Bind.PICK)) {
             world.act(world.lastIntent+1,"upgrade",null);
             message = world.pick ? "Tool: " + world.toolName() : "A pick needs one flint.";
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) persist();
+        if (prefs.keys.tap(Bind.SAVE)) persist();
     }
 
     boolean persist() {
@@ -364,33 +364,33 @@ public final class TripDesktop extends ApplicationAdapter {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
         if (pack.details) {
-            String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   Space to surface or climb out   |   Shift to dive" : exploration ? survivalHint()
+            String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   "+prefs.keys.name(Bind.JUMP)+" to surface or climb out   |   "+prefs.keys.name(Bind.CROUCH)+" to dive" : exploration ? survivalHint()
                 : "Mine the two amber blocks near x = 0, craft once, then place the block.";
             if (!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
             String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
                 ? (exploration?ExpeditionGuide.bearing(yaw)+"   ":"")+"x "+TripWorld.floor(world.x)+"   y "+TripWorld.floor(world.y)+"   z "+TripWorld.floor(world.z)+"   " : "";
             font.draw(hud,position+"Milestone "+world.milestone+"     "+message,14,Gdx.graphics.getHeight()-35);
-            if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,"Ctrl sprint   Shift crouch   Space jump   Hold left to mine   Right place/open   Q drop   F collect",14,Gdx.graphics.getHeight()-81);
+            if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,prefs.keys.name(Bind.SPRINT)+" sprint   "+prefs.keys.name(Bind.CROUCH)+" crouch   "+prefs.keys.name(Bind.JUMP)+" jump   Hold left to mine   Right place/open   "+prefs.keys.name(Bind.DROP)+" drop   "+prefs.keys.name(Bind.COLLECT)+" collect",14,Gdx.graphics.getHeight()-81);
             if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
                 + (world.graceTicks > 0 ? "   Recovering" : ""),
                 14,Gdx.graphics.getHeight()-58);
-            if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,Gdx.graphics.getHeight()-104);
+            if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.name(Bind.EAT)),14,Gdx.graphics.getHeight()-104);
         }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-            font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
+            font.draw(hud,world.meadow.prompt(world,yaw,pitch,prefs.keys.name(Bind.HUNT)),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }
     String survivalHint() {
         String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;
-        if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. T switches tools. Repair at your workbench.";
+        if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. "+prefs.keys.name(Bind.TOOL)+" switches tools. Repair at your workbench.";
         if (world.bag.count(TripWorld.TRAIL_MARKER) > 0) return "Place your blue-capped trail marker where you want to find camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home. Open your workbench to find the trail marker pattern." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
             ? "Blue ridgeglass "+ExpeditionGuide.destination(world,world.glassCell.x(),world.glassCell.z())+(world.version>=TripWorld.ORES && !world.copperPick ? "   |   Copper: X 24, Z 2" : "   |   Give the grazer room.")
-            : ExpeditionGuide.missingRidgeglass(world);
-        return ExpeditionGuide.flint(world,false);
+            : ExpeditionGuide.missingRidgeglass(world,prefs.keys.name(Bind.COLLECT));
+        return ExpeditionGuide.flint(world,false,prefs.keys.name(Bind.PICK),prefs.keys.name(Bind.COLLECT));
     }
     public void resize(int width,int height) {
         if (height < 1 || width < 1) return;

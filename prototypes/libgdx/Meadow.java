@@ -32,10 +32,11 @@ final class Meadow {
         return h==null ? -1 : h.id;
     }
 
-    String prompt(TripWorld w,double yaw,double pitch) {
+    String prompt(TripWorld w,double yaw,double pitch) { return prompt(w,yaw,pitch,"H"); }
+    String prompt(TripWorld w,double yaw,double pitch,String hunt) {
         var h=target(w,yaw,pitch);
         if (h==null) return "";
-        return h.dropped ? "H  Gather meat" : "H  Hunt reed hare";
+        return hunt+(h.dropped ? "  Gather meat" : "  Hunt reed hare");
     }
 
     boolean occupied(TripWorld.Cell cell) {

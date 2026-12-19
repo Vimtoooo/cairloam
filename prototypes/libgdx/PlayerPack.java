@@ -36,6 +36,10 @@ final class PlayerPack {
 
     private int quickAction(TripWorld w,int slot) {
         boolean toChest=Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+        return quickAction(w,slot,toChest);
+    }
+
+    private int quickAction(TripWorld w,int slot,boolean toChest) {
         return slot>=0 && slot<FieldBag.SIZE && boxOpen(w) && !toChest ? SharedMining.ROWS : -2;
     }
 
@@ -87,11 +91,11 @@ final class PlayerPack {
 
     void shortcuts(TripWorld w) {
         if (!open || typing || gesture!=null) return;
-        if (storage(w) && w.tile(container)==TripWorld.CABINET && Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+        if (storage(w) && w.tile(container)==TripWorld.CABINET && prefs.keys.tap(Bind.RENAME)) {
             naming=typing=true; query=w.stage.land.labels.getOrDefault(container,""); return;
         }
         int slot=focus>=0 ? focus : at(w,Gdx.input.getX()/scale-left(),height-Gdx.input.getY()/scale-bottom());
-        if (Gdx.input.isKeyJustPressed(Input.Keys.U)) {
+        if (prefs.keys.tap(Bind.USES)) {
             float px=Gdx.input.getX()/scale, py=height-Gdx.input.getY()/scale;
             for (int i=0;i<targets.size();i++) {
                 var t=targets.get(i);
@@ -110,14 +114,14 @@ final class PlayerPack {
             else slot=FieldBag.GRID+focus-FieldBag.SIZE;
         }
         if (slot<0 || storage(w) && slot>=FieldBag.SIZE+27) return;
-        if (slot<FieldBag.SIZE && Gdx.input.isKeyJustPressed(Input.Keys.L)) {
+        if (slot<FieldBag.SIZE && prefs.keys.tap(Bind.LOCK)) {
             submit(w,slot,false,SharedMining.LOCK); return;
         }
-        if (slot<FieldBag.GRID && w.bag.amount==0) for (int i=0;i<9;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) {
+        if (slot<FieldBag.GRID && w.bag.amount==0) for (int i=0;i<9;i++) if (prefs.keys.tap(Bind.slot(i))) {
             submit(w,slot,false,i); return;
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) submit(w,slot,true);
-        else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) submit(w,slot,false,shift() && w.bag.amount==0 ? quickAction(w,slot) : -1);
+        if (prefs.keys.tap(Bind.SPLIT)) submit(w,slot,true);
+        else if (prefs.keys.tap(Bind.MOVE)) submit(w,slot,false,prefs.keys.pressed(Bind.QUICK) && w.bag.amount==0 ? quickAction(w,slot,prefs.keys.pressed(Bind.STORE)) : -1);
     }
 
     private SharedMining.Move gesture;
@@ -596,7 +600,7 @@ final class PlayerPack {
     private void supplies(SpriteBatch b,BitmapFont f,TripWorld.Recipe recipe,FieldBag bag,
                             float x,float y) {
         var items=recipe.ingredients(bag);
-        if (!recipe.purpose.isEmpty()) text(b,f,recipe.purpose,x+178,y+327,MUTED);
+        if (!recipe.purpose.isEmpty()) text(b,f,recipe==TripWorld.Recipe.AXE ? prefs.keys.name(Bind.TOOL)+" switches tools." : recipe.purpose,x+178,y+327,MUTED);
         box(b,x+18,y+282,586,28,INK);
         text(b,f,"Have / need",x+26,y+302,GOLD);
         // A custom 3x3 pattern can require up to nine distinct materials.
@@ -626,8 +630,8 @@ final class PlayerPack {
     boolean details, journalOpen;
     void hudKeys(TripWorld w,boolean mapOpen) {
         if (open || mapOpen) { journalOpen=false; return; }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F3)) details=!details;
-        if (w.version>=TripWorld.CAMP && Gdx.input.isKeyJustPressed(Input.Keys.J)) journalOpen=!journalOpen;
+        if (prefs.keys.tap(Bind.DETAILS)) details=!details;
+        if (w.version>=TripWorld.CAMP && prefs.keys.tap(Bind.JOURNAL)) journalOpen=!journalOpen;
     }
 
     private static final String[] HEART={
@@ -640,6 +644,7 @@ final class PlayerPack {
     };
 
     private void meter(SpriteBatch b,float left,int value,int total,boolean food) {
+        float size=(float)prefs.value(PlayerSettings.Option.ICON_SIZE)/100;
         String[] art=food?FRUIT:HEART;
         for (int n=0;n<total;n++) {
             boolean filled=n<value;
@@ -648,7 +653,8 @@ final class PlayerPack {
                 if (mark=='.') continue;
                 int rgba=mark=='#'?0x211e28ff:!filled?0x494452ff:mark=='*'?0xffefc7ff:
                     mark=='o'?0x99c964ff:food?(j<6?0xffbc45ff:0xe47b26ff):(j<4?0xff5462ff:0xc52d49ff);
-                box(b,left+22*n+2*i,52+2*(art.length-1-j),2,2,rgba);
+                float x=left+size*(22*n+2*i),y=52+size*2*(art.length-1-j);
+                box(b,x,y,2*size,2*size,rgba);
             }
         }
     }
@@ -656,7 +662,7 @@ final class PlayerPack {
     private void quickJournal(SpriteBatch b,BitmapFont f,StageE s) {
         float x=width-256,y=height-24;
         box(b,x-14,y-331,258,346,0x111e22f2);
-        text(b,f,"FIELD JOURNAL        J   Close",x,y,GOLD);
+        text(b,f,"FIELD JOURNAL        "+prefs.keys.name(Bind.JOURNAL)+"   Close",x,y,GOLD);
         for (int path=0;path<3;path++) {
             y-=27;
             int done=Integer.bitCount(s.journal&StageE.MASK[path]);
@@ -704,8 +710,8 @@ final class PlayerPack {
         int px=Gdx.input.getX(), py=Gdx.input.getY();
         if (px!=lastX || py!=lastY || focus>=targets.size()) focus=-1;
         lastX=px; lastY=py;
-        if (Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
-            int delta=Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) ? -1 : 1;
+        if (!typing && prefs.keys.tap(Bind.FOCUS)) {
+            int delta=prefs.keys.pressed(Bind.QUICK) ? -1 : 1;
             focus=Math.floorMod(focus+delta,targets.size());
         }
         float x=px/scale, y=height-py/scale;
@@ -735,7 +741,7 @@ final class PlayerPack {
 
     private void feedback(SpriteBatch b,BitmapFont f,TripWorld w,double yaw,float x) {
         if (prefs.enabled(PlayerSettings.Option.HINTS)) {
-            String meal=w.mealHint(prefs.enabled(PlayerSettings.Option.REMINDERS)?"G":"");
+            String meal=w.mealHint(prefs.enabled(PlayerSettings.Option.REMINDERS)?prefs.keys.name(Bind.EAT):"");
             if (!meal.isEmpty()) {
                 float y=w.conditionWarning().isEmpty()?143:175;
                 box(b,x,y,300,24,0x111e22ed);
@@ -750,7 +756,7 @@ final class PlayerPack {
             case "Lightning" -> BOLT;
             default -> STRIKE;
         };
-        float left=width/2f-118, bottom=height/2f-85;
+        float left=width/2f-118, bottom=height/2f+40;
         box(b,left,bottom,236,32,0x111e22ed);
         for (int j=0;j<7;j++) for (int i=0;i<7;i++) if (art[j].charAt(i)=='#') {
             int dx=i-3,dy=3-j;
@@ -777,36 +783,44 @@ final class PlayerPack {
             for (int i=0;i<FieldBag.QUICK;i++)
                 slot(b,f,x+i*STEP,10,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
+            float size=(float)prefs.value(PlayerSettings.Option.ICON_SIZE)/100;
+            float labelY=90+(size-1)*20;
+            if (prefs.enabled(PlayerSettings.Option.HEALTH_NUMBER))
+                text(b,f,w.health+"/"+TripWorld.MAX_HEALTH,x-32,68,CREAM);
             meter(b,x+2,w.health,TripWorld.MAX_HEALTH,false);
             if (w.recovering()) {
-                box(b,x+74,59,10,4,0x99e59aff);
-                box(b,x+77,56,4,10,0x99e59aff);
+                box(b,x+74*size,59,10,4,0x99e59aff);
+                box(b,x+74*size+3,56,4,10,0x99e59aff);
             }
-            if (w.version>=TripWorld.WATERWAYS)
-                meter(b,x+FieldBag.QUICK*STEP-TripWorld.FULL*22,w.food,TripWorld.FULL,true);
-            text(b,f,held,x,90,CREAM);
+            if (w.version>=TripWorld.WATERWAYS) {
+                float end=x+FieldBag.QUICK*STEP;
+                meter(b,end-TripWorld.FULL*22*size,w.food,TripWorld.FULL,true);
+                if (prefs.enabled(PlayerSettings.Option.FOOD_NUMBER))
+                    text(b,f,w.food+"/"+TripWorld.FULL,end+4,68,CREAM);
+            }
+            text(b,f,held,x,labelY,CREAM);
             if (journalOpen) quickJournal(b,f,w.stage);
             feedback(b,f,w,yaw,x);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-                text(b,f,w.version>=TripWorld.CAMP?"E  Pack   M  Map   J  Journal":w.version>=TripWorld.EXPANSION?"E  Pack    M  Map":"E  Field pack",x+176,90,MUTED);
+                text(b,f,prefs.keys.name(Bind.PACK)+" Pack"+(w.version>=TripWorld.EXPANSION?"   "+prefs.keys.name(Bind.MAP)+" Map":"")+(w.version>=TripWorld.CAMP?"   "+prefs.keys.name(Bind.JOURNAL)+" Journal":""),x+176,labelY,MUTED);
             condition(b,f,w,x);
-            if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w),x,133,SHORT);
-            if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,108,GOLD);
-            else if (!w.stage.notice.isEmpty() && (!w.stage.notice.startsWith("Journal") || prefs.enabled(PlayerSettings.Option.JOURNAL))) text(b,f,w.stage.notice,x,108,CREAM);
+            if (!w.stage.graves.isEmpty()) text(b,f,w.stage.marker(w,prefs.keys.name(Bind.COLLECT)),x,133,SHORT);
+            if (w.stage.resting) text(b,f,"Resting "+w.stage.land.ready.size()+"/"+w.stage.land.online+"   Right-click bed to rise",x,labelY+18,GOLD);
+            else if (!w.stage.notice.isEmpty() && (!w.stage.notice.startsWith("Journal") || prefs.enabled(PlayerSettings.Option.JOURNAL))) text(b,f,w.stage.notice,x,labelY+18,CREAM);
         } else {
             float x=left(), y=bottom();
             box(b,0,0,width,height,0x101916c9);
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
-            text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : furnace(w)!=null ? "Furnace" : storage(w) ? (w.tile(container)==TripWorld.CABINET ? (naming?query+"|":w.stage.land.labels.getOrDefault(container,"Cabinet")+"  [R]") : "Storage box") : "Field pack",x+18,y+327,CREAM);
-            text(b,f,"E / Esc   Close",x+672,y+327,MUTED);
+            text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : furnace(w)!=null ? "Furnace" : storage(w) ? (w.tile(container)==TripWorld.CABINET ? (naming?query+"|":w.stage.land.labels.getOrDefault(container,"Cabinet")+"  ["+prefs.keys.name(Bind.RENAME)+"]") : "Storage box") : "Field pack",x+18,y+327,CREAM);
+            text(b,f,prefs.keys.name(Bind.PACK)+" / Esc   Close",x+672,y+327,MUTED);
             if (!storage(w)) text(b,f,"Carry slots",x+18,y+271,GOLD);
             if (!storage(w)) text(b,f,"Quick belt",x+18,y+80,GOLD);
             if (browsing(w)) text(b,f,"Recipe preview   /   Back to return",x+142,y+266,MUTED);
             else {
                 float actionsX=x+(storage(w)?390:207), actionsY=y+(storage(w)?184:247);
                 box(b,actionsX,actionsY,104,26,lockMode ? GOLD : INK);
-                text(b,f,lockMode ? "L  Lock: on" : "L  Lock slots",actionsX+5,actionsY+19,lockMode ? INK : GOLD);
+                text(b,f,prefs.keys.name(Bind.LOCK)+(lockMode ? " Lock: on" : " Lock slots"),actionsX+5,actionsY+19,lockMode ? INK : GOLD);
                 box(b,actionsX+110,actionsY,64,26,INK);
                 text(b,f,"Sort",actionsX+126,actionsY+19,w.bag.amount==0 ? GOLD : MUTED);
             }
@@ -862,9 +876,9 @@ final class PlayerPack {
                     text(b,f,"Next >",x+347,y+248,chestPage+1<pages ? GOLD : MUTED);
                 }
                 }
-                text(b,f,"Shift-click moves    1-9 swaps",x+202,y+163,GOLD);
-                text(b,f,"Tab focus    Enter move    Space split    Esc return",x+202,y+140,MUTED);
-                text(b,f,"U  Ingredient uses",x+202,y+78,MUTED);
+                text(b,f,"Shift-click moves    belt keys swap",x+202,y+163,GOLD);
+                text(b,f,prefs.keys.name(Bind.FOCUS)+" focus   "+prefs.keys.name(Bind.MOVE)+" move   "+prefs.keys.name(Bind.SPLIT)+" split   Esc return",x+202,y+140,MUTED);
+                text(b,f,prefs.keys.name(Bind.USES)+"  Ingredient uses",x+202,y+78,MUTED);
                 text(b,f,"Quick belt",x+202,y+43,GOLD);
             } else {
                 boolean guide=browsing(w);
@@ -932,8 +946,8 @@ final class PlayerPack {
                 text(b,f,favoritesOnly ? "Favorites only" : "Show favorites",x+244,y+39,favoritesOnly ? INK : GOLD);
                 if (manual) text(b,f,"Return ingredients",x+234,y+69,GOLD);
                 else if (ready) text(b,f,"Shift-click to craft all",x+234,y+88,GOLD);
-                String hint=guide ? "U  Follow an ingredient or product"
-                    : !feedback.isEmpty() ? feedback : w.bag.amount==0 ? "Shift-click moves   1-9 swaps   U uses"
+                String hint=guide ? prefs.keys.name(Bind.USES)+"  Follow an ingredient or product"
+                    : !feedback.isEmpty() ? feedback : w.bag.amount==0 ? "Shift-click moves   belt keys swap   "+prefs.keys.name(Bind.USES)+" uses"
                     : gesture==null ? "Drag to split   Right-drag for singles" : "Esc cancels distribution";
                 text(b,f,hint,x-170,y+102,MUTED);
             }
@@ -950,7 +964,7 @@ final class PlayerPack {
                         text(b,f,StageE.PART[i]+"   "+(n<0?"Missing":n+"/8    "+((w.stage.worn&(1<<i))!=0?"On":"Off")),x+235,line+24,n<0?MUTED:CREAM);
                     }
                     text(b,f,"Click to equip or remove",x+222,y+101,MUTED);
-                    text(b,f,"T   Cycle tools",x+224,y+79,GOLD);
+                    text(b,f,prefs.keys.name(Bind.TOOL)+"   Cycle tools",x+224,y+79,GOLD);
                 }
             }
             int tool=ItemArt.tool(w);

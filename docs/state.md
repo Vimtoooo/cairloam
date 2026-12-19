@@ -1,8 +1,10 @@
 # Current state
 
-**Current work on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
+**Current work on 2026-12-19.** PR #106 merged at `dc4376d`. Review [F37 through F39](specs/27-survival-accessibility.md) on `codex/customizable-controls`, stacked on [danger cues](https://github.com/Vimtoooo/cairloam/pull/108) and [recovery](https://github.com/Vimtoooo/cairloam/pull/107). Use matching desktop protocol 11 hosts and clients and disposable worlds. Older builds cannot read upgraded food-enabled saves. See the [compatibility proposal](adr/0011-recovery.md).
 
-**Stage F on 2026-12-19.** PR #106 merged at `dc4376d`. [F37 recovery](specs/27-survival-accessibility.md) is implemented for review. F38 danger cues are implemented on desktop protocol 11. Use matching hosts and clients. Next implement F39 controls. Preserve three hearts and six food. Use disposable saves only. See the [compatibility proposal](adr/0011-recovery.md). Merge requires explicit permission.
+**Next step.** With details hidden, rebind Eat and take a hit on the ridge. Eat to five food, wait 20 active seconds and check the three-heart and six-food meters. Repeat in both seats and reconnect B first. Assess direction, legibility and balance. Get explicit merge approval for the stack. F40 and later still need scope approval.
+
+**Stage E baseline on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
 
 **Merged Stage D inventory expansion, 2026-12-16.** The owner approved PRs #87 through #93 and all seven merged in dependency order. Main at `2af76e1` matched the tested `e5ba9be` tree exactly. See [inventory actions and evidence](specs/24-inventory-actions.md). Keep matching desktop builds and use disposable worlds for tests. Older builds cannot reopen solo format 18 or shared 0x434D350F. The [storage proposal](adr/0009-inventory-storage.md) remains proposed.
 

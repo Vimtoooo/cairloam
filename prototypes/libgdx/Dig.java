@@ -8,8 +8,9 @@ final class Dig {
     float progress;
     String hint="";
 
-    boolean blocked(TripWorld world,TripWorld.Cell target) {
-        hint=target==null ? "" : world.miningHint(world.tile(target));
+    boolean blocked(TripWorld world,TripWorld.Cell target) { return blocked(world,target,"T"); }
+    boolean blocked(TripWorld world,TripWorld.Cell target,String toolKey) {
+        hint=target==null ? "" : world.miningHint(world.tile(target),toolKey);
         if (hint.isEmpty()) return false;
         face=null; cell=null;
         progress=0;
