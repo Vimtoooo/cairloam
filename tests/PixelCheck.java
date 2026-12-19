@@ -235,6 +235,7 @@ public class PixelCheck extends ApplicationAdapter {
         game.prefs.adjust(PlayerSettings.Option.REMINDERS,1);
         for (int wear:new int[]{0,52,64}) {
             w.pickWear=wear;
+            w.health=wear==0?3:1; w.food=wear==0?6:wear==52?2:0;
             game.drawScene();
             game.pack.draw(game.hud,game.font,w);
             capture("condition-"+wear);
@@ -244,8 +245,17 @@ public class PixelCheck extends ApplicationAdapter {
             int color=wear==0?0xa9e5bb:wear==52?0xe9b75d:0x35443f;
             TripReplay.check((bar.getPixel(0,0)>>>8)==color,"Belt condition "+wear);
             bar.dispose();
+            float belt=Gdx.graphics.getWidth()/2f-9*39/2f*scale;
+            for (int i=0;i<9;i++) {
+                boolean heart=i<3,filled=heart?i<w.health:i-3<w.food;
+                int dx=heart?2+i*22:9*39-6*22+(i-3)*22;
+                var center=Pixmap.createFromFrameBuffer((int)(belt+(dx+9)*scale),(int)(61*scale),1,1);
+                int expected=filled?(heart?0xff5462:0xffbc45):0x494452;
+                TripReplay.check((center.getPixel(0,0)>>>8)==expected,"Survival meter "+i+" at "+wear);
+                center.dispose();
+            }
             if (wear>0) {
-                var banner=Pixmap.createFromFrameBuffer(left,Math.round(74*scale),400,Math.round(24*scale));
+                var banner=Pixmap.createFromFrameBuffer(left,Math.round(147*scale),400,Math.round(24*scale));
                 int letters=0;
                 for (int u=0;u<banner.getWidth();u++) for (int v=0;v<banner.getHeight();v++)
                     if ((banner.getPixel(u,v)>>>24)>200) letters++;
