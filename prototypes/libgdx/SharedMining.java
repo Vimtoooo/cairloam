@@ -185,6 +185,14 @@ final class SharedMining {
         static Page read(DataInput in,boolean moving) throws IOException {
             return new Page(in.readInt(),in.readLong(),moving ? Move.read(in) : null);
         }
+        // Negative page numbers are read-only material lookups on a known container.
+        int displayIndex(TripWorld.Chest chest) {
+            if (index>=0) return Math.min(index,chest.pages()-1);
+            if (move!=null || identity!=chest.id || index<=-TripWorld.BLOCK_NAMES.length) return 0;
+            for (var run:chest.runs.entrySet())
+                if ((run.getValue()>>>8)==-index) return (int)(run.getKey()/27);
+            return 0;
+        }
         void apply(TripWorld w,TripWorld.Chest chest) { apply(w,chest,null); }
         void apply(TripWorld w,TripWorld.Chest chest,TripWorld.Cell cell) {
             if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
@@ -454,7 +462,7 @@ final class SharedMining {
             snapshot.writeBoolean(box != null);
             if (box!=null && page!=null) {
                 var chest=w.chest(expected);
-                int index=Math.clamp(page.index,0,chest.pages()-1);
+                int index=page.displayIndex(chest);
                 snapshot.writeLong(chest.id); snapshot.writeInt(index); snapshot.writeInt(chest.pages());
                 for (int j=0;j<27;j++) snapshot.writeShort(chest.get(index*27L+j));
             }

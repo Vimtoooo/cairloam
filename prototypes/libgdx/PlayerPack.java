@@ -302,6 +302,14 @@ final class PlayerPack {
         return w.bag.staged() ? w.bag.pattern(edge) : java.util.Arrays.copyOf(grid,edge*edge);
     }
 
+    final CabinetIndex cabinets=new CabinetIndex();
+
+    void rememberCabinet(TripWorld w) {
+        if (container==null || w.tile(container)!=TripWorld.CABINET) return;
+        int[] totals=w.boxes.get(container);
+        if (totals!=null) cabinets.observe(container,identity,w.stage.land.labels.get(container),totals);
+    }
+
     int chestPage, pages=1;
     long identity;
     final int[] contents=new int[27];
@@ -314,8 +322,11 @@ final class PlayerPack {
         }
         if (shared || !storage(w)) return;
         var chest=w.chest(container);
+        if (identity==0 && cabinets.request(container)<0)
+            chestPage=new SharedMining.Page(cabinets.request(container),cabinets.identity(container),null).displayIndex(chest);
         pages=chest.pages(); chestPage=Math.min(chestPage,pages-1);
         identity=chest.id;
+        rememberCabinet(w);
         for (int i=0;i<27;i++) contents[i]=chest.get(27L*chestPage+i);
     }
 
@@ -870,6 +881,13 @@ final class PlayerPack {
                 text(b,f,StageE.GOALS[plan.goal],20,top-6,GOLD);
                 text(b,f,hint,20,top-25,CREAM);
             }
+            var destination=cabinets.selected();
+            if (destination!=null && !journalOpen) {
+                float top=height-(details?145:14)-(hint.isEmpty()?0:51);
+                box(b,12,top-46,346,46,0x111e22ed);
+                text(b,f,destination.location(),20,top-6,GOLD);
+                text(b,f,"Last seen   "+destination.item(),20,top-25,CREAM);
+            }
             if (journalOpen) quickJournal(b,f,w.stage);
             feedback(b,f,w,yaw,x);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))
@@ -928,9 +946,12 @@ final class PlayerPack {
                 for (int i=0;i<27;i++) {
                     int token=previewToken(FieldBag.SIZE+i,contents[i]);
                     target(x-188+storedX(i),y+storedY(i),token>>>8);
+                    boolean found=token>0 && (token>>>8)==-cabinets.request(container);
+                    if (found) box(b,x-190+storedX(i),y+storedY(i)-2,40,40,GOLD);
                     slot(b,f,x-188+storedX(i),y+storedY(i),token>>>8,token&255,token!=contents[i]);
                 }
-                text(b,f,"Click to lift or place",x+202,y+296,CREAM);
+                int wanted=-cabinets.request(container);
+                text(b,f,wanted>0?"Find   "+TripWorld.BLOCK_NAMES[wanted]:"Click to lift or place",x+202,y+296,CREAM);
                 text(b,f,"Ctrl + Shift-click to store",x+202,y+274,MUTED);
                 box(b,x+387,y+184,168,26,INK);
                 text(b,f,"Deposit Matching",x+400,y+203,canDeposit(w) ? GOLD : MUTED);
