@@ -1218,7 +1218,12 @@ final class TripWorld {
     }
 
     boolean usingRung(Cell c) {
-        return overlaps(c) || floor(x)==c.x && floor(z)==c.z && floor(y-.01)==c.y;
+        if (overlaps(c)) return true;
+        if (floor(x)!=c.x || floor(z)!=c.z) return false;
+        int feet=floor(y-.01);
+        for (int by=c.y;by<=feet;by++)
+            if (tile(new Cell(c.x,by,c.z))!=ROPE) return false;
+        return c.y<=feet;
     }
 
     int ropeDirection(Cell c) {
