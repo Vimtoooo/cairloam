@@ -158,6 +158,21 @@ final class TripTerrain {
                         }
                         continue;
                     }
+                    if (world.version>=TripWorld.DISTRICTS && y==world.height(x,z) && (x*37+z*13+world.seed&7)==0
+                            && tile(light,x,y+1,z)==0 && faces<8150) {
+                        String district=world.landscape.at(x,z).region();
+                        boolean reed=district.equals("Reedfen");
+                        if (reed || district.equals("Windscar")) {
+                            atlas().use(part,PixelAtlas.Tile.WHITE);
+                            float level=light==null?1:light.encoded(x,y+1,z);
+                            for (int i=-1;i<=1;i++) {
+                                float h=reed?.95f+i*.18f:.34f-i*i*.15f;
+                                paint(part,reed?0x9ab852ff:0xca9655ff,level);
+                                part.box(x+.5f+i*.21f,y+1+h/2,z+.5f+i*.1f,reed?.075f:.29f,h,reed?.08f:.33f);
+                            }
+                            faces+=18;
+                        }
+                    }
                     if (Pieces.shaped(kind) || kind==TripWorld.GLASS) {
                         var c=new TripWorld.Cell(x,y,z);
                         if (world.water(x,y,z)) water.add(c);
@@ -304,6 +319,7 @@ final class TripTerrain {
                     case 1 -> 0xc47b52ff;
                     default -> 0xd79c66ff;
                 } : 0xa5a1b6ff;
+            case TripWorld.CLAY,TripWorld.SLATE -> PlayerPack.MATERIAL[kind];
             case TripWorld.STONE -> alt ? 0x88959aff : 0x828d94ff;
             default -> 0xffffffff;
         };

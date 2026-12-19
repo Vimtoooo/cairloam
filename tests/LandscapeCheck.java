@@ -9,7 +9,7 @@ public class LandscapeCheck {
         boolean reverse=args[1].equals("reverse");
         long[] digest=new long[128*128];
         int[] seeds={0,1,-1,41027,41028,Integer.MIN_VALUE,Integer.MAX_VALUE};
-        for (int version : new int[]{TripWorld.WILD,TripWorld.CURRENT}) for (int seed : seeds) {
+        for (int version : new int[]{TripWorld.WILD,TripWorld.EXPANSION,TripWorld.CURRENT}) for (int seed : seeds) {
             var w=new TripWorld(fixture,seed,version);
             var next=new TripWorld(fixture,seed+1,version);
             int terraces=0, hollows=0;
