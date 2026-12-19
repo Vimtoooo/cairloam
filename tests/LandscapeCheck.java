@@ -34,7 +34,14 @@ public class LandscapeCheck {
                 long hash=col.grass();
                 for (int y=0;y<=w.maxY;y++) hash=hash*31+w.tile(new TripWorld.Cell(x,y,z));
                 digest[idx]=hash;
-                TripReplay.check(w.tile(new TripWorld.Cell(x,col.height(),z))!=0,"Missing surface");
+                var surface=new TripWorld.Cell(x,col.height(),z);
+                if (w.tile(surface)==0) {
+                    // Terraced foundations and cistern stairs cut at most five levels.
+                    TripReplay.check(w.stage.terrain.getOrDefault(surface,-1)==0,"Missing natural surface");
+                    int depth=1;
+                    while (depth<=5 && w.tile(StageE.offset(surface,0,-depth,0))==0) depth++;
+                    TripReplay.check(depth<=5,"Missing site floor");
+                }
             }
             TripReplay.check(changed>digest.length*.75 && caves>150 && minerals>50
                 && changedCaves>100 && changedMinerals>40,"Insufficient natural variation for "+seed);

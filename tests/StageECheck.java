@@ -108,6 +108,68 @@ final class StageECheck {
         check("Seed bank".equals(room.stage.land.labels.get(spot)),"Cabinet name");
         drawers.put(0,257); room.mine(spot);
         check(room.tile(spot)==TripWorld.CABINET,"Full cabinet mined");
+        check(room.stage.journal==8 && garden.stage.journal==4,"Personal journals");
+        room.stage.credit(0); room.stage.credit(1); room.stage.credit(2); room.stage.credit(2);
+        check(room.stage.complete(0) && !garden.stage.complete(0),"Unique path reward");
+        var journalFile=Files.createTempFile("journal",".save");
+        try {
+            room.save(journalFile,()->{});
+            var restored=world(); restored.load(journalFile);
+            check(restored.stage.complete(0) && restored.chest(spot).get(0)==257
+                && "Seed bank".equals(restored.stage.land.labels.get(spot)),"Journal and cabinet persistence");
+        } finally { Files.deleteIfExists(journalFile); }
+        check(StageE.Furnace.output(TripWorld.CLAY)==TripWorld.TILE,"Clay firing");
+        var libraryDir=Files.createTempDirectory("e-rules");
+        var oldPath=libraryDir.resolve("world.save");
+        try (var fixture=StageECheck.class.getResourceAsStream("/m1-trip.json")) {
+            var data=new JsonReader().parse(fixture);
+            var old=new TripWorld(data,41027,11);
+            old.save(oldPath,()->{});
+            old.load(oldPath);
+            check(old.hasRules() && old.version==11 && !old.rules().keep(),"Old Standard");
+            old.bag.add(1,2); old.health=1; old.damage();
+            old.save(oldPath,()->{});
+            var reloaded=new TripWorld(data,41027,11); reloaded.load(oldPath);
+            check(reloaded.stage.graves.size()==1 && reloaded.version==11,"Old generator recovery");
+        } finally { Files.deleteIfExists(oldPath); Files.deleteIfExists(libraryDir); }
+        var hostPath=Files.createTempDirectory("e-host").resolve("shared.save");
+        try (var storage=new SharedSave(hostPath,n->{})) {
+            var server=new SharedMining(storage,41027);
+            var custom=WorldRules.defaults(3,0).cycle(0);
+            server.applyRules(custom);
+            try { server.applyRules(custom); throw new AssertionError("Stale rules accepted"); }
+            catch (java.io.IOException expected) { check(expected.getMessage().contains("changed"),"Wrong error"); }
+            check(WorldLibrary.rules(hostPath).equals(custom.next()),"Shared custom settings");
+            new SharedMining(storage,41027);
+        }
+        var soil=new TripWorld.Cell(15,5,0);
+        var water=StageE.offset(soil,2,0,0);
+        for (int i=0;i<3;i++) {
+            garden.setTile(StageE.offset(soil,i,0,0),i==2?0:TripWorld.SOIL);
+            garden.setTile(StageE.offset(soil,i,1,0),0);
+        }
+        garden.runoff.wet.add(water);
+        garden.meadow.patches.put(soil,new Meadow.Patch(TripWorld.ROOT,5));
+        garden.meadow.tick(garden,garden,null);
+        check(garden.meadow.patches.get(soil).ready()==2,"Wet growth across chunk");
+        garden.runoff.wet.remove(water);
+        check(!Meadow.irrigated(garden,soil),"Drainage");
+        garden.meadow.tick(garden,garden,null);
+        garden.bag.add(TripWorld.STONE,FieldBag.SIZE*32);
+        check(!garden.meadow.gather(garden,soil) && garden.meadow.patches.containsKey(soil),"Full pack harvest");
+        garden.bag.take(TripWorld.STONE,64,0);
+        check(garden.meadow.gather(garden,soil) && garden.bag.count(TripWorld.ROOT)==2
+            && garden.bag.count(TripWorld.ROOT_SEED)==1,"Single root crop");
+        var smelter=new StageE.Furnace();
+        smelter.slots[2]=TripWorld.TILE*256+1;
+        var a=world(); var b=world();
+        b.stage.land=a.stage.land;
+        a.stage.land.furnaces.put(spot,smelter);
+        var lift=new SharedMining.Move(smelter.id,smelter.slots[2],0,false,SharedMining.FURNACE,
+            java.util.Map.of(38,smelter.slots[2]));
+        lift.furnace(a,spot); lift.furnace(b,spot);
+        check(a.bag.held==TripWorld.TILE && b.bag.amount==0 && a.stage.journal==2 && b.stage.journal==0,
+            "Furnace claimed twice");
         System.out.println("Stage E passed");
     }
 }

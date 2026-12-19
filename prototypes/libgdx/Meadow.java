@@ -140,6 +140,7 @@ final class Meadow {
             var trial=new FieldBag(); trial.copyFrom(w.bag);
             if (trial.add(patch.kind,2)!=2 || trial.add(patch.kind==TripWorld.BEAN?TripWorld.BEAN_SEED:TripWorld.ROOT_SEED,1)!=1) return false;
             w.bag.copyFrom(trial); w.selectSlot(w.hand);
+            w.stage.credit(2);
             patches.remove(c);
             return true;
         }
@@ -150,6 +151,7 @@ final class Meadow {
             if (trial.add(TripWorld.GRAIN,1)!=1 || trial.add(TripWorld.SEED,1)!=1) return false;
             w.bag.copyFrom(trial);
             w.selectSlot(w.hand);
+            w.stage.credit(2);
             patches.remove(c);
             return true;
         }

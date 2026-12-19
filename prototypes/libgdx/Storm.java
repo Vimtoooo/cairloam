@@ -29,7 +29,7 @@ final class Storm {
             patch!=null && patch.kind()!=TripWorld.GRAIN && w.meadow.stage(patch)>0;
     }
     void ignite(TripWorld w,TripWorld.Cell c,int depth) {
-        if ((w.version<TripWorld.CAMP || w.rules().fires()) && depth<=2 && fires.size()<24 && fuel(w,c)) fires.putIfAbsent(c,new Ember(0,depth));
+        if ((!w.hasRules() || w.rules().fires()) && depth<=2 && fires.size()<24 && fuel(w,c)) fires.putIfAbsent(c,new Ember(0,depth));
     }
 
     void strike(TripWorld w,int x,int z,TripWorld... players) {
@@ -38,7 +38,7 @@ final class Storm {
         impact=new TripWorld.Cell(x,y,z);
         struck=w.meadow.ticks;
         ignite(w,impact,0);
-        for (var p:players) if ((w.version<TripWorld.CAMP || w.rules().lightning()) && p!=null && p.graceTicks==0 && !p.sheltered() &&
+        for (var p:players) if ((!w.hasRules() || w.rules().lightning()) && p!=null && p.graceTicks==0 && !p.sheltered() &&
             Math.hypot(p.x-x-.5,p.z-z-.5)<2.5 && Math.abs(p.y-y)<4) {
             p.lastContact="Lightning";
             p.damage();
@@ -58,7 +58,7 @@ final class Storm {
                 if (w.inside(new TripWorld.Cell(x,6,z))) strike(w,x,z,first,second);
             }
         }
-        if (w.version>=TripWorld.CAMP && !w.rules().fires()) fires.clear();
+        if (w.hasRules() && !w.rules().fires()) fires.clear();
         if (fires.isEmpty()) return;
         for (var c:List.copyOf(fires.keySet())) {
             var e=fires.remove(c);

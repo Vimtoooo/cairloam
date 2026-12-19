@@ -349,6 +349,7 @@ public final class TripDesktop extends ApplicationAdapter {
             grazer.position(world);
             models.render(grazer.model);
         }
+        audio.warning(world);
         meadowView.draw(models,world);
         dust.weather=prefs.enabled(PlayerSettings.Option.PARTICLES) && !prefs.enabled(PlayerSettings.Option.REDUCED);
         dust.draw(models,camera,world);

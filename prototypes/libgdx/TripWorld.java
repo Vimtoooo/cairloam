@@ -212,9 +212,11 @@ final class TripWorld {
         return true;
     }
 
+    boolean managedRules;
+    boolean hasRules() { return managedRules || version>=CAMP; }
     WorldRules rules() { return stage.land.rules; }
     void hungerTick() {
-        if (version>=CAMP && (rules().hunger()==0 || rules().hunger()==1 && (meadow.ticks&1)!=0)) return;
+        if (hasRules() && (rules().hunger()==0 || rules().hunger()==1 && ((version>=HOMESTEAD?meadow.ticks:timeOfDay)&1)!=0)) return;
         if (version<WATERWAYS || ++hungerTicks<(food>0?MEAL_TICKS:STARVE_TICKS)) return;
         hungerTicks=0;
         if (food>0) food--;
@@ -622,7 +624,7 @@ final class TripWorld {
         Cell beacon(TripWorld w) { return new Cell(start,w.height(start,1)+1,1); }
         boolean lit(TripWorld w) { return w.tile(beacon(w))==LAMP; }
         boolean active(TripWorld w) {
-            return w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
+            return (!w.hasRules() || w.rules().local()!=0) && w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
         }
         double x(TripWorld w) {
             int phase=w.timeOfDay%period;
@@ -644,7 +646,7 @@ final class TripWorld {
     private void tickEncounters() {
         grazerPhase = (grazerPhase + 1) % 480;
         if (graceTicks > 0) graceTicks--;
-        if (graceTicks > 0 || version>=CAMP && rules().local()==0) return;
+        if (graceTicks > 0 || hasRules() && rules().local()==0) return;
         if (Patrol.BEETLE.touches(this)) lastContact=Patrol.BEETLE.name;
         else if (Patrol.MOTH.touches(this)) lastContact=Patrol.MOTH.name;
         else {
@@ -659,14 +661,14 @@ final class TripWorld {
     void creatureHit() {
         stage.wake();
         if (!stage.absorb()) damage();
-        graceTicks=version<CAMP ? 90 : switch(rules().local()) { case 1 -> 180; case 3 -> 75; default -> 90; };
+        graceTicks=!hasRules() ? 90 : switch(rules().local()) { case 1 -> 180; case 3 -> 75; default -> 90; };
     }
 
     void damage() {
         stage.wake();
         graceTicks = 90;
         if (--health == 0) {
-            if (version>=CAMP && !rules().keep()) stage.drop(this); else bag.closeGrid();
+            if (hasRules() && !rules().keep()) stage.drop(this); else bag.closeGrid();
             food=FULL;
             hungerTicks=0;
             stride=0;
@@ -820,7 +822,7 @@ final class TripWorld {
         }
 
         boolean woodcraft() {
-            return output<SAND && this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
+            return !gear.contains(this) && output<SAND && this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
         }
 
         private static List<Recipe> loadCatalog() {
@@ -838,7 +840,12 @@ final class TripWorld {
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.addAll(building);
             recipes.addAll(gear);
             var ids=new HashSet<String>();
-            for (var r:recipes) if (!ids.add(r.id)) throw new IllegalArgumentException("Duplicate recipe "+r.id);
+            var patterns=new HashSet<String>();
+            for (var r:recipes) {
+                if (!ids.add(r.id)) throw new IllegalArgumentException("Duplicate recipe "+r.id);
+                String pattern=(r.cooking()?"fire":"grid")+Arrays.deepToString(r.rows);
+                if (!patterns.add(pattern)) throw new IllegalArgumentException("Duplicate pattern for "+r.title);
+            }
             for (int k=1;k<BLOCK_NAMES.length;k++) if (StageE.Furnace.output(k)!=0)
                 recipes.add(new Recipe("Smelt "+BLOCK_NAMES[k],StageE.Furnace.output(k),true,"Furnace   /   10 seconds   /   Alder fuel",new int[][]{{k}}));
             return List.copyOf(recipes);
@@ -1016,8 +1023,6 @@ final class TripWorld {
         amount=Math.min(amount,Integer.MAX_VALUE-box[kind]);
         bag.take(kind,amount,slot);
         box[kind]+=amount;
-        stage.land.furnaces.remove(cell);
-        stage.land.labels.remove(cell);
         chests.remove(cell);
     }
 
@@ -1027,8 +1032,6 @@ final class TripWorld {
         int amount=box[kind];
         if (half) amount=amount/2+amount%2;
         box[kind]-=bag.add(kind,amount);
-        stage.land.furnaces.remove(cell);
-        stage.land.labels.remove(cell);
         chests.remove(cell);
     }
 
@@ -1159,6 +1162,7 @@ final class TripWorld {
             stage.land.beds.put(cell,id); stage.land.beds.put(end,id);
         }
         if (storage(material)) boxes.put(cell,new int[BLOCK_NAMES.length]);
+        if (material>=CHAIR && material<=CABINET) stage.credit(3);
         bag.take(material,1,hand);
         return true;
     }
@@ -1214,8 +1218,8 @@ final class TripWorld {
     void save(Path path, Runnable beforeCommit) throws IOException {
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
-            out.writeInt(version>=CAMP ? 19 : 18); out.writeInt(seed); out.writeInt(version);
-            if (version>=CAMP) rules().write(out);
+            out.writeInt(hasRules() ? 19 : 18); out.writeInt(seed); out.writeInt(version);
+            if (hasRules()) rules().write(out);
             if (version>=ORES) out.writeByte(materialLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
@@ -1248,7 +1252,7 @@ final class TripWorld {
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
             if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
-            if (version>=CAMP) { stage.land.write(out); stage.write(out); }
+            if (hasRules()) { stage.land.write(out); stage.write(out); }
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1271,7 +1275,9 @@ final class TripWorld {
             int format = in.readInt();
             if (format < 1 || format > 19 || (format == 2 && version != 2) || in.readInt() != seed || in.readInt() != version)
                 throw new IOException("Save header differs from fixture");
-            if (version>=CAMP) stage.land.rules=WorldRules.read(in);
+            boolean withRules=format==19;
+            managedRules=withRules || path.endsWith("world.save") || path.getFileName().toString().startsWith("ridge-");
+            if (withRules) stage.land.rules=WorldRules.read(in);
             // Format 13 extends the generator-specific layout with one wear byte.
             boolean locks=format>=18, grid=format>=17, ordered=format>=16, pointer=format>=15, wide=format>=14, hasWear=format>=13;
             if (hasWear) format=version>=WATERWAYS ? 12 : version>=ORES ? 11 : 10;
@@ -1356,7 +1362,7 @@ final class TripWorld {
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
             if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
-            if (version>=CAMP) { stage.land.read(in,this); stage.read(in,this); }
+            if (withRules) { stage.land.read(in,this); stage.read(in,this); }
             loaded.closeGrid();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");

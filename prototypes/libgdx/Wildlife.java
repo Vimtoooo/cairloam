@@ -35,7 +35,7 @@ final class Wildlife {
             double angle=rng.nextDouble()*Math.PI*2,r=kind==PROWLER?17+rng.nextDouble()*14:5+rng.nextDouble()*20;
             int x=(int)Math.floor(p.x+Math.cos(angle)*r),z=(int)Math.floor(p.z+Math.sin(angle)*r);
             if (kind==STONE) {
-                var site=w.stage.sites.keySet().stream().filter(c->StageE.distance(p,c)<30).findFirst().orElse(null);
+                var site=w.stage.sites.keySet().stream().filter(c->StageE.distance(p,c)<900).findFirst().orElse(null);
                 if (site==null) return;
                 x=site.x()+5; z=site.z();
             }
