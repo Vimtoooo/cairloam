@@ -186,6 +186,13 @@ public class HomeDesktopCheck extends HomeDesktop {
         renderHome();
         TripReplay.check(solo==session && solo.world.timeOfDay==pausedTime && solo.prefs.sensitivity()==.003,"Solo changed while paused");
         choose("Decrease sensitivity");
+        choose("Keyboard bindings"); choose("Eat   G");
+        menu.stage.keyDown(Input.Keys.J); choose("Cancel");
+        TripReplay.check(prefs.keys.code(Bind.EAT)==Input.Keys.G,"Cancel changed binding");
+        choose("Eat   G"); menu.stage.keyDown(Input.Keys.J); choose("Swap");
+        TripReplay.check(prefs.keys.code(Bind.EAT)==Input.Keys.J && prefs.keys.code(Bind.JOURNAL)==Input.Keys.G,"Swap failed");
+        choose("Eat   J"); menu.stage.keyDown(Input.Keys.ESCAPE);
+        choose("Eat   J"); menu.stage.keyDown(Input.Keys.G); choose("Swap"); choose("Back");
         choose("Invert Y: Off");
         TripReplay.check(solo.prefs.verticalSensitivity()<0,"Invert Y ignored");
         choose("Back"); choose("Video"); choose("Increase field of view");

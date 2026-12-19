@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage E](#stage-e) merged.** Review the [HUD and crafting follow-up](specs/26-survival-hud.md) and [Stage F proposal](#stage-f-proposal). Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. Review [Stage F](#stage-f-proposal). Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -54,7 +54,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage F proposal
 
-Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. F37 and F38 are implemented for review. F40 through F46 remain proposals.
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. F37 through F39 are implemented for review. F40 through F46 remain proposals.
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
@@ -62,9 +62,9 @@ Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD 
 
 | Order | Player outcome | First acceptance check |
 |---|---|---|
-| F37 · Recover health | Make high hunger useful after a fight. The current health loop restores hearts on respawn. Propose a first trial of one heart after 20 active seconds without damage at five or six food, costing one food. Hunger Off waives both threshold and cost. | F37-AC1. At two hearts and five food, wait 1,199 ticks and verify no gain. Tick 1,200 restores exactly one heart and spends one food. Damage restarts the wait. At full health, four food or below, or during a sleep time jump, grant nothing. Keep partial timers by seat through reconnect. |
-| F38 · Read danger | Briefly mark the source of a hit with a directional cue or a distinct hunger or lightning symbol. A low-food prompt shows G and what the selected meal restores. | F38-AC1. With F3 off distinguish starvation, a prowler strike and a blocked hit. Never imply HP loss when armor absorbs a hit. Verify reduced motion, muted audio and no color-only warning. |
-| F39 · Customize controls | Rebind actions including eat, journal and details. Offer icon size and optional numeric health and food. | F39-AC1. Resolve a conflicting key, restart, then restore defaults. Verify typing in a cabinet, search or map never fires an action. Each device keeps its own layout. |
+| F37 · Recover health | Make high hunger useful after a fight. Recover one heart after 20 active seconds without damage at five or six food, costing one food. Hunger Off waives both threshold and cost. | F37-AC1. At two hearts and five food, wait 1,199 ticks and verify no gain. Tick 1,200 restores exactly one heart and spends one food. Damage restarts the wait. At full health, four food or below, or during a sleep time jump, grant nothing. Keep partial timers by seat through reconnect. |
+| F38 · Read danger | Briefly mark the source of a hit with a directional cue or a distinct hunger or lightning symbol. A low-food prompt shows the Eat key and what the selected meal restores. | F38-AC1. With F3 off distinguish starvation, a prowler strike and a blocked hit. Never imply HP loss when armor absorbs a hit. Verify reduced motion, muted audio and no color-only warning. |
+| F39 · Customize controls | Rebind gameplay keys across movement, belt, inventory and map contexts. Offer icon size and optional numeric health and food. | F39-AC1. Resolve a conflicting key, restart, then restore defaults. Verify typing in a cabinet, search or map never fires an action. Each device keeps its own layout. |
 
 **First playable review.** Start injured on the ridge. Reach a safe spot, eat, recover and continue without opening diagnostics. Repeat in both seats with one player still taking hits. Confirm no timer gain from offline wall time.
 

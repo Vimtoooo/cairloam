@@ -92,6 +92,7 @@ class SharedDesktop extends ApplicationAdapter {
         pack=new PlayerPack(true);
         Gdx.input.setInputProcessor(pack.browserInput);
         pack.prefs=prefs;
+        map.keys=prefs.keys;
     }
 
     enum Interaction { LOOK, MINE, PLACE, EAT, HUNT }
@@ -114,7 +115,7 @@ class SharedDesktop extends ApplicationAdapter {
             action = Interaction.LOOK;
         }
         if (action==Interaction.MINE && ray!=null) {
-            if (dig.blocked(world,ray.cell())) ray=null;
+            if (dig.blocked(world,ray.cell(),prefs.keys.name(Bind.TOOL))) ray=null;
             else { dig.face=ray; dig.cell=ray.cell(); }
         } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
@@ -259,7 +260,7 @@ class SharedDesktop extends ApplicationAdapter {
             return;
         }
         if (pack.textInput(world)) { if (System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; } return; }
-        boolean toggle=Gdx.input.isKeyJustPressed(Input.Keys.E);
+        boolean toggle=prefs.keys.tap(Bind.PACK);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             if (pack.open && world.bag.amount!=0 && !toggle) {
                 pack.cancel(world);
@@ -273,7 +274,7 @@ class SharedDesktop extends ApplicationAdapter {
             return;
         }
         if (pack.open) pack.shortcuts(world);
-        else for (int i=0;i<FieldBag.QUICK;i++) if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1+i)) pendingBelt = i;
+        else for (int i=0;i<FieldBag.QUICK;i++) if (prefs.keys.tap(Bind.slot(i))) pendingBelt = i;
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
@@ -288,17 +289,17 @@ class SharedDesktop extends ApplicationAdapter {
         if (captured) {
             yaw += Gdx.input.getDeltaX() * prefs.sensitivity();
             pitch = Math.clamp(pitch - Gdx.input.getDeltaY() * prefs.verticalSensitivity(), -1.52, 1.52);
-            keys = pressed(Input.Keys.W, 1) | pressed(Input.Keys.S, 2)
-                | pressed(Input.Keys.D, 4) | pressed(Input.Keys.A, 8)
-                | pressed(Input.Keys.CONTROL_LEFT, 16) | pressed(Input.Keys.SHIFT_LEFT, 32)
-                | pressed(Input.Keys.SPACE, 64);
+            keys = pressed(prefs.keys.code(Bind.FORWARD), 1) | pressed(prefs.keys.code(Bind.BACK), 2)
+                | pressed(prefs.keys.code(Bind.RIGHT), 4) | pressed(prefs.keys.code(Bind.LEFT), 8)
+                | pressed(prefs.keys.code(Bind.SPRINT), 16) | pressed(prefs.keys.code(Bind.CROUCH), 32)
+                | pressed(prefs.keys.code(Bind.JUMP), 64);
         } else if (click && !pack.open) Gdx.input.setCursorCatched(true);
-        if (captured && !click && !rightClick && Gdx.input.isKeyJustPressed(Input.Keys.U)
+        if (captured && !click && !rightClick && prefs.keys.tap(Bind.PICK)
                 && TripWorld.Recipe.PICK.blockedReason(world).isEmpty()) pack.requestPick();
-        if (captured && world.version>=TripWorld.CAMP && Gdx.input.isKeyJustPressed(Input.Keys.T)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.TOOL);
-        if (captured && Gdx.input.isKeyJustPressed(Input.Keys.F)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.RECOVER);
-        boolean hunt=captured && Gdx.input.isKeyJustPressed(Input.Keys.H);
-        boolean eat=captured && Gdx.input.isKeyJustPressed(Input.Keys.G);
+        if (captured && world.version>=TripWorld.CAMP && prefs.keys.tap(Bind.TOOL)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.TOOL);
+        if (captured && prefs.keys.tap(Bind.COLLECT)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.RECOVER);
+        boolean hunt=captured && prefs.keys.tap(Bind.HUNT);
+        boolean eat=captured && prefs.keys.tap(Bind.EAT);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         boolean released=!holding && (dig.progress>0 || !dig.hint.isEmpty());
         if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null) return;
@@ -321,13 +322,13 @@ class SharedDesktop extends ApplicationAdapter {
 
     String routeHint() {
         if (!dig.hint.isEmpty()) return dig.hint;
-        if (world.swimming()) return "Swimming   |   Space to surface or climb out   |   Shift to dive";
+        if (world.swimming()) return "Swimming   |   "+prefs.keys.name(Bind.JUMP)+" to surface or climb out   |   "+prefs.keys.name(Bind.CROUCH)+" to dive";
         String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;
         if (world.bag.count(TripWorld.TRAIL_MARKER)>0) return "Place your blue marker at camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS)>0)
             return "Camp "+destination(0,0)+"   |   Bench: ridgeglass + masonry makes a marker.";
-        if (!world.pick) return ExpeditionGuide.flint(world,true);
+        if (!world.pick) return ExpeditionGuide.flint(world,true,prefs.keys.name(Bind.PICK),prefs.keys.name(Bind.COLLECT));
         return world.tile(world.glassCell)==TripWorld.RIDGEGLASS
             ? "Ridgeglass "+destination(world.glassCell.x(),world.glassCell.z())+(world.version>=TripWorld.ORES && !world.copperPick ? "   |   Copper: X 24, Z 2" : "   |   Watch the grazer.")
             : "Ridgeglass collected. Bring shale to a bench for masonry.";
@@ -382,13 +383,13 @@ class SharedDesktop extends ApplicationAdapter {
             if (!peer.covers(top-38)) font.draw(hud,position+partner,14,top-38);
             if ((!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) && !peer.covers(top-62))
                 font.draw(hud,routeHint(),14,top-62);
-            String controls = Gdx.input.isCursorCatched() ? "WASD move   Space jump   Hold left to mine   Right place/use   1-9 belt   Esc pause"
+            String controls = Gdx.input.isCursorCatched() ? prefs.keys.movement()+" move   "+prefs.keys.name(Bind.JUMP)+" jump   Hold left to mine   Right place/use   Esc pause"
                 : "Click to control this miner";
             if (disconnected!=null || (prefs.enabled(PlayerSettings.Option.REMINDERS) && !peer.covers(top-86))) font.draw(hud,disconnected == null ? controls : disconnected,14,top-86);
-            if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS)),14,top-110);
+            if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.name(Bind.EAT)),14,top-110);
         }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-            font.draw(hud,world.meadow.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
+            font.draw(hud,world.meadow.prompt(world,yaw,pitch,prefs.keys.name(Bind.HUNT)),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
         if (!map.open) pack.draw(hud,font,world,yaw);

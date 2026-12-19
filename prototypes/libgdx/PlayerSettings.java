@@ -20,6 +20,9 @@ final class PlayerSettings {
         FLASH(Group.ACCESSIBILITY,"lightningFlash","Lightning flash",40,0,100,10),
         PARTICLES(Group.VIDEO,"weatherParticles","Weather particles",true),
         REDUCED(Group.ACCESSIBILITY,"reducedMotion","Reduced motion",false),
+        ICON_SIZE(Group.INTERFACE,"iconSize","Survival icon size",100,100,150,25),
+        HEALTH_NUMBER(Group.INTERFACE,"healthNumber","Numeric health",false),
+        FOOD_NUMBER(Group.INTERFACE,"foodNumber","Numeric food",false),
         CROSSHAIR(Group.INTERFACE,"crosshair","Crosshair",true),
         COORDINATES(Group.INTERFACE,"coordinates","Coordinates",true),
         JOURNAL(Group.INTERFACE,"journalAlerts","Journal alerts",true),
@@ -52,6 +55,7 @@ final class PlayerSettings {
             }
             double number=Double.parseDouble(value);
             if (!Double.isFinite(number)) throw new IllegalArgumentException();
+            if (this==ICON_SIZE && number!=100 && number!=125 && number!=150) throw new IllegalArgumentException();
             return Math.clamp(number,min,max);
         }
     }
@@ -78,7 +82,9 @@ final class PlayerSettings {
         values.put(option,Math.clamp(next,option.min,option.max));
     }
 
+    final KeyBindings keys=new KeyBindings();
     void reset(Group group) {
+        if (group==Group.CONTROLS) keys.reset();
         values.keySet().removeIf(option->option.group==group);
     }
 
@@ -91,6 +97,7 @@ final class PlayerSettings {
             if (key.matches("[bh][0-9]+(_[a-z0-9]+)+")) favorites.add(key);
         values.clear();
         var warnings=new ArrayList<String>();
+        if (!keys.read(props)) warnings.add("Invalid key bindings reset.");
         for (var option:Option.values()) {
             String value=props.getProperty(option.key);
             if (value==null) continue;
@@ -105,6 +112,7 @@ final class PlayerSettings {
 
     Properties properties() {
         var result=new Properties();
+        keys.write(result);
         for (var option:Option.values())
             result.setProperty(option.key,option.step==0?Boolean.toString(enabled(option)):Double.toString(value(option)));
         if (!favorites.isEmpty()) result.setProperty("recipePins",String.join(",",favorites));

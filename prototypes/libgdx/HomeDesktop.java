@@ -455,25 +455,25 @@ class HomeDesktop extends ApplicationAdapter {
         menu.button("Controls guide",()->{
             page="guide";
             menu.page("Controls guide",this::returnToMenu);
-            menu.note("WASD   Move     Mouse   Look");
-            menu.note("F3   Toggle details     J   Field journal");
-            menu.note("Shift-click result   Craft all that fit");
-            menu.note("Ctrl + Shift-click   Store in chest");
-            menu.note("Left Ctrl   Sprint     Shift   Crouch or dive");
-            menu.note("Space   Jump, surface or climb out");
+            menu.note("Mouse   Look");
             menu.note("Hold left mouse to mine. Release or aim away to cancel.");
             menu.note("Right mouse   Place or open");
-            menu.note("1-9   Belt slot     E   Field pack     M   Map in new expeditions");
-            menu.note("Pack   Shift-click transfer   Tab focus   Enter move   Space split");
-            menu.note("U   Craft pick     G   Eat food");
+            menu.note("Shift-click result   Craft all that fit");
+            menu.note("Ctrl + Shift-click   Store in chest");
+            menu.note("Change keys in Settings > Controls.");
+            for (var a:Bind.values()) {
+                if (a==Bind.FORWARD) menu.note("Gameplay");
+                if (a==Bind.SLOT1) menu.note("Hotbar and slot swaps");
+                if (a==Bind.RENAME) menu.note("Inventory");
+                if (a==Bind.CENTER) menu.note("Map");
+                if (solo==null && (a==Bind.SAVE || a==Bind.DROP || a==Bind.CRAFT)) continue;
+                if (solo!=null && a==Bind.SHARE) continue;
+                menu.note(prefs.keys.name(a)+"   "+a.label);
+            }
             var active=solo!=null?solo.world:shared.world;
             if (active.version>=TripWorld.HOMESTEAD) {
                 menu.note("Right-click soil to forage, plant seeds or harvest golden grain.");
-                menu.note("H   Hunt a nearby reed hare or collect meat. Open a campfire to cook.");
-            }
-            if (solo!=null) {
-                menu.note("Q   Drop     F   Collect     T   Switch tool");
-                menu.note("F5   Save now");
+                menu.note(prefs.keys.name(Bind.HUNT)+"   Hunt a nearby reed hare or collect meat. Open a campfire to cook.");
             }
             menu.note("Esc   Close pack, pause or go back");
             menu.button("Back",this::returnToMenu);

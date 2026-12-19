@@ -34,19 +34,21 @@ final class ExpeditionGuide {
         return null;
     }
 
-    static String flint(TripWorld world,boolean shared) {
-        if (world.bag.count(TripWorld.FLINT)>0) return "Press U to make a flint pick.";
+    static String flint(TripWorld world,boolean shared) { return flint(world,shared,"U","F"); }
+    static String flint(TripWorld world,boolean shared,String pick,String collect) {
+        if (world.bag.count(TripWorld.FLINT)>0) return "Press "+pick+" to make a flint pick.";
         var seam=world.tile(world.flintCell)==TripWorld.FLINT ? world.flintCell : null;
         var other=world.secondFlint;
         if (other!=null && world.tile(other)==TripWorld.FLINT
                 && (seam==null || distance(world,other)<distance(world,seam))) seam=other;
         if (seam!=null)
-            return "Pale flint "+destination(world,seam.x(),seam.z())+"   |   Hold left mouse to mine, then press U.";
+            return "Pale flint "+destination(world,seam.x(),seam.z())+"   |   Hold left mouse to mine, then press "+pick+".";
         return shared ? "Check shared storage or mine placed flint."
-            : "F collects dropped flint at your feet. Check boxes or mine placed flint.";
+            : collect+" collects dropped flint at your feet. Check boxes or mine placed flint.";
     }
 
-    static String missingRidgeglass(TripWorld world) {
+    static String missingRidgeglass(TripWorld world) { return missingRidgeglass(world,"F"); }
+    static String missingRidgeglass(TripWorld world,String collect) {
         int x=TripWorld.floor(world.x), y=TripWorld.floor(world.y), z=TripWorld.floor(world.z);
         TripWorld.Cell nearest=null;
         double best=Double.POSITIVE_INFINITY;
@@ -56,8 +58,8 @@ final class ExpeditionGuide {
             double dx=cell.x()-x, dy=cell.y()-y, dz=cell.z()-z;
             double squared=dx*dx+dy*dy+dz*dz;
             if (squared==0) return world.bag.first(0)<0
-                ? "Free a slot, then press F to collect ridgeglass."
-                : "Press F to collect ridgeglass at your feet.";
+                ? "Free a slot, then press "+collect+" to collect ridgeglass."
+                : "Press "+collect+" to collect ridgeglass at your feet.";
             if (squared<best) {
                 best=squared;
                 nearest=cell;

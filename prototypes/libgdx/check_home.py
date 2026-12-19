@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as folder:
                     ROOT / "tests/TrailMarkerDesktopCheck.java", ROOT / "tests/ExpeditionCheck.java", ROOT / "tests/PixelCheck.java"], check=True)
     subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
                     "PixelCheck", folder], check=True, timeout=90)
+    subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
+                    "PixelCheck", folder, "wide"], check=True, timeout=90)
     subprocess.run(["java", "-cp", cp, "ExpeditionCheck", ROOT / "tests/fixtures/m1-trip.json", folder],
                    check=True, timeout=60)
     for launch in ("seed", "join"):

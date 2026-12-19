@@ -99,6 +99,66 @@ public class StageFCheck {
         hit.food=1;
         hit.bag.add(TripWorld.LEAVES,2);
         check(hit.mealHint("G").contains("+2"),"Greens prompt");
+        var prefs=new PlayerSettings();
+        var keys=prefs.keys;
+        check(keys.conflicts(Bind.EAT,keys.code(Bind.JOURNAL)).contains(Bind.JOURNAL),"Missing conflict");
+        keys.assign(Bind.EAT,keys.code(Bind.JOURNAL));
+        check(keys.name(Bind.EAT).equals("J") && keys.name(Bind.JOURNAL).equals("G"),"Swap");
+        var copy=new PlayerSettings();
+        copy.read(prefs.properties());
+        check(copy.keys.name(Bind.EAT).equals("J"),"Restart lost keys");
+        copy.reset(PlayerSettings.Group.CONTROLS);
+        check(copy.keys.name(Bind.EAT).equals("G") && keys.name(Bind.EAT).equals("J"),"Device isolation");
+        var broken=prefs.properties();
+        broken.setProperty("key.JOURNAL","broken");
+        broken.setProperty("key.LEFT","99999");
+        broken.setProperty("iconSize","115");
+        broken.setProperty("foodNumber","true");
+        check(!copy.read(broken).isEmpty() && copy.keys.code(Bind.EAT)==Bind.EAT.initial
+            && copy.value(PlayerSettings.Option.ICON_SIZE)==100 && copy.enabled(PlayerSettings.Option.FOOD_NUMBER),"Independent recovery");
+        check(keys.conflicts(Bind.EAT,Bind.LABEL.initial).isEmpty(),"Unrelated map shortcut");
+        for (var action:Bind.values()) {
+            check(KeyBindings.valid(action.initial),"Invalid default "+action);
+            var changed=new PlayerSettings();
+            changed.keys.assign(action,com.badlogic.gdx.Input.Keys.K);
+            check(copy.read(changed.properties()).isEmpty() && copy.keys.name(action).equals("K"),"Round trip "+action);
+        }
+        var sleeper=world();
+        sleeper.timeOfDay=22*TripWorld.HOUR;
+        sleeper.health=1;
+        sleeper.recoveryTicks=1199;
+        var bed=new TripWorld.Cell(1,1,1);
+        sleeper.stage.land.beds.put(bed,1L);
+        sleeper.stage.land.online=1;
+        sleeper.stage.bed(sleeper,bed);
+        check(sleeper.timeOfDay==6*TripWorld.HOUR && sleeper.recoveryTicks==1199 && sleeper.health==1,"Sleep jump healed");
+        var owner=world();
+        var visitor=world();
+        owner.health=2;
+        owner.food=5;
+        owner.recoveryTicks=600;
+        visitor.health=2;
+        visitor.food=5;
+        visitor.recoveryTicks=1199;
+        var path=root.resolve("rejoin.shared");
+        try (var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{owner,visitor},new int[2],List.of());
+        }
+        try (var host=new MenuHost(new WorldLibrary.Entry(path,"Ridge",41027,true,0),0)) {
+            var guest=new SharedDesktop(host.port(),2);
+            var first=new SharedDesktop(host.port(),1);
+            try {
+                guest.prepare();
+                long end=System.nanoTime()+3_000_000_000L;
+                while (guest.world.health<3 && System.nanoTime()<end) {
+                    Thread.sleep(25);
+                    guest.exchange(0,SharedDesktop.Interaction.LOOK);
+                }
+                check(guest.world.health==3 && guest.world.food==4,"B did not resume recovery");
+                first.prepare();
+                check(first.world.health==2 && first.world.food==5,"A inherited B recovery");
+            } finally { first.closeSocket(); guest.closeSocket(); }
+        }
         System.out.println("Stage F checks passed");
     }
 }
