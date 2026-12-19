@@ -7,6 +7,7 @@ import java.util.ArrayList;
 /** North stays at the top. The center reticle is the placement point. */
 final class FieldMap {
     static final int[] COLORS={0xffcd70ff,0x74def5ff,0xf67772ff,0xa8e398ff,0xd3a4ffff};
+    KeyBindings keys=new KeyBindings();
     boolean open;
     private int x,z,scale=8,id;
     private String editing;
@@ -37,36 +38,36 @@ final class FieldMap {
             }
             return true;
         }
-        if (key(Keys.M) || open && key(Keys.ESCAPE)) {
+        if (keys.tap(Bind.MAP) || open && key(Keys.ESCAPE)) {
             open=!open;
             Gdx.input.setCursorCatched(!open);
             center(w);
             return true;
         }
         if (!open) return false;
-        if (key(Keys.HOME)) center(w);
-        if (key(Keys.EQUALS) || key(Keys.PLUS)) scale=Math.min(16,scale*2);
-        if (key(Keys.MINUS)) scale=Math.max(1,scale/2);
-        int step=Gdx.input.isKeyPressed(Keys.SHIFT_LEFT)?8:1;
-        if (key(Keys.LEFT)) x=Math.max(w.minX,x-step);
-        if (key(Keys.RIGHT)) x=Math.min(w.maxX,x+step);
-        if (key(Keys.UP)) z=Math.max(w.minZ,z-step);
-        if (key(Keys.DOWN)) z=Math.min(w.maxZ,z+step);
+        if (keys.tap(Bind.CENTER)) center(w);
+        if (keys.tap(Bind.ZOOM) || keys.tap(Bind.PLUS)) scale=Math.min(16,scale*2);
+        if (keys.tap(Bind.OUT)) scale=Math.max(1,scale/2);
+        int step=keys.pressed(Bind.FAST)?8:1;
+        if (keys.tap(Bind.WEST)) x=Math.max(w.minX,x-step);
+        if (keys.tap(Bind.EAST)) x=Math.min(w.maxX,x+step);
+        if (keys.tap(Bind.NORTH)) z=Math.max(w.minZ,z-step);
+        if (keys.tap(Bind.SOUTH)) z=Math.min(w.maxZ,z+step);
         var pins=w.survey.pins;
-        if (key(Keys.P)) {
+        if (keys.tap(Bind.PIN)) {
             if (w.survey.known(w,x,z) && pins.size()<Survey.LIMIT) id=w.survey.sequence+1;
             issue(w,shared,Survey.ADD,"");
         } else if (!pins.isEmpty()) {
             var ids=new ArrayList<>(pins.keySet());
             if (!pins.containsKey(id)) id=ids.get(0);
-            if (key(Keys.TAB)) {
+            if (keys.tap(Bind.NEXT)) {
                 id=ids.get((ids.indexOf(id)+1)%ids.size());
                 x=pins.get(id).x(); z=pins.get(id).z();
-            } else if (key(Keys.R)) editing="";
-            else if (key(Keys.C)) issue(w,shared,Survey.COLOR,"");
-            else if (key(Keys.T)) issue(w,shared,Survey.TRACK,"");
-            else if (key(Keys.FORWARD_DEL)) issue(w,shared,Survey.DELETE,"");
-            else if (shared && key(Keys.S)) issue(w,true,Survey.SHARE,"");
+            } else if (keys.tap(Bind.LABEL)) editing="";
+            else if (keys.tap(Bind.COLOR)) issue(w,shared,Survey.COLOR,"");
+            else if (keys.tap(Bind.TRACK)) issue(w,shared,Survey.TRACK,"");
+            else if (keys.tap(Bind.DELETE)) issue(w,shared,Survey.DELETE,"");
+            else if (shared && keys.tap(Bind.SHARE)) issue(w,true,Survey.SHARE,"");
         }
         return true;
     }
@@ -167,15 +168,15 @@ final class FieldMap {
         f.draw(b,"FIELD MAP     /     "+region+"     X "+x+"    Z "+z,18,height-13);
         f.draw(b,"NORTH  ^      Facing "+ExpeditionGuide.bearing(yaw)+"      "+scale+"x",width-244,height-13);
         f.setColor(Color.WHITE);
-        f.draw(b,"Arrows  Pan     Shift  Fast     +/-  Zoom     Home  Center     P  Pin here     M  Close",18,height-37);
+        f.draw(b,keys.name(Bind.WEST)+"/"+keys.name(Bind.EAST)+"/"+keys.name(Bind.NORTH)+"/"+keys.name(Bind.SOUTH)+" Pan   "+keys.name(Bind.FAST)+" Fast   "+keys.name(Bind.ZOOM)+"/"+keys.name(Bind.OUT)+" Zoom   "+keys.name(Bind.CENTER)+" Center   "+keys.name(Bind.PIN)+" Pin   "+keys.name(Bind.MAP)+" Close",18,height-37);
         var pin=pins.get(id);
         if (editing!=null) f.draw(b,"Name    "+editing+"_       Enter  Save     Esc  Cancel",18,73);
         else if (pin!=null) {
             f.setColor(new Color(COLORS[pin.color()]));
             f.draw(b,route(w,pin)+(pin.track()?"    Tracking":"")+"     "+pins.size()+"/32",18,73);
-        } else f.draw(b,"No waypoints yet. Press P over explored terrain.",18,73);
+        } else f.draw(b,"No waypoints yet. Press "+keys.name(Bind.PIN)+" over explored terrain.",18,73);
         f.setColor(Color.WHITE);
-        f.draw(b,"Tab  Next pin     R  Rename     C  Color     T  Track     Del  Remove"+(shared?"     S  Share copy":""),18,48);
+        f.draw(b,keys.name(Bind.NEXT)+" Next pin   "+keys.name(Bind.LABEL)+" Rename   "+keys.name(Bind.COLOR)+" Color   "+keys.name(Bind.TRACK)+" Track   "+keys.name(Bind.DELETE)+" Remove"+(shared?"   "+keys.name(Bind.SHARE)+" Share copy":""),18,48);
         f.draw(b,w.survey.notice,18,23);
         b.end();
     }

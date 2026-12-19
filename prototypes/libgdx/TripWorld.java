@@ -172,15 +172,16 @@ final class TripWorld {
 
     String foodLabel() { return foodLabel(true,true); }
 
-    String foodLabel(boolean hints,boolean reminders) {
+    String foodLabel(boolean hints,boolean reminders) { return foodLabel(hints,reminders,"G"); }
+    String foodLabel(boolean hints,boolean reminders,String eatKey) {
         if (version<WATERWAYS) return "";
         String label="Food "+food+"/"+FULL;
         if (hungerOff()) return label+"   Hunger off";
         if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
         if (food<FULL && hints && nutrition(bag.kind[hand])>0)
-            label+=(reminders?"   G eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
+            label+=(reminders?"   "+eatKey+" eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
         else if (food<FULL && hints) label+=bag.count(LEAVES)>=2
-            ? (reminders?"   G eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
+            ? (reminders?"   "+eatKey+" eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
         if (Storm.fog(this)>.1f) label+="   Fog";
         if (Storm.heavy(this)) label+="   Thunderstorm";
         if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
@@ -1154,11 +1155,12 @@ final class TripWorld {
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
-    String miningHint(int kind) {
+    String miningHint(int kind) { return miningHint(kind,"T"); }
+    String miningHint(int kind,String toolKey) {
         if (kind==FOUNDATION) return "Solid foundation.";
         if (kind==COBALT && !copperPick) return "Upgrade to a copper pick at a bench.";
         if (needsPick(kind) && (!pick || chiselEquipped || stage.tool!=0))
-            return pick ? "Press T to equip your pick." : "A flint pick is required.";
+            return pick ? "Press "+toolKey+" to equip your pick." : "A flint pick is required.";
         if (kind==VEINSTONE && (!chiselEquipped || chiselUses<=0))
             return chiselUses==0 ? "Repair the chisel at a workbench." : "Equip a shale chisel to harvest veinstone.";
         return "";

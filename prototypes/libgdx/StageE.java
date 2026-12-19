@@ -252,9 +252,9 @@ final class StageE {
             notice=graves.isEmpty()?"Pack recovered":"Some items remain";
         }
     }
-    String marker(TripWorld w) {
+    String marker(TripWorld w,String collect) {
         var c=graves.keySet().stream().min(Comparator.comparingDouble(p->distance(w,p))).orElse(null);
-        return c==null?"":"F  Recover   "+c.x()+", "+c.y()+", "+c.z()+"   "+(int)Math.sqrt(distance(w,c))+" m";
+        return c==null?"":collect+"  Recover   "+c.x()+", "+c.y()+", "+c.z()+"   "+(int)Math.sqrt(distance(w,c))+" m";
     }
     String notice="";
     void write(DataOutput out) throws IOException {

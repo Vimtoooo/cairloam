@@ -12,7 +12,7 @@ public class PixelCheck extends ApplicationAdapter {
 
     public static void main(String[] args) {
         var config=new Lwjgl3ApplicationConfiguration();
-        config.setWindowedMode(768,576); config.disableAudio(true);
+        config.setWindowedMode(args.length>1?1280:768,args.length>1?720:576); config.disableAudio(true);
         new Lwjgl3Application(new PixelCheck(Path.of(args[0])),config);
     }
 
@@ -140,7 +140,7 @@ public class PixelCheck extends ApplicationAdapter {
         var game=new TripDesktop(new String[0],root.resolve("survey.save"));
         game.exploration=true;
         game.create();
-        game.resize(768,576);
+        game.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         var w=game.world;
         w.x=-16.5; w.z=.5; w.y=7;
         w.timeOfDay=12*TripWorld.HOUR;
@@ -149,6 +149,16 @@ public class PixelCheck extends ApplicationAdapter {
         game.updateCamera();
         do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
         game.drawScene();
+        if (Gdx.graphics.getWidth()==1280) {
+            w.pick=true;
+            w.creatureHit("Prowler",w.x+1,w.z);
+            w.hitUntil=Long.MAX_VALUE;
+            meterVariants(game,w);
+            game.release();
+            System.out.println("Wide HUD passed");
+            Gdx.app.exit();
+            return;
+        }
         capture("meadow");
         var patch=Pixmap.createFromFrameBuffer(350,75,64,48);
         var tones=new java.util.HashSet<Integer>();
@@ -233,36 +243,8 @@ public class PixelCheck extends ApplicationAdapter {
         game.prefs.adjust(PlayerSettings.Option.CROSSHAIR,1);
         game.prefs.adjust(PlayerSettings.Option.REDUCED,1);
         game.prefs.adjust(PlayerSettings.Option.REMINDERS,1);
-        for (int wear:new int[]{0,52,64}) {
-            w.pickWear=wear;
-            w.health=wear==0?3:1; w.food=wear==0?6:wear==52?2:0;
-            game.drawScene();
-            game.pack.draw(game.hud,game.font,w);
-            capture("condition-"+wear);
-            float scale=Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
-            int left=Math.round(Gdx.graphics.getWidth()/2f-(9*39/2f+48)*scale);
-            var bar=Pixmap.createFromFrameBuffer(left+Math.round(6*scale),Math.round(16*scale),1,1);
-            int color=wear==0?0xa9e5bb:wear==52?0xe9b75d:0x35443f;
-            TripReplay.check((bar.getPixel(0,0)>>>8)==color,"Belt condition "+wear);
-            bar.dispose();
-            float belt=Gdx.graphics.getWidth()/2f-9*39/2f*scale;
-            for (int i=0;i<9;i++) {
-                boolean heart=i<3,filled=heart?i<w.health:i-3<w.food;
-                int dx=heart?2+i*22:9*39-6*22+(i-3)*22;
-                var center=Pixmap.createFromFrameBuffer((int)(belt+(dx+9)*scale),(int)(61*scale),1,1);
-                int expected=filled?(heart?0xff5462:0xffbc45):0x494452;
-                TripReplay.check((center.getPixel(0,0)>>>8)==expected,"Survival meter "+i+" at "+wear);
-                center.dispose();
-            }
-            if (wear>0) {
-                var banner=Pixmap.createFromFrameBuffer(left,Math.round(147*scale),400,Math.round(24*scale));
-                int letters=0;
-                for (int u=0;u<banner.getWidth();u++) for (int v=0;v<banner.getHeight();v++)
-                    if ((banner.getPixel(u,v)>>>24)>200) letters++;
-                banner.dispose();
-                TripReplay.check(letters>100,"Hidden condition warning");
-            }
-        }
+        meterVariants(game,w);
+        game.prefs.reset(PlayerSettings.Group.INTERFACE);
         w.pickWear=0;
         int old=game.dust.count();
         game.dust.chips(w.flintCell,0);
@@ -286,5 +268,67 @@ public class PixelCheck extends ApplicationAdapter {
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();
+    }
+
+    private void meterVariants(TripDesktop game,TripWorld w) {
+        for (int percent:new int[]{100,125,150}) {
+            if (percent>100) game.prefs.adjust(PlayerSettings.Option.ICON_SIZE,1);
+            for (int flags=0;flags<4;flags++) {
+                var hp=PlayerSettings.Option.HEALTH_NUMBER;
+                var food=PlayerSettings.Option.FOOD_NUMBER;
+                if (game.prefs.enabled(hp)!=((flags&1)!=0)) game.prefs.adjust(hp,1);
+                if (game.prefs.enabled(food)!=((flags&2)!=0)) game.prefs.adjust(food,1);
+                checkMeters(game,w,percent,flags);
+            }
+        }
+    }
+
+    private void checkMeters(TripDesktop game,TripWorld w,int percent,int flags) {
+        for (int wear:new int[]{0,52,64}) {
+            w.pickWear=wear;
+            w.health=wear==0?3:1; w.food=wear==0?6:wear==52?2:0;
+            game.drawScene();
+            game.pack.draw(game.hud,game.font,w);
+            if (flags==0) capture("condition-"+wear+"-"+percent);
+            float scale=Math.min(Gdx.graphics.getWidth()/820f,Gdx.graphics.getHeight()/470f);
+            if (Gdx.graphics.getWidth()==1280) {
+                int cx=Gdx.graphics.getWidth()/2,cy=Gdx.graphics.getHeight()/2;
+                var cue=Pixmap.createFromFrameBuffer(Math.round(cx-102*scale),Math.round(cy+56*scale),1,1);
+                TripReplay.check((cue.getPixel(0,0)>>>8)==0xffbc45,"Hit cue covered");
+                cue.dispose();
+            }
+            int left=Math.round(Gdx.graphics.getWidth()/2f-(9*39/2f+48)*scale);
+            var bar=Pixmap.createFromFrameBuffer(left+Math.round(6*scale),Math.round(16*scale),1,1);
+            int color=wear==0?0xa9e5bb:wear==52?0xe9b75d:0x35443f;
+            TripReplay.check((bar.getPixel(0,0)>>>8)==color,"Belt condition "+wear);
+            bar.dispose();
+            float belt=Gdx.graphics.getWidth()/2f-9*39/2f*scale;
+            for (int side=0;side<2;side++) {
+                int start=(int)(belt+(side==0?-34:353)*scale);
+                var digits=Pixmap.createFromFrameBuffer(start,(int)(49*scale),(int)(32*scale),(int)(23*scale));
+                int lit=0;
+                for (int u=0;u<digits.getWidth();u++) for (int v=0;v<digits.getHeight();v++)
+                    if ((digits.getPixel(u,v)>>>8)==0xf5e9ca) lit++;
+                digits.dispose();
+                TripReplay.check((lit>3)==((flags&(1<<side))!=0),"Numeric meter "+side+" at "+flags+" measured "+lit);
+            }
+            for (int i=0;i<9;i++) {
+                boolean heart=i<3,filled=heart?i<w.health:i-3<w.food;
+                float size=percent/100f;
+                float dx=heart?2+i*22*size:9*39-6*22*size+(i-3)*22*size;
+                var center=Pixmap.createFromFrameBuffer((int)(belt+(dx+9*size)*scale),(int)((52+9*size)*scale),1,1);
+                int expected=filled?(heart?0xff5462:0xffbc45):0x494452;
+                TripReplay.check((center.getPixel(0,0)>>>8)==expected,"Survival meter "+i+" at "+wear+" size "+percent);
+                center.dispose();
+            }
+            if (wear>0) {
+                var banner=Pixmap.createFromFrameBuffer(left,Math.round(147*scale),400,Math.round(24*scale));
+                int letters=0;
+                for (int u=0;u<banner.getWidth();u++) for (int v=0;v<banner.getHeight();v++)
+                    if ((banner.getPixel(u,v)>>>24)>200) letters++;
+                banner.dispose();
+                TripReplay.check(letters>100,"Hidden condition warning");
+            }
+        }
     }
 }
