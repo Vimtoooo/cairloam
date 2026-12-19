@@ -1,6 +1,6 @@
 # Current state
 
-**Current work on 2026-12-19.** [Expedition planning](specs/28-expedition-planning.md) is approved in three separate PRs. F40 is ready for review. Next implement F41 shopping lists with a staged glass test. Use disposable worlds and matching protocol 11 builds.
+**Current work on 2026-12-19.** [Expedition planning](specs/28-expedition-planning.md) is approved in three separate PRs. [F40](https://github.com/Vimtoooo/cairloam/pull/110) and F41 are ready for review. Next implement F42 last-seen cabinet search. Use disposable worlds and matching protocol 11 builds.
 
 **Merged on 2026-12-19.** The owner approved [recovery](https://github.com/Vimtoooo/cairloam/pull/107), [danger cues](https://github.com/Vimtoooo/cairloam/pull/108) and [controls](https://github.com/Vimtoooo/cairloam/pull/109). They merged in order. Main at `c28685c` exactly matched `0743953`. Offline package, Stage F, rendered home, playtest harness and docs checks passed on main. See [survival and accessibility](specs/27-survival-accessibility.md) and the [compatibility proposal](adr/0011-recovery.md). Human playtesting remains open. Older builds cannot read upgraded food-enabled saves.
 

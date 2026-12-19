@@ -22,6 +22,19 @@ public class PlanningCheck {
         check(second.recipe()==0 && !second.hint(b).contains("X "),"Private site");
         second.clear();
         check(second.hint(b).isEmpty(),"Dismissal");
+        var window=TripWorld.Recipe.catalog.stream().filter(r->r.output==TripWorld.WINDOW).findFirst().orElseThrow();
+        a.bag.cells[0]=TripWorld.GLASS*256+1;
+        a.bag.add(TripWorld.PLANKS,3);
+        a.bag.add(TripWorld.SAND,1);
+        var list=new ShoppingList(window);
+        list.adjust(2);
+        var glass=list.need(a.bag,TripWorld.GLASS);
+        check(glass.staged()==1 && glass.pack()==0 && glass.missing()==2,"Glass counted twice");
+        check(list.need(a.bag,TripWorld.PLANKS).missing()==3 && list.sand(a.bag).missing()==1,"Window costs");
+        check(a.bag.cells[0]==TripWorld.GLASS*256+1 && a.bag.count(TripWorld.SAND)==1,"Planning spent supplies");
+        var slabs=new ShoppingList(TripWorld.Recipe.building.stream().filter(r->r.output==TripWorld.SLAB).findFirst().orElseThrow());
+        slabs.adjust(4);
+        check(slabs.batches()==2 && slabs.need(a.bag,TripWorld.STONE).missing()==4,"Whole yield rounding");
         System.out.println("Expedition planning passed");
     }
 }
