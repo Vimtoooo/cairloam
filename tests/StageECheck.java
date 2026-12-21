@@ -18,6 +18,19 @@ final class StageECheck {
         w.bag.add(TripWorld.BED,2);
         var d=StageE.offset(c,3,0,0);
         check(w.place(c,TripWorld.BED) && w.place(d,TripWorld.BED),"Bed placement");
+        for (var half:java.util.List.of(c,StageE.end(c,0))) {
+            w.x=half.x()+.5; w.y=half.y()+.5; w.z=half.z()+.5;
+            for (int n=0;n<15;n++) w.playerStep(0,0,0,false,true,false);
+            check(!w.blocked(w.x,w.y,w.z) && w.y==half.y()+.5,"Crouched into bed");
+            w.playerStep(0,0,0,false,false,true);
+            check(w.verticalSpeed>0,"Jump from bed");
+            for (int n=0;n<60;n++) w.playerStep(0,0,0,false,false,false);
+            check(!w.blocked(w.x,w.y,w.z) && w.y==half.y()+.5,"Landed inside bed");
+            w.setTile(StageE.offset(half,0,-1,1),TripWorld.SOIL);
+            for (int n=0;n<14;n++) w.playerStep(1,0,Math.PI/2,false,false,false);
+            for (int n=0;n<18;n++) w.playerStep(0,0,0,false,false,false);
+            check(w.z>half.z()+1.5 && w.y==half.y(),"Walk off bed");
+        }
         var guest=world();
         guest.stage.land=w.stage.land;
         w.stage.land.online=2;
@@ -28,8 +41,10 @@ final class StageECheck {
         check(guest.timeOfDay==6*TripWorld.HOUR,"Dawn");
         var file=Files.createTempFile("stage-e",".save");
         try {
+            w.x=c.x()+.5; w.y=c.y(); w.z=c.z()+.5;
             w.save(file,()->{});
             var copy=world(); copy.load(file);
+            check(copy.y==c.y()+.5 && !copy.blocked(copy.x,copy.y,copy.z),"Saved inside bed");
             copy.health=1; copy.damage();
             check(Math.abs(copy.x-c.x())<3,"Personal spawn");
             copy.mine(c);
@@ -232,7 +247,12 @@ final class StageECheck {
         job.slots[1]=TripWorld.PLANKS*256+1;
         job.tick();
         var path=Files.createTempDirectory("stage-e-camp").resolve("world.save");
-        var changes=java.util.List.of(new SharedEdit(cabinet,TripWorld.CABINET),new SharedEdit(kilnCell,TripWorld.FURNACE));
+        var bed=new TripWorld.Cell(5,7,0);
+        camp.bag.add(TripWorld.BED,1);
+        check(camp.place(bed,TripWorld.BED),"Shared bed");
+        guest.x=6.5; guest.y=7; guest.z=.5;
+        var changes=java.util.List.of(new SharedEdit(cabinet,TripWorld.CABINET),new SharedEdit(kilnCell,TripWorld.FURNACE),
+            new SharedEdit(bed,TripWorld.BED),new SharedEdit(StageE.end(bed,0),TripWorld.BED));
         try (var storage=new SharedSave(path,n->{})) {
             storage.commit(new TripWorld[]{camp,guest},new int[2],changes);
         }
@@ -249,6 +269,7 @@ final class StageECheck {
             var second=new SharedDesktop(host.port(),2);
             try {
                 second.prepare(); first.prepare();
+                check(second.world.y==7.5,"Guest embedded on reconnect");
                 host.session.applyRules(WorldRules.defaults(3,0).cycle(0));
                 for (var client:java.util.List.of(second,first)) {
                     client.exchange(0,SharedDesktop.Interaction.LOOK);

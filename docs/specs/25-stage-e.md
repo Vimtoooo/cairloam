@@ -19,6 +19,7 @@ On 2026-12-16 the owner approved all ten features in E1, E2 and E3 order. This i
 Craft a bed at the bench with three leaves above three planks. Place both halves on dry, solid ground along the facing direction. Reject blocked space before spending the item. Right-click either half to bind a personal respawn point. At night, from 19:00 to 06:00, the same action also starts resting. Show the ready count and an option to get up.
 
 - **F27-AC1.** Set a bed, reopen and lose the last heart. Respawn on a safe neighboring cell with the existing pack recovery. If the bed is gone or all exits are blocked, use the original meadow fallback. A replacement bed at the same coordinates does not inherit the binding. Breaking either half drops exactly one bed.
+- **F27-AC3.** Stand on either half, crouch, jump, land and walk onto the adjacent floor. Feet stay on the half-block surface until stepping off. Reopen a solo save or reconnect a guest saved inside a bed. Restore the player onto the bed if there is clearance. Keep the bed and binding intact.
 - **F27-AC2.** Solo sleep jumps to 06:00. In shared play require all connected seats to rest in distinct beds. Damage, leaving bed, losing a bed or a membership change cancels the pending vote. A clock jump changes daylight and scheduled weather once. It grants no hunger drain, processing, growth or offline simulation for skipped ticks.
 
 ### F28 · Furnaces and smelting
