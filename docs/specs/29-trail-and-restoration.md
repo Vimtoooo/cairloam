@@ -1,6 +1,6 @@
 # Trail and restoration
 
-The owner approved four ordered drafts on 2026-12-19. See the [roadmap](../roadmap.md#stage-f-proposal) and [compatibility proposal](../adr/0013-trail-state.md). Run [TrailCheck](../../tests/TrailCheck.java) via python prototypes/libgdx/check_shared.py on disposable worlds. The full playable review remains open.
+The owner approved four ordered drafts on 2026-12-19. See the [roadmap](../roadmap.md#stage-f) and [compatibility proposal](../adr/0013-trail-state.md). Run [TrailCheck](../../tests/TrailCheck.java) via python prototypes/libgdx/check_shared.py on disposable worlds. The owner completed the playtest and approved closure on 2026-12-21.
 
 ## F43 Homeward compass
 
@@ -30,4 +30,4 @@ These checks passed on disposable fixtures during development.
 - `python prototypes/libgdx/check_playtest.py` for the playtest harness
 - `python scripts/check_docs.py`
 
-The rendered runs reported existing LWJGL compatibility warnings. The full camp to cistern and ridge route still needs human review, including shield timing, ladder handling and compass readability. Record frame times, memory, save growth and network traffic with a populated camp during that review.
+The rendered runs reported existing LWJGL compatibility warnings. See the subsequent [expedition and populated camp measurements](../benchmarks/stage-f-expedition.md) and [owner acceptance](../roadmap.md#stage-f).

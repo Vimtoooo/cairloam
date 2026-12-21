@@ -1,6 +1,8 @@
 # Current state
 
-**Current work on 2026-12-21.** The owner completed the Stage F playtest and reported two issues. Review the [bed collision and cabinet naming fixes](specs/25-stage-e.md) before merging. Use matching desktop protocol 16 builds. Old saves load, but older readers reject worlds containing labels over 18 characters. Keep a backup before upgrading. Retest both fixes with the owner before closing Stage F.
+**Stage F closed on 2026-12-21.** The owner completed the [expedition objectives](roadmap.md#stage-f), verified both [bed collision and cabinet naming fixes](specs/25-stage-e.md) and approved closure. The next decision is which player goal and measurable demo to pursue for [Stage G](roadmap.md#from-the-first-trip-to-release). No features have been approved for it.
+
+**Merged on 2026-12-21.** [PR #120](https://github.com/Vimtoooo/cairloam/pull/120) merged at `3e43fb7`. The offline build, solo and shared bed and cabinet checks, desktop UI checks, rendered home suite and 60-document check passed on main. Use matching desktop protocol 16 builds. Old saves load, but older readers reject worlds containing labels over 18 characters. Keep a backup before upgrading.
 
 **Merged.** PR #119 merged at `284a28f`, matching `832a861`. The [scripted expedition and populated camp checks](benchmarks/stage-f-expedition.md), launcher harness and 60-document check passed on main.
 
@@ -12,7 +14,7 @@
 
 **Merged on 2026-12-19.** The owner approved [journal tracking](https://github.com/Vimtoooo/cairloam/pull/110), [shopping lists](https://github.com/Vimtoooo/cairloam/pull/111) and [cabinet search](https://github.com/Vimtoooo/cairloam/pull/112). They merged in order. Main at `7c1fc51` exactly matched the reviewed `d5ff0c5` tree. The offline package, PlanningCheck, HomeDesktopCheck join, playtest harness and documentation checks passed on main. LWJGL emitted the existing JNI and deprecated API warnings. See [expedition planning](specs/28-expedition-planning.md). Try the three-window shopping list and reopen a named cabinet after a teammate withdraws clay. Use disposable worlds and matching protocol 11 builds.
 
-**Merged on 2026-12-19.** The owner approved [recovery](https://github.com/Vimtoooo/cairloam/pull/107), [danger cues](https://github.com/Vimtoooo/cairloam/pull/108) and [controls](https://github.com/Vimtoooo/cairloam/pull/109). They merged in order. Main at `c28685c` exactly matched `0743953`. Offline package, Stage F, rendered home, playtest harness and docs checks passed on main. See [survival and accessibility](specs/27-survival-accessibility.md) and the [compatibility proposal](adr/0011-recovery.md). Human playtesting remains open. Older builds cannot read upgraded food-enabled saves.
+**Merged on 2026-12-19.** The owner approved [recovery](https://github.com/Vimtoooo/cairloam/pull/107), [danger cues](https://github.com/Vimtoooo/cairloam/pull/108) and [controls](https://github.com/Vimtoooo/cairloam/pull/109). They merged in order. Main at `c28685c` exactly matched `0743953`. Offline package, Stage F, rendered home, playtest harness and docs checks passed on main. See [survival and accessibility](specs/27-survival-accessibility.md) and the [compatibility proposal](adr/0011-recovery.md). Human playtesting was pending at that merge. Older builds cannot read upgraded food-enabled saves.
 
 **Stage E baseline on 2026-12-19.** The owner approved PRs #96 through #105. They merged in dependency order. Fetched main at `6557a47` exactly matches the reviewed Stage E tree at `367055e`. See [Stage E](specs/25-stage-e.md) and the [compatibility notes](adr/0010-stage-e-state.md#draft-implementation). The owner handles deployment.
 
@@ -49,14 +51,14 @@
 
 **Verification.** JDK 25 offline package, rendered shared sessions, home, mesh replay, headless checks and `python prototypes/libgdx/check_playtest.py` passed. The [reproduction commands](specs/18-food.md#verification-on-2026-12-13) use disposable worlds. No save or protocol change is required. On 2026-12-13 the owner authorized the gameplay stack and required [explicit permission after review](../AGENTS.md#delivery-loop) for each future PR or stack. Deployment stays with the owner.
 
-## Recommended order
+## Regression checks
 
 1. Playtest the [merged follow-up](specs/26-survival-hud.md). Check that the player can recognize health, hunger and a worn tool with F3 off. Repeat the [Stage E two-player demo](specs/25-stage-e.md#verification-and-handoff) with fresh saves. Keep the [first-time session](specs/03-ridge-survival.md#first-time-session) separate from guided tests.
 2. **F37–F39** cover health recovery, damage and hunger cues, then control remapping and HUD sizing. See [acceptance checks](specs/27-survival-accessibility.md).
 3. **F40–F42** add one tracked journal objective, a recipe shopping list and a last-seen cabinet index. Test a three-window target with staged glass and a teammate moving supplies.
-4. **F43–F46** add a homeward compass, rope ladders, a timed shield and observatory restoration. Test returning from a cistern without F3 and resuming a shared repair after interruption. See [the roadmap](roadmap.md#stage-f-proposal) for individual criteria and demo order.
+4. **F43–F46** add a homeward compass, rope ladders, a timed shield and observatory restoration. Test returning from a cistern without F3 and resuming a shared repair after interruption. See [the roadmap](roadmap.md#stage-f) for individual criteria and demo order.
 
-**Remaining evidence.** Extend the [populated camp measurements](benchmarks/stage-f-expedition.md) during continuous travel and longer live sessions. Keep a first-time player's discoveries and accessibility feedback separate from automated results.
+**Optional follow-up.** Extend the [populated camp measurements](benchmarks/stage-f-expedition.md) during continuous travel and longer live sessions. Keep a first-time player's discoveries and accessibility feedback separate from automated results.
 
 ## Verified baseline
 

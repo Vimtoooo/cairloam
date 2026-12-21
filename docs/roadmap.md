@@ -1,6 +1,8 @@
 # Cairloam development roadmap
 
-**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. All ten [Stage F features](#stage-f-proposal) merged. The owner completed the Stage F playtest objectives. Verify the [reported issues](#stage-f-proposal) before closure. Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. Stage G has no approved feature list. Choose a player goal and a measurable demo from the [candidate directions](#from-the-first-trip-to-release) before opening it.
+
+**Earlier work.** [Stage E](#stage-e) merged. The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -52,11 +54,11 @@ Record first-time hunger observations on the existing route before comparing new
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
-## Stage F proposal
+## Stage F
 
 Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. PRs #110 through #112 merged in order at `7c1fc51`. The owner approved [F43 through F46](specs/29-trail-and-restoration.md) on 2026-12-19 in four PRs. PRs #114 through #117 merged in order at `5a94f64`.
 
-**Player review on 2026-12-21.** The owner completed the objectives and reported getting stuck on beds and being unable to finish naming a cabinet. The fixes are in review. Recheck crouching and jumping on both bed halves and renaming a cabinet to `Expedition supplies`. See [F27-AC3 and F35-AC3](specs/25-stage-e.md).
+**Owner acceptance on 2026-12-21.** The owner completed the expedition objectives, then reported getting stuck on beds and hitting the cabinet name limit. After [PR #120](https://github.com/Vimtoooo/cairloam/pull/120) merged, the owner verified crouching and jumping on beds and naming a cabinet `Expedition supplies`, then approved closure. See [F27-AC3 and F35-AC3](specs/25-stage-e.md) and the [scripted expedition results](benchmarks/stage-f-expedition.md).
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
@@ -213,7 +215,7 @@ The 2026-12-13 proposals below have merged. Use their checks for regression and 
 | C · World | F7 · Building pieces | [Merged](specs/22-world-expansion.md). Build with doors, windows, stairs, fences and slabs across a chunk boundary. Check orientation, traversal, collision and reopening the structure. |
 | C · World | F8 · Navigation | [Merged](specs/22-world-expansion.md). Explore independently, place a waypoint and share a copy. Verify the other seat sees only the shared pin in unexplored territory after reopening. |
 
-Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. The [current state](state.md#recommended-order) tracks the remaining player checks.
+Use the [expedition benchmark](benchmarks/expedition-stability.md) as a comparison for expensive changes. Confirm save compatibility and host authority for persistent features. See the [regression checks](state.md#regression-checks) for repeatable scenarios.
 
 ## Milestone 3 · Ridge survival
 
