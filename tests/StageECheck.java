@@ -130,9 +130,17 @@ final class StageECheck {
         room.bag.add(TripWorld.CABINET,1);
         check(room.place(spot,TripWorld.CABINET),"Place cabinet");
         var drawers=room.chest(spot);
-        var label=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"Seed bank");
+        var longest=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"W".repeat(32));
+        new SharedMining.Page(0,drawers.id,longest).apply(room,drawers,spot);
+        check(longest.label().equals(room.stage.land.labels.get(spot)),"Maximum label");
+        var label=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"Expedition supplies");
         new SharedMining.Page(0,drawers.id,label).apply(room,drawers,spot);
-        check("Seed bank".equals(room.stage.land.labels.get(spot)),"Cabinet name");
+        check("Expedition supplies".equals(room.stage.land.labels.get(spot)),"Cabinet name");
+        for (var bad:java.util.List.of("W".repeat(33),"broken\nname")) {
+            var op=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),bad);
+            new SharedMining.Page(0,drawers.id,op).apply(room,drawers,spot);
+            check("Expedition supplies".equals(room.stage.land.labels.get(spot)),"Invalid cabinet rename");
+        }
         drawers.put(0,257); room.mine(spot);
         check(room.tile(spot)==TripWorld.CABINET,"Full cabinet mined");
         check(room.stage.journal==8 && garden.stage.journal==4,"Personal journals");
@@ -143,7 +151,7 @@ final class StageECheck {
             room.save(journalFile,()->{});
             var restored=world(); restored.load(journalFile);
             check(restored.stage.complete(0) && restored.chest(spot).get(0)==257
-                && "Seed bank".equals(restored.stage.land.labels.get(spot)),"Journal and cabinet persistence");
+                && "Expedition supplies".equals(restored.stage.land.labels.get(spot)),"Journal and cabinet persistence");
         } finally { Files.deleteIfExists(journalFile); }
         check(StageE.Furnace.output(TripWorld.CLAY)==TripWorld.TILE,"Clay firing");
         var libraryDir=Files.createTempDirectory("e-rules");
@@ -274,7 +282,7 @@ final class StageECheck {
                 for (var client:java.util.List.of(second,first)) {
                     client.exchange(0,SharedDesktop.Interaction.LOOK);
                     var w=client.world;
-                    check("Seed bank".equals(w.stage.land.labels.get(cabinet)),"Unpublished label leaked");
+                    check("Expedition supplies".equals(w.stage.land.labels.get(cabinet)),"Unpublished label leaked");
                     check(w.rules().keep() && w.rules().roaming() && w.rules().revision()==1,"Rule broadcast");
                     check(w.stage.land.furnaces.get(kilnCell).product==TripWorld.TILE,"Lost furnace job");
                 }

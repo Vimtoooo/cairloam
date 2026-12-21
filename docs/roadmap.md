@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. All ten [Stage F features](#stage-f-proposal) merged. Use the [scripted expedition results](benchmarks/stage-f-expedition.md) alongside the three pending human reviews. Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. All ten [Stage F features](#stage-f-proposal) merged. The owner completed the Stage F playtest objectives. Verify the [reported issues](#stage-f-proposal) before closure. Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -55,6 +55,8 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 ## Stage F proposal
 
 Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. PRs #110 through #112 merged in order at `7c1fc51`. The owner approved [F43 through F46](specs/29-trail-and-restoration.md) on 2026-12-19 in four PRs. PRs #114 through #117 merged in order at `5a94f64`.
+
+**Player review on 2026-12-21.** The owner completed the objectives and reported getting stuck on beds and being unable to finish naming a cabinet. The fixes are in review. Recheck crouching and jumping on both bed halves and renaming a cabinet to `Expedition supplies`. See [F27-AC3 and F35-AC3](specs/25-stage-e.md).
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
