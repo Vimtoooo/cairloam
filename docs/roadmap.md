@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) is ready for review.
+**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and awaits merge approval.
 
 **Earlier work.** [Stage E](#stage-e) merged. The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
