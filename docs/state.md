@@ -1,6 +1,8 @@
 # Current state
 
-**Current work on 2026-12-19.** All ten Stage F features have merged. Run the three [playable reviews](roadmap.md#stage-f-proposal) in disposable worlds with matching protocol 15 builds. Start with recovery on the ridge with F3 off. Record first-time discovery separately from guided checks. The [scripted expedition and populated camp checks](benchmarks/stage-f-expedition.md) passed. Record physical controls, accessibility, continuous travel, ladder handling and shield timing with players before deciding on tuning or closure.
+**Current work on 2026-12-21.** The owner completed the Stage F playtest and reported two issues. Review the [bed collision and cabinet naming fixes](specs/25-stage-e.md) before merging. Use matching desktop protocol 16 builds. Old saves load, but older readers reject worlds containing labels over 18 characters. Keep a backup before upgrading. Retest both fixes with the owner before closing Stage F.
+
+**Merged.** PR #119 merged at `284a28f`, matching `832a861`. The [scripted expedition and populated camp checks](benchmarks/stage-f-expedition.md), launcher harness and 60-document check passed on main.
 
 **Merged on 2026-12-19.** The owner approved [PR #118](https://github.com/Vimtoooo/cairloam/pull/118). Main at `70b7158` matched `8bd3619`. Only two handoff documents changed. All 59 documents passed link checks on main.
 

@@ -60,7 +60,8 @@ final class Pieces {
                 new Box(.08f,0,.78f,.22f,.56f,.92f),new Box(.78f,0,.78f,.92f,.56f,.92f));
             case TripWorld.SHELF -> List.of(new Box(.49f,.45f,0,1,.56f,1).turn(s),
                 new Box(.8f,.21f,.1f,1,.45f,.21f).turn(s),new Box(.8f,.21f,.79f,1,.45f,.9f).turn(s));
-            case TripWorld.BED -> List.of(new Box(0,0,0,1,.48f,1));
+            // The step and landing grid resolves surfaces in half blocks.
+            case TripWorld.BED -> List.of(new Box(0,0,0,1,.5f,1));
             case TripWorld.SLAB -> List.of(new Box(0,s==OPEN?.5f:0,0,1,s==0?.5f:1,1));
             case TripWorld.FENCE -> {
                 var rails=new ArrayList<Box>();

@@ -566,6 +566,22 @@ final class TripWorld {
         return x + 0.3 > c.x && x - 0.3 < c.x + 1 && z + 0.3 > c.z &&
                z - 0.3 < c.z + 1 && y + bodyHeight() > c.y && y < c.y + 1;
     }
+    // Older builds could sink the player into either bed half before saving.
+    void recoverBedPosition() {
+        if (version<CAMP || y>=floor(y)+.5) return;
+        double top=floor(y)+.5;
+        for (int bx=floor(x-.3);bx<=floor(x+.3-1e-8);bx++)
+            for (int bz=floor(z-.3);bz<=floor(z+.3-1e-8);bz++) {
+                if (tile(new Cell(bx,floor(y),bz))!=BED) continue;
+                if (!blocked(x,top,z,.95)) {
+                    y=top;
+                    verticalSpeed=0;
+                    crouched=blocked(x,y,z,1.8);
+                }
+                return;
+            }
+    }
+
     boolean blocked(double px, double py, double pz) {
         return blocked(px, py, pz, bodyHeight());
     }
@@ -1563,6 +1579,7 @@ final class TripWorld {
             loaded.closeGrid();
             bag.copyFrom(loaded);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
+            recoverBedPosition();
             crouched = blocked(x, y, z, 1.8);
         }
     }

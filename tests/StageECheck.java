@@ -18,6 +18,19 @@ final class StageECheck {
         w.bag.add(TripWorld.BED,2);
         var d=StageE.offset(c,3,0,0);
         check(w.place(c,TripWorld.BED) && w.place(d,TripWorld.BED),"Bed placement");
+        for (var half:java.util.List.of(c,StageE.end(c,0))) {
+            w.x=half.x()+.5; w.y=half.y()+.5; w.z=half.z()+.5;
+            for (int n=0;n<15;n++) w.playerStep(0,0,0,false,true,false);
+            check(!w.blocked(w.x,w.y,w.z) && w.y==half.y()+.5,"Crouched into bed");
+            w.playerStep(0,0,0,false,false,true);
+            check(w.verticalSpeed>0,"Jump from bed");
+            for (int n=0;n<60;n++) w.playerStep(0,0,0,false,false,false);
+            check(!w.blocked(w.x,w.y,w.z) && w.y==half.y()+.5,"Landed inside bed");
+            w.setTile(StageE.offset(half,0,-1,1),TripWorld.SOIL);
+            for (int n=0;n<14;n++) w.playerStep(1,0,Math.PI/2,false,false,false);
+            for (int n=0;n<18;n++) w.playerStep(0,0,0,false,false,false);
+            check(w.z>half.z()+1.5 && w.y==half.y(),"Walk off bed");
+        }
         var guest=world();
         guest.stage.land=w.stage.land;
         w.stage.land.online=2;
@@ -28,8 +41,10 @@ final class StageECheck {
         check(guest.timeOfDay==6*TripWorld.HOUR,"Dawn");
         var file=Files.createTempFile("stage-e",".save");
         try {
+            w.x=c.x()+.5; w.y=c.y(); w.z=c.z()+.5;
             w.save(file,()->{});
             var copy=world(); copy.load(file);
+            check(copy.y==c.y()+.5 && !copy.blocked(copy.x,copy.y,copy.z),"Saved inside bed");
             copy.health=1; copy.damage();
             check(Math.abs(copy.x-c.x())<3,"Personal spawn");
             copy.mine(c);
@@ -115,9 +130,17 @@ final class StageECheck {
         room.bag.add(TripWorld.CABINET,1);
         check(room.place(spot,TripWorld.CABINET),"Place cabinet");
         var drawers=room.chest(spot);
-        var label=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"Seed bank");
+        var longest=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"W".repeat(32));
+        new SharedMining.Page(0,drawers.id,longest).apply(room,drawers,spot);
+        check(longest.label().equals(room.stage.land.labels.get(spot)),"Maximum label");
+        var label=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"Expedition supplies");
         new SharedMining.Page(0,drawers.id,label).apply(room,drawers,spot);
-        check("Seed bank".equals(room.stage.land.labels.get(spot)),"Cabinet name");
+        check("Expedition supplies".equals(room.stage.land.labels.get(spot)),"Cabinet name");
+        for (var bad:java.util.List.of("W".repeat(33),"broken\nname")) {
+            var op=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),bad);
+            new SharedMining.Page(0,drawers.id,op).apply(room,drawers,spot);
+            check("Expedition supplies".equals(room.stage.land.labels.get(spot)),"Invalid cabinet rename");
+        }
         drawers.put(0,257); room.mine(spot);
         check(room.tile(spot)==TripWorld.CABINET,"Full cabinet mined");
         check(room.stage.journal==8 && garden.stage.journal==4,"Personal journals");
@@ -128,7 +151,7 @@ final class StageECheck {
             room.save(journalFile,()->{});
             var restored=world(); restored.load(journalFile);
             check(restored.stage.complete(0) && restored.chest(spot).get(0)==257
-                && "Seed bank".equals(restored.stage.land.labels.get(spot)),"Journal and cabinet persistence");
+                && "Expedition supplies".equals(restored.stage.land.labels.get(spot)),"Journal and cabinet persistence");
         } finally { Files.deleteIfExists(journalFile); }
         check(StageE.Furnace.output(TripWorld.CLAY)==TripWorld.TILE,"Clay firing");
         var libraryDir=Files.createTempDirectory("e-rules");
@@ -232,7 +255,12 @@ final class StageECheck {
         job.slots[1]=TripWorld.PLANKS*256+1;
         job.tick();
         var path=Files.createTempDirectory("stage-e-camp").resolve("world.save");
-        var changes=java.util.List.of(new SharedEdit(cabinet,TripWorld.CABINET),new SharedEdit(kilnCell,TripWorld.FURNACE));
+        var bed=new TripWorld.Cell(5,7,0);
+        camp.bag.add(TripWorld.BED,1);
+        check(camp.place(bed,TripWorld.BED),"Shared bed");
+        guest.x=6.5; guest.y=7; guest.z=.5;
+        var changes=java.util.List.of(new SharedEdit(cabinet,TripWorld.CABINET),new SharedEdit(kilnCell,TripWorld.FURNACE),
+            new SharedEdit(bed,TripWorld.BED),new SharedEdit(StageE.end(bed,0),TripWorld.BED));
         try (var storage=new SharedSave(path,n->{})) {
             storage.commit(new TripWorld[]{camp,guest},new int[2],changes);
         }
@@ -249,11 +277,12 @@ final class StageECheck {
             var second=new SharedDesktop(host.port(),2);
             try {
                 second.prepare(); first.prepare();
+                check(second.world.y==7.5,"Guest embedded on reconnect");
                 host.session.applyRules(WorldRules.defaults(3,0).cycle(0));
                 for (var client:java.util.List.of(second,first)) {
                     client.exchange(0,SharedDesktop.Interaction.LOOK);
                     var w=client.world;
-                    check("Seed bank".equals(w.stage.land.labels.get(cabinet)),"Unpublished label leaked");
+                    check("Expedition supplies".equals(w.stage.land.labels.get(cabinet)),"Unpublished label leaked");
                     check(w.rules().keep() && w.rules().roaming() && w.rules().revision()==1,"Rule broadcast");
                     check(w.stage.land.furnaces.get(kilnCell).product==TripWorld.TILE,"Lost furnace job");
                 }

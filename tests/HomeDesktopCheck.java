@@ -118,6 +118,9 @@ public class HomeDesktopCheck extends HomeDesktop {
         shared.pitch=Math.atan2(-1.1,2);
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(pack.open && pack.pages==2 && pack.chestPage==0,"Cabinet not reachable");
+        pack.move=new SharedMining.Move(0,0,0,false,SharedMining.RENAME,java.util.Map.of(),"Expedition supplies");
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check("Expedition supplies".equals(shared.world.stage.land.labels.get(pack.container)),"Shared rename");
         pack.toggleInventory();
         pack.container=null;
         pauseShared();
@@ -125,7 +128,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         var fields=menu.rows.getChildren().select(actor -> actor instanceof TextField).iterator();
         ((TextField)fields.next()).setText("clay");
         choose("Search");
-        expectNote("Kiln");
+        expectNote("Expedition supplies");
         choose("Marsh clay   x3");
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
         TripReplay.check(pack.chestPage==1 && pack.contents[0]==TripWorld.CLAY*256+3,"Wrong stock page");

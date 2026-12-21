@@ -4,7 +4,8 @@ import java.util.*;
 final class CabinetIndex {
     private record Seen(long identity,String label,int[] stock) {}
     record Result(TripWorld.Cell cell,long identity,String label,int kind,int count) {
-        String location() { return label+"   "+cell.x()+", "+cell.y()+", "+cell.z(); }
+        String coordinates() { return cell.x()+", "+cell.y()+", "+cell.z(); }
+        String location() { return label+"   "+coordinates(); }
         String item() { return kind==0?"Empty":TripWorld.BLOCK_NAMES[kind]+"   x"+count; }
     }
     private final Map<TripWorld.Cell,Seen> visited=new LinkedHashMap<>();

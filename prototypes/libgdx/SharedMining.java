@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=15, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=16, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -197,7 +197,7 @@ final class SharedMining {
         void apply(TripWorld w,TripWorld.Chest chest,TripWorld.Cell cell) {
             if (identity!=chest.id || index<0 || index>=chest.pages() || move==null) return;
             if (move.shortcut==RENAME) {
-                if (cell!=null && w.tile(cell)==TripWorld.CABINET && move.label.matches("[ -~]{0,18}")) {
+                if (cell!=null && w.tile(cell)==TripWorld.CABINET && StageE.validCabinetName(move.label)) {
                     if (move.label.isBlank()) w.stage.land.labels.remove(cell);
                     else w.stage.land.labels.put(cell,move.label.strip());
                 }

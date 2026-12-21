@@ -152,6 +152,7 @@ final class SharedSave implements AutoCloseable {
                 if (restored) world.stage.readRestored(in,world);
             }
             if (in.read() != -1) throw new IOException("Trailing shared session data");
+            for (var seat:players) seat.recoverBedPosition();
         }
     }
 

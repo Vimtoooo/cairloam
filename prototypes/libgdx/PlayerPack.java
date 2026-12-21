@@ -268,7 +268,7 @@ final class PlayerPack {
         public boolean keyTyped(char c) {
             if (!open || !typing) return false;
             if (c=='\b' && !query.isEmpty()) query=query.substring(0,query.length()-1);
-            else if (c>=32 && c<127 && query.length()<18) query+=c;
+            else if (c>=32 && c<127 && query.length()<(naming?StageE.CABINET_NAME_LIMIT:18)) query+=c;
             scroll=0;
             return true;
         }
@@ -906,7 +906,12 @@ final class PlayerPack {
             if (destination!=null && !journalOpen) {
                 float top=height-(details?145:14)-(hint.isEmpty()?0:51);
                 box(b,12,top-46,346,46,0x111e22ed);
-                text(b,f,destination.location(),20,top-6,GOLD);
+                f.getColor().set(GOLD);
+                String coords=destination.coordinates();
+                float coordX=350-new com.badlogic.gdx.graphics.g2d.GlyphLayout(f,coords).width;
+                String name=destination.label();
+                f.draw(b,name,20,top-6,0,name.length(),coordX-30,com.badlogic.gdx.utils.Align.left,false,"...");
+                f.draw(b,coords,coordX,top-6);
                 text(b,f,"Last seen   "+destination.item(),20,top-25,CREAM);
             }
             var ridge=w.stage.nearbyRidge(w);
@@ -936,7 +941,11 @@ final class PlayerPack {
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
             text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : furnace(w)!=null ? "Furnace" : storage(w) ? (w.tile(container)==TripWorld.CABINET ? (naming?query+"|":w.stage.land.labels.getOrDefault(container,"Cabinet")+"  ["+prefs.keys.name(Bind.RENAME)+"]") : "Storage box") : "Field pack",x+18,y+327,CREAM);
-            text(b,f,prefs.keys.name(Bind.PACK)+" / Esc   Close",x+672,y+327,MUTED);
+            if (naming) {
+                int limit=StageE.CABINET_NAME_LIMIT;
+                text(b,f,query.length()+"/"+limit,x+516,y+327,query.length()==limit?GOLD:MUTED);
+                text(b,f,"Enter  Save    Esc  Cancel",x+590,y+327,CREAM);
+            } else text(b,f,prefs.keys.name(Bind.PACK)+" / Esc   Close",x+672,y+327,MUTED);
             if (!storage(w)) text(b,f,"Carry slots",x+18,y+271,GOLD);
             if (!storage(w)) text(b,f,"Quick belt",x+18,y+80,GOLD);
             if (browsing(w)) text(b,f,journalRecipe?"Journal recipe   /   Esc to close":"Recipe preview   /   Back to return",x+142,y+266,MUTED);

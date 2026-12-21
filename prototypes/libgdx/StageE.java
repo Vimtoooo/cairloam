@@ -170,6 +170,11 @@ final class StageE {
         }
     }
 
+    static final int CABINET_NAME_LIMIT=32;
+    static boolean validCabinetName(String name) {
+        return name.length()<=CABINET_NAME_LIMIT && name.chars().allMatch(c->c>=32 && c<127);
+    }
+
     static final class Land {
         final Set<TripWorld.Cell> restored=new LinkedHashSet<>();
         final Map<TripWorld.Cell,String> labels=new HashMap<>();
@@ -193,7 +198,7 @@ final class StageE {
             labels.clear();
             for (int n=size(in);n>0;n--) {
                 var c=Runoff.get(in,w); String value=in.readUTF();
-                if (!value.matches("[ -~]{1,18}") || labels.put(c,value)!=null) throw new IOException("Invalid label");
+                if (value.isEmpty() || !validCabinetName(value) || labels.put(c,value)!=null) throw new IOException("Invalid label");
             }
             furnaces.clear();
             for (int n=size(in);n>0;n--) {
