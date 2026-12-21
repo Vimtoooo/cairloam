@@ -28,7 +28,7 @@ final class TripWorld {
     static final int BEAN=43;
     static final int ROOT=44;
     static final int POT=45;
-    static final int SQUASH_SEED=53, SQUASH=54;
+    static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55;
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
@@ -40,7 +40,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -196,6 +196,7 @@ final class TripWorld {
             case BERRIES,MUSHROOM,RAW_MEAT -> 1;
             case ROAST -> 3;
             case STEW,POT -> 4;
+            case SQUASH_MEAL -> 5;
             default -> 0;
         };
     }
@@ -900,6 +901,7 @@ final class TripWorld {
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
+        static final Recipe BOWL=new Recipe("Squash bowl",SQUASH_MEAL,true,"Restores five food.",new int[][]{{SQUASH,BEAN}});
         static final Recipe GRILL = new Recipe("Roast meat",ROAST,true,"Restores three food.",new int[][]{{RAW_MEAT}});
         static final Recipe SMELT=new Recipe("Fire glass",GLASS,true,"Heat river sand.",new int[][]{{SAND}});
         static final List<Recipe> building=List.of(SMELT,
@@ -909,7 +911,7 @@ final class TripWorld {
             new Recipe("Alder fence",FENCE,true,"Connects to neighbors.",new int[][]{{WOOD,PLANKS,WOOD}},3),
             new Recipe("Stone slab",SLAB,true,"Aim under a block for an upper slab.",new int[][]{{STONE,STONE}},4));
         boolean smelting() { return title.startsWith("Smelt "); }
-        boolean cooking() { return this==GARDEN || this==SMELT || this==SOUP || this==GRILL; }
+        boolean cooking() { return this==BOWL || this==GARDEN || this==SMELT || this==SOUP || this==GRILL; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -921,7 +923,7 @@ final class TripWorld {
             for (var recipe : catalog) if (!gear.contains(recipe) && (recipe.woodcraft() || recipe.output>=BED || recipe.smelting())) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
-            patterns.addAll(gear); 
+            patterns.addAll(gear); patterns.add(GARDEN); patterns.add(BOWL);
             return List.copyOf(patterns);
         }
 
@@ -970,7 +972,7 @@ final class TripWorld {
             recipes.add(start,LIGHT);
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
-            recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.addAll(building);
+            recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.add(BOWL); recipes.addAll(building);
             recipes.addAll(gear); recipes.add(DIAL); recipes.add(LADDER);
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
@@ -1040,6 +1042,7 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (this==BOWL && w.version<GARDENS) return "Needs a new garden world";
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
             if (this==SHIELD && w.shield>0) return "Shield equipped";
             if (armor.contains(this) && w.stage.armor[armor.indexOf(this)]>=0) return "Already owned";

@@ -242,6 +242,29 @@ def craft(peer, request, accepted):
     return read_frame(peer)
 
 
+def check_garden_cooking(stack, command, java, runtime, save):
+    subprocess.run([java, "-cp", runtime, "StageGCheck", str(save)], check=True)
+    host, port = start_host(stack, command, save)
+    a, _ = connect(stack, port, 1)
+    b, _ = connect(stack, port, 2)
+    fire = (-1, 7, 0)
+    grid = [54, 43] + [0]*7
+    request = craft_request(1, 1, grid, fire, since=1)
+    made = craft(a, request, True)
+    assert made[1][:3] == [(54, 1), (43, 1), (55, 1)]
+    assert craft(a, request, False) == made
+    second = craft(b, craft_request(2, 1, grid, fire, since=1), True)
+    assert second[1][:3] == [(54, 1), (43, 1), (55, 1)]
+    host.kill()
+    host.wait(timeout=10)
+    _, port = start_host(stack, command, save)
+    b, _ = connect(stack, port, 2)
+    a, _ = connect(stack, port, 1)
+    assert edit_frame(a, edit_request(1))[1][:3] == made[1][:3]
+    assert edit_frame(b, edit_request(2))[1][:3] == second[1][:3]
+    print("Garden cooking, repeated intent and both seats after restart passed.")
+
+
 def check_craft_limits(stack, command, save):
     # A has no spare slot after paying. B can afford a storage box at the bench.
     bench = (-1, 7, 0)
@@ -633,6 +656,7 @@ def main():
         subprocess.run([java, "-cp", runtime, "FoodCheck", folder], check=True)
         subprocess.run([java, "-cp", runtime, "MaterialAudioCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
+        check_garden_cooking(stack, command, java, runtime, Path(folder) / "garden.save")
         check_poses(stack, command)
         check_clock(stack, command, Path(folder) / "clock.save")
         check_torch(stack, command, Path(folder) / "torch.save")
@@ -746,5 +770,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-

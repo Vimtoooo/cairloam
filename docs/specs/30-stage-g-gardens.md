@@ -14,6 +14,20 @@ The owner approved F47–F49 on 2026-12-21. The goal is to prepare a working set
 
 **F48-AC2.** Dam or drain a channel across a section boundary. The indicator and growth rate change with the water. Dry crops continue growing. Reload during growth and verify the remaining half-ticks survive. Water access is cached until terrain or flowing water changes.
 
+## F49 expanded cooking
+
+**F49-AC1.** At a campfire, discover Squash bowl from squash or marsh bean. Cook one of each into a meal restoring five food, subject to the existing food cap. Keep existing campfire recipes available.
+
+**F49-AC2.** With a full pack and no room for the result, attempt cooking. Both ingredients remain. A missing campfire rejects the action. Repeat with shared clients and verify the host commits each successful exchange once.
+
 ## Verification
 
-Run the offline package and shared checks with disposable worlds. [StageGCheck](../../tests/StageGCheck.java) covers crop growth, irrigation and recovery.
+Run the offline desktop package and `python prototypes/libgdx/check_shared.py` with disposable worlds. [StageGCheck](../../tests/StageGCheck.java) exercises new and previous generators, irrigation changes, save recovery, full inventories and cooking. The automated checks do not establish discovery or food balance in a live play session.
+
+New garden worlds use generator 15. Existing worlds retain their generator and existing crops. Use matching desktop protocol 17 clients. See the [storage decision](../adr/0014-garden-state.md).
+
+## Verification on 2026-12-21
+
+The offline desktop package and focused crop and irrigation builds passed. The shared suite passed the new garden checks, including a repeated cooking request and a restart with both seats. Replay and home checks passed. The documentation check verified 62 documents.
+
+The desktop checks reported the existing LWJGL JNI and deprecated API warnings. Live garden discovery, indicator readability and food balance still need a player review.
