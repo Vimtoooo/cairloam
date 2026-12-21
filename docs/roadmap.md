@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. Review the four remaining [Stage F proposals](#stage-f-proposal). Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
+**[Stage E](#stage-e) merged.** The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. All ten [Stage F features](#stage-f-proposal) merged. Run the three playable reviews and measure a populated camp. Keep the [player checks](state.md#recommended-order) open. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
 **Stabilization merged in PR #56.** The [handoff](state.md#stabilization-handoff) tracks audio, mining, swimming, survival, first-time testing and performance. Automated checks passed. Collect first-time player and listening evidence before tuning the next iteration. The [frame and memory comparison](benchmarks/expedition-stability.md) records limitations.
 
@@ -54,7 +54,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage F proposal
 
-Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. PRs #110 through #112 merged in order at `7c1fc51`. The owner approved [F43 through F46](specs/29-trail-and-restoration.md) on 2026-12-19 in four PRs.
+Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD and crafting follow-up](specs/26-survival-hud.md) is a separate change. The owner approved [F37 through F39](specs/27-survival-accessibility.md) on 2026-12-19. PRs #107 through #109 merged at `c28685c`. On 2026-12-19 the owner approved [F40 through F42](specs/28-expedition-planning.md) as separate PRs. PRs #110 through #112 merged in order at `7c1fc51`. The owner approved [F43 through F46](specs/29-trail-and-restoration.md) on 2026-12-19 in four PRs. PRs #114 through #117 merged in order at `5a94f64`.
 
 **Goal.** A player starts a trip, understands danger, recovers from a mistake, and finds the way home with the corner details off. Keep each aid optional and avoid permanent text over the world.
 
@@ -82,10 +82,10 @@ Proposed 2026-12-19 after the owner's survival and inventory playtest. The [HUD 
 
 | Order | Player outcome | First acceptance check |
 |---|---|---|
-| F43 (draft) · Homeward compass | Point a crafted compass at a bound bed, a chosen discovered pin or a private death cache. Keep coordinates optional. | F43-AC1. Cross a region boundary and return without F3. Break the bed or empty the cache and clear the stale target. Only explicit pin sharing can reveal another seat's marker. |
-| F44 (draft) · Trail equipment | Place recoverable rope ladders down cliff faces and across cistern entrances. Give Windscar and underground trips a safer route back. | F44-AC1. Climb a rope across a chunk edge, reconnect midway and recover each segment once. Reject missing anchors and removal beneath another climber. |
-| F45 (draft) · Active defense | Add a timed shield guard with visible recovery and a short shove to escape a rush. Keep lighting and avoidance useful. | F45-AC1. Block a warned frontal rush, miss a late block and verify a single durability debit. A guard must never prevent hunger or storm damage. |
-| F46 (draft) · Landmark restoration | Repair a ridge observatory using a glazed tile, a cobalt bar and glass. Completing it reveals bearings between already discovered sites and adds an original camp decoration. | F46-AC1. Interrupt the last repair and reconnect B first. Publish one repair and one reward, preserve private surveys and keep pre-existing structures and player edits intact. |
+| F43 · Homeward compass | Point a crafted compass at a bound bed, a chosen discovered pin or a private death cache. Keep coordinates optional. | F43-AC1. Cross a region boundary and return without F3. Break the bed or empty the cache and clear the stale target. Only explicit pin sharing can reveal another seat's marker. |
+| F44 · Trail equipment | Place recoverable rope ladders down cliff faces and across cistern entrances. Give Windscar and underground trips a safer route back. | F44-AC1. Climb a rope across a chunk edge, reconnect midway and recover each segment once. Reject missing anchors and removal beneath another climber. |
+| F45 · Active defense | Add a timed shield guard with visible recovery and a short shove to escape a rush. Keep lighting and avoidance useful. | F45-AC1. Block a warned frontal rush, miss a late block and verify a single durability debit. A guard must never prevent hunger or storm damage. |
+| F46 · Landmark restoration | Repair a ridge observatory using a glazed tile, a cobalt bar and glass. Completing it reveals bearings between already discovered sites and adds an original camp decoration. | F46-AC1. Interrupt the last repair and reconnect B first. Publish one repair and one reward, preserve private surveys and keep pre-existing structures and player edits intact. |
 
 **Third playable review.** In a disposable world, prepare at camp, descend a cistern, evade a prowler, restore a landmark and navigate home. Recheck frame times, memory, save growth and shared snapshot traffic with a populated camp. Keep broader automation and new dimensions separate until this loop plays well.
 
