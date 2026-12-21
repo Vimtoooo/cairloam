@@ -8,6 +8,32 @@ final class StageGCheck {
             return new TripWorld(new JsonReader().parse(f),41027,version);
         } catch (Exception e) { throw new AssertionError(e); }
     }
+    static void cacheWidth() throws Exception {
+        var w=world(TripWorld.SITES);
+        var c=new TripWorld.Cell(1,7,0);
+        var stock=new int[TripWorld.BLOCK_NAMES.length];
+        stock[TripWorld.STAR]=3;
+        w.stage.graves.put(c,stock);
+        var bytes=new java.io.ByteArrayOutputStream();
+        w.stage.write(new java.io.DataOutputStream(bytes));
+        // A generator 14 reader accepts at most 53 counts, followed by home and journal.
+        var in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()));
+        in.skipNBytes(8);
+        check(in.readInt()==0 && in.readInt()==1 && Runoff.get(in,w).equals(c),"Cache fixture");
+        check(in.readUnsignedByte()==53,"Legacy recovery cache width");
+        in.skipNBytes(52*4);
+        check(in.readInt()==3 && in.available()==10,"Last legacy material and trailer");
+
+        var garden=world(TripWorld.CURRENT);
+        stock[TripWorld.SQUASH_MEAL]=4;
+        garden.stage.graves.put(c,stock);
+        bytes.reset();
+        garden.stage.write(new java.io.DataOutputStream(bytes));
+        var copy=world(TripWorld.CURRENT);
+        copy.stage.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray())),copy);
+        check(java.util.Arrays.equals(stock,copy.stage.graves.get(c)),"New recovery items truncated");
+    }
+
     static void mainChecks() throws Exception {
         var w=world(TripWorld.CURRENT);
         var old=world(TripWorld.SITES);
@@ -82,6 +108,7 @@ final class StageGCheck {
     }
     public static void main(String[] args) throws Exception {
         if (args.length>0) { fixture(java.nio.file.Path.of(args[0])); return; }
+        cacheWidth();
         mainChecks();
         System.out.println("Stage G crop, irrigation, persistence and cooking checks passed.");
     }
