@@ -24,6 +24,17 @@ final class MeadowView3D {
             part.box(0,0,0,.18f,1.32f,.18f);
             part.box(0,0,0,1.06f,.18f,.18f);
             part.box(0,0,0,.18f,.18f,1.06f);
+        } else if (kind==-20 || kind==-21 || kind==-22 || kind==TripWorld.SQUASH) {
+            float h=kind==-20?.15f:.36f;
+            part.setColor(.35f,.58f,.15f,1);
+            part.box(0,h/2,0,.07f,h,.07f);
+            for (int side:new int[]{-1,1}) part.box(side*.13f,h*.67f,0,.23f,.09f,.19f);
+            if (kind==-22 || kind==TripWorld.SQUASH) {
+                part.setColor(.58f,.77f,.2f,1);
+                part.box(0,.13f,0,.49f,.24f,.4f);
+                part.setColor(.79f,.9f,.34f,1);
+                part.box(0,.17f,0,.19f,.22f,.43f);
+            }
         } else if (kind==-16) {
             part.setColor(1,.69f,.13f,1); part.box(0,.4f,0,.16f,.8f,.16f); part.box(0,.54f,0,.62f,.14f,.16f);
         } else if (kind==-12) {

@@ -62,6 +62,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
+        if (kind>=TripWorld.SQUASH_SEED && kind<=TripWorld.SQUASH) return true;
         if (kind==TripWorld.STAR || kind==TripWorld.ROPE || kind==TripWorld.COMPASS || kind==TripWorld.CU_BAR || kind==TripWorld.CO_BAR || kind>=TripWorld.BEAN_SEED && kind<=TripWorld.POT) return true;
         if (kind<0 || kind>=TripWorld.BERRIES && kind<=TripWorld.ROAST && kind!=TripWorld.CAMPFIRE) return true;
         return switch(kind) {
@@ -106,6 +107,8 @@ final class ItemArt {
         if (sprite(kind)) {
             boolean inside=switch(kind) {
                 case TripWorld.CU_BAR,TripWorld.CO_BAR -> y>=5 && y<=11 && dx<=Math.min(13,y*2-3);
+                case TripWorld.SQUASH_SEED -> dx+dy<10 && dx<=5;
+                case TripWorld.SQUASH -> dx*dx+dy*dy<145 && y>3;
                 case TripWorld.BEAN -> dx*dx+dy*dy<138 && (x<9 || dy>=5);
                 case TripWorld.ROOT -> y>=2 && y<=14 && dx<=14-y;
                 case TripWorld.BEAN_SEED,TripWorld.ROOT_SEED,TripWorld.SEED -> dx+dy<10 && dx<=5;
