@@ -1,4 +1,4 @@
-"""Start an observed M3 or B4 ridge session with a fresh, isolated save on Windows."""
+"""Run a disposable desktop playtest with a separate observer worksheet."""
 import argparse
 import hashlib
 import os
@@ -7,10 +7,18 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 PROMPTS = {
+    "stage-f": "Prepare for a trip, explore a cistern, restore an observatory and find your way home.",
     "m3": "Bring ridgeglass home.",
     "b4": "Harvest four veinstone on the ridge, then return with your chisel ready for another trip.",
 }
 OBSERVATIONS = {
+    "stage-f": (
+        "First plan, supplies sought and uses of the journal, recipes or cabinet search",
+        "First injury, source recognized, meal choice and time to recovery",
+        "Cistern entrance, ladder placement, descent and exit",
+        "Landmark discovery, repair, reward and bearings",
+        "Return route, compass use and whether F3 was needed",
+    ),
     "m3": (
         "First cue followed and where the player went",
         "Flint discovered and mined",
@@ -55,6 +63,22 @@ def prepare_session(task, folder, seed, build=""):
             "- Compare rain in the open, under a roof and underwater. Return to title and check silence.",
             "- Try the lake at X 16, Z -32. Record visibility, diving, surfacing and exit attempts.",
             "- Cross the river around Z 29. Record drift, control and any trapped positions.",
+        ])
+    if task == "stage-f":
+        notes.extend([
+            "", "## Guided follow-up only after the unaided trip", "",
+            "Record help, missed cues and skipped steps. Keep names out of these notes.",
+            "- In Pause > World Settings enable roaming threats or choose Challenging before testing a prowler at night.",
+            "- Try an early, late and successful guard. Record the warning, shove and recovery timing.",
+            "- Compare injury, blocked hits and hunger with details hidden, sound muted and reduced motion on.",
+            "- Check 100%, 125% and 150% icons and numeric meters at 768 x 576 and 1280 x 720.",
+            "- Rebind each action, restart, type in search, cabinet and pin fields, then reset controls.",
+            "- Track a furnishing, plan three windows with one glass staged and dismiss all three planning aids.",
+            "", "## Separate disposable shared world", "",
+            "- Repeat control checks on both seats. Have one player recover while the other takes hits.",
+            "- Move clay from a named cabinet. Check the other player sees updated stock on reopening.",
+            "- Rejoin on a ladder and try removing a rung beneath the climber. Return without F3.",
+            "- Record session length, cabinet count, navigation problems and any unexpected save or input behavior.",
         ])
     (folder / "observations.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
 
