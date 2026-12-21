@@ -6,6 +6,10 @@ final class Meadow {
     record Patch(int kind,long ready) {}
     final Map<TripWorld.Cell,Patch> patches=new LinkedHashMap<>();
     long ticks;
+    private final Map<TripWorld.Cell,Boolean> waterAccess=new HashMap<>();
+    private int wetCount=-1;
+
+    void invalidateIrrigation() { waterAccess.clear(); wetCount=-1; }
     final ReedHare[] hares=new ReedHare[ReedHare.COUNT];
 
     // The player selects a visible hare or dropped portion. Terrain limits the interaction ray.
@@ -35,7 +39,15 @@ final class Meadow {
     String prompt(TripWorld w,double yaw,double pitch) { return prompt(w,yaw,pitch,"H"); }
     String prompt(TripWorld w,double yaw,double pitch,String hunt) {
         var h=target(w,yaw,pitch);
-        if (h==null) return "";
+        if (h==null) {
+            if (w.version<TripWorld.GARDENS) return "";
+            double eye=w.y+(w.crouched?.78:1.6);
+            var hit=w.trace((float)w.x,(float)eye,(float)w.z,(float)(Math.cos(yaw)*Math.cos(pitch)),
+                (float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)),5);
+            var p=hit==null?null:patches.get(hit.cell());
+            if (p==null || !crop(p.kind) || !clear(w,hit.cell())) return "";
+            return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+(p.ready==0?"Ripe":"Growing");
+        }
         return hunt+(h.dropped ? "  Gather meat" : "  Hunt reed hare");
     }
 
@@ -46,11 +58,15 @@ final class Meadow {
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
         ticks++;
+        if (wetCount!=world.runoff.wet.size()) {
+            waterAccess.clear();
+            wetCount=world.runoff.wet.size();
+        }
         // Garden crops store remaining half-ticks so a dam never rounds away growth.
         for (var e:patches.entrySet()) {
             Patch p=e.getValue();
             if (crop(p.kind) && p.ready>0)
-                e.setValue(new Patch(p.kind,Math.max(0,p.ready-(irrigated(world,e.getKey())?3:2))));
+                e.setValue(new Patch(p.kind,Math.max(0,p.ready-(waterAccess.computeIfAbsent(e.getKey(),c->irrigated(world,c))?3:2))));
         }
         for (var hare:hares) hare.tick(world,first,second,ticks);
     }
@@ -155,6 +171,7 @@ final class Meadow {
             w.bag.copyFrom(trial); w.selectSlot(w.hand);
             w.stage.credit(2);
             patches.remove(c);
+            waterAccess.remove(c);
             return true;
         }
         if (ticks<patch.ready) return false;
@@ -202,6 +219,7 @@ final class Meadow {
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
         patches.clear();
+        invalidateIrrigation();
         for (int i=0;i<count;i++) {
             var c=new TripWorld.Cell(in.readInt(),in.readInt(),in.readInt());
             int kind=in.readUnsignedByte();

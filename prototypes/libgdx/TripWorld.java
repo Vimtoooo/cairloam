@@ -443,6 +443,7 @@ final class TripWorld {
     }
 
     void setTile(Cell c, int kind) {
+        meadow.invalidateIrrigation();
         if (version>=EXPANSION) {
             pieces.state.remove(c);
             runoff.edit(c,kind);
