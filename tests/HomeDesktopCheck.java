@@ -54,6 +54,8 @@ public class HomeDesktopCheck extends HomeDesktop {
             b.bag.add(TripWorld.WOOD,20);
             b.bag.add(TripWorld.SHALE,2);
             b.bag.add(TripWorld.RAW_MEAT,1);
+            b.bag.add(TripWorld.SQUASH,1);
+            b.bag.add(TripWorld.BEAN,1);
             b.food=2;
             var fire=new SharedEdit(new TripWorld.Cell(2,7,-1),TripWorld.CAMPFIRE);
             var bench=new SharedEdit(new TripWorld.Cell(0,7,1),TripWorld.BENCH);
@@ -105,6 +107,21 @@ public class HomeDesktopCheck extends HomeDesktop {
         clickBench(30+39*w.bag.first(0),34);
         shared.exchange(0,SharedDesktop.Interaction.LOOK);
         TripReplay.check(w.bag.count(TripWorld.RAW_MEAT)==0 && w.bag.count(TripWorld.ROAST)==1,"Guest cooking");
+        for (var r:java.util.List.of(TripWorld.Recipe.BOWL,TripWorld.Recipe.GARDEN))
+            TripReplay.check(java.util.Collections.frequency(shared.pack.recipes(w),r)==1,"Guest menu "+r.title);
+        for (int i=0;i<2;i++) {
+            shared.pack.submit(w,w.bag.first(i==0?TripWorld.SQUASH:TripWorld.BEAN),false,-1);
+            shared.exchange(0,SharedDesktop.Interaction.LOOK);
+            shared.pack.submit(w,FieldBag.GRID+i,false,-1);
+            shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        }
+        clickBench(400,184);
+        TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.BOWL,"Guest squash pattern");
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(!w.bag.staged() && w.bag.held==TripWorld.SQUASH_MEAL && w.bag.amount==1,"Guest squash pickup");
+        shared.pack.submit(w,w.bag.first(0),false,-1);
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.bag.count(TripWorld.SQUASH_MEAL)==1,"Guest squash storage");
         shared.pack.toggleInventory();
         shared.pack.container=null;
         shared.exchange(0,SharedDesktop.Interaction.EAT);

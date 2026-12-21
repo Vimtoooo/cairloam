@@ -311,8 +311,12 @@ final class StageE {
         out.writeInt(graves.size());
         for (var e:graves.entrySet()) {
             Runoff.put(out,e.getKey());
-            out.writeByte(e.getValue().length);
-            for (int n:e.getValue()) out.writeInt(n);
+            // Keep the pre-garden width unless a newer material is actually stored.
+            var stock=e.getValue();
+            int count=stock.length;
+            while (count>TripWorld.STAR+1 && stock[count-1]==0) count--;
+            out.writeByte(count);
+            for (int i=0;i<count;i++) out.writeInt(stock[i]);
         }
         out.writeLong(home); out.writeShort(journal);
     }

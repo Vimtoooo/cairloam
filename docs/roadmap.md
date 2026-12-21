@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. Stage G has no approved feature list. Choose a player goal and a measurable demo from the [candidate directions](#from-the-first-trip-to-release) before opening it.
+**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and awaits merge approval.
 
 **Earlier work.** [Stage E](#stage-e) merged. The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
@@ -53,6 +53,29 @@ Record first-time hunger observations on the existing route before comparing new
 ## Survival and inventory follow-up
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
+
+## Stage G proposal
+
+**Farming, automation and settlement development.** On 2026-12-21 the owner asked to record these ideas for the next planning session. The proposed goal is to let players prepare a working settlement, leave on an expedition and come home to useful supplies. The owner approved F47–F49 on 2026-12-21. F50–F56 remain proposed. See the [garden specification](specs/30-stage-g-gardens.md).
+
+Start with the [existing crops, campfire and wildlife](specs/21-survival.md) and [Stage E farming, furnaces and personal progression](specs/25-stage-e.md). Grain, marsh beans, hill roots, irrigation and garden stew already work. Preserve existing gardens and recipes when adding new options.
+
+| Proposed feature | Example player check |
+|---|---|
+| F47 Farming and crop growth · implemented | Grow a new crop beside grain. Reopen mid-growth and harvest each plant once. |
+| F48 Soil hydration and irrigation · implemented | Show which plots receive water. Dam a channel and verify the soil indicator and growth rate change together. Dry plots still grow. |
+| F49 Expanded cooking and food recipes · implemented | Discover a new campfire meal using the harvest. A full pack leaves the ingredients intact. |
+| F50 Animal domestication and breeding | Feed and breed a pair of animals. Reload and find the same parents and one offspring. |
+| F51 Item transfer hoppers | Move supplies between cabinets. Fill the destination and check that the source retains the next item. |
+| F52 Automated furnaces | Feed ore and fuel through hoppers and collect the output. Reopen during smelting and verify one charge and one result per job. |
+| F53 Item sorting and storage filters | Route ore and produce to separate cabinets. A full cabinet must not send items into the wrong one. |
+| F54 Mechanical power generation | Connect a generator to a machine. Disconnect it and verify that work stops without losing progress. |
+| F55 Powered resource processing | Process a batch using mechanical power. Restore power after an interruption and collect the batch once. |
+| F56 Settlement progression and production objectives | Track a production goal in the journal. Reconnect and verify that the same delivery cannot earn credit twice. |
+
+**Proposed expedition demo.** Plant an irrigated garden, cook provisions and load a production line with a counted batch of ore and fuel. Travel beyond sight of camp to the cistern and return. Compare finished goods, remaining supplies and work in progress with the starting batch. Reload and repeat the count with a second player collecting output. No items should disappear or duplicate.
+
+**Planning decisions.** The first group uses running-world time for unloaded crops. Shared production credit remains open for the later settlement group. The [other candidate directions](#from-the-first-trip-to-release) include broader fluid simulation, additional dimensions and public hosting.
 
 ## Stage F
 

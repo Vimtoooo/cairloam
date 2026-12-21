@@ -1,6 +1,8 @@
 # Current state
 
-**Stage F closed on 2026-12-21.** The owner completed the [expedition objectives](roadmap.md#stage-f), verified both [bed collision and cabinet naming fixes](specs/25-stage-e.md) and approved closure. The next decision is which player goal and measurable demo to pursue for [Stage G](roadmap.md#from-the-first-trip-to-release). No features have been approved for it.
+**Stage F closed on 2026-12-21.** The owner completed the [expedition objectives](roadmap.md#stage-f), verified both [bed collision and cabinet naming fixes](specs/25-stage-e.md) and approved closure. [PR #121](https://github.com/Vimtoooo/cairloam/pull/121) merged at `ca650b3`. Main matched the reviewed tree at `2651f14` and all 60 documents passed link checks.
+
+**Stage G garden group ready for review.** On 2026-12-21 the owner approved F47–F49 and running-world growth for unloaded crops. See the [garden specification](specs/30-stage-g-gardens.md) and [storage proposal](adr/0014-garden-state.md). F50–F56 remain proposed. [PR #123](https://github.com/Vimtoooo/cairloam/pull/123) fixes legacy cache compatibility, duplicate shared recipes and full-pack meal pickup. The [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) passed. Next, obtain explicit owner approval for the revised PR. Garden discovery, cue readability and food balance await human playtesting. New garden worlds use generator 15 and matching protocol 17 clients.
 
 **Merged on 2026-12-21.** [PR #120](https://github.com/Vimtoooo/cairloam/pull/120) merged at `3e43fb7`. The offline build, solo and shared bed and cabinet checks, desktop UI checks, rendered home suite and 60-document check passed on main. Use matching desktop protocol 16 builds. Old saves load, but older readers reject worlds containing labels over 18 characters. Keep a backup before upgrading.
 

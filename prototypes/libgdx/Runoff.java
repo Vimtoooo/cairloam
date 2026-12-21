@@ -77,6 +77,7 @@ final class Runoff {
                 break;
             }
         }
+        if (!remove.isEmpty() || !add.isEmpty()) w.meadow.invalidateIrrigation();
         wet.removeAll(remove);
         wet.addAll(add);
         dirty.addAll(remove);
@@ -105,6 +106,7 @@ final class Runoff {
             if (!open(w,c) || w.source(c) || !next.add(c)) throw new IOException("Water cell");
             if (!wet.contains(c)) dirty.add(c);
         }
+        w.meadow.invalidateIrrigation();
         wet.removeAll(next);
         dirty.addAll(wet);
         wet.clear();
