@@ -18,7 +18,9 @@ The owner approved F47–F49 on 2026-12-21. The goal is to prepare a working set
 
 **F49-AC1.** At a campfire, discover Squash bowl from squash or marsh bean. Cook one of each into a meal restoring five food, subject to the existing food cap. Keep existing campfire recipes available.
 
-**F49-AC2.** With a full pack and no room for the result, attempt cooking. Both ingredients remain. A missing campfire rejects the action. Repeat with shared clients and verify the host commits each successful exchange once.
+**F49-AC2.** With a full pack and no room for the result, attempt cooking. Both ingredients remain. Check single clicks and batches with staged and unstaged ingredients. A meal on the cursor must still fit in the pack after payment. A missing campfire rejects the action. Repeat with shared clients and verify the host commits each successful exchange once.
+
+**F49-AC3.** Inspect the solo and shared catalogs. Each lists Garden stew and Squash bowl exactly once.
 
 ## Verification
 

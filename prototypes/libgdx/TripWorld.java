@@ -923,7 +923,7 @@ final class TripWorld {
             for (var recipe : catalog) if (!gear.contains(recipe) && (recipe.woodcraft() || recipe.output>=BED || recipe.smelting())) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
-            patterns.addAll(gear); patterns.add(GARDEN); patterns.add(BOWL);
+            patterns.addAll(gear);
             return List.copyOf(patterns);
         }
 
@@ -1063,12 +1063,26 @@ final class TripWorld {
             if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
             if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";
-            if (staged) return "";
+            if (staged) {
+                // Grid ingredients are already outside the pack. Reserve space for
+                // the complete meal stack, including any bowls still on the cursor.
+                if (w.bag.staged() && cooking() && nutrition(output)>0) {
+                    var pack=new FieldBag();
+                    pack.copyFrom(w.bag);
+                    int need=amount+(pack.held==output ? pack.amount : 0);
+                    if (pack.add(output,need)!=need) return "Pack full";
+                }
+                return "";
+            }
             for (int k=1;k<cost.length;k++) {
                 int missing=cost[k]-w.bag.count(k);
                 if (missing>0) return "Need "+missing+" more "+BLOCK_NAMES[k].toLowerCase(Locale.ROOT);
             }
-            return trial(w)==null ? "Pack full" : "";
+            var after=trial(w);
+            if (after==null) return "Pack full";
+            if (cooking() && nutrition(output)>0 && after.held==output
+                    && after.add(output,after.amount)!=after.amount) return "Pack full";
+            return "";
         }
         FieldBag trial(TripWorld w) {
             var result=new FieldBag();
