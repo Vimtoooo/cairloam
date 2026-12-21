@@ -40,6 +40,10 @@ def main():
             run.assert_called_once()
         playtest.prepare_session("b4", root / "bench", 17)
         assert "ridgeglass" not in (root / "bench/observations.md").read_text(encoding="utf-8")
+        playtest.prepare_session("stage-f", root / "trail", 41027)
+        text = (root / "trail/observations.md").read_text(encoding="utf-8")
+        assert text.index("find your way home") < text.index("Guided follow-up") < text.index("roaming threats")
+        assert "Separate disposable shared world" in text and "F3" in text
     print("Goal, disposable path, observer worksheet and reuse rejection passed.")
 
 

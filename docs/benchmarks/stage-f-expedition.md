@@ -42,3 +42,9 @@ The longer check advanced one simulated hour at 60 ticks per second on Peaceful 
 ## Regression checks
 
 The rendered replay, shared suite, home suite and playtest harness passed. The first shared run stopped at the two-window midnight lighting check. The complete rerun passed including both torch views. The reason for the first failure remains uncertain. Existing LWJGL JNI and deprecated API warnings appeared. The suites cover key assignment round trips, text entry, recovery and stale supply results. See the [roadmap](../roadmap.md#stage-f-proposal) for the three player reviews.
+
+## First-time and guided review
+
+Run `python prototypes/libgdx/playtest.py stage-f prototypes/libgdx/build/player-01` with a new directory per player. The [session launcher](../../prototypes/libgdx/playtest.py) isolates the profile, prints the goal and prepares an observer worksheet. The [harness check](../../prototypes/libgdx/check_playtest.py) passed prompt ordering and directory protection. Do not commit notes or saves.
+
+Record the unaided outcome first. The default Standard world disables roaming threats. For the guided night encounter, use Pause > World Settings and enable roaming threats or choose Challenging. Check physical key reach, readability with sound muted, reduced motion, the cost of preparing supplies, shield timing, climbing and the complete walk back without F3. Repeat the shared checks separately with two players. Record skipped tasks as unobserved. These human checks remain open.
