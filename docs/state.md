@@ -1,6 +1,8 @@
 # Current state
 
-**Stage F closed on 2026-12-21.** The owner completed the [expedition objectives](roadmap.md#stage-f), verified both [bed collision and cabinet naming fixes](specs/25-stage-e.md) and approved closure. The next decision is which player goal and measurable demo to pursue for [Stage G](roadmap.md#from-the-first-trip-to-release). No features have been approved for it.
+**Stage F closed on 2026-12-21.** The owner completed the [expedition objectives](roadmap.md#stage-f), verified both [bed collision and cabinet naming fixes](specs/25-stage-e.md) and approved closure. [PR #121](https://github.com/Vimtoooo/cairloam/pull/121) merged at `ca650b3`. Main matched the reviewed tree at `2651f14` and all 60 documents passed link checks.
+
+**Next session.** On 2026-12-21 the owner asked to preserve the [Stage G proposal](roadmap.md#stage-g-proposal) for planning. Review F47 through F56 and the expedition demo with the owner. Confirm the player goal and first feature group before writing specifications or implementing gameplay. The feature numbers and order are provisional.
 
 **Merged on 2026-12-21.** [PR #120](https://github.com/Vimtoooo/cairloam/pull/120) merged at `3e43fb7`. The offline build, solo and shared bed and cabinet checks, desktop UI checks, rendered home suite and 60-document check passed on main. Use matching desktop protocol 16 builds. Old saves load, but older readers reject worlds containing labels over 18 characters. Keep a backup before upgrading.
 
