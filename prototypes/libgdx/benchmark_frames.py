@@ -14,8 +14,12 @@ PACKAGE = HERE / "build/desktop"
 
 def expedition(args, java, classpath):
     javac = args.jdk / "bin/javac" if args.jdk else "javac"
-    subprocess.run([javac, "--release", "21", "-cp", classpath, "-d", args.output,
-                    HERE.parents[1] / "tests/ExpeditionProfile.java"], check=True)
+    fixture = "StageFProfile" if args.stage_f else "ExpeditionProfile"
+    tests = HERE.parents[1] / "tests"
+    sources = [tests / f"{fixture}.java"]
+    if args.stage_f:
+        sources.extend([tests / "TrailCheck.java", tests / "StageFCampCheck.java"])
+    subprocess.run([javac, "--release", "21", "-cp", classpath, "-d", args.output, *sources], check=True)
     for name in ("run1", "run2"):
         folder = args.output / name
         memory = folder / "memory.json"
@@ -23,7 +27,7 @@ def expedition(args, java, classpath):
                   memory] if args.memory else []
         result = subprocess.run([*prefix, java, "--enable-native-access=ALL-UNNAMED",
                                  "-cp", os.pathsep.join((classpath, str(args.output))),
-                                 "ExpeditionProfile", folder], text=True, capture_output=True, timeout=180)
+                                 fixture, folder], text=True, capture_output=True, timeout=180)
         (args.output / f"{name}.log").write_text(result.stdout + result.stderr, encoding="utf-8")
         result.check_returncode()
         if not any(line.startswith("Graphics: ") and args.adapter.lower() in line.lower()
@@ -32,6 +36,9 @@ def expedition(args, java, classpath):
         print(name, result.stdout, end="")
         if args.memory:
             print(memory.read_text(encoding="utf-8"))
+    if args.stage_f:
+        subprocess.run([java, "-cp", os.pathsep.join((classpath, str(args.output))),
+                        "StageFCampCheck", args.output / "shared"], check=True, timeout=150)
 
 
 def main():
@@ -41,12 +48,13 @@ def main():
     parser.add_argument("--adapter", default="", help="expected substring in the reported OpenGL renderer")
     parser.add_argument("--memory", action="store_true", help="also record Windows process peak working sets")
     parser.add_argument("--profile", action="store_true", help="measure movement ticks and visible edits")
+    parser.add_argument("--stage-f", action="store_true", help="profile the populated camp and expedition twice")
     parser.add_argument("--expedition", action="store_true", help="profile mining, weather, food and swimming with audio")
     parser.add_argument("--ridge", action="store_true", help="repeat the M2 out-and-back route twice")
     parser.add_argument("--mesh-edge", type=int, choices=(8, 16), help="ridge terrain mesh width in blocks")
     parser.add_argument("--cull", action="store_true", help="skip ridge columns outside the camera frustum")
     args = parser.parse_args()
-    if args.expedition and (args.profile or args.ridge):
+    if sum((args.expedition, args.stage_f, args.profile, args.ridge)) > 1:
         parser.error("Choose only one benchmark route")
     if (args.mesh_edge or args.cull) and not args.ridge:
         parser.error("--mesh-edge and --cull require --ridge")
@@ -56,7 +64,7 @@ def main():
     java = args.jdk / "bin/java" if args.jdk else "java"
     classpath = os.pathsep.join(map(str, [jar, PACKAGE / "dependency/*"]))
     args.output.mkdir(parents=True, exist_ok=False)
-    if args.expedition:
+    if args.expedition or args.stage_f:
         return expedition(args, java, classpath)
     graphics = None
     if args.ridge and args.profile:

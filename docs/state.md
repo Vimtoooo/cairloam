@@ -1,6 +1,8 @@
 # Current state
 
-**Current work on 2026-12-19.** All ten Stage F features have merged. Run the three [playable reviews](roadmap.md#stage-f-proposal) in disposable worlds with matching protocol 15 builds. Start with recovery on the ridge with F3 off. Record first-time discovery separately from guided checks. The populated camp measurements and human reviews remain open.
+**Current work on 2026-12-19.** All ten Stage F features have merged. Run the three [playable reviews](roadmap.md#stage-f-proposal) in disposable worlds with matching protocol 15 builds. Start with recovery on the ridge with F3 off. Record first-time discovery separately from guided checks. The [scripted expedition and populated camp checks](benchmarks/stage-f-expedition.md) passed. Record physical controls, accessibility, continuous travel, ladder handling and shield timing with players before deciding on tuning or closure.
+
+**Merged on 2026-12-19.** The owner approved [PR #118](https://github.com/Vimtoooo/cairloam/pull/118). Main at `70b7158` matched `8bd3619`. Only two handoff documents changed. All 59 documents passed link checks on main.
 
 **Merged on 2026-12-19.** The owner approved [compass](https://github.com/Vimtoooo/cairloam/pull/114), [ladders](https://github.com/Vimtoooo/cairloam/pull/115), [shield](https://github.com/Vimtoooo/cairloam/pull/116) and [restoration](https://github.com/Vimtoooo/cairloam/pull/117). They merged in order. Main at `5a94f64` matched the reviewed `203f4d8` tree. The offline package, rendered replay, shared and home suites, playtest harness and 59-document link check passed on main. LWJGL reported existing compatibility warnings. See [trail and restoration](specs/29-trail-and-restoration.md#verification-on-2026-12-19).
 
@@ -52,7 +54,7 @@
 3. **F40–F42** add one tracked journal objective, a recipe shopping list and a last-seen cabinet index. Test a three-window target with staged glass and a teammate moving supplies.
 4. **F43–F46** add a homeward compass, rope ladders, a timed shield and observatory restoration. Test returning from a cistern without F3 and resuming a shared repair after interruption. See [the roadmap](roadmap.md#stage-f-proposal) for individual criteria and demo order.
 
-**Remaining evidence.** Measure a populated camp, cross-region frame times, save growth and shared traffic. The [short expedition sample](benchmarks/expedition-stability.md) does not cover these cases. Keep a first-time player's discoveries and accessibility feedback separate from automated results.
+**Remaining evidence.** Extend the [populated camp measurements](benchmarks/stage-f-expedition.md) during continuous travel and longer live sessions. Keep a first-time player's discoveries and accessibility feedback separate from automated results.
 
 ## Verified baseline
 
