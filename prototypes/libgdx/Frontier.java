@@ -15,6 +15,9 @@ final class Frontier {
             return at((role==GROWER?-5:5)*side,1,night?5:1);
         }
     }
+    final List<Vault> vaults=new ArrayList<>();
+    boolean flooded(int x,int z) { return !vaults.isEmpty() && vaults.get(0).flooded(x,z); }
+
     final List<Village> villages=new ArrayList<>();
 
     static void put(TripWorld w,TripWorld.Cell c,int kind) {
@@ -27,6 +30,7 @@ final class Frontier {
             int y=Math.max(7,w.height(x,z));
             var v=new Village(new TripWorld.Cell(x,y,z),rng.nextBoolean()?1:-1);
             villages.add(v);
+            if (w.version>=TripWorld.VAULTS) vaults.add(new Vault(w,v,vaults.size()));
             int wall=y>=11?TripWorld.SLATE:TripWorld.PLANKS;
             // Level the square, preserving ground underneath raised lots.
             for (int i=-9;i<=9;i++) for (int j=-7;j<=8;j++) {
@@ -82,16 +86,41 @@ final class Frontier {
                 out.add(new Target(100+i*2+role,role,c.x()+.5,c.y(),c.z()+.5,label));
             }
         }
+        for (int i=0;i<vaults.size();i++) vaults.get(i).targets(out,i);
+        if (!vaults.isEmpty()) for (var mob:w.stage.land.wildlife.actors) if (mob.kind>=Wildlife.STONE)
+            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,"Hunt / equip sword, spear or bow"));
         return out;
     }
 
+    static final int ENEMY=6;
+    static int enemyId(Wildlife.Actor mob) {
+        return 10000+(mob.home.x()+512)*2048+(mob.home.z()+512)*2+mob.kind-Wildlife.STONE;
+    }
+    static int reach(TripWorld w) {
+        return switch (w.bag.kind[w.hand]) {
+            case TripWorld.SPEAR -> 5;
+            case TripWorld.SWORD -> 3;
+            case TripWorld.BOW -> 14;
+            default -> 0;
+        };
+    }
+    static boolean armed(TripWorld w) {
+        if (reach(w)==0) { w.stage.notice="Equip a weapon"; return false; }
+        if (w.bag.kind[w.hand]==TripWorld.BOW) {
+            if (w.bag.count(TripWorld.FLINT)==0) { w.stage.notice="Need flint"; return false; }
+            w.bag.take(TripWorld.FLINT,1,w.hand);
+        }
+        return true;
+    }
     Target aim(TripWorld w,double yaw,double pitch) {
         if (villages.isEmpty()) return null;
         double dx=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
-        double eye=w.y+(w.crouched?.78:1.6),best=4;
+        double eye=w.y+(w.crouched?.78:1.6),best=15;
         Target result=null;
         for (var a:targets(w)) {
             double x=a.x-w.x,y=a.y+.85-eye,z=a.z-w.z,t=dx*x+dy*y+dz*z;
+            int range=a.kind==ENEMY?reach(w):4;
+            if (t>range) continue;
             if (t<=0 || t>best || x*x+y*y+z*z-t*t>.38) continue;
             if (w.trace((float)w.x,(float)eye,(float)w.z,(float)dx,(float)dy,(float)dz,(float)t)!=null) continue;
             result=a; best=t;
@@ -110,6 +139,16 @@ final class Frontier {
     }
 
     boolean use(TripWorld w,Target a) {
+        if (a.kind==ENEMY) {
+            for (var mob:w.stage.land.wildlife.actors) if (mob.kind>=Wildlife.STONE && enemyId(mob)==a.id) {
+                if (!armed(w)) return false;
+                w.stage.land.wildlife.actors.remove(mob);
+                w.stage.notice="Threat defeated";
+                return true;
+            }
+            return false;
+        }
+        if (a.id>=200) return vaults.get((a.id-200)/10).use(w,a.kind);
         var v=villages.get((a.id-100)/2);
         int role=a.kind;
         if (StageE.night(w) || v.left[role]==0) { w.stage.notice=a.label; return false; }
@@ -120,17 +159,20 @@ final class Frontier {
         v.left[role]--;
         v.reputation=Math.min(4,v.reputation+1);
         w.stage.notice="Delivered / "+count+" received / Trust "+v.reputation+" of 4";
+        if (!vaults.isEmpty()) w.stage.notice+=" / "+(v==villages.get(0)?"Vault":"Quarry")+" stair 21 east of square";
         return true;
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         if (w.meadow.ticks%TripWorld.DAY==0) for (var v:villages) Arrays.fill(v.left,2);
     }
     void write(DataOutput out) throws IOException {
+        for (var vault:vaults) vault.write(out);
         for (var v:villages) {
             out.writeByte(v.left[0]); out.writeByte(v.left[1]); out.writeByte(v.reputation);
         }
     }
     void read(DataInput in,TripWorld w) throws IOException {
+        for (var vault:vaults) vault.read(in,w);
         for (var v:villages) {
             v.left[0]=in.readUnsignedByte(); v.left[1]=in.readUnsignedByte(); v.reputation=in.readUnsignedByte();
             if (v.left[0]>2 || v.left[1]>2 || v.reputation>4) throw new IOException("Invalid village ledger");

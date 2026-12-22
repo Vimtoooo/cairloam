@@ -14,7 +14,17 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-100 || kind==-101) {
+        if (kind<=-102 && kind>=-105) {
+            part.setColor(.24f,.2f,.19f,1); part.box(0,.29f,0,.79f,.58f,.7f);
+            part.setColor(.97f,.66f,.24f,1);
+            if (kind==-102 || kind==-104) {
+                part.box(0,.74f,0,.15f,.6f,.15f);
+                part.box(0,1,0,.22f,.12f,.89f);
+            } else {
+                part.box(0,.63f,0,.87f,.14f,.76f);
+                part.setColor(.18f,.68f,.74f,1); part.box(0,.82f,0,.46f,.32f,.42f);
+            }
+        } else if (kind==-100 || kind==-101) {
             boolean farm=kind==-100;
             part.setColor(.22f,.17f,.2f,1);
             for (int s:new int[]{-1,1}) part.box(0,.25f,s*.14f,.24f,.5f,.2f);
@@ -132,9 +142,12 @@ final class MeadowView3D {
 
     void draw(ModelBatch batch,TripWorld w) {
         for (var a:w.meadow.frontier.targets(w)) {
+            if (a.kind()==Frontier.ENEMY || Math.hypot(a.x()-w.x,a.z()-w.z)>48) continue;
             var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
             m.transform.setToTranslation((float)a.x(),(float)a.y(),(float)a.z())
                 .rotate(com.badlogic.gdx.math.Vector3.Y,90);
+            if (a.kind()==Vault.PUMP && w.meadow.frontier.vaults.get(0).repaired)
+                m.transform.rotate(com.badlogic.gdx.math.Vector3.Y,w.meadow.ticks%360);
             batch.render(m);
         }
         for (var c:w.stage.land.restored) {
