@@ -278,7 +278,12 @@ public final class TripDesktop extends ApplicationAdapter {
         else if (captured) {
             if (prefs.keys.tap(Bind.HUNT)) {
                 var target=world.meadow.target(world,yaw,pitch);
-                if (target!=null) message=target.claim(world) ? "Gathered raw meat." : "Pack full. Meat remains here.";
+                if (target!=null) {
+                    boolean feeding=target.feeding(world);
+                    boolean success=target.interact(world);
+                    message=feeding || target.tame ? world.stage.notice :
+                        success ? "Gathered raw meat." : "Pack full. Meat remains here.";
+                }
             }
             if (prefs.keys.tap(Bind.EAT) && world.eat()) message="";
             if (prefs.keys.tap(Bind.DROP)) world.act(world.lastIntent+1,

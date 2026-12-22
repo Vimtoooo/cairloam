@@ -11,8 +11,29 @@ final class ReedHare {
     boolean dropped;
     boolean alive() { return returnsAt==0 && !dropped; }
 
+    boolean tame;
+    long fedUntil,adultAt,coolUntil;
+    boolean feeding(TripWorld w) {
+        return alive() && w.version>=TripWorld.SETTLEMENT && w.bag.kind[w.hand]==TripWorld.GRAIN;
+    }
+    String action(TripWorld w) {
+        if (dropped) return "Gather meat";
+        if (w.version<TripWorld.SETTLEMENT) return "Hunt reed hare";
+        if (!tame) return feeding(w)?"Tame with grain":"Hunt hare / Hold grain to tame";
+        long now=w.meadow.ticks;
+        if (adultAt>now) return "Young hare";
+        if (coolUntil>now) return "Resting hare";
+        if (fedUntil>now) return "Fed / Feed another tame hare nearby";
+        return feeding(w)?"Feed to breed":"Tame hare / Hold grain to breed";
+    }
+    boolean interact(TripWorld w) {
+        if (feeding(w)) return w.meadow.feed(w,this);
+        if (tame) { w.stage.notice=action(w); return false; }
+        return claim(w);
+    }
+
     boolean claim(TripWorld w) {
-        if (!alive() && !dropped) return false;
+        if (tame || !alive() && !dropped) return false;
         if (w.bag.add(TripWorld.RAW_MEAT,1)==0) {
             dropped=true;
             return false;
@@ -29,7 +50,7 @@ final class ReedHare {
         x=(id%2==0?-1:1)*(6+id);
         z=id<2?-3:4;
         y=w.standingY(x,z);
-        heading=id;
+        heading=id%4;
         steps=0;
         period=30;
         fleeing=false;
@@ -67,15 +88,18 @@ final class ReedHare {
         if (!dry(w,x,y,z)) { spawn(w); return; }
         if (steps==0) {
             var near=distance(a,x,z)<distance(b,x,z)?a:b;
-            fleeing=distance(near,x,z)<3.5;
-            if (!fleeing && (time+id*11)%90!=0) return;
+            boolean follow=tame && distance(near,x,z)<8 && near.bag.kind[near.hand]==TripWorld.GRAIN;
+            fleeing=!tame && distance(near,x,z)<3.5;
+            if (tame && (!follow || distance(near,x,z)<1.4)) return;
+            if (!fleeing && !follow && (time+id*11)%90!=0) return;
             int first=Math.floorMod((int)(time/90)+w.seed+id*3,4);
             double best=-1;
             for (int i=0;i<4;i++) {
                 int dir=(first+i)%4,nx=x+DX[dir],nz=z+DZ[dir];
                 if (Math.abs(nx)>22 || Math.abs(nz)>16 || !dry(w,nx,y,nz)
                         || w.meadow.occupied(new TripWorld.Cell(nx,y,nz))) continue;
-                double score=fleeing?distance(near,nx,nz):4-i;
+                double score=follow?distance(near,x,z)-distance(near,nx,nz):fleeing?distance(near,nx,nz):4-i;
+                if (follow && score<=0) continue;
                 if (score>best) { best=score; heading=dir; }
             }
             if (best<0) return;

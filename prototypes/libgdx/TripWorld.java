@@ -28,7 +28,7 @@ final class TripWorld {
     static final int BEAN=43;
     static final int ROOT=44;
     static final int POT=45;
-    static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55;
+    static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56;
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
@@ -40,7 +40,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -324,7 +324,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, CURRENT = GARDENS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, CURRENT = SETTLEMENT;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -445,6 +445,7 @@ final class TripWorld {
 
     void setTile(Cell c, int kind) {
         meadow.invalidateIrrigation();
+        if (version>=SETTLEMENT) stage.land.workshop.edit(c,kind);
         if (version>=EXPANSION) {
             pieces.state.remove(c);
             runoff.edit(c,kind);
@@ -901,6 +902,8 @@ final class TripWorld {
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
+        static final Recipe CHUTE=new Recipe("Copper hopper",HOPPER,true,"Move one item down per second. Use the first page.",
+            new int[][]{{CU_BAR,0,CU_BAR},{0,PLANKS,0}});
         static final Recipe BOWL=new Recipe("Squash bowl",SQUASH_MEAL,true,"Restores five food.",new int[][]{{SQUASH,BEAN}});
         static final Recipe GRILL = new Recipe("Roast meat",ROAST,true,"Restores three food.",new int[][]{{RAW_MEAT}});
         static final Recipe SMELT=new Recipe("Fire glass",GLASS,true,"Heat river sand.",new int[][]{{SAND}});
@@ -973,7 +976,7 @@ final class TripWorld {
             recipes.add(start+1,UPGRADE);
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.add(BOWL); recipes.addAll(building);
-            recipes.addAll(gear); recipes.add(DIAL); recipes.add(LADDER);
+            recipes.addAll(gear); recipes.add(DIAL); recipes.add(LADDER); recipes.add(CHUTE);
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
@@ -1042,6 +1045,7 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (Workshop.machine(output) && w.version<SETTLEMENT) return "Needs a settlement world";
             if (this==BOWL && w.version<GARDENS) return "Needs a new garden world";
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
             if (this==SHIELD && w.shield>0) return "Shield equipped";
@@ -1364,7 +1368,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1403,7 +1407,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int materialLimit() { return version>=GARDENS ? BLOCK_NAMES.length-1 : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int materialLimit() { return version>=SETTLEMENT ? BLOCK_NAMES.length-1 : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();
@@ -1515,6 +1519,7 @@ final class TripWorld {
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
             edits.clear();
+            stage.land.workshop.machines.clear();
             int count = in.readInt();
             if (count < 0) throw new IOException("Invalid edit count");
             for (int i = 0; i < count; i++) {
@@ -1522,6 +1527,7 @@ final class TripWorld {
                 int kind = in.readInt();
                 if (!inside(cell) || cell.y==minY || kind < 0 || kind > lastKind) throw new IOException("Invalid saved block");
                 edits.put(cell, kind);
+                if (version>=SETTLEMENT) stage.land.workshop.edit(cell,kind);
             }
             health = MAX_HEALTH;
             grazerPhase = graceTicks = stacks[FLINT] = stacks[RIDGEGLASS] = 0;

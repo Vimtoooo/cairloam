@@ -13,7 +13,7 @@ final class MeadowView3D {
         var builder=new ModelBuilder();
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
-        sheet.use(part,kind==-3?0:kind==TripWorld.BERRIES?1:2);
+        sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
         if (kind==-17) {
             part.setColor(.35f,.88f,1,1);
             for (int i=0;i<16;i++) {
@@ -59,7 +59,11 @@ final class MeadowView3D {
         } else if (kind==-4) {
             part.setColor(.8f,.25f,.21f,1); part.box(0,.12f,0,.36f,.19f,.25f);
             part.setColor(1,.75f,.58f,1); part.box(.06f,.205f,0,.17f,.04f,.2f);
-        } else if (kind==-3) {
+        } else if (kind==-3 || kind==-5) {
+            if (kind==-5) {
+                part.setColor(.16f,.95f,.84f,1);
+                part.box(.15f,.375f,0,.09f,.22f,.39f);
+            }
             part.setColor(.66f,.34f,.16f,1);
             part.box(0,.26f,0,.57f,.38f,.36f);
             part.box(.23f,.46f,0,.32f,.29f,.32f);
@@ -137,9 +141,10 @@ final class MeadowView3D {
         for (var h:w.meadow.hares) {
             if (h==null || Math.abs(w.x-h.x)>32 || Math.abs(w.z-h.z)>32) continue;
             if (!h.alive() && !h.dropped) continue;
-            var model=shapes.computeIfAbsent(h.dropped?-4:-3,this::build);
+            var model=shapes.computeIfAbsent(h.dropped?-4:h.tame?-5:-3,this::build);
             model.transform.setToTranslation((float)h.px(),h.y+(h.dropped?0:h.hop()),(float)h.pz())
                 .rotate(com.badlogic.gdx.math.Vector3.Y,-90*h.heading);
+            if (h.adultAt>w.meadow.ticks) model.transform.scale(.57f,.57f,.57f);
             batch.render(model);
         }
         for (var entry:w.meadow.patches.entrySet()) {

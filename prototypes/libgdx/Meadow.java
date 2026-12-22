@@ -10,7 +10,8 @@ final class Meadow {
     private int wetCount=-1;
 
     void invalidateIrrigation() { waterAccess.clear(); wetCount=-1; }
-    final ReedHare[] hares=new ReedHare[ReedHare.COUNT];
+    boolean settlement;
+    ReedHare[] hares=new ReedHare[ReedHare.COUNT];
 
     // The player selects a visible hare or dropped portion. Terrain limits the interaction ray.
     ReedHare target(TripWorld w,double yaw,double pitch) {
@@ -44,11 +45,55 @@ final class Meadow {
             double eye=w.y+(w.crouched?.78:1.6);
             var hit=w.trace((float)w.x,(float)eye,(float)w.z,(float)(Math.cos(yaw)*Math.cos(pitch)),
                 (float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)),5);
+            if (hit!=null && Workshop.machine(w.tile(hit.cell()))) return Workshop.prompt(w,hit.cell());
             var p=hit==null?null:patches.get(hit.cell());
             if (p==null || !crop(p.kind) || !clear(w,hit.cell())) return "";
             return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+(p.ready==0?"Ripe":"Growing");
         }
-        return hunt+(h.dropped ? "  Gather meat" : "  Hunt reed hare");
+        return hunt+"  "+h.action(w);
+    }
+
+    boolean feed(TripWorld w,ReedHare h) {
+        if (!h.feeding(w) || h.adultAt>ticks || h.coolUntil>ticks || h.fedUntil>ticks) {
+            w.stage.notice=h.action(w);
+            return false;
+        }
+        if (!h.tame) {
+            h.tame=true;
+            h.fleeing=false;
+            w.stage.notice="Tamed / Feed two adults nearby";
+        } else {
+            ReedHare mate=null;
+            for (var other:hares) if (other!=h && other.tame && other.fedUntil>ticks
+                    && Math.abs(h.y-other.y)<=1 && Math.hypot(h.px()-other.px(),h.pz()-other.pz())<=5) {
+                mate=other;
+                break;
+            }
+            if (hares.length>=24) { w.stage.notice="Hare limit reached"; return false; }
+            if (mate==null) {
+                h.fedUntil=ticks+1800;
+                w.stage.notice="Feed another tame adult nearby within 30s";
+            } else {
+                ReedHare child=null;
+                for (var side:Runoff.sides) {
+                    var c=new TripWorld.Cell(h.x+side[0],h.y,h.z+side[1]);
+                    if (!ReedHare.dry(w,c.x(),c.y(),c.z()) || occupied(c) || w.overlaps(c)) continue;
+                    child=new ReedHare(hares.length);
+                    child.tame=true; child.adultAt=ticks+7200;
+                    child.x=c.x(); child.y=c.y(); child.z=c.z(); child.period=30;
+                    break;
+                }
+                if (child==null) { w.stage.notice="Clear soil beside this hare"; return false; }
+                hares=Arrays.copyOf(hares,hares.length+1);
+                hares[child.id]=child;
+                h.fedUntil=mate.fedUntil=0;
+                h.coolUntil=mate.coolUntil=ticks+3600;
+                w.stage.notice="Young reed hare born";
+            }
+        }
+        w.bag.take(TripWorld.GRAIN,1,w.hand);
+        w.selectSlot(w.hand);
+        return true;
     }
 
     boolean occupied(TripWorld.Cell cell) {
@@ -100,6 +145,7 @@ final class Meadow {
 
     void populate(TripWorld w) {
         if (w.version<TripWorld.HOMESTEAD) return;
+        settlement=w.version>=TripWorld.SETTLEMENT;
         populateHares(w);
         var rng=new Random(w.seed);
         if (w.version>=TripWorld.DISTRICTS) {
@@ -201,7 +247,7 @@ final class Meadow {
     }
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
+        out.writeByte(settlement?5:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -209,12 +255,19 @@ final class Meadow {
             out.writeInt(c.x()); out.writeInt(c.y()); out.writeInt(c.z());
             out.writeByte(entry.getValue().kind); out.writeLong(entry.getValue().ready);
         }
-        for (var hare:hares) hare.write(out);
+        if (settlement) out.writeByte(hares.length);
+        for (var hare:hares) {
+            hare.write(out);
+            if (settlement) {
+                out.writeBoolean(hare.tame);
+                out.writeLong(hare.fedUntil); out.writeLong(hare.adultAt); out.writeLong(hare.coolUntil);
+            }
+        }
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format<1 || format>4) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>5 || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
@@ -228,6 +281,21 @@ final class Meadow {
                 || patches.put(c,new Patch(kind,ready))!=null) throw new IOException("Invalid forage patch");
         }
         if (format==1) populateHares(w);
-        else for (var hare:hares) hare.read(in,w,format);
+        else {
+            int n=settlement?in.readUnsignedByte():ReedHare.COUNT;
+            if (n<ReedHare.COUNT || n>24) throw new IOException("Invalid herd size");
+            hares=Arrays.copyOf(hares,n);
+            for (int i=0;i<n;i++) {
+                if (hares[i]==null) hares[i]=new ReedHare(i);
+                var h=hares[i];
+                h.read(in,w,format);
+                if (settlement) {
+                    h.tame=in.readBoolean();
+                    h.fedUntil=in.readLong(); h.adultAt=in.readLong(); h.coolUntil=in.readLong();
+                    if (h.tame && !h.alive() || i>=ReedHare.COUNT && !h.tame ||
+                        h.fedUntil<0 || h.adultAt<0 || h.coolUntil<0) throw new IOException("Invalid herd");
+                }
+            }
+        }
     }
 }
