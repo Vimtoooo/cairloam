@@ -265,9 +265,32 @@ public class PixelCheck extends ApplicationAdapter {
         var map=Pixmap.createFromFrameBuffer(0,0,768,576);
         TripReplay.check(map.getPixel(70,270)!=map.getPixel(370,270),"Map omitted surveyed land");
         map.dispose();
+        frontierScene(game);
         game.release();
         System.out.println("Pixel atlas passed: "+PixelAtlas.Tile.values().length+" tiles at "+size);
         Gdx.app.exit();
+    }
+
+    private void frontierScene(TripDesktop game) {
+        var w=game.world;
+        var f=w.meadow.frontier;
+        TripReplay.check(f.encounters!=null,"Frontier renderer fixture");
+        var v=f.villages.get(0);
+        w.x=v.center.x()+.5; w.y=v.center.y()+1; w.z=v.center.z()-6.5;
+        game.yaw=Math.PI/2; game.pitch=-.08; game.updateCamera();
+        do { game.terrain.stream(); } while (!game.terrain.incoming.isEmpty());
+        if (!game.prefs.enabled(PlayerSettings.Option.REDUCED)) game.prefs.adjust(PlayerSettings.Option.REDUCED,1);
+        for (int kind=20;kind<=24;kind++) {
+            var m=new Encounters.Mob(1000+kind,kind,v.at((kind-22)*2,1,-1));
+            m.timer=kind==21?10:42;
+            f.encounters.mobs.add(m);
+        }
+        game.drawScene();
+        capture("frontier");
+        long start=System.nanoTime();
+        for (int i=0;i<20;i++) game.drawScene();
+        System.out.println("Frontier 20-frame mean submission ms "+(System.nanoTime()-start)/20e6);
+        f.encounters.mobs.clear();
     }
 
     private void meterVariants(TripDesktop game,TripWorld w) {

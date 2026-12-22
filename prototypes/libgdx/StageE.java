@@ -70,6 +70,8 @@ final class StageE {
         "Enter Reedfen","Enter Windscar","Find a settlement or ruin","Return to camp after discovery",
         "Watch a reed duck","Watch a terrace goat","Watch a glow moth"};
     static final int[] MASK={15,240,1792};
+    boolean guide;
+    int sightings;
     int journal;
     boolean complete(int path) { return (journal&MASK[path])==MASK[path]; }
     void credit(int bit) {
@@ -319,6 +321,7 @@ final class StageE {
             for (int i=0;i<count;i++) out.writeInt(stock[i]);
         }
         out.writeLong(home); out.writeShort(journal);
+        if (guide) out.writeShort(sightings);
     }
     void read(DataInput in,TripWorld w) throws IOException {
         worn=in.readUnsignedByte(); guard=in.readUnsignedByte();
@@ -344,6 +347,8 @@ final class StageE {
             for (int k=0;k<count;k++) if ((stock[k]=in.readInt())<0) throw new IOException("Invalid cache count");
         }
         home=in.readLong(); journal=in.readUnsignedShort();
+        sightings=guide?in.readUnsignedShort():0;
+        if (sightings>1023) throw new IOException("Field guide flags");
         if (journal>2047) throw new IOException("Journal flags");
     }
     static TripWorld.Cell offset(TripWorld.Cell c,int x,int y,int z) {

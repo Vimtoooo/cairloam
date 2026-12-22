@@ -63,6 +63,7 @@ final class FrontierCheck {
         var a=world(); var b=world();
         var v=f(a).villages.get(0);
         v.left[0]=1;
+        a.stage.sightings=1<<8;
         var yak=f(a).pasture;
         yak.fitted=true; yak.cargo=TripWorld.WOOL*256+7;
         f(a).vaults.get(0).drain(a);
@@ -92,6 +93,7 @@ final class FrontierCheck {
                     check(farm.pasture.cargo==TripWorld.WOOL*256+7 && farm.vaults.get(0).repaired
                         && farm.vaults.get(0).claimed && farm.vaults.get(0).drained,"Shared repairs and cargo");
                 }
+                check((first.world.stage.sightings&256)!=0 && (second.world.stage.sightings&256)==0,"Private guide");
                 check(first.world.bag.count(TripWorld.TORCH)==2 && second.world.bag.count(TripWorld.TORCH)==0
                     && first.world.bag.count(TripWorld.GRAIN)==0 && second.world.bag.count(TripWorld.GRAIN)==2
                     && f(second.world).villages.get(0).reputation==1,"Last offer after restart "+pass);
@@ -193,8 +195,131 @@ final class FrontierCheck {
             check(w.craftAll(SettlementCheck.TOP,r,false) && reopen(w).bag.count(k)==1,"Weave or craft "+k);
         }
     }
+    static TripWorld arena() {
+        var w=world();
+        w.stage.land.rules=WorldRules.defaults(3,1);
+        w.timeOfDay=21*TripWorld.HOUR;
+        for (int i=-2;i<=10;i++) for (int j=-2;j<=2;j++) {
+            for (int k=0;k<=5;k++) w.setTile(new TripWorld.Cell(200+i,35+k,200+j),0);
+            w.setTile(new TripWorld.Cell(200+i,34,200+j),TripWorld.SHALE);
+        }
+        stand(w,new TripWorld.Cell(200,35,200));
+        w.graceTicks=0;
+        return w;
+    }
+
+    static void encounters() throws Exception {
+        for (int k=20;k<=24;k++) for (boolean counter:new boolean[]{true,false}) {
+            var w=arena();
+            var h=new TripWorld.Cell(205,35,200);
+            if (k==Encounters.MIRE) {
+                var pool=f(w).pasture.pool;
+                stand(w,StageE.offset(pool,-2,0,0));
+                h=StageE.offset(pool,2,0,0);
+            }
+            var e=f(w).encounters;
+            var m=new Encounters.Mob(1000,k,h);
+            e.next++; e.mobs.add(m);
+            e.observe(w);
+            check((w.stage.sightings&(1<<Encounters.page(k)))!=0,"Observed "+k);
+            e.attack(m,w,null);
+            check(m.timer==60 && w.health==3 && !w.stage.notice.isEmpty(),"Warning "+k);
+            if (k==Encounters.SENTINEL) {
+                w.bag.add(TripWorld.BOW,1); w.equip(TripWorld.BOW); w.bag.add(TripWorld.FLINT,1);
+                check(!e.strike(w,m.id) && w.bag.count(TripWorld.FLINT)==1,"Armored");
+            }
+            w=reopen(w);
+            e=f(w).encounters; m=e.mobs.get(0);
+            check(m.timer==60 && w.stage.sightings!=0,"Mid-warning restart");
+            for (int i=0;i<59;i++) e.attack(m,w,null);
+            check(w.health==3,"Early attack");
+            if (counter) switch (k) {
+                case Encounters.BURROW -> w.setTile(new TripWorld.Cell(200,34,200),TripWorld.STONE);
+                case Encounters.THORN -> { w.shield=4; w.raiseGuard(0); }
+                case Encounters.MIRE -> w.y++;
+                case Encounters.SENTINEL -> w.z+=2;
+                case Encounters.WING -> w.setTile(new TripWorld.Cell(200,37,200),TripWorld.WOOD);
+            }
+            e.attack(m,w,null);
+            check(w.health==(counter?3:2) && m.timer==-120,"Response "+k+" "+counter);
+            if (counter && k==Encounters.THORN) check(w.shield==3,"Guard debit");
+            if (k==Encounters.SENTINEL) check(e.strike(w,m.id) && !e.strike(w,m.id),"Strike during recovery");
+        }
+        var w=arena(); var e=f(w).encounters;
+        var c=new TripWorld.Cell(205,35,200);
+        check(Encounters.habitat(w,Encounters.WING,c),"Highland");
+        w.setTile(StageE.offset(c,0,3,0),TripWorld.LEAVES);
+        check(Encounters.habitat(w,Encounters.THORN,c),"Canopy");
+        w.setTile(StageE.offset(c,1,0,0),TripWorld.TORCH);
+        check(!Encounters.habitat(w,Encounters.THORN,c),"Torch safety");
+        check(Encounters.habitat(w,Encounters.MIRE,f(w).pasture.pool),"Wet habitat");
+        var v=f(w).vaults.get(0);
+        check(Encounters.habitat(w,Encounters.SENTINEL,v.at(1,1,0)),"Vault habitat");
+        check(!Encounters.habitat(w,Encounters.THORN,new TripWorld.Cell(0,7,0)),"Spawn safety");
+        stand(w,v.at(-4,1,0));
+        for (int i=0;i<10;i++) { w.meadow.ticks+=300; e.spawn(w,w,null); }
+        check(e.mobs.size()==1 && e.mobs.get(0).kind==Encounters.SENTINEL,"Local cap");
+        w.stage.land.rules=WorldRules.defaults(0,2);
+        e.tick(w,w,null);
+        check(e.mobs.isEmpty(),"Peaceful retirement");
+    }
+    static void sharedFight() throws Exception {
+        var dir=Files.createTempDirectory("guard");
+        var path=dir.resolve("shared.save");
+        var a=world(); var b=world();
+        var v=f(a).villages.get(0);
+        for (var w:List.of(a,b)) {
+            stand(w,v.at(0,1,-3)); w.x+=w==a?-.5:.5;
+            w.bag.add(TripWorld.BOW,1); w.equip(TripWorld.BOW); w.bag.add(TripWorld.FLINT,2);
+        }
+        var e=f(a).encounters;
+        e.mobs.add(new Encounters.Mob(e.next++,Encounters.THORN,v.at(0,1,0)));
+        try (var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{a,b},new int[2],List.of());
+        }
+        var entry=new WorldLibrary.Entry(path,"Guard",41027,true,0);
+        for (int pass=0;pass<2;pass++) try (var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                second.prepare(); first.prepare();
+                for (var seat:List.of(first,second)) {
+                    seat.yaw=Math.atan2(3,seat==first?.5:-.5);
+                    seat.pitch=Math.atan2(-.75,Math.hypot(3,.5));
+                    seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                    check(f(seat.world).encounters.mobs.isEmpty(),"No duplicate enemy");
+                }
+                check(first.world.bag.count(TripWorld.FLINT)==1 && second.world.bag.count(TripWorld.FLINT)==2,
+                    "One charged arrow after restart "+pass);
+            } finally { first.closeSocket(); second.closeSocket(); }
+        }
+        Files.delete(path); Files.deleteIfExists(dir.resolve("shared.save.lock")); Files.delete(dir);
+    }
+
+    static void versions() throws Exception {
+        var path=Files.createTempFile("frontier-version",".save");
+        try {
+            for (int version=16;version<=TripWorld.CURRENT;version++) {
+                var w=StageGCheck.world(version);
+                w.save(path,()->{});
+                long baseline=Files.size(path);
+                var copy=StageGCheck.world(version); copy.load(path);
+                check(w.materialLimit()==copy.materialLimit() && (f(copy).pasture!=null)==(version>=19)
+                    && (f(copy).encounters!=null)==(version>=20),"Version "+version);
+                if (version==TripWorld.ENCOUNTERS) {
+                    var e=f(copy).encounters;
+                    for (int i=0;i<4;i++) e.mobs.add(new Encounters.Mob(e.next++,20+i,new TripWorld.Cell(90+i,12,35)));
+                    copy.save(path,()->{});
+                    System.out.println("Save bytes empty "+baseline+" with four threats "+Files.size(path));
+                    check(Files.size(path)-baseline==128,"Bounded payload");
+                    w.load(path);
+                    check(f(w).encounters.mobs.size()==4,"Population restart");
+                }
+            }
+        } finally { Files.deleteIfExists(path); }
+    }
     public static void main(String[] args) throws Exception {
-        villages(); shared(); vaults(); weapons(); pasture();
+        villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions();
         System.out.println("Frontier checks passed");
     }
 }

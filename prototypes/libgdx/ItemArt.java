@@ -62,6 +62,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
+        if (kind>=TripWorld.SPEAR && kind<=TripWorld.FISH) return true;
         if (kind>=TripWorld.SQUASH_SEED && kind<=TripWorld.SQUASH_MEAL) return true;
         if (kind==TripWorld.STAR || kind==TripWorld.ROPE || kind==TripWorld.COMPASS || kind==TripWorld.CU_BAR || kind==TripWorld.CO_BAR || kind>=TripWorld.BEAN_SEED && kind<=TripWorld.POT) return true;
         if (kind<0 || kind>=TripWorld.BERRIES && kind<=TripWorld.ROAST && kind!=TripWorld.CAMPFIRE) return true;
@@ -106,6 +107,16 @@ final class ItemArt {
         }
         if (sprite(kind)) {
             boolean inside=switch(kind) {
+                case TripWorld.SPEAR -> Math.abs(x+y-15)<=1 || x>9 && y<6 && x+y>=12 && x+y<=18;
+                case TripWorld.SWORD -> Math.abs(x+y-15)<=(x>5?2:1) || Math.abs(x-y+4)<=1 && dx<12 && dy<12;
+                case TripWorld.BOW -> x==4 && dy<15 || Math.abs(x+dy/2-11)<=1;
+                case TripWorld.PUMP -> dx*dx+dy*dy<170 && (dx<3 || dy<3 || dx*dx+dy*dy>88);
+                case TripWorld.SHEARS -> Math.abs(x-y)<2 || Math.abs(x+y-15)<2 || y>9 && dy<14 && dx>8 && dx<14;
+                case TripWorld.WOOL -> dx*dx+dy*dy<140 || (dx-6)*(dx-6)+(dy-6)*(dy-6)<22;
+                case TripWorld.PANNIERS -> dx>=3 && dx<=13 && dy<=9 || y==4 && dx<=9;
+                case TripWorld.FLOWER -> dx*dx+(2*y-9)*(2*y-9)<75 || dx==1 && y>=5;
+                case TripWorld.HONEY -> y>1 && y<14 && dx<=Math.min(11,y);
+                case TripWorld.FISH -> (x-6)*(x-6)+dy*dy/2<30 || x>=11 && dy<=2*(x-11);
                 case TripWorld.CU_BAR,TripWorld.CO_BAR -> y>=5 && y<=11 && dx<=Math.min(13,y*2-3);
                 case TripWorld.SQUASH_SEED -> dx+dy<10 && dx<=5;
                 case TripWorld.SQUASH -> dx*dx+dy*dy<145 && y>3;

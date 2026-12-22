@@ -14,7 +14,42 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-110 || kind==-113) {
+        if (kind==-132) {
+            part.setColor(.97f,.81f,.24f,1); part.box(0,0,0,.25f,.14f,.25f);
+        } else if (kind==-130 || kind==-131) {
+            part.setColor(kind==-130?1:.21f,kind==-130?.65f:.18f,.15f,1);
+            for (int i=0;i<12;i++) {
+                double angle=i*Math.PI/6;
+                part.box(.9f*(float)Math.cos(angle),.06f,.9f*(float)Math.sin(angle),.24f,.08f,.24f);
+            }
+        } else if (kind==-120) {
+            part.setColor(.44f,.37f,.43f,1);
+            for (int i=0;i<4;i++) part.box(.22f*i-.3f,.35f,0,.2f,.64f-i*.08f,.66f-i*.08f);
+            part.setColor(.98f,.7f,.28f,1);
+            for (int s:new int[]{-1,1}) part.box(.37f,.37f,s*.2f,.34f,.16f,.12f);
+        } else if (kind==-121) {
+            part.setColor(.16f,.41f,.21f,1); part.box(0,.59f,0,.29f,1.18f,.29f);
+            part.setColor(.83f,.29f,.3f,1);
+            for (int s:new int[]{-1,1}) {
+                part.box(0,1.1f,s*.26f,.4f,.59f,.25f);
+                part.box(s*.26f,1.18f,0,.22f,.52f,.36f);
+            }
+            part.setColor(1,.8f,.4f,1); part.box(0,1.38f,0,.26f,.27f,.27f);
+        } else if (kind==-122) {
+            part.setColor(.17f,.37f,.32f,1); part.box(0,.56f,0,1.18f,.32f,.66f);
+            part.box(.62f,.55f,0,.54f,.2f,.38f);
+            part.setColor(.99f,.86f,.42f,1);
+            for (int s:new int[]{-1,1}) part.box(.31f,.77f,s*.17f,.16f,.13f,.1f);
+        } else if (kind==-123) {
+            part.setColor(.23f,.24f,.36f,1); part.box(0,.76f,0,.72f,1.45f,.88f);
+            part.setColor(.56f,.54f,.66f,1);
+            for (int s:new int[]{-1,1}) part.box(.06f,.97f,s*.58f,.66f,.9f,.31f);
+            part.setColor(.96f,.59f,.2f,1); part.box(.37f,1.22f,0,.06f,.14f,.53f);
+        } else if (kind==-124) {
+            part.setColor(.31f,.24f,.33f,1); part.box(0,.62f,0,.73f,.41f,.33f);
+            for (int s:new int[]{-1,1}) part.box(-.13f,.75f,s*.54f,.57f,.12f,.84f);
+            part.setColor(.96f,.49f,.25f,1); part.box(.4f,.62f,0,.23f,.17f,.22f);
+        } else if (kind==-110 || kind==-113) {
             boolean yak=kind==-113;
             part.setColor(.24f,.17f,.13f,1);
             for (int i:new int[]{-1,1}) for (int j:new int[]{-1,1}) part.box(i*.34f,.24f,j*.22f,.14f,.48f,.15f);
@@ -165,6 +200,21 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        var encounters=w.meadow.frontier.encounters;
+        if (encounters!=null) for (var mob:encounters.mobs) if (mob.timer>0) {
+            var ring=shapes.computeIfAbsent(mob.kind==Encounters.WING?-131:-130,this::build);
+            ring.transform.setToTranslation((float)mob.tx,(float)mob.home.y()+.04f,(float)mob.tz);
+            batch.render(ring);
+            if (mob.kind==Encounters.THORN && mob.timer<=15) {
+                var thorn=shapes.computeIfAbsent(-132,this::build);
+                double t=mob.phase();
+                for (int i=-1;i<=1;i++) {
+                    thorn.transform.setToTranslation((float)(mob.x()+t*(mob.tx-mob.x())),
+                        (float)mob.y()+1+i*.15f,(float)(mob.z()+t*(mob.tz-mob.z())));
+                    batch.render(thorn);
+                }
+            }
+        }
         for (var a:w.meadow.frontier.targets(w)) {
             if (a.kind()==Frontier.ENEMY || Math.hypot(a.x()-w.x,a.z()-w.z)>48) continue;
             var m=shapes.computeIfAbsent(-100-a.kind(),this::build);

@@ -481,6 +481,19 @@ class HomeDesktop extends ApplicationAdapter {
                 menu.button("Back",this::journal);
             });
         }
+        if (s.guide) menu.button("Field guide    "+Integer.bitCount(s.sightings)+" / 10",()->{
+            menu.page("Field guide",this::journal);
+            menu.note("Approach wildlife to record observations.");
+            for (int i=0;i<Encounters.NAMES.length;i++) {
+                int page=i;
+                if ((s.sightings&(1<<i))!=0) menu.button(Encounters.NAMES[i],()->{
+                    menu.page(Encounters.NAMES[page],this::journal);
+                    menu.note(Encounters.TIPS[page]);
+                    menu.button("Back",this::journal);
+                });
+            }
+            menu.button("Back",this::journal);
+        });
         menu.note("Toggle journal alerts in Interface settings.");
         menu.button("Back",this::returnToMenu);
     }
