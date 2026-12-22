@@ -1,14 +1,12 @@
 # Current state
 
+**Stage G merged on 2026-12-22.** The owner requested G2 through G4 on 2026-12-21 and approved merging the [settlement stack](specs/31-settlement.md). [PR #125](https://github.com/Vimtoooo/cairloam/pull/125) merged at `28f5873`, [PR #126](https://github.com/Vimtoooo/cairloam/pull/126) at `16b607f` and [PR #127](https://github.com/Vimtoooo/cairloam/pull/127) at `ab92caf`. Each merge matched its reviewed tree. The offline package, rendered shared, replay and home suites, playtest harness and 64-document link check passed on main. JDK 25 emitted an LWJGL warning about an unsupported JNI version during rendered tests.
+
+**Next review.** Play the [expedition demo](roadmap.md#stage-g-proposal) in a disposable generator 16 world with matching protocol 20 builds. Check herd handling, production balance, large factories and journal credit after reconnecting. The [settlement decision](adr/0015-settlement.md) remains proposed. Review the [Stage H proposal](roadmap.md#stage-h-proposal) with the owner before starting implementation.
+
 **Stage G gardens merged on 2026-12-21.** The owner approved F47–F49, running-world growth and the revised [PR #123](https://github.com/Vimtoooo/cairloam/pull/123). Main at `5c1027c` matched the reviewed tree at `5f10cb0`. The offline build, [garden checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21), rendered shared, replay and home suites, playtest harness and 62-document check passed on main. A generator 14 solo save retained its recovery cache when reopened in the previous build after saving on main. The [storage decision](adr/0014-garden-state.md) remains proposed.
 
-**G2 in review.** [Husbandry and automation](specs/31-settlement.md) use generator 16 and desktop protocol 18. The owner requested G2, G3 and G4 on 2026-12-21. [PR #125](https://github.com/Vimtoooo/cairloam/pull/125) targets main.
-
-**G3 ready for review.** Sorting, wind drives and stone mills use matching desktop protocol 19. [PR #126](https://github.com/Vimtoooo/cairloam/pull/126) builds on G2.
-
-**G4 ready for review.** Use generator 16 and protocol 20 on both desktops for the complete stack. Track Settlement in the field journal. Verify shared credit after rejoining. Next, review the [settlement proposal](adr/0015-settlement.md) and the three PRs in G2, G3, G4 order before authorizing merges.
-
-**Garden playtest.** In a disposable generator 15 world, try finding dew squash, identifying irrigated soil with reminders enabled and cooking a squash bowl. Assess discovery, readability and food balance. Use matching desktop protocol 17 builds. See the [Stage G roadmap](roadmap.md#stage-g-proposal).
+**Garden playtest.** In a disposable generator 15 world, try finding dew squash, identifying irrigated soil with reminders enabled and cooking a squash bowl. Assess discovery, readability and food balance. Use matching desktop builds with protocol 20 on current main. See the [Stage G roadmap](roadmap.md#stage-g-proposal).
 
 **Stage F closed on 2026-12-21.** The owner completed the [expedition objectives](roadmap.md#stage-f), verified both [bed collision and cabinet naming fixes](specs/25-stage-e.md) and approved closure. [PR #121](https://github.com/Vimtoooo/cairloam/pull/121) merged at `ca650b3`. Main matched the reviewed tree at `2651f14` and all 60 documents passed link checks.
 
