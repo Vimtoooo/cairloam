@@ -15,13 +15,16 @@ final class Pasture {
     Pasture(TripWorld w,Frontier f) {
         village=f.villages.get(0);
         yak=village.at(7,1,-2);
-        pool=new TripWorld.Cell(village.center.x()-14,6,village.center.z());
+        int level=village.center.y();
+        for (int i=-17;i<=-11;i++) for (int j=-3;j<=3;j++)
+            level=Math.max(level,w.height(village.center.x()+i,village.center.z()+j)-4);
+        pool=new TripWorld.Cell(village.center.x()-14,level,village.center.z());
         var vault=f.vaults.get(0);
-        entry=new TripWorld.Cell(vault.x-21,Math.min(15,Math.max(7,w.height(vault.x-21,vault.z)))+1,vault.z);
+        entry=new TripWorld.Cell(vault.x-vault.length,vault.start+1,vault.z);
         for (int i=-3;i<=3;i++) for (int j=-3;j<=3;j++) {
             int x=pool.x()+i,z=pool.z()+j;
-            for (int y=5;y<=w.height(x,z)+12;y++)
-                Frontier.put(w,new TripWorld.Cell(x,y,z),y==5?TripWorld.CLAY:y==6 && !pond(x,z)?TripWorld.SOIL:0);
+            for (int y=Math.min(level-1,w.height(x,z));y<=Math.max(level+3,w.height(x,z)+12);y++)
+                Frontier.put(w,new TripWorld.Cell(x,y,z),y<level?TripWorld.CLAY:y==level && !pond(x,z)?TripWorld.SOIL:0);
         }
     }
     boolean pond(int x,int z) { return Math.abs(x-pool.x())<=2 && Math.abs(z-pool.z())<=2; }
@@ -56,7 +59,7 @@ final class Pasture {
         var c=flower==null?village.at(-4,1,-4):flower;
         out.add(new Frontier.Target(301,BEE,c.x()+.5+.6*Math.cos(t),c.y()+.5+.18*Math.sin(t),c.z()+.5+.6*Math.sin(t),
             flower==null?"Bee / plant an orchard flower":"Orchard bee / collect honey"));
-        out.add(new Frontier.Target(302,OTTER,pool.x()+.5+1.6*Math.sin(t),6.4+.32*Math.sin(3*t),pool.z()+.5,
+        out.add(new Frontier.Target(302,OTTER,pool.x()+.5+1.6*Math.sin(t),pool.y()+.4+.32*Math.sin(3*t),pool.z()+.5,
             "Fen otter / fish with a wild seed"));
         out.add(new Frontier.Target(cargo!=0?306:fitted?305:303,YAK,yak.x()+.5,yak.y(),yak.z()+.5,
             !fitted?"Hill yak / fit panniers":cargo==0?"Load stack / grain leads":"Crouch to take "+(cargo&255)+" "+TripWorld.BLOCK_NAMES[cargo>>>8]));

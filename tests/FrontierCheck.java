@@ -154,7 +154,7 @@ final class FrontierCheck {
         check(!p.use(w,Pasture.RAM),"Regrowth survives reload");
         w.meadow.ticks=p.woolAt;
         check(p.use(w,Pasture.RAM),"Regrowth");
-        check(w.water(p.pool.x(),6,p.pool.z()),"Fishing pool");
+        check(w.water(p.pool.x(),p.pool.y(),p.pool.z()),"Fishing pool");
         w.bag.add(TripWorld.SEED,2);
         check(p.use(w,Pasture.OTTER) && !p.use(w,Pasture.OTTER) && w.bag.count(TripWorld.FISH)==1,"Fishing");
         var flower=p.village.at(3,1,-3);

@@ -502,9 +502,10 @@ final class TripWorld {
     // Full sources refill naturally. An opened channel carries water up to six cells
     // from a source. Search upstream only through excavations, never through a dam.
     boolean water(int bx,int by,int bz) {
-        if (version<WATERWAYS || (version<EXPANSION && Math.abs(bz)<6) || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
-        if (version>=PASTURES && by==6 && meadow.frontier.pasture!=null && meadow.frontier.pasture.pond(bx,bz))
+        var pasture=meadow.frontier.pasture;
+        if (pasture!=null && by==pasture.pool.y() && pasture.pond(bx,bz))
             return tile(new Cell(bx,by,bz))==0;
+        if (version<WATERWAYS || (version<EXPANSION && Math.abs(bz)<6) || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
         if (version>=VAULTS && by==Vault.FLOOR+1 && meadow.frontier.flooded(bx,bz))
             return tile(new Cell(bx,by,bz))==0;
         if (edits.isEmpty() && by<=height(bx,bz)) return false;
