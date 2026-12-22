@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and awaits merge approval.
+**[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and merged in [PR #123](https://github.com/Vimtoooo/cairloam/pull/123) on 2026-12-21.
 
 **Earlier work.** [Stage E](#stage-e) merged. The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
 
@@ -62,9 +62,9 @@ Start with the [existing crops, campfire and wildlife](specs/21-survival.md) and
 
 | Proposed feature | Example player check |
 |---|---|
-| F47 Farming and crop growth · implemented | Grow a new crop beside grain. Reopen mid-growth and harvest each plant once. |
-| F48 Soil hydration and irrigation · implemented | Show which plots receive water. Dam a channel and verify the soil indicator and growth rate change together. Dry plots still grow. |
-| F49 Expanded cooking and food recipes · implemented | Discover a new campfire meal using the harvest. A full pack leaves the ingredients intact. |
+| F47 Farming and crop growth · merged | Grow a new crop beside grain. Reopen mid-growth and harvest each plant once. |
+| F48 Soil hydration and irrigation · merged | Show which plots receive water. Dam a channel and verify the soil indicator and growth rate change together. Dry plots still grow. |
+| F49 Expanded cooking and food recipes · merged | Discover a new campfire meal using the harvest. A full pack leaves the ingredients intact. |
 | F50 Animal domestication and breeding | Feed and breed a pair of animals. Reload and find the same parents and one offspring. |
 | F51 Item transfer hoppers | Move supplies between cabinets. Fill the destination and check that the source retains the next item. |
 | F52 Automated furnaces | Feed ore and fuel through hoppers and collect the output. Reopen during smelting and verify one charge and one result per job. |
