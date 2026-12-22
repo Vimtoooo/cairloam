@@ -1,4 +1,5 @@
 import java.util.*;
+import java.io.*;
 
 /** One ordered set per world, rebuilt from placed blocks on load. */
 final class Workshop {
@@ -6,8 +7,32 @@ final class Workshop {
         .thenComparingInt(TripWorld.Cell::x).thenComparingInt(TripWorld.Cell::z);
     final Set<TripWorld.Cell> machines=new TreeSet<>(ORDER);
 
-    static boolean machine(int kind) { return kind>=TripWorld.HOPPER && kind<=TripWorld.WIND_DRIVE; }
+    static boolean machine(int kind) { return kind>=TripWorld.HOPPER && kind<=TripWorld.MILL; }
+    static final int BATCH=300;
+    final Map<TripWorld.Cell,Integer> jobs=new TreeMap<>(ORDER);
+
+    void write(DataOutput out) throws IOException {
+        out.writeInt(jobs.size());
+        for (var job:jobs.entrySet()) {
+            Runoff.put(out,job.getKey());
+            out.writeShort(job.getValue());
+        }
+    }
+
+    void read(DataInput in,TripWorld w,int format) throws IOException {
+        jobs.clear();
+        int count=format>=6?StageE.size(in):0;
+        if (count>machines.size()) throw new IOException("Too many mill jobs");
+        for (int i=0;i<count;i++) {
+            var c=Runoff.get(in,w);
+            int progress=in.readUnsignedShort();
+            if (w.tile(c)!=TripWorld.MILL || progress<1 || progress>BATCH || jobs.put(c,progress)!=null)
+                throw new IOException("Invalid mill job");
+        }
+    }
+
     void edit(TripWorld.Cell c,int kind) {
+        if (kind!=TripWorld.MILL) jobs.remove(c);
         if (machine(kind)) machines.add(c);
         else machines.remove(c);
     }
@@ -26,8 +51,38 @@ final class Workshop {
     }
 
     void tick(TripWorld w) {
-        if (w.meadow.ticks%60!=0) return;
-        for (var c:machines) if (w.tile(c)!=TripWorld.WIND_DRIVE) transfer(w,c);
+        for (var c:machines) {
+            int kind=w.tile(c);
+            if (kind==TripWorld.MILL) mill(w,c);
+            else if (kind!=TripWorld.WIND_DRIVE && w.meadow.ticks%60==0) transfer(w,c);
+        }
+    }
+
+    boolean takeStone(TripWorld w,TripWorld.Cell from) {
+        if (!w.boxes.containsKey(from)) return false;
+        var chest=w.chest(from);
+        for (int i=0;i<27;i++) {
+            int token=chest.get(i);
+            if (token>>>8!=TripWorld.STONE) continue;
+            chest.put(i,(token&255)==1?0:token-1);
+            return true;
+        }
+        return false;
+    }
+
+    void mill(TripWorld w,TripWorld.Cell c) {
+        if (!powered(w,c)) return;
+        int progress=jobs.getOrDefault(c,0);
+        if (progress==0 && !takeStone(w,Pieces.above(c))) return;
+        if (progress<BATCH) jobs.put(c,++progress);
+        if (progress<BATCH) return;
+        var to=StageE.offset(c,0,-1,0);
+        if (!w.boxes.containsKey(to)) return;
+        var chest=w.chest(to);
+        int slot=destination(chest,TripWorld.SAND,2);
+        if (slot<0) return;
+        chest.put(slot,TripWorld.SAND*256+(chest.get(slot)&255)+2);
+        jobs.remove(c);
     }
 
     // Only the first page is exposed to automation. Never allocate more pages.
@@ -102,6 +157,12 @@ final class Workshop {
 
     static String prompt(TripWorld w,TripWorld.Cell c) {
         int k=w.tile(c);
+        if (k==TripWorld.MILL) {
+            if (!powered(w,c)) return "Mill / Need wind beside";
+            int done=w.meadow.workshop.jobs.getOrDefault(c,0);
+            if (done==0) return "Mill / Need stone above";
+            return done==BATCH?"Mill / Need room below":"Mill / "+(100*done/BATCH)+"%";
+        }
         if (k==TripWorld.WIND_DRIVE) return generating(w,c)?"Wind drive / Running":"Wind drive / Clear roof";
         if (k==TripWorld.HOPPER) return "Hopper / Above to below";
         return TripWorld.BLOCK_NAMES[k]+(sideInput(w,c)==null?" / Need one side cabinet":" / Side to below");

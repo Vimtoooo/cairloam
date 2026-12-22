@@ -113,8 +113,27 @@ final class SettlementCheck {
         check(!Workshop.powered(w,next),"Drive removed");
     }
 
+    static void mill() throws Exception {
+        var w=line(TripWorld.CABINET,TripWorld.MILL,TripWorld.CABINET);
+        var drive=StageE.offset(down(1),1,0,0);
+        w.setTile(drive,TripWorld.WIND_DRIVE);
+        w.chest(TOP).put(0,TripWorld.STONE*256+1);
+        advance(w,127); w.mine(down(1));
+        w.setTile(drive,0); advance(w,400);
+        w=reopen(w);
+        check(w.meadow.workshop.jobs.get(down(1))==127 && w.chest(TOP).get(0)==0,"Pause and keep input");
+        w.setTile(drive,TripWorld.WIND_DRIVE);
+        advance(w,172);
+        check(w.chest(down(2)).get(0)==0,"No early result");
+        for (int i=0;i<27;i++) w.chest(down(2)).put(i,TripWorld.STONE*256+32);
+        advance(w,20);
+        w=reopen(w);
+        w.chest(down(2)).put(0,0); advance(w,400);
+        check(w.chest(down(2)).totals[TripWorld.SAND]==2 && w.meadow.workshop.jobs.isEmpty(),"Single delivery");
+    }
+
     public static void main(String[] args) throws Exception {
-        herd(); hopper(); furnace(); sorting(); wind();
+        herd(); hopper(); furnace(); sorting(); mill(); wind();
         System.out.println("Settlement checks passed");
     }
 }

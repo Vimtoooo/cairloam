@@ -19,3 +19,5 @@ The JDK 25 offline package, [SettlementCheck](../../tests/SettlementCheck.java),
 **F54-AC1.** Place a wind drive beside a stone mill at the same level, with open sky above the drive. Cover it or remove it. Check the power prompt and paused work. Restore power to continue.
 
 **F55-AC1.** Stack an input cabinet, mill and output cabinet. Spend one stone for two sand after 300 powered ticks. Restart without power. Block output, then clear it and collect exactly one batch. Prevent mining a mill with an unfinished batch.
+
+G3 passed the offline package, SettlementCheck, StageGCheck and the shared suite without rendering. The mill resumed from 127 ticks, waited for space across another save and delivered two sand once. Meadow format 6 reads format 5 with no active jobs. Use matching desktop protocol 19.

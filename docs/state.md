@@ -2,7 +2,9 @@
 
 **Stage G gardens merged on 2026-12-21.** The owner approved F47–F49, running-world growth and the revised [PR #123](https://github.com/Vimtoooo/cairloam/pull/123). Main at `5c1027c` matched the reviewed tree at `5f10cb0`. The offline build, [garden checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21), rendered shared, replay and home suites, playtest harness and 62-document check passed on main. A generator 14 solo save retained its recovery cache when reopened in the previous build after saving on main. The [storage decision](adr/0014-garden-state.md) remains proposed.
 
-**G2 in review.** [Husbandry and automation](specs/31-settlement.md) use generator 16 and desktop protocol 18. The owner requested G2, G3 and G4 on 2026-12-21. Next, verify G3 sorting and power.
+**G2 in review.** [Husbandry and automation](specs/31-settlement.md) use generator 16 and desktop protocol 18. The owner requested G2, G3 and G4 on 2026-12-21. [PR #125](https://github.com/Vimtoooo/cairloam/pull/125) targets main.
+
+**G3 ready for review.** Sorting, wind drives and stone mills use matching desktop protocol 19. Next, add settlement production objectives in G4.
 
 **Garden playtest.** In a disposable generator 15 world, try finding dew squash, identifying irrigated soil with reminders enabled and cooking a squash bowl. Assess discovery, readability and food balance. Use matching desktop protocol 17 builds. See the [Stage G roadmap](roadmap.md#stage-g-proposal).
 
