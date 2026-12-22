@@ -6,7 +6,7 @@ final class Workshop {
         .thenComparingInt(TripWorld.Cell::x).thenComparingInt(TripWorld.Cell::z);
     final Set<TripWorld.Cell> machines=new TreeSet<>(ORDER);
 
-    static boolean machine(int kind) { return kind==TripWorld.HOPPER; }
+    static boolean machine(int kind) { return kind>=TripWorld.HOPPER && kind<=TripWorld.HARVEST_FILTER; }
     void edit(TripWorld.Cell c,int kind) {
         if (machine(kind)) machines.add(c);
         else machines.remove(c);
@@ -46,8 +46,29 @@ final class Workshop {
         return true;
     }
 
+    static boolean accepts(int machine,int item) {
+        return switch (machine) {
+            case TripWorld.ORE_FILTER -> item==TripWorld.COPPER || item==TripWorld.COBALT;
+            case TripWorld.HARVEST_FILTER -> Meadow.crop(item) || item==TripWorld.GRAIN;
+            default -> machine==TripWorld.HOPPER;
+        };
+    }
+
+    static TripWorld.Cell sideInput(TripWorld w,TripWorld.Cell c) {
+        TripWorld.Cell input=null;
+        for (var d:Runoff.sides) {
+            var n=StageE.offset(c,d[0],0,d[1]);
+            if (!TripWorld.storage(w.tile(n))) continue;
+            if (input!=null) return null;
+            input=n;
+        }
+        return input;
+    }
+
     static void transfer(TripWorld w,TripWorld.Cell c) {
-        var from=Pieces.above(c);
+        int machine=w.tile(c);
+        var from=machine==TripWorld.HOPPER ? Pieces.above(c) : sideInput(w,c);
+        if (from==null) return;
         var to=StageE.offset(c,0,-1,0);
         var furnace=w.stage.land.furnaces.get(from);
         if (furnace!=null) {
@@ -59,7 +80,7 @@ final class Workshop {
         var chest=w.chest(from);
         for (int i=0;i<27;i++) {
             int token=chest.get(i);
-            if (token!=0 && insert(w,to,token>>>8)) {
+            if (token!=0 && accepts(machine,token>>>8) && insert(w,to,token>>>8)) {
                 chest.put(i,(token&255)==1?0:token-1);
                 return;
             }
@@ -67,6 +88,8 @@ final class Workshop {
     }
 
     static String prompt(TripWorld w,TripWorld.Cell c) {
-        return w.tile(c)==TripWorld.HOPPER ? "Hopper / Above to below" : "";
+        int k=w.tile(c);
+        if (k==TripWorld.HOPPER) return "Hopper / Above to below";
+        return TripWorld.BLOCK_NAMES[k]+(sideInput(w,c)==null?" / Need one side cabinet":" / Side to below");
     }
 }

@@ -81,8 +81,28 @@ final class SettlementCheck {
         check(kiln.empty() && reopen(w).chest(down(4)).totals[TripWorld.CU_BAR]==2,"Output collection");
     }
 
+    static void sorting() throws Exception {
+        var w=line(TripWorld.CABINET);
+        for (int side:new int[]{-1,1}) {
+            var c=StageE.offset(TOP,side,0,0);
+            int kind=side<0?TripWorld.ORE_FILTER:TripWorld.HARVEST_FILTER;
+            w.bag.add(kind,1); w.bag.add(TripWorld.CABINET,1);
+            check(w.place(c,kind) && w.place(StageE.offset(c,0,-1,0),TripWorld.CABINET),"Place filters");
+        }
+        var ore=StageE.offset(TOP,-1,-1,0);
+        var food=StageE.offset(TOP,1,-1,0);
+        w.chest(TOP).put(0,TripWorld.SQUASH*256+1);
+        w.chest(TOP).put(1,TripWorld.COBALT*256+1);
+        for (int i=0;i<27;i++) w.chest(ore).put(i,TripWorld.STONE*256+32);
+        advance(w,60);
+        check(w.chest(food).totals[TripWorld.SQUASH]==1 && w.chest(food).totals[TripWorld.COBALT]==0
+            && w.chest(TOP).totals[TripWorld.COBALT]==1,"Filter overflow");
+        w=reopen(w); w.chest(ore).put(0,0); advance(w,60);
+        check(w.chest(ore).totals[TripWorld.COBALT]==1 && w.chest(TOP).totals[TripWorld.COBALT]==0,"Sorted ore");
+    }
+
     public static void main(String[] args) throws Exception {
-        herd(); hopper(); furnace();
+        herd(); hopper(); furnace(); sorting();
         System.out.println("Settlement checks passed");
     }
 }

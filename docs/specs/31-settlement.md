@@ -11,3 +11,11 @@ The owner approved F50 through F56 on 2026-12-21 in three groups. Use disposable
 **F52-AC1.** Stack a supply cabinet, hopper, furnace, hopper and output cabinet. Mix ore and fuel. Reopen mid-job and compare charges and results. A blocked output stays in the furnace. Leave camp during processing and check the same counts on return.
 
 The JDK 25 offline package, [SettlementCheck](../../tests/SettlementCheck.java), garden tests, `python prototypes/libgdx/check_shared.py` and `python scripts/check_docs.py` passed. The furnace fixture uses two copper ore and one wood, reopens at tick 320 and verifies two bars after clearing a full output page. G2 uses desktop protocol 18 and meadow format 5.
+
+## G3 sorting and mechanical power
+
+**F53-AC1.** Place ore and harvest filters against opposite sides of a mixed input cabinet. Place separate outputs directly below each filter. Sort copper and cobalt ore apart from grain, beans, roots and squash. Only one adjacent source is allowed. A full or missing output leaves its category at the source.
+
+**F54-AC1.** Place a wind drive beside a stone mill at the same level, with open sky above the drive. Cover it or remove it. Check the power prompt and paused work. Restore power to continue.
+
+**F55-AC1.** Stack an input cabinet, mill and output cabinet. Spend one stone for two sand after 300 powered ticks. Restart without power. Block output, then clear it and collect exactly one batch. Prevent mining a mill with an unfinished batch.

@@ -28,7 +28,7 @@ final class TripWorld {
     static final int BEAN=43;
     static final int ROOT=44;
     static final int POT=45;
-    static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56;
+    static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58;
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
@@ -40,7 +40,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -977,6 +977,10 @@ final class TripWorld {
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.add(BOWL); recipes.addAll(building);
             recipes.addAll(gear); recipes.add(DIAL); recipes.add(LADDER); recipes.add(CHUTE);
+            recipes.add(new Recipe("Ore filter",ORE_FILTER,true,"One side cabinet to below. Copper and cobalt.",
+                new int[][]{{COPPER,HOPPER}}));
+            recipes.add(new Recipe("Harvest filter",HARVEST_FILTER,true,"One side cabinet to below. Garden produce.",
+                new int[][]{{GRAIN,HOPPER}}));
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {

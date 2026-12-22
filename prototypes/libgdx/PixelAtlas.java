@@ -10,7 +10,7 @@ import java.util.Locale;
 final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
-        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER
+        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
@@ -126,6 +126,8 @@ final class PixelAtlas {
             case TripWorld.CHAIR,TripWorld.LOW_TABLE,TripWorld.SHELF -> Tile.PLANKS;
             case TripWorld.CABINET,TripWorld.BOX -> up==0 ? Tile.CRATE : Tile.LID;
             case TripWorld.BENCH -> up==1 ? Tile.TABLE : Tile.BENCH;
+            case TripWorld.ORE_FILTER -> Tile.ORE_FILTER;
+            case TripWorld.HARVEST_FILTER -> Tile.HARVEST_FILTER;
             case TripWorld.HOPPER -> Tile.HOPPER;
             case TripWorld.FURNACE -> up==0 ? Tile.EMBERS : Tile.STONE;
             case TripWorld.BED -> up==1 ? Tile.LEAF : Tile.PLANKS;
@@ -144,6 +146,14 @@ final class PixelAtlas {
     static int pixel(Tile tile,int x,int y) {
         int n=fleck(x,y), patch=fleck(x/2,y/2);
         return switch (tile) {
+            case ORE_FILTER,HARVEST_FILTER -> {
+                int dx=Math.abs(2*x-15),dy=Math.abs(2*y-15);
+                if (dx>=13 || dy>=13) yield (x+y)%2==0?0x904731ff:0xba714bff;
+                if (tile==Tile.ORE_FILTER && dx+dy<=10) yield x<8?0xa9e0ffff:0x5181dfff;
+                if (tile==Tile.HARVEST_FILTER && (dx==1 || dx<9 && y>=4 && y<=10 && (x+y)%4<2))
+                    yield x<8?0xa9da64ff:0x62ad4aff;
+                yield y%3==0?0x443b40ff:0x302931ff;
+            }
             case HOPPER -> {
                 int dx=Math.abs(2*x-15);
                 if (y<3 || y==14) yield y==1 ? 0xf8ba76ff : 0x985137ff;
