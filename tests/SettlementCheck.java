@@ -62,8 +62,27 @@ final class SettlementCheck {
         check(w.chest(TOP).totals[TripWorld.CLAY]==1,"Removed hopper");
     }
 
+    static void furnace() throws Exception {
+        var w=line(TripWorld.CABINET,TripWorld.HOPPER,TripWorld.FURNACE,TripWorld.HOPPER,TripWorld.CABINET);
+        w.chest(TOP).put(0,TripWorld.COPPER*256+2);
+        w.chest(TOP).put(1,TripWorld.WOOD*256+1);
+        for (int i=0;i<27;i++) w.chest(down(4)).put(i,TripWorld.STONE*256+32);
+        w.x=250.5; w.z=250.5; w.y=w.standingY(250,250);
+        advance(w,320);
+        int remaining=w.stage.land.furnaces.get(down(2)).ticks;
+        w=reopen(w);
+        var kiln=w.stage.land.furnaces.get(down(2));
+        check(remaining>0 && kiln.ticks==remaining && kiln.heat==1,"Mid-job recovery");
+        advance(w,1200);
+        check(kiln.slots[2]==TripWorld.CU_BAR*256+2 && kiln.heat==0 && w.chest(TOP).get(0)==0
+            && w.chest(TOP).get(1)==0,"Two charges and blocked output");
+        w.chest(down(4)).put(0,0);
+        advance(w,180);
+        check(kiln.empty() && reopen(w).chest(down(4)).totals[TripWorld.CU_BAR]==2,"Output collection");
+    }
+
     public static void main(String[] args) throws Exception {
-        herd(); hopper();
+        herd(); hopper(); furnace();
         System.out.println("Settlement checks passed");
     }
 }

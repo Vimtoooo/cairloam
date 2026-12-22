@@ -30,6 +30,14 @@ final class Workshop {
     }
 
     static boolean insert(TripWorld w,TripWorld.Cell to,int kind) {
+        var furnace=w.stage.land.furnaces.get(to);
+        if (furnace!=null) {
+            int slot=furnace.accepts(0,kind)?0:1;
+            int old=furnace.slots[slot];
+            if (!furnace.accepts(slot,kind) || old!=0 && (old>>>8!=kind || (old&255)>=FieldBag.LIMIT)) return false;
+            furnace.slots[slot]=kind*256+(old&255)+1;
+            return true;
+        }
         if (!w.boxes.containsKey(to)) return false;
         var chest=w.chest(to);
         int slot=destination(chest,kind,1);
@@ -41,6 +49,12 @@ final class Workshop {
     static void transfer(TripWorld w,TripWorld.Cell c) {
         var from=Pieces.above(c);
         var to=StageE.offset(c,0,-1,0);
+        var furnace=w.stage.land.furnaces.get(from);
+        if (furnace!=null) {
+            int result=furnace.slots[2]>>>8;
+            if (result!=0 && insert(w,to,result)) furnace.spend(2);
+            return;
+        }
         if (!w.boxes.containsKey(from)) return;
         var chest=w.chest(from);
         for (int i=0;i<27;i++) {
