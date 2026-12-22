@@ -54,28 +54,51 @@ Record first-time hunger observations on the existing route before comparing new
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
+## Stage H proposal
+
+On 2026-12-22 the owner suggested more generated structures and at least ten new creatures, split evenly between peaceful and hostile species. The following scope and order are proposals for review. Implementation awaits approval.
+
+**First trip.** Follow a broken road to a working hamlet. Trade surplus grain for a clue to a flooded vault. Use a rope ladder and drain a chamber to recover a missing pump part. Return it to reopen the village dye workshop and unlock a cloth pattern for home. Revisit after a restart to see the repaired pump and stocked workshop.
+
+| Group | Proposed features | First playable check |
+|---|---|---|
+| H1 · Settlements | F57 Modular villages with paths, farms, bridges and workshops shaped by terrain. F58 Residents with occupations, daily routines and limited barter stock. F59 Delivery requests using farm and furnace output. | Compare two seeds. Follow a traversable path to a trader. Compete for the last offer from both seats. Charge and reward only the successful player. |
+| H2 · Underground expeditions | F60 Branching dungeons with flooded vaults, abandoned quarries and optional side rooms. F61 Spears, shortbows and visible attack warnings. F62 Distinct site rewards and permanent repairs. | Enter a vault, find a safe way out, return with a pump part and restore a workshop once. Keep a route through the puzzle with hostile encounters disabled. |
+| H3 · Peaceful wildlife | F63 Five new peaceful species. F64 Shearing, pollination, pack transport, fishing clues and weaving. | Load a pack animal, cross a region boundary, reconnect and recover the same cargo. Harvest wool again only after regrowth. |
+| H4 · Hostile wildlife | F65 Five new hostile species. F66 Habitat, light and time rules with local population limits. F67 Field journal observations and defensive tips. | Avoid or defeat each threat using a readable cue. Test reduced motion, muted audio, safe respawns, threat settings and two players approaching the same encounter. |
+
+| Peaceful species | Interaction | Hostile species | Warning and response |
+|---|---|---|---|
+| Moss ram | Shear wool for rugs and banners. | Shale burrower | Watch moving gravel and step onto solid stone. |
+| Orchard bee | Plant flowers near squash for pollination. | Thorn spitter | Watch its buds open and block the volley with a shield. |
+| Fen otter | Follow dives to productive fishing pools. | Mire lurker | Watch ripples and move onto a raised walkway. |
+| Hill yak | Fit panniers to haul expedition supplies. | Vault sentinel | Sidestep its glowing charge to expose a weak spot. |
+| Lantern finch | Follow dusk calls and visible circling to sheltered cave mouths. | Ashwing | Take cover when its shadow tightens before a dive. |
+
+Keep residents separate from the ten species. Use seed-based layouts in new worlds, preserve existing terrain and player builds, and keep discoveries private until shared. Reconnect and reopen with both seats in reverse order to check loot, deliveries, animal cargo and village repairs. Measure frame time and save growth in populated areas before increasing density.
+
 ## Stage G proposal
 
-**Farming, automation and settlement development.** On 2026-12-21 the owner asked to record these ideas for the next planning session. The proposed goal is to let players prepare a working settlement, leave on an expedition and come home to useful supplies. The owner approved F47–F49 on 2026-12-21. The owner approved [F50–F56](specs/31-settlement.md) on 2026-12-21 in three stacked PRs. G2 (F50–F52), G3 (F53–F55) and G4 (F56) are in review. See the [garden specification](specs/30-stage-g-gardens.md).
+**Farming, automation and settlement development.** On 2026-12-21 the owner asked to record these ideas for the next planning session. The proposed goal is to let players prepare a working settlement, leave on an expedition and come home to useful supplies. The owner approved F47–F49 on 2026-12-21. The owner approved [F50–F56](specs/31-settlement.md) on 2026-12-21 in three stacked PRs. G2 (F50–F52), G3 (F53–F55) and G4 (F56) merged in order on 2026-12-22 in PRs #125, #126 and #127. See the [garden specification](specs/30-stage-g-gardens.md).
 
 Start with the [existing crops, campfire and wildlife](specs/21-survival.md) and [Stage E farming, furnaces and personal progression](specs/25-stage-e.md). Grain, marsh beans, hill roots, irrigation and garden stew already work. Preserve existing gardens and recipes when adding new options.
 
-| Proposed feature | Example player check |
+| Feature | Example player check |
 |---|---|
 | F47 Farming and crop growth · merged | Grow a new crop beside grain. Reopen mid-growth and harvest each plant once. |
 | F48 Soil hydration and irrigation · merged | Show which plots receive water. Dam a channel and verify the soil indicator and growth rate change together. Dry plots still grow. |
 | F49 Expanded cooking and food recipes · merged | Discover a new campfire meal using the harvest. A full pack leaves the ingredients intact. |
-| F50 Animal domestication and breeding | Feed and breed a pair of animals. Reload and find the same parents and one offspring. |
-| F51 Item transfer hoppers | Move supplies between cabinets. Fill the destination and check that the source retains the next item. |
-| F52 Automated furnaces | Feed ore and fuel through hoppers and collect the output. Reopen during smelting and verify one charge and one result per job. |
-| F53 Item sorting and storage filters | Route ore and produce to separate cabinets. A full cabinet must not send items into the wrong one. |
-| F54 Mechanical power generation | Connect a generator to a machine. Disconnect it and verify that work stops without losing progress. |
-| F55 Powered resource processing | Process a batch using mechanical power. Restore power after an interruption and collect the batch once. |
-| F56 Settlement progression and production objectives | Track a production goal in the journal. Reconnect and verify that the same delivery cannot earn credit twice. |
+| F50 Animal domestication and breeding · merged | Feed and breed a pair of animals. Reload and find the same parents and one offspring. |
+| F51 Item transfer hoppers · merged | Move supplies between cabinets. Fill the destination and check that the source retains the next item. |
+| F52 Automated furnaces · merged | Feed ore and fuel through hoppers and collect the output. Reopen during smelting and verify one charge and one result per job. |
+| F53 Item sorting and storage filters · merged | Route ore and produce to separate cabinets. A full cabinet must not send items into the wrong one. |
+| F54 Mechanical power generation · merged | Connect a generator to a machine. Disconnect it and verify that work stops without losing progress. |
+| F55 Powered resource processing · merged | Process a batch using mechanical power. Restore power after an interruption and collect the batch once. |
+| F56 Settlement progression and production objectives · merged | Track a production goal in the journal. Reconnect and verify that the same delivery cannot earn credit twice. |
 
 **Proposed expedition demo.** Plant an irrigated garden, cook provisions and load a production line with a counted batch of ore and fuel. Travel beyond sight of camp to the cistern and return. Compare finished goods, remaining supplies and work in progress with the starting batch. Reload and repeat the count with a second player collecting output. No items should disappear or duplicate.
 
-**Planning decisions.** The first group uses running-world time for unloaded crops. Shared production credit remains open for the later settlement group. The [other candidate directions](#from-the-first-trip-to-release) include broader fluid simulation, additional dimensions and public hosting.
+**Planning decisions.** The first group uses running-world time for unloaded crops. The merged settlement implementation credits successful deliveries to both players. The [decision record](adr/0015-settlement.md) remains proposed. The [other candidate directions](#from-the-first-trip-to-release) include broader fluid simulation, additional dimensions and public hosting.
 
 ## Stage F
 
