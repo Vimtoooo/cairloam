@@ -70,6 +70,7 @@ final class FrontierCheck {
         v.left[0]=1;
         a.stage.sightings=1<<8;
         var yak=f(a).pasture;
+        yak.yak=StageE.offset(v.post(0,false),-2,0,-2);
         yak.fitted=true; yak.cargo=TripWorld.WOOL*256+7;
         f(a).vaults.get(0).drain(a);
         f(a).vaults.get(0).claimed=true;
@@ -102,6 +103,20 @@ final class FrontierCheck {
                 check(first.world.bag.count(TripWorld.TORCH)==2 && second.world.bag.count(TripWorld.TORCH)==0
                     && first.world.bag.count(TripWorld.GRAIN)==0 && second.world.bag.count(TripWorld.GRAIN)==2
                     && f(second.world).villages.get(0).reputation==1,"Last offer after restart "+pass);
+                if (pass==1) {
+                    for (var seat:List.of(first,second)) {
+                        seat.yaw=Math.PI; seat.pitch=0;
+                        for (int i=0;i<40 && !seat.world.crouched;i++) {
+                            seat.exchange(32,SharedDesktop.Interaction.LOOK);
+                            Thread.sleep(5);
+                        }
+                        check(seat.world.crouched,"Host acknowledged crouch");
+                    }
+                    first.exchange(32,SharedDesktop.Interaction.HUNT);
+                    second.exchange(32,SharedDesktop.Interaction.HUNT);
+                    check(first.world.bag.count(TripWorld.WOOL)==7 && second.world.bag.count(TripWorld.WOOL)==0 &&
+                        f(second.world).pasture.cargo==0,"One cargo withdrawal");
+                }
             } finally { first.closeSocket(); second.closeSocket(); }
         }
         Files.delete(path); Files.deleteIfExists(dir.resolve("shared.save.lock")); Files.delete(dir);
@@ -323,8 +338,25 @@ final class FrontierCheck {
             }
         } finally { Files.deleteIfExists(path); }
     }
+    static void crossing() throws Exception {
+        var w=world();
+        var p=f(w).pasture;
+        int x=-300;
+        while (x<300 && w.landscape.at(x,200).region().equals(w.landscape.at(x+1,200).region())) x++;
+        check(x<300,"Biome boundary");
+        for (int i=x-2;i<=x+4;i++) w.setTile(new TripWorld.Cell(i,42,200),TripWorld.MASONRY);
+        p.yak=new TripWorld.Cell(x-2,43,200);
+        String origin=w.landscape.at(x-2,200).region();
+        p.fitted=true; p.cargo=TripWorld.CU_BAR*256+8;
+        stand(w,new TripWorld.Cell(x+4,43,200));
+        w.bag.add(TripWorld.GRAIN,1); w.equip(TripWorld.GRAIN);
+        SettlementCheck.advance(w,100);
+        w=reopen(w); p=f(w).pasture;
+        check(!w.landscape.at(p.yak.x(),p.yak.z()).region().equals(origin) && p.cargo==TripWorld.CU_BAR*256+8,
+            "Cross-region delivery");
+    }
     public static void main(String[] args) throws Exception {
-        villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions();
+        villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing();
         System.out.println("Frontier checks passed");
     }
 }
