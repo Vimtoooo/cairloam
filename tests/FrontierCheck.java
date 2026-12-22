@@ -93,8 +93,8 @@ final class FrontierCheck {
         var w=world();
         var v=f(w).vaults.get(0);
         check(w.water(v.x+8,-2,v.z) && !v.use(w,Vault.CACHE),"Flooded rotor");
-        for (int i=-21;i<=8;i++) {
-            int y=i<-3?Math.max(-3,Math.min(15,Math.max(7,w.height(v.x-21,v.z)))-(i+21)):-3;
+        for (int i=-v.length;i<=8;i++) {
+            int y=i<-3?Math.max(-3,v.start-(i+v.length)):-3;
             check(w.tile(new TripWorld.Cell(v.x+i,y,v.z))!=0 && w.tile(new TripWorld.Cell(v.x+i,y+1,v.z))==0
                 && w.tile(new TripWorld.Cell(v.x+i,y+2,v.z))==0,"Stair clearance "+i);
         }

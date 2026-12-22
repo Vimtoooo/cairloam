@@ -527,7 +527,7 @@ final class TripWorld {
 
     private static final int[][] UPSTREAM={{0,1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
     boolean source(Cell c) {
-        if (version>=VAULTS && Math.abs(c.z)>40 && Math.abs(c.z)<62)
+        if (version>=VAULTS && Math.abs(c.z)>40 && Math.abs(c.z)<77)
             for (var vault:meadow.frontier.vaults) if (vault.stair(c.x,c.z)) return false;
         if (Math.abs(c.z)<6 || c.y>6) return false;
         var col=landscape.at(c.x,c.z);
