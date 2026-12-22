@@ -25,3 +25,9 @@ G3 passed the offline package, SettlementCheck, StageGCheck and the shared suite
 ## G4 settlement objectives
 
 **F56-AC1.** In the field journal, track Settlement. Deliver two smelted bars through a hopper and three stone mill batches to reach Trade post. Both players share deliveries in either order. Keep a result blocked and verify no credit until the output fits. Move it again between cabinets and reconnect both seats. Expect one credit per original delivery. Tracking is local and clears on completion.
+
+## Stack verification
+
+The offline JDK 25 package and `python prototypes/libgdx/check_replay.py --rendered` passed on all three branches after adding Workshop to the standalone compiler source list. On G4, `python prototypes/libgdx/check_shared.py --rendered`, `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_playtest.py` and `python scripts/check_docs.py` passed. The shared suite runs SettlementCheck and StageGCheck. The two-seat fixture passed one bar through two hoppers and both seats saw one credit across two host launches. The home test tracked and cleared Settlement. All five machines required a bench and survived save and reload. Use matching protocol 20 builds. Meadow format 7 starts older settlements at zero credit.
+
+The automated fixtures use disposable worlds. Production balance, herd handling in natural terrain and large factory performance still need playtesting.
