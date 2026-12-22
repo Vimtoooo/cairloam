@@ -10,7 +10,7 @@ import java.util.Locale;
 final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
-        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL
+        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
@@ -129,6 +129,9 @@ final class PixelAtlas {
             case TripWorld.ORE_FILTER -> Tile.ORE_FILTER;
             case TripWorld.HARVEST_FILTER -> Tile.HARVEST_FILTER;
             case TripWorld.WIND_DRIVE -> Tile.WIND_DRIVE;
+            case TripWorld.FLOWER -> Tile.BLOOM;
+            case TripWorld.RUG -> Tile.WEAVE;
+            case TripWorld.BANNER -> Tile.PENNANT;
             case TripWorld.MILL -> Tile.MILL;
             case TripWorld.HOPPER -> Tile.HOPPER;
             case TripWorld.FURNACE -> up==0 ? Tile.EMBERS : Tile.STONE;
@@ -161,6 +164,13 @@ final class PixelAtlas {
                 if (dx*dx+dy*dy<=12) yield 0xeb985aff;
                 if (Math.abs(dx+dy)<=3 || Math.abs(dx-dy)<=3) yield 0xd5f4eaff;
                 yield patch%2==0?0x37758aff:0x448698ff;
+            }
+            case BLOOM -> y<5?0x57924bff:patch%2==0?0xf094a5ff:0xd4516bff;
+            case WEAVE,PENNANT -> {
+                int r=Math.abs(x*2-15)+Math.abs(y*2-15);
+                if (r<5 || r>=12 && r<16) yield 0xffdf87ff;
+                if (x==1 || x==14 || y==1 || y==14) yield 0x683851ff;
+                yield tile==Tile.WEAVE?(n%2==0?0xb95a3fff:0xcb6d47ff):(n%2==0?0x168783ff:0x1b716fff);
             }
             case MILL -> {
                 int dx=2*x-15,dy=2*y-15,r=dx*dx+dy*dy;

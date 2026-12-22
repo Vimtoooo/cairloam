@@ -15,6 +15,7 @@ final class Frontier {
             return at((role==GROWER?-5:5)*side,1,night?5:1);
         }
     }
+    Pasture pasture;
     final List<Vault> vaults=new ArrayList<>();
     boolean flooded(int x,int z) { return !vaults.isEmpty() && vaults.get(0).flooded(x,z); }
 
@@ -70,6 +71,7 @@ final class Frontier {
                 }
             }
         }
+        if (w.version>=TripWorld.PASTURES) pasture=new Pasture(w,this);
     }
 
     record Target(int id,int kind,double x,double y,double z,String label) {}
@@ -89,6 +91,7 @@ final class Frontier {
         for (int i=0;i<vaults.size();i++) vaults.get(i).targets(out,i);
         if (!vaults.isEmpty()) for (var mob:w.stage.land.wildlife.actors) if (mob.kind>=Wildlife.STONE)
             out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,"Hunt / equip sword, spear or bow"));
+        if (pasture!=null) pasture.targets(w,out);
         return out;
     }
 
@@ -118,7 +121,11 @@ final class Frontier {
         double eye=w.y+(w.crouched?.78:1.6),best=15;
         Target result=null;
         for (var a:targets(w)) {
-            double x=a.x-w.x,y=a.y+.85-eye,z=a.z-w.z,t=dx*x+dy*y+dz*z;
+            double lift=switch(a.kind) {
+                case Pasture.BEE,Pasture.FINCH,Pasture.OTTER -> .25;
+                default -> .85;
+            };
+            double x=a.x-w.x,y=a.y+lift-eye,z=a.z-w.z,t=dx*x+dy*y+dz*z;
             int range=a.kind==ENEMY?reach(w):4;
             if (t>range) continue;
             if (t<=0 || t>best || x*x+y*y+z*z-t*t>.38) continue;
@@ -139,6 +146,7 @@ final class Frontier {
     }
 
     boolean use(TripWorld w,Target a) {
+        if (a.kind>=Pasture.RAM) return pasture.use(w,a.kind);
         if (a.kind==ENEMY) {
             for (var mob:w.stage.land.wildlife.actors) if (mob.kind>=Wildlife.STONE && enemyId(mob)==a.id) {
                 if (!armed(w)) return false;
@@ -163,15 +171,18 @@ final class Frontier {
         return true;
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
+        if (pasture!=null) pasture.tick(w,first,second);
         if (w.meadow.ticks%TripWorld.DAY==0) for (var v:villages) Arrays.fill(v.left,2);
     }
     void write(DataOutput out) throws IOException {
+        if (pasture!=null) pasture.write(out);
         for (var vault:vaults) vault.write(out);
         for (var v:villages) {
             out.writeByte(v.left[0]); out.writeByte(v.left[1]); out.writeByte(v.reputation);
         }
     }
     void read(DataInput in,TripWorld w) throws IOException {
+        if (pasture!=null) pasture.read(in,w);
         for (var vault:vaults) vault.read(in,w);
         for (var v:villages) {
             v.left[0]=in.readUnsignedByte(); v.left[1]=in.readUnsignedByte(); v.reputation=in.readUnsignedByte();

@@ -50,6 +50,11 @@ final class FrontierCheck {
         var a=world(); var b=world();
         var v=f(a).villages.get(0);
         v.left[0]=1;
+        var yak=f(a).pasture;
+        yak.fitted=true; yak.cargo=TripWorld.WOOL*256+7;
+        f(a).vaults.get(0).drain(a);
+        f(a).vaults.get(0).claimed=true;
+        f(a).vaults.get(0).repaired=true;
         for (var w:List.of(a,b)) {
             stand(w,v.post(0,false));
             w.z-=2; w.x+=w==a?-.5:.5;
@@ -68,6 +73,11 @@ final class FrontierCheck {
                     seat.yaw=Math.atan2(2,seat==first?.5:-.5);
                     seat.pitch=Math.atan2(-.75,Math.hypot(2,.5));
                     seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                }
+                for (var seat:List.of(first,second)) {
+                    var farm=f(seat.world);
+                    check(farm.pasture.cargo==TripWorld.WOOL*256+7 && farm.vaults.get(0).repaired
+                        && farm.vaults.get(0).claimed && farm.vaults.get(0).drained,"Shared repairs and cargo");
                 }
                 check(first.world.bag.count(TripWorld.TORCH)==2 && second.world.bag.count(TripWorld.TORCH)==0
                     && first.world.bag.count(TripWorld.GRAIN)==0 && second.world.bag.count(TripWorld.GRAIN)==2
@@ -122,8 +132,56 @@ final class FrontierCheck {
             check(f(w).use(w,a) && !f(w).use(w,a) && w.bag.count(TripWorld.FLINT)==0,"Hit once");
         }
     }
+    static void pasture() throws Exception {
+        var w=world(); var p=f(w).pasture;
+        w.bag.copyFrom(new FieldBag());
+        w.bag.add(TripWorld.SHEARS,1); w.equip(TripWorld.SHEARS);
+        check(p.use(w,Pasture.RAM) && !p.use(w,Pasture.RAM) && w.bag.count(TripWorld.WOOL)==2,"One fleece");
+        w=reopen(w); p=f(w).pasture;
+        check(!p.use(w,Pasture.RAM),"Regrowth survives reload");
+        w.meadow.ticks=p.woolAt;
+        check(p.use(w,Pasture.RAM),"Regrowth");
+        check(w.water(p.pool.x(),6,p.pool.z()),"Fishing pool");
+        w.bag.add(TripWorld.SEED,2);
+        check(p.use(w,Pasture.OTTER) && !p.use(w,Pasture.OTTER) && w.bag.count(TripWorld.FISH)==1,"Fishing");
+        var flower=p.village.at(3,1,-3);
+        var soil=p.village.at(4,0,-3);
+        w.bag.add(TripWorld.FLOWER,1);
+        check(w.place(flower,TripWorld.FLOWER),"Plant flower");
+        w.meadow.patches.put(soil,new Meadow.Patch(TripWorld.SQUASH,600));
+        w.advanceClock();
+        check(w.meadow.patches.get(soil).ready()==597 && p.use(w,Pasture.BEE) && !p.use(w,Pasture.BEE),"Bee bonus");
+        w=reopen(w); p=f(w).pasture;
+        check(p.pollinated(soil),"Flower index rebuilt");
+        w.mine(flower); w.advanceClock();
+        check(w.meadow.patches.get(soil).ready()==595,"Removed flower");
+        w.bag.add(TripWorld.PANNIERS,1); w.equip(TripWorld.PANNIERS);
+        check(p.pack(w),"Fit panniers");
+        w.equip(TripWorld.WOOL);
+        check(p.pack(w) && w.bag.count(TripWorld.WOOL)==0,"Load fleece");
+        var old=p.yak;
+        stand(w,StageE.offset(old,-3,0,0));
+        w.bag.add(TripWorld.GRAIN,1); w.equip(TripWorld.GRAIN);
+        SettlementCheck.advance(w,20);
+        check(!p.yak.equals(old),"Follow grain");
+        w=reopen(w); p=f(w).pasture;
+        w.crouched=true; w.bag.add(TripWorld.STONE,1152);
+        check(!p.pack(w) && (p.cargo&255)==4,"Full pack preserves cargo");
+        w.bag.copyFrom(new FieldBag());
+        check(p.pack(w) && !p.pack(w) && w.bag.count(TripWorld.WOOL)==4,"Recover once");
+        for (int k:new int[]{TripWorld.SHEARS,TripWorld.PANNIERS,TripWorld.FLOWER,TripWorld.RUG,TripWorld.BANNER}) {
+            w=SettlementCheck.line(TripWorld.BENCH);
+            var r=TripWorld.Recipe.shared.stream().filter(q->q.output==k).findFirst().orElseThrow();
+            for (int i=1;i<r.cost.length;i++) if (r.cost[i]>0) w.bag.add(i,r.cost[i]);
+            if (k==TripWorld.BANNER) {
+                check(!w.craftAll(SettlementCheck.TOP,r,false),"Pattern locked");
+                f(w).vaults.get(0).repaired=true;
+            }
+            check(w.craftAll(SettlementCheck.TOP,r,false) && reopen(w).bag.count(k)==1,"Weave or craft "+k);
+        }
+    }
     public static void main(String[] args) throws Exception {
-        villages(); shared(); vaults(); weapons();
+        villages(); shared(); vaults(); weapons(); pasture();
         System.out.println("Frontier checks passed");
     }
 }

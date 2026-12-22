@@ -46,7 +46,14 @@ final class MaterialAudio {
     }
 
     private boolean charging;
+    private long nextCall;
     void warning(TripWorld world) {
+        var pasture=world.meadow.frontier.pasture;
+        if (pasture!=null && pasture.dusk(world) && world.meadow.ticks>=nextCall &&
+            StageE.distance(world,pasture.entry)<144 && prefs.effectsGain()>0 && samples.containsKey("wood-step")) {
+            samples.get("wood-step")[0].play(.35f*prefs.effectsGain(),2f,0);
+            nextCall=world.meadow.ticks+180;
+        }
         boolean active=false;
         for (var a:world.stage.land.wildlife.actors)
             if (a.charge>30 && a.range(world)<9) active=true;
