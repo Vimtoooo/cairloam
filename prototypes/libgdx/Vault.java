@@ -4,24 +4,30 @@ import java.util.*;
 /** A dry stair and branching gallery lead into a flooded chamber or quarry. */
 final class Vault {
     static final int FLOOR=-3, VALVE=2, CACHE=3, PUMP=4, BONUS=5;
-    final int x,z,turn;
+    final int x,z,turn,start,length;
     final boolean quarry;
     final Frontier.Village village;
     boolean drained,claimed,repaired,bonus;
 
     Vault(TripWorld w,Frontier.Village v,int index) {
         village=v; quarry=index==1; drained=quarry;
-        x=v.center.x()+42; z=v.center.z();
+        z=v.center.z();
+        int entrance=v.center.x()+21;
+        start=Math.max(7,w.height(entrance,z));
+        length=Math.max(21,start-FLOOR+3);
+        x=entrance+length;
         turn=((w.seed+index)&1)==0?1:-1;
         // The entry aligns with the road. Different wings remain accessible without climbing gear.
-        int start=Math.min(15,Math.max(7,w.height(x-21,z)));
-        for (int i=-21;i<=-3;i++) {
-            int floor=Math.max(FLOOR,start-(i+21));
+        for (int i=-length;i<=-3;i++) {
+            int floor=Math.max(FLOOR,start-(i+length));
             for (int j=-2;j<=2;j++) {
                 int top=Math.max(w.height(x+i,z+j)+12,floor+4);
                 for (int y=floor;y<=top;y++) {
                     boolean wall=Math.abs(j)==2;
-                    if (y>floor+3 && i>-13) break;
+                    if (y==floor+4 && (i+length>=4 || w.height(x+i,z+j)>floor+5)) {
+                        Frontier.put(w,new TripWorld.Cell(x+i,y,z+j),TripWorld.STONE);
+                        break;
+                    }
                     int kind=y==floor?TripWorld.MASONRY:wall && y<=floor+2?TripWorld.SLATE:0;
                     if (wall && y==floor+2 && i%4==0) kind=TripWorld.LAMP;
                     Frontier.put(w,new TripWorld.Cell(x+i,y,z+j),kind);
@@ -39,7 +45,7 @@ final class Vault {
     }
     TripWorld.Cell at(int i,int k,int j) { return new TripWorld.Cell(x+i,FLOOR+k,z+j); }
     boolean stair(int bx,int bz) {
-        return bx>=x-21 && bx<x-3 && Math.abs(bz-z)<=2;
+        return bx>=x-length && bx<x-3 && Math.abs(bz-z)<=2;
     }
     boolean flooded(int bx,int bz) { return !drained && bx>=x+4 && bx<=x+10 && Math.abs(bz-z)<=3; }
     void drain(TripWorld w) {
