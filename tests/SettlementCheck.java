@@ -33,8 +33,37 @@ final class SettlementCheck {
             && copy.bag.count(TripWorld.GRAIN)==2,"Herd persistence");
     }
 
+    static final TripWorld.Cell TOP=new TripWorld.Cell(15,15,0);
+    static TripWorld.Cell down(int n) { return StageE.offset(TOP,0,-n,0); }
+    static TripWorld line(int... blocks) {
+        var w=world();
+        for (int i=0;i<blocks.length;i++) {
+            w.setTile(down(i),0);
+            w.bag.add(blocks[i],1);
+            check(w.place(down(i),blocks[i]),"Place "+blocks[i]);
+        }
+        return w;
+    }
+    static void advance(TripWorld w,int ticks) {
+        for (int i=0;i<ticks;i++) w.advanceClock();
+    }
+    static void hopper() throws Exception {
+        var w=line(TripWorld.CABINET,TripWorld.HOPPER,TripWorld.CABINET);
+        w.chest(TOP).put(0,TripWorld.CLAY*256+2);
+        for (int i=0;i<27;i++) w.chest(down(2)).put(i,TripWorld.STONE*256+32);
+        advance(w,60);
+        check(w.chest(TOP).totals[TripWorld.CLAY]==2,"Full page");
+        w.chest(down(2)).put(4,0);
+        w=reopen(w);
+        advance(w,60);
+        check(w.chest(down(2)).get(4)==TripWorld.CLAY*256+1 && w.chest(TOP).totals[TripWorld.CLAY]==1,"Transfer");
+        w.mine(down(1));
+        advance(w,60);
+        check(w.chest(TOP).totals[TripWorld.CLAY]==1,"Removed hopper");
+    }
+
     public static void main(String[] args) throws Exception {
-        herd();
+        herd(); hopper();
         System.out.println("Settlement checks passed");
     }
 }

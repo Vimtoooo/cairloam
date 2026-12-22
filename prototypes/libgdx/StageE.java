@@ -176,6 +176,7 @@ final class StageE {
     }
 
     static final class Land {
+        final Workshop workshop=new Workshop();
         final Set<TripWorld.Cell> restored=new LinkedHashSet<>();
         final Map<TripWorld.Cell,String> labels=new HashMap<>();
         final Wildlife wildlife=new Wildlife();
@@ -404,6 +405,7 @@ final class StageE {
         if (first!=null) first.stage.visit(first);
         if (second!=null) second.stage.visit(second);
         for (var f:land.furnaces.values()) f.tick();
+        if (w.version>=TripWorld.SETTLEMENT) land.workshop.tick(w);
         land.online=first!=null && second!=null ? 2 : 1;
         if (!night(w)) land.ready.clear();
         for (var p:new TripWorld[]{first,second}) if (p!=null && p.stage.resting && !land.ready.contains(p.stage.home))

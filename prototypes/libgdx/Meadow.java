@@ -45,6 +45,7 @@ final class Meadow {
             double eye=w.y+(w.crouched?.78:1.6);
             var hit=w.trace((float)w.x,(float)eye,(float)w.z,(float)(Math.cos(yaw)*Math.cos(pitch)),
                 (float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)),5);
+            if (hit!=null && Workshop.machine(w.tile(hit.cell()))) return Workshop.prompt(w,hit.cell());
             var p=hit==null?null:patches.get(hit.cell());
             if (p==null || !crop(p.kind) || !clear(w,hit.cell())) return "";
             return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+(p.ready==0?"Ripe":"Growing");
