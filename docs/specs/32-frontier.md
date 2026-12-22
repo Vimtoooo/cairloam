@@ -37,3 +37,19 @@ JDK 25 offline build, FrontierCheck and rendered replay passed on generator 19 a
 **F66-AC1.** Check cave, woodland, water, dungeon and night highland spawning. Limit nearby encounters and exclude starter areas, lit positions and bed respawns. Reopen during a warning. Two players must see the same target and resolve a single attack. Disable threats and check retirement.
 
 **F67-AC1.** Observe a creature at close range with an unobstructed view. Read its entry under Field journal, Field guide. The other seat must discover it independently. Preserve entries after reconnect. Use readable text with sound and motion effects turned down.
+
+## Combined checks
+
+Use generator 20 and desktop protocol 24. Hunt defaults to H. Equip the relevant item, aim at a resident, creature, sluice, cache or pump and press the binding. The northern village leads to the flooded vault and the southern one to the quarry. The entrance is 21 blocks east of the village center. Take the stairs, check both side galleries and bring the rotor to the northern pump. Craft a banner at a bench after the repair. Local threats can be disabled. Ashwings require roaming threats and darkness.
+
+[FrontierCheck](../../tests/FrontierCheck.java) exercises the aimed repair route under Peaceful rules, catches stale trades and shots, checks the five defenses against attacks without a counter and reopens during warnings. The loaded yak crossed a region boundary on a prepared level path. Two crouching clients attempted the same withdrawal after restarting and only one received the cargo. A field guide entry stayed private. All five peaceful observations survived reopening. Generators 16 through 20 round-tripped. On seed 41027 the solo fixture grew from 17,113 to 17,241 bytes with four simultaneous threats.
+
+The existing Stage C water fixture exposed road fill in a lake. The revised H1 foundations and spans preserve the water sources. The regression test compares the affected cells with generator 16. The original sixteen-step channel, fall, dam and recovery checks passed unchanged.
+
+[PixelCheck](../../tests/PixelCheck.java) renders a staged lineup of all five threats in the village with audio disabled and reduced motion selected. This deliberately exceeds the four-actor simulation cap for visual coverage. The 20-frame sample measures CPU submission only. It is not a sustained frame-rate benchmark.
+
+Open playtest questions include how readily players locate a village, difficulty of leading the yak over unprepared ground, trade balance and combat readability. The first version uses two settlements, mirrored passages, one active flower and one yak. The finch uses a pitched sample. Test extended play on target hardware before changing density.
+
+### Final verification on 2026-12-22
+
+The JDK 25 offline package, focused FrontierCheck and StageCCheck, `python prototypes/libgdx/check_shared.py --rendered`, `python prototypes/libgdx/check_replay.py --rendered`, `python prototypes/libgdx/check_home.py`, `python prototypes/libgdx/check_playtest.py` and `python scripts/check_docs.py` passed on the combined implementation. Reran FrontierCheck separately after extending the aimed repair and field guide tests. The home suite recorded 0.329 ms mean scene submission in the staged sample. LWJGL warned about the JDK's JNI version. The home suite deliberately tests invalid textures and denied saves. No installed worlds were used.

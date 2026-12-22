@@ -271,6 +271,16 @@ final class FrontierCheck {
         var w=arena(); var e=f(w).encounters;
         var c=new TripWorld.Cell(205,35,200);
         check(Encounters.habitat(w,Encounters.WING,c),"Highland");
+        check(Encounters.enabled(w,Encounters.WING),"Roaming night");
+        w.timeOfDay=TripWorld.MORNING;
+        check(!Encounters.enabled(w,Encounters.WING),"Daylight");
+        w.stage.land.beds.put(StageE.offset(c,1,0,0),12L);
+        check(!Encounters.habitat(w,Encounters.WING,c),"Bed protection");
+        w.stage.land.beds.clear();
+        var cave=new TripWorld.Cell(201,0,200);
+        w.setTile(cave,0); w.setTile(Pieces.above(cave),0);
+        w.setTile(StageE.offset(cave,0,-1,0),TripWorld.STONE);
+        check(Encounters.habitat(w,Encounters.BURROW,cave),"Cave habitat");
         w.setTile(StageE.offset(c,0,3,0),TripWorld.LEAVES);
         check(Encounters.habitat(w,Encounters.THORN,c),"Canopy");
         w.setTile(StageE.offset(c,1,0,0),TripWorld.TORCH);
@@ -358,8 +368,38 @@ final class FrontierCheck {
         check(!w.landscape.at(p.yak.x(),p.yak.z()).region().equals(origin) && p.cargo==TripWorld.CU_BAR*256+8,
             "Cross-region delivery");
     }
+    static void aimedRepairs() throws Exception {
+        var w=world();
+        w.stage.land.rules=WorldRules.defaults(0,0);
+        var v=f(w).vaults.get(0);
+        stand(w,v.at(0,1,4*v.turn));
+        var valve=f(w).aim(w,v.turn*Math.PI/2,Math.atan2(-.75,2));
+        check(valve!=null && valve.kind()==Vault.VALVE && f(w).use(w,valve),"Aimed sluice");
+        w=reopen(w); v=f(w).vaults.get(0);
+        stand(w,v.at(6,1,0));
+        var chest=f(w).aim(w,0,Math.atan2(-.75,2));
+        check(chest!=null && chest.kind()==Vault.CACHE && f(w).use(w,chest),"Aimed rotor");
+        stand(w,v.village.at(5*v.village.side,1,-6));
+        var pump=f(w).aim(w,Math.PI/2,Math.atan2(-.75,2));
+        check(pump!=null && pump.kind()==Vault.PUMP && f(w).use(w,pump),"Aimed pump");
+        var p=f(w).pasture;
+        w.timeOfDay=18*TripWorld.HOUR;
+        check(p.dusk(w),"Finch at dusk");
+        stand(w,p.entry);
+        f(w).encounters.observe(w);
+        check((w.stage.sightings&16)!=0,"Finch guide");
+        stand(w,p.pool);
+        f(w).encounters.observe(w);
+        check((w.stage.sightings&4)!=0,"Otter guide");
+        stand(w,p.village.at(-5,1,-1));
+        f(w).encounters.observe(w);
+        check((w.stage.sightings&3)==3,"Ram and bee guide");
+        stand(w,StageE.offset(p.yak,-2,0,0));
+        f(w).encounters.observe(w);
+        check((reopen(w).stage.sightings&31)==31,"All five peaceful entries");
+    }
     public static void main(String[] args) throws Exception {
-        villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing();
+        villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing(); aimedRepairs();
         System.out.println("Frontier checks passed");
     }
 }
