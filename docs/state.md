@@ -4,7 +4,9 @@
 
 **G2 in review.** [Husbandry and automation](specs/31-settlement.md) use generator 16 and desktop protocol 18. The owner requested G2, G3 and G4 on 2026-12-21. [PR #125](https://github.com/Vimtoooo/cairloam/pull/125) targets main.
 
-**G3 ready for review.** Sorting, wind drives and stone mills use matching desktop protocol 19. Next, add settlement production objectives in G4.
+**G3 ready for review.** Sorting, wind drives and stone mills use matching desktop protocol 19. [PR #126](https://github.com/Vimtoooo/cairloam/pull/126) builds on G2.
+
+**G4 ready for review.** Use generator 16 and protocol 20 on both desktops for the complete stack. Track Settlement in the field journal. Verify shared credit after rejoining. Next, review the [settlement proposal](adr/0015-settlement.md) and the three PRs in G2, G3, G4 order before authorizing merges.
 
 **Garden playtest.** In a disposable generator 15 world, try finding dew squash, identifying irrigated soil with reminders enabled and cooking a squash bowl. Assess discovery, readability and food balance. Use matching desktop protocol 17 builds. See the [Stage G roadmap](roadmap.md#stage-g-proposal).
 

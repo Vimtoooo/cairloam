@@ -249,7 +249,7 @@ final class Meadow {
     final Workshop workshop=new Workshop();
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(settlement?6:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
+        out.writeByte(settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -270,7 +270,7 @@ final class Meadow {
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format<1 || format>6 || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>7 || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");

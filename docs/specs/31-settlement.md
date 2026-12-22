@@ -21,3 +21,7 @@ The JDK 25 offline package, [SettlementCheck](../../tests/SettlementCheck.java),
 **F55-AC1.** Stack an input cabinet, mill and output cabinet. Spend one stone for two sand after 300 powered ticks. Restart without power. Block output, then clear it and collect exactly one batch. Prevent mining a mill with an unfinished batch.
 
 G3 passed the offline package, SettlementCheck, StageGCheck and the shared suite without rendering. The mill resumed from 127 ticks, waited for space across another save and delivered two sand once. Meadow format 6 reads format 5 with no active jobs. Use matching desktop protocol 19.
+
+## G4 settlement objectives
+
+**F56-AC1.** In the field journal, track Settlement. Deliver two smelted bars through a hopper and three stone mill batches to reach Trade post. Both players share deliveries in either order. Keep a result blocked and verify no credit until the output fits. Move it again between cabinets and reconnect both seats. Expect one credit per original delivery. Tracking is local and clears on completion.
