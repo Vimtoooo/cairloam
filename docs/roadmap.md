@@ -56,7 +56,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage G proposal
 
-**Farming, automation and settlement development.** On 2026-12-21 the owner asked to record these ideas for the next planning session. The proposed goal is to let players prepare a working settlement, leave on an expedition and come home to useful supplies. The owner approved F47–F49 on 2026-12-21. The owner approved [F50–F56](specs/31-settlement.md) on 2026-12-21 in three stacked PRs. G2 (F50–F52) is in review. See the [garden specification](specs/30-stage-g-gardens.md).
+**Farming, automation and settlement development.** On 2026-12-21 the owner asked to record these ideas for the next planning session. The proposed goal is to let players prepare a working settlement, leave on an expedition and come home to useful supplies. The owner approved F47–F49 on 2026-12-21. The owner approved [F50–F56](specs/31-settlement.md) on 2026-12-21 in three stacked PRs. G2 (F50–F52) and G3 (F53–F55) are in review. See the [garden specification](specs/30-stage-g-gardens.md).
 
 Start with the [existing crops, campfire and wildlife](specs/21-survival.md) and [Stage E farming, furnaces and personal progression](specs/25-stage-e.md). Grain, marsh beans, hill roots, irrigation and garden stew already work. Preserve existing gardens and recipes when adding new options.
 

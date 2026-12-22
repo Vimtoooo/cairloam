@@ -246,8 +246,10 @@ final class Meadow {
         return p.ready-ticks>GROW/2 ? -1 : -2;
     }
 
+    final Workshop workshop=new Workshop();
+
     void write(DataOutput out) throws IOException {
-        out.writeByte(settlement?5:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
+        out.writeByte(settlement?6:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -263,11 +265,12 @@ final class Meadow {
                 out.writeLong(hare.fedUntil); out.writeLong(hare.adultAt); out.writeLong(hare.coolUntil);
             }
         }
+        if (settlement) workshop.write(out);
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format<1 || format>5 || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>6 || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
@@ -297,5 +300,6 @@ final class Meadow {
                 }
             }
         }
+        if (settlement) workshop.read(in,w,format);
     }
 }

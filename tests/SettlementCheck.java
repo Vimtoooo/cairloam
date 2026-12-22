@@ -81,8 +81,59 @@ final class SettlementCheck {
         check(kiln.empty() && reopen(w).chest(down(4)).totals[TripWorld.CU_BAR]==2,"Output collection");
     }
 
+    static void sorting() throws Exception {
+        var w=line(TripWorld.CABINET);
+        for (int side:new int[]{-1,1}) {
+            var c=StageE.offset(TOP,side,0,0);
+            int kind=side<0?TripWorld.ORE_FILTER:TripWorld.HARVEST_FILTER;
+            w.bag.add(kind,1); w.bag.add(TripWorld.CABINET,1);
+            check(w.place(c,kind) && w.place(StageE.offset(c,0,-1,0),TripWorld.CABINET),"Place filters");
+        }
+        var ore=StageE.offset(TOP,-1,-1,0);
+        var food=StageE.offset(TOP,1,-1,0);
+        w.chest(TOP).put(0,TripWorld.SQUASH*256+1);
+        w.chest(TOP).put(1,TripWorld.COBALT*256+1);
+        for (int i=0;i<27;i++) w.chest(ore).put(i,TripWorld.STONE*256+32);
+        advance(w,60);
+        check(w.chest(food).totals[TripWorld.SQUASH]==1 && w.chest(food).totals[TripWorld.COBALT]==0
+            && w.chest(TOP).totals[TripWorld.COBALT]==1,"Filter overflow");
+        w=reopen(w); w.chest(ore).put(0,0); advance(w,60);
+        check(w.chest(ore).totals[TripWorld.COBALT]==1 && w.chest(TOP).totals[TripWorld.COBALT]==0,"Sorted ore");
+    }
+
+    static void wind() throws Exception {
+        var w=line(TripWorld.WIND_DRIVE);
+        var next=StageE.offset(TOP,1,0,0);
+        check(Workshop.powered(reopen(w),next),"Wind after restart");
+        w.setTile(Pieces.above(TOP),TripWorld.STONE);
+        check(!Workshop.powered(w,next),"Roof blocks wind");
+        w.setTile(Pieces.above(TOP),0);
+        check(Workshop.powered(w,next),"Roof removed");
+        w.mine(TOP);
+        check(!Workshop.powered(w,next),"Drive removed");
+    }
+
+    static void mill() throws Exception {
+        var w=line(TripWorld.CABINET,TripWorld.MILL,TripWorld.CABINET);
+        var drive=StageE.offset(down(1),1,0,0);
+        w.setTile(drive,TripWorld.WIND_DRIVE);
+        w.chest(TOP).put(0,TripWorld.STONE*256+1);
+        advance(w,127); w.mine(down(1));
+        w.setTile(drive,0); advance(w,400);
+        w=reopen(w);
+        check(w.meadow.workshop.jobs.get(down(1))==127 && w.chest(TOP).get(0)==0,"Pause and keep input");
+        w.setTile(drive,TripWorld.WIND_DRIVE);
+        advance(w,172);
+        check(w.chest(down(2)).get(0)==0,"No early result");
+        for (int i=0;i<27;i++) w.chest(down(2)).put(i,TripWorld.STONE*256+32);
+        advance(w,20);
+        w=reopen(w);
+        w.chest(down(2)).put(0,0); advance(w,400);
+        check(w.chest(down(2)).totals[TripWorld.SAND]==2 && w.meadow.workshop.jobs.isEmpty(),"Single delivery");
+    }
+
     public static void main(String[] args) throws Exception {
-        herd(); hopper(); furnace();
+        herd(); hopper(); furnace(); sorting(); mill(); wind();
         System.out.println("Settlement checks passed");
     }
 }
