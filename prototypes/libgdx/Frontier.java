@@ -51,7 +51,8 @@ final class Frontier {
             // Level the square, preserving ground underneath raised lots.
             for (int i=-9;i<=9;i++) for (int j=-7;j<=8;j++) {
                 int h=w.height(x+i,z+j);
-                for (int k=Math.min(h-y,0);k<=Math.max(6,h+12-y);k++)
+                int base=w.water(x+i,6,z+j)?7:h;
+                for (int k=Math.min(base-y,0);k<=Math.max(6,h+12-y);k++)
                     put(w,v.at(i,k,j),k>0?0:k<0?TripWorld.STONE:j==0 || i==0?TripWorld.MASONRY:TripWorld.SOIL);
             }
             for (int role=0;role<2;role++) {
@@ -91,14 +92,18 @@ final class Frontier {
             for (int j=8;j<=25;j++) {
                 int row=z-sign*j;
                 level+=Integer.signum(road[j]-level);
-                boolean bridge=j>=11 && j<=15;
+                boolean crossing=false;
+                for (int i=-1;i<=1;i++) crossing|=w.water(x+i,6,row);
+                boolean bridge=crossing || j>=11 && j<=15;
                 for (int i=-1;i<=1;i++) {
                     int h=w.height(x+i,row);
                     for (int k=level+1;k<=Math.max(level+3,h+12);k++)
                         put(w,new TripWorld.Cell(x+i,k,row),0);
                     if (bridge) {
-                        for (int k=level-2;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),0);
-                        put(w,new TripWorld.Cell(x+i,level-3,row),TripWorld.STONE);
+                        // Keep the natural water sources and lake bed under raised spans.
+                        int bottom=crossing?Math.max(7,level-2):level-2;
+                        for (int k=bottom;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),0);
+                        if (!crossing) put(w,new TripWorld.Cell(x+i,level-3,row),TripWorld.STONE);
                     }
                     else for (int k=h;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),TripWorld.STONE);
                     put(w,new TripWorld.Cell(x+i,level,row),bridge?TripWorld.PLANKS:
