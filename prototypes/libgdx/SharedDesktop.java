@@ -152,7 +152,12 @@ class SharedDesktop extends ApplicationAdapter {
         out.writeByte(pendingBelt);
         pendingBelt = -1;
         if (command!=null) { command.write(out); command=null; }
-        else if (frame==SharedMining.HUNT_FRAME) out.writeByte(world.meadow.targetId(world,yaw,pitch));
+        else if (frame==SharedMining.HUNT_FRAME) {
+            int id=world.meadow.targetId(world,yaw,pitch);
+            boolean feed=id>=0 && world.version>=TripWorld.SETTLEMENT && world.bag.kind[hand]==TripWorld.GRAIN
+                && world.meadow.hares[id].alive();
+            out.writeByte(feed ? id+64 : id);
+        }
         else if (box) {
             var cell = pack.container;
             out.writeInt(cell.x()); out.writeInt(cell.y()); out.writeInt(cell.z());
