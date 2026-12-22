@@ -14,7 +14,20 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-17) {
+        if (kind==-100 || kind==-101) {
+            boolean farm=kind==-100;
+            part.setColor(.22f,.17f,.2f,1);
+            for (int s:new int[]{-1,1}) part.box(0,.25f,s*.14f,.24f,.5f,.2f);
+            part.setColor(farm?.28f:.18f,farm?.58f:.36f,farm?.32f:.55f,1);
+            part.box(0,.83f,0,.42f,.72f,.56f);
+            part.setColor(.79f,.51f,.35f,1);
+            part.box(0,1.36f,0,.44f,.44f,.44f);
+            for (int s:new int[]{-1,1}) part.box(.04f,.9f,s*.36f,.2f,.51f,.16f);
+            part.setColor(.14f,.11f,.15f,1);
+            for (int s:new int[]{-1,1}) part.box(.23f,1.38f,s*.105f,.04f,.06f,.06f);
+            part.setColor(farm?.98f:.38f,farm?.74f:.39f,farm?.27f:.45f,1);
+            part.box(0,1.61f,0,farm?.78f:.48f,.13f,farm?.78f:.48f);
+        } else if (kind==-17) {
             part.setColor(.35f,.88f,1,1);
             for (int i=0;i<16;i++) {
                 double a=i*Math.PI/8;
@@ -118,6 +131,12 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for (var a:w.meadow.frontier.targets(w)) {
+            var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
+            m.transform.setToTranslation((float)a.x(),(float)a.y(),(float)a.z())
+                .rotate(com.badlogic.gdx.math.Vector3.Y,90);
+            batch.render(m);
+        }
         for (var c:w.stage.land.restored) {
             if (!w.stage.visited.contains(c) || StageE.distance(w,c)>48*48) continue;
             var beacon=shapes.computeIfAbsent(-17,this::build);

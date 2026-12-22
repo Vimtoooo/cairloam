@@ -56,7 +56,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Stage H proposal
 
-On 2026-12-22 the owner suggested more generated structures and at least ten new creatures, split evenly between peaceful and hostile species. The following scope and order are proposals for review. Implementation awaits approval.
+On 2026-12-22 the owner suggested more generated structures and at least ten new creatures, split evenly between peaceful and hostile species. The owner approved all four groups on 2026-12-22. See the [checks](specs/32-frontier.md). H1 is in review.
 
 **First trip.** Follow a broken road to a working hamlet. Trade surplus grain for a clue to a flooded vault. Use a rope ladder and drain a chamber to recover a missing pump part. Return it to reopen the village dye workshop and unlock a cloth pattern for home. Revisit after a restart to see the repaired pump and stocked workshop.
 

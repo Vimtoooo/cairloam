@@ -1,8 +1,10 @@
 # Current state
 
+**Stage H approved on 2026-12-22.** [PR #128](https://github.com/Vimtoooo/cairloam/pull/128) merged at `ee15da9` and matched the reviewed tree. The owner approved four separate implementation PRs. [H1 villages](specs/32-frontier.md) uses generator 17 and desktop protocol 21. Next, verify H2 dungeons.
+
 **Stage G merged on 2026-12-22.** The owner requested G2 through G4 on 2026-12-21 and approved merging the [settlement stack](specs/31-settlement.md). [PR #125](https://github.com/Vimtoooo/cairloam/pull/125) merged at `28f5873`, [PR #126](https://github.com/Vimtoooo/cairloam/pull/126) at `16b607f` and [PR #127](https://github.com/Vimtoooo/cairloam/pull/127) at `ab92caf`. Each merge matched its reviewed tree. The offline package, rendered shared, replay and home suites, playtest harness and 64-document link check passed on main. JDK 25 emitted an LWJGL warning about an unsupported JNI version during rendered tests.
 
-**Next review.** Play the [expedition demo](roadmap.md#stage-g-proposal) in a disposable generator 16 world with matching protocol 20 builds. Check herd handling, production balance, large factories and journal credit after reconnecting. The [settlement decision](adr/0015-settlement.md) remains proposed. Review the [Stage H proposal](roadmap.md#stage-h-proposal) with the owner before starting implementation.
+**Next review.** Play the [expedition demo](roadmap.md#stage-g-proposal) in a disposable generator 16 world with matching protocol 20 builds. Check herd handling, production balance, large factories and journal credit after reconnecting. The [settlement decision](adr/0015-settlement.md) remains proposed. Keep this playtest independent of [Stage H](roadmap.md#stage-h-proposal).
 
 **Stage G gardens merged on 2026-12-21.** The owner approved F47–F49, running-world growth and the revised [PR #123](https://github.com/Vimtoooo/cairloam/pull/123). Main at `5c1027c` matched the reviewed tree at `5f10cb0`. The offline build, [garden checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21), rendered shared, replay and home suites, playtest harness and 62-document check passed on main. A generator 14 solo save retained its recovery cache when reopened in the previous build after saving on main. The [storage decision](adr/0014-garden-state.md) remains proposed.
 

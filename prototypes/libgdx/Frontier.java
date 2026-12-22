@@ -1,0 +1,139 @@
+import java.io.*;
+import java.util.*;
+
+/** Layout is regenerated before player edits. Only shared outcomes enter the snapshot. */
+final class Frontier {
+    static final int GROWER=0, SMITH=1;
+    static final class Village {
+        final TripWorld.Cell center;
+        final int side;
+        final int[] left={2,2};
+        int reputation;
+        Village(TripWorld.Cell c,int side) { center=c; this.side=side; }
+        TripWorld.Cell at(int x,int y,int z) { return StageE.offset(center,x,y,z); }
+        TripWorld.Cell post(int role,boolean night) {
+            return at((role==GROWER?-5:5)*side,1,night?5:1);
+        }
+    }
+    final List<Village> villages=new ArrayList<>();
+
+    static void put(TripWorld w,TripWorld.Cell c,int kind) {
+        w.stage.terrain.put(c,kind);
+    }
+    void generate(TripWorld w) {
+        var rng=new Random(w.seed*713L+4391);
+        for (int sign:new int[]{-1,1}) {
+            int x=rng.nextInt(-12,13),z=sign*rng.nextInt(44,59);
+            int y=Math.max(7,w.height(x,z));
+            var v=new Village(new TripWorld.Cell(x,y,z),rng.nextBoolean()?1:-1);
+            villages.add(v);
+            int wall=y>=11?TripWorld.SLATE:TripWorld.PLANKS;
+            // Level the square, preserving ground underneath raised lots.
+            for (int i=-9;i<=9;i++) for (int j=-7;j<=8;j++) {
+                int h=w.height(x+i,z+j);
+                for (int k=Math.min(h-y,0);k<=Math.max(6,h+12-y);k++)
+                    put(w,v.at(i,k,j),k>0?0:k<0?TripWorld.STONE:j==0 || i==0?TripWorld.MASONRY:TripWorld.SOIL);
+            }
+            for (int role=0;role<2;role++) {
+                var home=v.post(role,true);
+                for (int i=-2;i<=2;i++) for (int j=-2;j<=2;j++) {
+                    boolean door=i==0 && j==-2;
+                    if (!door && (Math.abs(i)==2 || Math.abs(j)==2)) {
+                        put(w,StageE.offset(home,i,0,j),wall);
+                        put(w,StageE.offset(home,i,1,j),i==0 || j==0?TripWorld.GLASS:wall);
+                    }
+                    put(w,StageE.offset(home,i,2,j),role==SMITH?TripWorld.TILE:TripWorld.WOOD);
+                }
+                put(w,StageE.offset(home,1,0,1),role==SMITH?TripWorld.BENCH:TripWorld.PLANKS);
+                put(w,StageE.offset(home,0,2,-2),TripWorld.LAMP);
+            }
+            for (int i=3;i<=7;i++) for (int j=-5;j<=-4;j++)
+                w.meadow.patches.put(v.at(-i*v.side,0,j),new Meadow.Patch(TripWorld.GRAIN,0));
+            int level=y;
+            for (int j=8;j<=25;j++) {
+                int row=z-sign*j;
+                level+=Integer.signum(Math.max(7,w.height(x,row))-level);
+                boolean bridge=j>=11 && j<=15;
+                for (int i=-1;i<=1;i++) {
+                    int h=w.height(x+i,row);
+                    for (int k=level+1;k<=Math.max(level+3,h+12);k++)
+                        put(w,new TripWorld.Cell(x+i,k,row),0);
+                    if (bridge) for (int k=level-2;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),0);
+                    else for (int k=h;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),TripWorld.STONE);
+                    put(w,new TripWorld.Cell(x+i,level,row),bridge?TripWorld.PLANKS:
+                        j>18 && (i+j)%3==0?TripWorld.SOIL:TripWorld.MASONRY);
+                    if (bridge && i!=0) put(w,new TripWorld.Cell(x+i,level+1,row),TripWorld.FENCE);
+                }
+            }
+        }
+    }
+
+    record Target(int id,int kind,double x,double y,double z,String label) {}
+    List<Target> targets(TripWorld w) {
+        var out=new ArrayList<Target>();
+        for (int i=0;i<villages.size();i++) {
+            var v=villages.get(i);
+            if (StageE.distance(w,v.center)>48*48) continue;
+            for (int role=0;role<2;role++) {
+                var c=v.post(role,StageE.night(w));
+                String offer=role==GROWER?"Grower / 2 grain for torches":"Smith / 1 copper bar for tiles";
+                offer+=" x"+(v.reputation>=2?4:2);
+                String label=StageE.night(w)?"Sleeping until dawn":v.left[role]==0?"Sold out":offer+" / "+v.left[role]+" left";
+                out.add(new Target(100+i*2+role,role,c.x()+.5,c.y(),c.z()+.5,label));
+            }
+        }
+        return out;
+    }
+
+    Target aim(TripWorld w,double yaw,double pitch) {
+        if (villages.isEmpty()) return null;
+        double dx=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
+        double eye=w.y+(w.crouched?.78:1.6),best=4;
+        Target result=null;
+        for (var a:targets(w)) {
+            double x=a.x-w.x,y=a.y+.85-eye,z=a.z-w.z,t=dx*x+dy*y+dz*z;
+            if (t<=0 || t>best || x*x+y*y+z*z-t*t>.38) continue;
+            if (w.trace((float)w.x,(float)eye,(float)w.z,(float)dx,(float)dy,(float)dz,(float)t)!=null) continue;
+            result=a; best=t;
+        }
+        return result;
+    }
+
+    static boolean exchange(TripWorld w,int item,int amount,int reward,int count) {
+        if (w.bag.count(item)<amount) { w.stage.notice="Need "+amount+" "+TripWorld.BLOCK_NAMES[item]; return false; }
+        var trial=new FieldBag();
+        trial.copyFrom(w.bag);
+        trial.take(item,amount,w.hand);
+        if (trial.add(reward,count)!=count) { w.stage.notice="Make room in pack"; return false; }
+        w.bag.copyFrom(trial); w.selectSlot(w.hand);
+        return true;
+    }
+
+    boolean use(TripWorld w,Target a) {
+        var v=villages.get((a.id-100)/2);
+        int role=a.kind;
+        if (StageE.night(w) || v.left[role]==0) { w.stage.notice=a.label; return false; }
+        int count=v.reputation>=2?4:2;
+        boolean ok=role==GROWER?exchange(w,TripWorld.GRAIN,2,TripWorld.TORCH,count)
+            :exchange(w,TripWorld.CU_BAR,1,TripWorld.TILE,count);
+        if (!ok) return false;
+        v.left[role]--;
+        v.reputation=Math.min(4,v.reputation+1);
+        w.stage.notice="Delivered / "+count+" received / Trust "+v.reputation+" of 4";
+        return true;
+    }
+    void tick(TripWorld w,TripWorld first,TripWorld second) {
+        if (w.meadow.ticks%TripWorld.DAY==0) for (var v:villages) Arrays.fill(v.left,2);
+    }
+    void write(DataOutput out) throws IOException {
+        for (var v:villages) {
+            out.writeByte(v.left[0]); out.writeByte(v.left[1]); out.writeByte(v.reputation);
+        }
+    }
+    void read(DataInput in,TripWorld w) throws IOException {
+        for (var v:villages) {
+            v.left[0]=in.readUnsignedByte(); v.left[1]=in.readUnsignedByte(); v.reputation=in.readUnsignedByte();
+            if (v.left[0]>2 || v.left[1]>2 || v.reputation>4) throw new IOException("Invalid village ledger");
+        }
+    }
+}
