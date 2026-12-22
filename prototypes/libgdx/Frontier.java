@@ -23,8 +23,24 @@ final class Frontier {
     void generate(TripWorld w) {
         var rng=new Random(w.seed*713L+4391);
         for (int sign:new int[]{-1,1}) {
-            int x=rng.nextInt(-12,13),z=sign*rng.nextInt(44,59);
-            int y=Math.max(7,w.height(x,z));
+            // Prefer low, gentle approaches within the gap between the old site bands.
+            int x=0,z=0,score=Integer.MAX_VALUE;
+            for (int attempt=0;attempt<48;attempt++) {
+                int bx=rng.nextInt(-65,31),bz=sign*rng.nextInt(46,74);
+                int cost=Math.abs(bx)/5+Math.abs(bz)-46;
+                for (int i=-15;i<=21;i+=6) for (int j=-6;j<=6;j+=6)
+                    cost+=Math.abs(w.height(bx+i,bz+j)-8);
+                if (cost<score) { score=cost; x=bx; z=bz; }
+            }
+            int[] road=new int[26];
+            for (int j=25;j>=8;j--) {
+                int h=7;
+                for (int i=-1;i<=1;i++) h=Math.max(h,w.height(x+i,z-sign*j));
+                road[j]=j==25?h:Math.max(h,road[j+1]-1);
+            }
+            int y=Math.max(road[8]-1,w.height(x,z));
+            for (int i=-9;i<=9;i++) for (int j=-7;j<=8;j++)
+                y=Math.max(y,w.height(x+i,z+j)-5);
             var v=new Village(new TripWorld.Cell(x,y,z),rng.nextBoolean()?1:-1);
             villages.add(v);
             int wall=y>=11?TripWorld.SLATE:TripWorld.PLANKS;
@@ -52,13 +68,16 @@ final class Frontier {
             int level=y;
             for (int j=8;j<=25;j++) {
                 int row=z-sign*j;
-                level+=Integer.signum(Math.max(7,w.height(x,row))-level);
+                level+=Integer.signum(road[j]-level);
                 boolean bridge=j>=11 && j<=15;
                 for (int i=-1;i<=1;i++) {
                     int h=w.height(x+i,row);
                     for (int k=level+1;k<=Math.max(level+3,h+12);k++)
                         put(w,new TripWorld.Cell(x+i,k,row),0);
-                    if (bridge) for (int k=level-2;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),0);
+                    if (bridge) {
+                        for (int k=level-2;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),0);
+                        put(w,new TripWorld.Cell(x+i,level-3,row),TripWorld.STONE);
+                    }
                     else for (int k=h;k<level;k++) put(w,new TripWorld.Cell(x+i,k,row),TripWorld.STONE);
                     put(w,new TripWorld.Cell(x+i,level,row),bridge?TripWorld.PLANKS:
                         j>18 && (i+j)%3==0?TripWorld.SOIL:TripWorld.MASONRY);
