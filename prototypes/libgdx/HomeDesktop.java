@@ -431,7 +431,7 @@ class HomeDesktop extends ApplicationAdapter {
         menu.page("Field journal",this::returnToMenu);
         String tip=plan.hint(w);
         if (!tip.isEmpty()) {
-            menu.note("Tracking   "+StageE.GOALS[plan.goal]);
+            menu.note("Tracking   "+plan.title());
             menu.note(tip);
             menu.button("Stop tracking",()->{ plan.clear(); journal(); });
             int kind=plan.recipe();
@@ -464,6 +464,20 @@ class HomeDesktop extends ApplicationAdapter {
                     else menu.button("Track   "+StageE.GOALS[j],()->{ plan.track(w,bit); journal(); });
                 }
                 menu.note(hint.isEmpty()?"Your map pins now carry this emblem.":"Next   "+hint);
+                menu.button("Back",this::journal);
+            });
+        }
+        if (w.version>=TripWorld.SETTLEMENT) {
+            var works=w.meadow.workshop;
+            menu.button("Settlement    "+works.tier(),()->{
+                menu.page("Settlement",this::journal);
+                menu.note("Shared progress   /   "+works.tier());
+                menu.note(works.barGoal());
+                menu.note("Move furnace bars into storage by hopper.");
+                menu.note(works.millGoal());
+                menu.note("Use wind to mill stone into sand.");
+                if (works.complete()) menu.note("Trade post complete");
+                else menu.button("Track   Settlement",()->{ plan.track(w,TripPlan.PRODUCTION); journal(); });
                 menu.button("Back",this::journal);
             });
         }

@@ -757,7 +757,8 @@ final class PlayerPack {
         }
     }
 
-    private void quickJournal(SpriteBatch b,BitmapFont f,StageE s) {
+    private void quickJournal(SpriteBatch b,BitmapFont f,TripWorld w) {
+        var s=w.stage;
         float x=width-256,y=height-24;
         box(b,x-14,y-331,258,346,0x111e22f2);
         text(b,f,"FIELD JOURNAL        "+prefs.keys.name(Bind.JOURNAL)+"   Close",x,y,GOLD);
@@ -771,7 +772,8 @@ final class PlayerPack {
                 text(b,f,(earned?"[+]  ":plan.goal==i?"[>]  ":"[ ]  ")+StageE.GOALS[i],x,y,earned?ENOUGH:CREAM);
             }
         }
-        text(b,f,"Pause to track a goal",x,y-24,MUTED);
+        String footer=w.version>=TripWorld.SETTLEMENT?"Settlement   /   "+w.meadow.workshop.tier():"Pause to track a goal";
+        text(b,f,footer,x,y-24,MUTED);
     }
 
     private void condition(SpriteBatch b,BitmapFont f,TripWorld w,float beltX) {
@@ -901,7 +903,7 @@ final class PlayerPack {
             if (!hint.isEmpty() && !journalOpen) {
                 float top=height-(details?145:14);
                 box(b,12,top-46,346,46,0x111e22ed);
-                text(b,f,StageE.GOALS[plan.goal],20,top-6,GOLD);
+                text(b,f,plan.title(),20,top-6,GOLD);
                 text(b,f,hint,20,top-25,CREAM);
             }
             var destination=cabinets.selected();
@@ -921,7 +923,7 @@ final class PlayerPack {
                 box(b,x,178,417,26,INK);
                 text(b,f,prefs.keys.name(Bind.RESTORE)+"  Restore ridge    Glazed tile + cobalt bar + glass",x+6,198,GOLD);
             }
-            if (journalOpen) quickJournal(b,f,w.stage);
+            if (journalOpen) quickJournal(b,f,w);
             if (!details && !journalOpen) drawCompass(b,f,w,yaw);
             feedback(b,f,w,yaw,x);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS))

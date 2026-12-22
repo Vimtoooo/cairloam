@@ -76,8 +76,10 @@ final class SettlementCheck {
         advance(w,1200);
         check(kiln.slots[2]==TripWorld.CU_BAR*256+2 && kiln.heat==0 && w.chest(TOP).get(0)==0
             && w.chest(TOP).get(1)==0,"Two charges and blocked output");
+        check(w.meadow.workshop.bars==0,"Blocked bars counted");
         w.chest(down(4)).put(0,0);
         advance(w,180);
+        check(reopen(w).meadow.workshop.bars==2,"Delivered bars");
         check(kiln.empty() && reopen(w).chest(down(4)).totals[TripWorld.CU_BAR]==2,"Output collection");
     }
 
@@ -128,12 +130,80 @@ final class SettlementCheck {
         for (int i=0;i<27;i++) w.chest(down(2)).put(i,TripWorld.STONE*256+32);
         advance(w,20);
         w=reopen(w);
+        check(w.meadow.workshop.batches==0,"Blocked sand counted");
         w.chest(down(2)).put(0,0); advance(w,400);
+        check(w.meadow.workshop.batches==1,"Mill credit");
         check(w.chest(down(2)).totals[TripWorld.SAND]==2 && w.meadow.workshop.jobs.isEmpty(),"Single delivery");
     }
 
+    static void recipes() throws Exception {
+        var old=StageGCheck.world(TripWorld.GARDENS);
+        for (int kind=TripWorld.HOPPER;kind<=TripWorld.MILL;kind++) {
+            final int output=kind;
+            var recipe=TripWorld.Recipe.catalog.stream().filter(r->r.output==output).findFirst().orElseThrow();
+            check(Collections.frequency(TripWorld.Recipe.shared,recipe)==1 && !recipe.blockedReason(old,true).isEmpty(),
+                "Matching catalogs and old world gate "+kind);
+            var w=line(TripWorld.BENCH);
+            w.bag.copyFrom(new FieldBag());
+            for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) w.bag.add(k,recipe.cost[k]);
+            check(!w.craftAll(null,recipe,false) && w.craftAll(TOP,recipe,false)
+                && reopen(w).bag.count(kind)==1,"Craft at bench "+kind);
+        }
+    }
+
+    static void objectives() throws Exception {
+        var plan=new TripPlan();
+        plan.track(StageGCheck.world(TripWorld.GARDENS),TripPlan.PRODUCTION);
+        check(plan.goal==-1,"Legacy goals");
+        var w=line(TripWorld.CABINET,TripWorld.MILL,TripWorld.CABINET);
+        w.setTile(StageE.offset(down(1),1,0,0),TripWorld.WIND_DRIVE);
+        plan.track(w,TripPlan.PRODUCTION);
+        check(plan.hint(w).equals("Hopper bars   0 / 2"),"Track production");
+        w.meadow.workshop.bars=2;
+        check(plan.hint(w).equals("Mill batches   0 / 3"),"Next objective");
+        w.chest(TOP).put(0,TripWorld.STONE*256+4);
+        advance(w,1200);
+        w=reopen(w);
+        check(w.meadow.workshop.tier().equals("Trade post") && w.chest(down(2)).totals[TripWorld.SAND]==8
+            && plan.hint(w).isEmpty() && plan.goal==-1,"Cap and finish");
+    }
+
+    static void reconnect() throws Exception {
+        var dir=Files.createTempDirectory("works");
+        var path=dir.resolve("shared.save");
+        var a=line(TripWorld.FURNACE,TripWorld.HOPPER,TripWorld.CABINET,TripWorld.HOPPER,TripWorld.CABINET);
+        a.stage.land.furnaces.get(TOP).slots[2]=TripWorld.CU_BAR*256+1;
+        advance(a,120);
+        check(a.chest(down(4)).totals[TripWorld.CU_BAR]==1 && a.meadow.workshop.bars==1,"No credit on second move");
+        var edits=new ArrayList<SharedEdit>();
+        var b=world();
+        for (int i=0;i<5;i++) {
+            if (b.tile(down(i))!=0) edits.add(new SharedEdit(down(i),0));
+            edits.add(new SharedEdit(down(i),a.tile(down(i))));
+        }
+        try (var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{a,b},new int[2],edits);
+        }
+        var entry=new WorldLibrary.Entry(path,"Works",41027,true,0);
+        for (int pass=0;pass<2;pass++) try (var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                second.prepare(); first.prepare();
+                for (var seat:List.of(first,second)) {
+                    var plan=new TripPlan();
+                    plan.track(seat.world,TripPlan.PRODUCTION);
+                    check(plan.hint(seat.world).equals("Hopper bars   1 / 2"),"Shared progress after restart");
+                }
+            } finally { first.closeSocket(); second.closeSocket(); }
+        }
+        Files.delete(path);
+        Files.deleteIfExists(dir.resolve("shared.save.lock"));
+        Files.delete(dir);
+    }
+
     public static void main(String[] args) throws Exception {
-        herd(); hopper(); furnace(); sorting(); mill(); wind();
+        recipes(); objectives(); reconnect(); herd(); hopper(); furnace(); sorting(); mill(); wind();
         System.out.println("Settlement checks passed");
     }
 }

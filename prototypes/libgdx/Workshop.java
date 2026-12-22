@@ -11,12 +11,22 @@ final class Workshop {
     static final int BATCH=300;
     final Map<TripWorld.Cell,Integer> jobs=new TreeMap<>(ORDER);
 
+    static final int BAR_GOAL=2, MILL_GOAL=3;
+    int bars,batches;
+    boolean complete() { return bars==BAR_GOAL && batches==MILL_GOAL; }
+    String tier() { return complete()?"Trade post":bars==BAR_GOAL?"Foundry":"Outpost"; }
+    String barGoal() { return "Hopper bars   "+bars+" / "+BAR_GOAL; }
+    String millGoal() { return "Mill batches   "+batches+" / "+MILL_GOAL; }
+    String nextGoal() { return bars<BAR_GOAL?barGoal():millGoal(); }
+
     void write(DataOutput out) throws IOException {
         out.writeInt(jobs.size());
         for (var job:jobs.entrySet()) {
             Runoff.put(out,job.getKey());
             out.writeShort(job.getValue());
         }
+        out.writeByte(bars);
+        out.writeByte(batches);
     }
 
     void read(DataInput in,TripWorld w,int format) throws IOException {
@@ -29,6 +39,9 @@ final class Workshop {
             if (w.tile(c)!=TripWorld.MILL || progress<1 || progress>BATCH || jobs.put(c,progress)!=null)
                 throw new IOException("Invalid mill job");
         }
+        bars=format>=7?in.readUnsignedByte():0;
+        batches=format>=7?in.readUnsignedByte():0;
+        if (bars>BAR_GOAL || batches>MILL_GOAL) throw new IOException("Invalid settlement progress");
     }
 
     void edit(TripWorld.Cell c,int kind) {
@@ -83,6 +96,7 @@ final class Workshop {
         if (slot<0) return;
         chest.put(slot,TripWorld.SAND*256+(chest.get(slot)&255)+2);
         jobs.remove(c);
+        if (batches<MILL_GOAL) batches++;
     }
 
     // Only the first page is exposed to automation. Never allocate more pages.
@@ -133,7 +147,7 @@ final class Workshop {
         return input;
     }
 
-    static void transfer(TripWorld w,TripWorld.Cell c) {
+    void transfer(TripWorld w,TripWorld.Cell c) {
         int machine=w.tile(c);
         var from=machine==TripWorld.HOPPER ? Pieces.above(c) : sideInput(w,c);
         if (from==null) return;
@@ -141,7 +155,10 @@ final class Workshop {
         var furnace=w.stage.land.furnaces.get(from);
         if (furnace!=null) {
             int result=furnace.slots[2]>>>8;
-            if (result!=0 && insert(w,to,result)) furnace.spend(2);
+            if (result!=0 && insert(w,to,result)) {
+                furnace.spend(2);
+                if ((result==TripWorld.CU_BAR || result==TripWorld.CO_BAR) && bars<BAR_GOAL) bars++;
+            }
             return;
         }
         if (!w.boxes.containsKey(from)) return;
