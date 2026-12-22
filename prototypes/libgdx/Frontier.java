@@ -60,13 +60,31 @@ final class Frontier {
                 for (int i=-2;i<=2;i++) for (int j=-2;j<=2;j++) {
                     boolean door=i==0 && j==-2;
                     if (!door && (Math.abs(i)==2 || Math.abs(j)==2)) {
-                        put(w,StageE.offset(home,i,0,j),wall);
-                        put(w,StageE.offset(home,i,1,j),i==0 || j==0?TripWorld.GLASS:wall);
+                        int frame=Math.abs(i)==2 && Math.abs(j)==2?TripWorld.WOOD:wall;
+                        put(w,StageE.offset(home,i,0,j),frame);
+                        put(w,StageE.offset(home,i,1,j),i==0 || j==0 || j==-2 && Math.abs(i)==1?TripWorld.GLASS:frame);
                     }
-                    put(w,StageE.offset(home,i,2,j),role==SMITH?TripWorld.TILE:TripWorld.WOOD);
+                    put(w,StageE.offset(home,i,-1,j),TripWorld.PLANKS);
+                    put(w,StageE.offset(home,i,2,j),TripWorld.WOOD);
                 }
+                // Stepped gables, deep eaves and a chimney distinguish the smith from the granary.
+                int roof=role==SMITH?TripWorld.TILE:TripWorld.CLAY;
+                for (int i=-3;i<=3;i++) for (int j=-3;j<=3;j++) {
+                    int rise=3-Math.abs(i);
+                    for (int k=0;k<rise;k++) if (Math.abs(j)==2)
+                        put(w,StageE.offset(home,i,2+k,j),TripWorld.PLANKS);
+                    put(w,StageE.offset(home,i,2+rise,j),roof);
+                }
+                for (int end:new int[]{-1,1}) {
+                    for (int k=0;k<2;k++) put(w,StageE.offset(home,2*end,k,-3),TripWorld.FENCE);
+                    put(w,StageE.offset(home,2*end,2,-3),TripWorld.WOOD);
+                }
+                if (role==SMITH) for (int k=0;k<=5;k++)
+                    put(w,StageE.offset(home,-1,k,1),TripWorld.MASONRY);
                 put(w,StageE.offset(home,1,0,1),role==SMITH?TripWorld.BENCH:TripWorld.PLANKS);
-                put(w,StageE.offset(home,0,2,-2),TripWorld.LAMP);
+                put(w,StageE.offset(home,0,3,-2),TripWorld.LAMP);
+                put(w,StageE.offset(home,0,2,-3),TripWorld.LAMP);
+                for (int i=-2;i<=2;i++) put(w,StageE.offset(home,i,-1,-4),TripWorld.MASONRY);
             }
             for (int i=3;i<=7;i++) for (int j=-5;j<=-4;j++)
                 w.meadow.patches.put(v.at(-i*v.side,0,j),new Meadow.Patch(TripWorld.GRAIN,0));
