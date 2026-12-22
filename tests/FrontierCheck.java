@@ -16,6 +16,19 @@ final class FrontierCheck {
         try (var input=FrontierCheck.class.getResourceAsStream("/m1-trip.json")) {
             var other=new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(input),7,TripWorld.CURRENT);
             check(!v.center.equals(f(other).villages.get(0).center),"Seed variation");
+            for (int seed:new int[]{0,1,-1,41027,41028,Integer.MIN_VALUE,Integer.MAX_VALUE}) {
+                var sample=new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(
+                    FrontierCheck.class.getResourceAsStream("/m1-trip.json")),seed,TripWorld.CURRENT);
+                for (var town:f(sample).villages) {
+                    int level=town.center.y();
+                    for (int z=0;z<=25;z++) {
+                        int y=sample.maxY;
+                        while (y>sample.minY && sample.tile(town.at(0,y-town.center.y(),-Integer.signum(town.center.z())*z))==0) y--;
+                        check(Math.abs(y-level)<=1,"Road slope on seed "+seed);
+                        level=y;
+                    }
+                }
+            }
         }
         int prev=v.center.y()+1;
         for (int j=0;j<=25;j++) {
