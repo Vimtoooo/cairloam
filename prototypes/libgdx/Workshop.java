@@ -6,15 +6,28 @@ final class Workshop {
         .thenComparingInt(TripWorld.Cell::x).thenComparingInt(TripWorld.Cell::z);
     final Set<TripWorld.Cell> machines=new TreeSet<>(ORDER);
 
-    static boolean machine(int kind) { return kind>=TripWorld.HOPPER && kind<=TripWorld.HARVEST_FILTER; }
+    static boolean machine(int kind) { return kind>=TripWorld.HOPPER && kind<=TripWorld.WIND_DRIVE; }
     void edit(TripWorld.Cell c,int kind) {
         if (machine(kind)) machines.add(c);
         else machines.remove(c);
     }
 
+    static boolean generating(TripWorld w,TripWorld.Cell c) {
+        if (w.tile(c)!=TripWorld.WIND_DRIVE) return false;
+        for (int y=c.y()+1;y<=w.maxY;y++)
+            if (w.tile(new TripWorld.Cell(c.x(),y,c.z()))!=0) return false;
+        return true;
+    }
+
+    static boolean powered(TripWorld w,TripWorld.Cell c) {
+        for (var d:Runoff.sides)
+            if (generating(w,StageE.offset(c,d[0],0,d[1]))) return true;
+        return false;
+    }
+
     void tick(TripWorld w) {
         if (w.meadow.ticks%60!=0) return;
-        for (var c:machines) transfer(w,c);
+        for (var c:machines) if (w.tile(c)!=TripWorld.WIND_DRIVE) transfer(w,c);
     }
 
     // Only the first page is exposed to automation. Never allocate more pages.
@@ -89,6 +102,7 @@ final class Workshop {
 
     static String prompt(TripWorld w,TripWorld.Cell c) {
         int k=w.tile(c);
+        if (k==TripWorld.WIND_DRIVE) return generating(w,c)?"Wind drive / Running":"Wind drive / Clear roof";
         if (k==TripWorld.HOPPER) return "Hopper / Above to below";
         return TripWorld.BLOCK_NAMES[k]+(sideInput(w,c)==null?" / Need one side cabinet":" / Side to below");
     }

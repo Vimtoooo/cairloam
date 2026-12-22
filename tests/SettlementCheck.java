@@ -101,8 +101,20 @@ final class SettlementCheck {
         check(w.chest(ore).totals[TripWorld.COBALT]==1 && w.chest(TOP).totals[TripWorld.COBALT]==0,"Sorted ore");
     }
 
+    static void wind() throws Exception {
+        var w=line(TripWorld.WIND_DRIVE);
+        var next=StageE.offset(TOP,1,0,0);
+        check(Workshop.powered(reopen(w),next),"Wind after restart");
+        w.setTile(Pieces.above(TOP),TripWorld.STONE);
+        check(!Workshop.powered(w,next),"Roof blocks wind");
+        w.setTile(Pieces.above(TOP),0);
+        check(Workshop.powered(w,next),"Roof removed");
+        w.mine(TOP);
+        check(!Workshop.powered(w,next),"Drive removed");
+    }
+
     public static void main(String[] args) throws Exception {
-        herd(); hopper(); furnace(); sorting();
+        herd(); hopper(); furnace(); sorting(); wind();
         System.out.println("Settlement checks passed");
     }
 }
