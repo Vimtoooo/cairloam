@@ -20,6 +20,11 @@ final class FrontierCheck {
                 var sample=new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(
                     FrontierCheck.class.getResourceAsStream("/m1-trip.json")),seed,TripWorld.CURRENT);
                 for (var town:f(sample).villages) {
+                    for (int role=0;role<2;role++) {
+                        var home=town.post(role,true);
+                        check(sample.tile(StageE.offset(home,0,5,0))==(role==0?TripWorld.CLAY:TripWorld.TILE)
+                            && StageE.clear(sample,home) && sample.tile(StageE.offset(home,0,0,-2))==0,"Distinct accessible houses");
+                    }
                     int level=town.center.y();
                     for (int z=0;z<=25;z++) {
                         int y=sample.maxY;
