@@ -55,4 +55,4 @@ F69-AC3. Toggle Player vs player on the host. With PvP disabled a hit does nothi
 
 ## F70 · Hotbar tools and offhand
 
-F70-AC3. In a camp or newer expedition, put a torch stack, food or a shield into the offhand through inventory. A valid placement spends one torch. A full hunger meter spends no food. A directional block costs one shield use. Tools carry remaining uses in indivisible slot tokens. ControlsCheck and FrontierCheck passed with protocol 27. Older pre-camp generators retain legacy equipment.
+F70-AC3. In a camp or newer expedition, put a torch stack, food or a shield into the offhand through inventory. A valid placement spends one torch. A full hunger meter spends no food. A directional block costs one shield use. Tools carry remaining uses in indivisible slot tokens. The first conversion of owned gear preserves a .before-tools backup. Legacy depleted tools get one last use so the player can repair them. Full packs send surplus gear to a recovery cache. ControlsCheck and FrontierCheck passed with protocol 27. Older pre-camp generators retain legacy equipment.

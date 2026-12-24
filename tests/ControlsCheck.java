@@ -53,6 +53,27 @@ final class ControlsCheck {
         System.out.println("Controls, combat and equipment passed");
     }
     static void tools() throws Exception {
+        var old=SettlementCheck.world();
+        old.pick=true; old.pickWear=64; old.chiselUses=2;
+        old.bag.add(TripWorld.SOIL,2000);
+        var dir=java.nio.file.Files.createTempDirectory("tools-migration");
+        var save=dir.resolve("world.save");
+        var backup=dir.resolve("world.save.before-tools");
+        try {
+            old.save(save,()->{});
+            byte[] before=java.nio.file.Files.readAllBytes(save);
+            old.enableTools();
+            old.save(save,()->{});
+            check(java.util.Arrays.equals(before,java.nio.file.Files.readAllBytes(backup)),"backup");
+            var loaded=SettlementCheck.world(); loaded.load(save); loaded.enableTools();
+            loaded.bag.take(TripWorld.SOIL,64,0);
+            loaded.stage.recover(loaded); loaded.stage.recover(loaded);
+            check(loaded.bag.count(FieldBag.PICK)==1 && loaded.bag.count(FieldBag.CHISEL)==2,"overflow migration");
+        } finally {
+            java.nio.file.Files.deleteIfExists(backup);
+            java.nio.file.Files.deleteIfExists(save);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
         var w=SettlementCheck.world();
         var b=w.bag;
         b.copyFrom(new FieldBag());
@@ -92,5 +113,17 @@ final class ControlsCheck {
         chest.move(b,0,true); b.move(2,false); w.selectSlot(2);
         w.stage.drop(w); w.stage.recover(w);
         check(b.count(FieldBag.PICK)==50,"grave lost condition");
+        w.equip(FieldBag.PICK);
+        w.dropHeld(false);
+        var receiver=SettlementCheck.world(); receiver.enableTools();
+        receiver.x=w.x; receiver.y=w.y; receiver.z=w.z;
+        receiver.meadow=w.meadow; receiver.meadow.ticks+=45;
+        receiver.meadow.combat.collect(receiver);
+        check(b.first(FieldBag.PICK)<0 && receiver.bag.count(FieldBag.PICK)==50,"player transfer");
+        receiver.equip(FieldBag.PICK); receiver.bag.add(TripWorld.SHALE,2);
+        var bench=new TripWorld.Cell(2,8,3);
+        receiver.setTile(bench,TripWorld.BENCH);
+        check(receiver.applyRecipe(bench,TripWorld.Recipe.SHARPEN) && receiver.pickRemaining()==64 &&
+            !receiver.applyRecipe(bench,TripWorld.Recipe.SHARPEN),"repair");
     }
 }

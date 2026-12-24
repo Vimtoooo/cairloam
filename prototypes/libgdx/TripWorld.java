@@ -1283,6 +1283,19 @@ final class TripWorld {
         selectSlot(hand);
     }
     boolean beltTools;
+    private boolean legacyEquipment;
+    void preserveEquipmentSave(Path path) throws IOException {
+        if (!beltTools || !legacyEquipment || Files.notExists(path) || Files.size(path)==0) return;
+        Path backup=path.resolveSibling(path.getFileName()+".before-tools");
+        if (Files.notExists(backup)) {
+            Path temp=Files.createTempFile(path.toAbsolutePath().getParent(),".equipment-",".tmp");
+            try {
+                Files.copy(path,temp,StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp,backup);
+            } finally { Files.deleteIfExists(temp); }
+        }
+        legacyEquipment=false;
+    }
     int offhand;
     final Map<Cell,List<Integer>> lostTools=new LinkedHashMap<>();
 
@@ -1294,11 +1307,12 @@ final class TripWorld {
     }
     void enableTools() {
         if (version<CAMP || beltTools) return;
+        legacyEquipment=pick || chiselUses>=0 || stage.uses[1]>=0 || stage.uses[2]>=0 || shield>0;
         beltTools=true;
-        if (pick) giveGear(stage.cobalt?FieldBag.COBALT:copperPick?FieldBag.COPPER:FieldBag.PICK,pickRemaining());
-        giveGear(FieldBag.CHISEL,chiselUses);
-        giveGear(FieldBag.AXE,stage.uses[1]);
-        giveGear(FieldBag.SPADE,stage.uses[2]);
+        if (pick) giveGear(stage.cobalt?FieldBag.COBALT:copperPick?FieldBag.COPPER:FieldBag.PICK,Math.max(1,pickRemaining()));
+        if (chiselUses>=0) giveGear(FieldBag.CHISEL,Math.max(1,chiselUses));
+        if (stage.uses[1]>=0) giveGear(FieldBag.AXE,Math.max(1,stage.uses[1]));
+        if (stage.uses[2]>=0) giveGear(FieldBag.SPADE,Math.max(1,stage.uses[2]));
         if (shield>0) offhand=FieldBag.SHIELD*256+shield;
         selectSlot(hand);
     }
@@ -1611,6 +1625,7 @@ final class TripWorld {
     }
 
     void save(Path path, Runnable beforeCommit) throws IOException {
+        preserveEquipmentSave(path);
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
             out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?23:20)); out.writeInt(seed); out.writeInt(version);
