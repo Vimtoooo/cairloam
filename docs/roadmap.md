@@ -54,6 +54,10 @@ Record first-time hunger observations on the existing route before comparing new
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
+## Controls backlog
+
+On 2026-12-22 the owner requested [F68–F71](specs/33-play-controls.md) for later implementation. Consolidate attack and use, introduce mob HP and persistent drops, make tools selectable hotbar items and migrate custom bindings safely. Planning only. The existing controls remain active.
+
 ## Stage H proposal
 
 On 2026-12-22 the owner suggested more generated structures and at least ten new creatures, split evenly between peaceful and hostile species. The owner approved all four groups on 2026-12-22. See the [checks](specs/32-frontier.md). H1 through H4 are implemented in four stacked draft PRs awaiting review.

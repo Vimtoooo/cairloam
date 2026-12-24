@@ -1,0 +1,46 @@
+# Everyday controls and combat
+
+**Planning only, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. This proposal leaves today's bindings and saves intact. The mappings, numbers and migration choices below are candidates for playtesting. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
+
+## F68 · Two actions and one hotbar
+
+The player should be able to finish a first expedition knowing movement, primary action, use, pack and the hotbar. Display the active binding and verb for the nearest visible target. Keep keyboard alternatives and existing remapping available.
+
+| Current action | Proposed default | Reason and exceptions |
+|---|---|---|
+| Mine and H hunt | Left click attacks a creature. Hold to mine a block. | One aim ray chooses the first eligible target. A swing that misses or hits an animal cannot also mine behind it. |
+| H trade, feed, shear, fish, use a sluice, load cargo | Right click uses the target with the selected item. | Show the offer or cost up front. Crouch plus use still unloads the yak. Invalid input preserves the stack. |
+| G eat, V guard | Hold right click with food or a shield selected. | An edible item takes priority in open air. A shield blocks within its guard window. A full player spends nothing. |
+| Place, open, bind bed, B restore | Right click on a block or repair point. | Interact before placing. Crouch to place against a container. Preview the repair cost and require a deliberate use. |
+| T cycle tools, U make pick | Equip from slots 1–9 or the wheel. Craft tools from recipes. | The selected item alone supplies its tool benefits. Keep U for ingredient uses inside inventory. |
+| F collect, Q drop | Nearby loose items enter available slots. Q drops one, Ctrl+Q a stack. | Keep intentional use for private graves and containers. Reject full-pack pickup without destroying anything. |
+| E pack, C craft | E opens inventory and basic crafting together. Use a bench for the larger grid. | Keep recipe search, pinned ingredients and drag operations. C can remain an optional shortcut. |
+| Movement and menus | WASD, Space, Shift, Ctrl, Escape, M and J stay available. | Keep sprint, crouch, jump, map and journal distinctly accessible. Keep F3 and F5 optional. Preserve map-only and inventory-only bindings in their contexts. |
+
+**F68-AC1.** Aim past a hare at stone, start an attack and move the crosshair onto the wall. Only one swing occurs. Release and press again to start mining. Changing slot, losing focus, opening a menu or moving out of reach cancels held progress. Closing a menu must wait for button release.
+
+**F68-AC2.** Aim at a grower with grain selected, then at a cabinet and then at empty air with food selected. Verify the prompt and effect agree for each. Delayed replies, a replaced target or an unaffordable offer cannot fall through to placement, consumption or a different target. Protect villagers and tame animals against accidental attacks by default.
+
+## F69 · Creature health, damage and drops
+
+Give each living actor a stable world identity, maximum and current HP, a brief hit cooldown and one death transition. Proposed starting values are 4 HP for a hare, 8 for a ram and 12 for a sentinel. Try 1 point per bare-handed hit, 3 for a spear, 4 for a sword and 3 per bow shot. Keep reach, ammunition, shield direction and sentinel vulnerability. The server validates target identity, range, line of sight, held stack, tick and action sequence. Give readable hit and remaining-health feedback without requiring sound or flashes.
+
+**F69-AC1.** Attack a wild hare with a spear. It flees at 1 HP. Reload while wounded and finish the hunt. One raw meat pickup appears at a reachable position near the death. Only the final blow triggers loot and the respawn timer. A kill may leave no food for species without a food drop. Keep nonlethal shearing and feeding available through use.
+
+**F69-AC2.** Two players deliver the final hit at once. Replay both intents, disconnect and restart in reverse order. Exactly one death and one drop exist. A full pack leaves the pickup in the world. A partial pickup decrements only the accepted quantity. Persist outstanding loot and prevent duplication across an interrupted save. Convert legacy dropped meat once. Protect loaded panniers and decide ownership before enabling any damage to pack animals.
+
+## F70 · Tools as individual items
+
+Craft, carry, store, transfer, drop and repair tools as nonstacking inventory items. Keep condition per instance. The hotbar is the first nine inventory slots. Display remaining durability on the selected item and in its tooltip. Empty hand uses hand speed and harvest eligibility. A separate shield slot is optional. Never auto-equip the strongest tool.
+
+**F70-AC1.** Carry two picks with different wear. Mine soil by hand and place blocks, then cancel a mining attempt. Neither pick changes. Select the worn pick and complete one eligible stone break. Only that pick loses one use. Reject stale or repeated breaks. The final use awards the valid drop once and leaves the slot empty or visibly broken according to the agreed repair rule.
+
+**F70-AC2.** Move the worn pick through hotbar, cabinet, another player's inventory and a recovery cache. Preserve condition through every save, disconnect and repair. A legacy save converts each owned tool exactly once, preserving remaining uses and previous selection where possible. A full inventory must preserve surplus tools in an accessible recovery store. Preserve a backup and reject unsupported downgrades before writing.
+
+## F71 · Migration and usability checks
+
+**F71-AC1.** Load a customized profile. Preserve unrelated mappings, distinguish identical keys used in different contexts, flag collisions and offer a reversible classic preset. Update hints, tutorials, recipe screens, controller equivalents where supported, and solo and shared input handling together. Test left-handed remapping and hold or toggle alternatives.
+
+**F71-AC2.** Run a fresh solo and two-seat trip using only movement, hotbar, primary, use and pack. Craft and equip a pick, mine, hunt, recover food, eat, trade and place a block. Repeat with audio muted, reduced motion and remapped actions. Record accidental attacks, unwanted wear and occasions requiring an unexplained shortcut.
+
+Suggested delivery order is shared target selection and prompts, creature HP and loot, per-item tools, then default mapping migration. Keep existing shortcuts available during the transition. Decide friendly fire, broken tools and offhand policy with the owner before enabling new defaults.
