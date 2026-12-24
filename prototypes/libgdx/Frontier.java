@@ -139,11 +139,18 @@ final class Frontier {
         if (pasture!=null) pasture.targets(w,out);
         if (encounters!=null) for (var m:encounters.mobs)
             out.add(new Target(m.id,m.kind,m.x(),m.y(),m.z(),m.label()));
+        if (w.version>=TripWorld.CAMP) {
+            if (Math.abs(w.x-w.grazerX())<16)
+                out.add(new Target(GRAZER,ENEMY,w.grazerX(),w.standingY(TripWorld.floor(w.grazerX()),2)-.3,
+                    TripWorld.GRAZER_Z,"Ridge grazer"));
+            for (var p:TripWorld.Patrol.values()) if (Math.abs(w.x-p.x(w))<16 && p.active(w))
+                out.add(new Target(PATROL+p.ordinal(),ENEMY,p.x(w),p.y(w)-.85,2.5,p.name));
+        }
         out.removeIf(a->w.meadow.combat.dead(Combat.key(a)));
         return out;
     }
 
-    static final int ENEMY=6;
+    static final int ENEMY=6, GRAZER=400, PATROL=401;
     static int enemyId(Wildlife.Actor mob) {
         return 10000+(mob.home.x()+512)*5120+(mob.home.z()+512)*5+mob.kind;
     }

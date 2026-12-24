@@ -382,7 +382,7 @@ public final class TripDesktop extends ApplicationAdapter {
         looseItems.draw(models,world,terrain);
         if (grazer != null && terrain.loaded.containsKey(terrain.column(TripWorld.floor(world.grazerX()), 2))) {
             grazer.position(world);
-            models.render(grazer.model);
+            if (!world.meadow.combat.dead(Frontier.GRAZER)) models.render(grazer.model);
         }
         audio.warning(world);
         meadowView.draw(models,world);

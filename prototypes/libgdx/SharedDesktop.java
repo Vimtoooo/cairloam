@@ -407,7 +407,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (peerPresent && disconnected==null) peer.draw(models,this,Gdx.graphics.getDeltaTime());
         else peer.hide();
         grazer.position(world);
-        models.render(grazer.model);
+        if (!world.meadow.combat.dead(Frontier.GRAZER)) models.render(grazer.model);
         audio.warning(world);
         meadowView.draw(models,world);
         drops.draw(models,world,terrain);

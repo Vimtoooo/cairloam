@@ -28,6 +28,22 @@ final class ControlsCheck {
         w.meadow.combat.collect(w);
         w.meadow.combat.collect(w);
         check(w.bag.count(TripWorld.RAW_MEAT)==1 && w.meadow.combat.loot.isEmpty(),"loot not unique");
+        var ridge=SettlementCheck.world();
+        ridge.x=ridge.grazerX()-2; ridge.z=TripWorld.GRAZER_Z;
+        ridge.y=ridge.standingY(TripWorld.floor(ridge.grazerX()),2);
+        ridge.bag.add(TripWorld.SWORD,1); ridge.equip(TripWorld.SWORD);
+        var grazer=PlayActions.aim(ridge,0,Math.atan2(-1.05,2));
+        check(grazer.id()==Frontier.GRAZER && grazer.attack(ridge),"grazer not targetable");
+        ridge.meadow.ticks+=12;
+        check(grazer.attack(ridge) && !grazer.attack(ridge) && ridge.meadow.combat.dead(Frontier.GRAZER),"grazer duplicate death");
+        ridge.timeOfDay=19*TripWorld.HOUR;
+        for (var patrol:TripWorld.Patrol.values()) {
+            ridge.x=patrol.x(ridge)-2; ridge.y=ridge.standingY(TripWorld.floor(patrol.x(ridge)),2);
+            var aimPatrol=PlayActions.aim(ridge,0,Math.atan2(patrol.y(ridge)-ridge.y-1.6,2));
+            check(aimPatrol.id()==Frontier.PATROL+patrol.ordinal() && aimPatrol.attack(ridge),"patrol aim");
+            ridge.meadow.ticks+=12;
+            check(aimPatrol.attack(ridge) && !patrol.active(ridge) && !patrol.touches(ridge),"defeated patrol");
+        }
         var other=SettlementCheck.world();
         w.x=0; w.z=0; other.x=2; other.z=0; w.y=other.y=24;
         check(!Combat.duel(w,other,0,0),"PvP default");
