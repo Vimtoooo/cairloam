@@ -83,8 +83,9 @@ final class Combat {
         var cell=new TripWorld.Cell(TripWorld.floor(x),TripWorld.floor(y),TripWorld.floor(z));
         loot.computeIfAbsent(cell,c->new int[TripWorld.BLOCK_NAMES.length])[item]+=count;
     }
+    long waitUntil;
     void collect(TripWorld w) {
-        if (w==null || loot.isEmpty()) return;
+        if (w==null || w.meadow.ticks<waitUntil || loot.isEmpty()) return;
         loot.entrySet().removeIf(e->{
             var c=e.getKey();
             if (Math.abs(w.y-c.y())>1 || Math.hypot(w.x-c.x()-.5,w.z-c.z()-.5)>1.25) return false;

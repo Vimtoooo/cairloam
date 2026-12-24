@@ -1,5 +1,8 @@
 # Current state
 
+**F70 · Hotbar tools and offhand** in review. See [implementation and checks](specs/33-play-controls.md). Next, F71.
+
+
 **F69 · Health and shared combat** in review. See [implementation and checks](specs/33-play-controls.md). Next, F70.
 
 

@@ -33,6 +33,48 @@ final class ControlsCheck {
         check(!Combat.duel(w,other,0,0),"PvP default");
         w.stage.land.rules=w.rules().cycle(6);
         check(!Combat.duel(w,other,Math.PI,0) && Combat.duel(w,other,0,0) && !Combat.duel(w,other,0,0),"PvP validation");
-        System.out.println("Controls and combat passed");
+        tools();
+        System.out.println("Controls, combat and equipment passed");
+    }
+    static void tools() throws Exception {
+        var w=SettlementCheck.world();
+        var b=w.bag;
+        b.copyFrom(new FieldBag());
+        w.pick=true; w.pickWear=62; w.hand=4; w.enableTools(); w.enableTools();
+        check(!w.pick && b.token(0)==FieldBag.PICK*256+2,"migration and empty hand");
+        b.add(FieldBag.PICK,50);
+        b.move(1,true);
+        check(b.amount==50 && b.kind[1]==0,"right click split tool");
+        b.move(2,true);
+        w.selectSlot(0);
+        var stone=new TripWorld.Cell(3,3,3);
+        w.setTile(stone,TripWorld.STONE);
+        w.act(1,"mine",stone);
+        w.act(1,"mine",stone);
+        check(b.quantity[0]==1 && b.quantity[2]==50,"wear or duplicate");
+        b.add(TripWorld.TORCH,2);
+        b.move(b.first(TripWorld.TORCH),false); w.offhandClick();
+        check(w.useOffhand(0,stone) && (w.offhand&255)==1 && b.quantity[0]==1,"offhand torch");
+        w=SettlementCheck.reopen(w);
+        b=w.bag;
+        check(w.pickRemaining()==1 && w.offhand==TripWorld.TORCH*256+1,"equipment reload");
+        w.setTile(stone,TripWorld.STONE);
+        w.mine(stone);
+        check(!w.pick && b.kind[0]==0 && b.count(TripWorld.STONE)==2,"final use");
+        w.offhandClick(); b.recover();
+        b.add(FieldBag.SHIELD,8); b.move(b.first(FieldBag.SHIELD),false); w.offhandClick();
+        check(w.useOffhand(0,null) && w.deflect("test",w.x+1,w.z) && (w.offhand&255)==7,"shield");
+        w.offhandClick(); b.recover();
+        b.add(TripWorld.ROAST,1); b.move(b.first(TripWorld.ROAST),false); w.offhandClick();
+        w.food=TripWorld.FULL;
+        check(!w.useOffhand(0,null) && w.offhand!=0,"full hunger spent food");
+        w.food-=3;
+        check(w.useOffhand(0,null) && w.food==TripWorld.FULL && w.offhand==0,"offhand food");
+        var chest=new TripWorld.Chest(new int[TripWorld.BLOCK_NAMES.length]);
+        chest.store(b,2);
+        check(chest.get(0)==FieldBag.PICK*256+50,"cabinet split tool");
+        chest.move(b,0,true); b.move(2,false); w.selectSlot(2);
+        w.stage.drop(w); w.stage.recover(w);
+        check(b.count(FieldBag.PICK)==50,"grave lost condition");
     }
 }

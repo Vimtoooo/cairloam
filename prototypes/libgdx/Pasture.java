@@ -89,6 +89,7 @@ final class Pasture {
     }
     boolean pack(TripWorld w) {
         int held=w.bag.kind[w.hand];
+        if (FieldBag.gear(held) && cargo==0) return false;
         if (!fitted) {
             if (held!=TripWorld.PANNIERS) { w.stage.notice="Hold panniers"; return false; }
             w.bag.take(held,1,w.hand); fitted=true; w.stage.notice="Panniers fitted";

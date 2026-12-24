@@ -148,7 +148,7 @@ final class SharedSave implements AutoCloseable {
             if (withRules) {
                 world.stage.land.read(in,world);
                 for (var seat:players) { seat.stage.land=world.stage.land; seat.stage.read(in,seat); }
-                if (guard) for (var seat:players) seat.readGuard(in);
+                if (guard) for (var seat:players) { seat.readGuard(in); if (seat.beltTools) seat.selectSlot(seat.hand); }
                 if (restored) world.stage.readRestored(in,world);
             }
             if (in.read() != -1) throw new IOException("Trailing shared session data");
