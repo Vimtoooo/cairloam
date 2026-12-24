@@ -278,7 +278,11 @@ public final class TripDesktop extends ApplicationAdapter {
         else if (captured) {
             if (prefs.keys.tap(Bind.HUNT)) {
                 var target=world.meadow.target(world,yaw,pitch);
-                if (target!=null) {
+                var actor=world.meadow.frontier.aim(world,yaw,pitch);
+                if (actor!=null) {
+                    world.meadow.frontier.use(world,actor);
+                    message=world.stage.notice;
+                } else if (target!=null) {
                     boolean feeding=target.feeding(world);
                     boolean success=target.interact(world);
                     message=feeding || target.tame ? world.stage.notice :

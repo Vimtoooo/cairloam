@@ -156,7 +156,8 @@ class SharedDesktop extends ApplicationAdapter {
             int id=world.meadow.targetId(world,yaw,pitch);
             boolean feed=id>=0 && world.version>=TripWorld.SETTLEMENT && world.bag.kind[hand]==TripWorld.GRAIN
                 && world.meadow.hares[id].alive();
-            out.writeByte(feed ? id+64 : id);
+            var actor=world.meadow.frontier.aim(world,yaw,pitch);
+            out.writeInt(actor!=null?actor.id():feed?id+64:id);
         }
         else if (box) {
             var cell = pack.container;

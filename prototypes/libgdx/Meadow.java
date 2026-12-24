@@ -10,6 +10,7 @@ final class Meadow {
     private int wetCount=-1;
 
     void invalidateIrrigation() { waterAccess.clear(); wetCount=-1; }
+    final Frontier frontier=new Frontier();
     boolean settlement;
     ReedHare[] hares=new ReedHare[ReedHare.COUNT];
 
@@ -39,6 +40,8 @@ final class Meadow {
 
     String prompt(TripWorld w,double yaw,double pitch) { return prompt(w,yaw,pitch,"H"); }
     String prompt(TripWorld w,double yaw,double pitch,String hunt) {
+        var a=frontier.aim(w,yaw,pitch);
+        if (a!=null) return hunt+"  "+a.label();
         var h=target(w,yaw,pitch);
         if (h==null) {
             if (w.version<TripWorld.GARDENS) return "";
@@ -103,6 +106,7 @@ final class Meadow {
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
         ticks++;
+        if (world.version>=TripWorld.VILLAGES) frontier.tick(world,first,second);
         if (wetCount!=world.runoff.wet.size()) {
             waterAccess.clear();
             wetCount=world.runoff.wet.size();
@@ -249,7 +253,7 @@ final class Meadow {
     final Workshop workshop=new Workshop();
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3);
+        out.writeByte(frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:8);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -266,11 +270,12 @@ final class Meadow {
             }
         }
         if (settlement) workshop.write(out);
+        frontier.write(out);
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format<1 || format>7 || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>8 || (format==8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
@@ -301,5 +306,6 @@ final class Meadow {
             }
         }
         if (settlement) workshop.read(in,w,format);
+        frontier.read(in,w);
     }
 }

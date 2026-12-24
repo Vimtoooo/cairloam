@@ -1,0 +1,3 @@
+# 0016 Frontier state
+
+Proposed 2026-12-22 for [Stage H](../specs/32-frontier.md). Rebuild layouts from versioned seeds before applying edits. Retrofitting old worlds risks replacing builds. Store shared outcomes alongside the meadow in solo saves, host checkpoints and desktop snapshots. Keep discoveries on the observing seat. Resolve the aimed interaction again on the host and check its identity against the request. Never infer a delivery from inventory totals. Use bounded populations and payloads. Revisit if snapshot traffic or frame time grows too high, or residents need paths around player construction.

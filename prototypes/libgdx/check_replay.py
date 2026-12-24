@@ -40,7 +40,7 @@ def main():
         temp = Path(directory)
         (temp / "workbench-recipes.json").write_bytes((HERE / "content/workbench-recipes.json").read_bytes())
         subprocess.run([javac, "--release", "21", "-cp", jar, "-d", temp,
-                        HERE / "Wildlife.java", HERE / "WorldRules.java", HERE / "StageE.java", HERE / "FieldBag.java", HERE / "WildTerrain.java", HERE / "Survey.java", HERE / "Pieces.java", HERE / "Storm.java", HERE / "Runoff.java", HERE / "Workshop.java", HERE / "Meadow.java", HERE / "ReedHare.java", HERE / "TripWorld.java", HERE / "TripReplay.java",
+                        HERE / "Wildlife.java", HERE / "WorldRules.java", HERE / "StageE.java", HERE / "FieldBag.java", HERE / "WildTerrain.java", HERE / "Survey.java", HERE / "Pieces.java", HERE / "Storm.java", HERE / "Runoff.java", HERE / "Frontier.java", HERE / "Workshop.java", HERE / "Meadow.java", HERE / "ReedHare.java", HERE / "TripWorld.java", HERE / "TripReplay.java",
                         ROOT / "tests/StrataCheck.java", ROOT / "tests/LandscapeCheck.java", ROOT / "tests/ExplorationCheck.java", ROOT / "tests/CraftingCheck.java",
                         ROOT / "tests/SurvivalCheck.java", ROOT / "tests/BlockInteractionCheck.java",
                         ROOT / "tests/PlayerMovementCheck.java", ROOT / "tests/StorageCheck.java",
