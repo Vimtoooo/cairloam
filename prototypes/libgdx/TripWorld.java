@@ -42,7 +42,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -70,7 +70,7 @@ final class TripWorld {
             if (after==token) runs.remove(i+1);
         }
         void collect(FieldBag bag) {
-            if (bag.amount==0 || bag.source!=FieldBag.SIZE) return;
+            if (FieldBag.gear(bag.held) || bag.amount==0 || bag.source!=FieldBag.SIZE) return;
             // Walk compressed runs by quantity, visiting at most 31 matching slots.
             for (int n=1;n<=FieldBag.LIMIT && bag.amount<FieldBag.LIMIT;n++) {
                 int token=bag.held*256+n;
@@ -100,6 +100,13 @@ final class TripWorld {
         void store(FieldBag bag,int slot) {
             int k=bag.kind[slot];
             if (k==0 || bag.amount!=0) return;
+            if (FieldBag.gear(k)) {
+                long at=0;
+                while (get(at)!=0) at=runs.higherKey(at);
+                put(at,bag.token(slot));
+                bag.kind[slot]=bag.quantity[slot]=0;
+                return;
+            }
             int left=Math.min(bag.quantity[slot],Integer.MAX_VALUE-totals[k]);
             // Consume adjacent partial stacks in a run before looking for an empty slot.
             for (int pass=0;pass<2 && left>0;pass++) {
@@ -137,7 +144,7 @@ final class TripWorld {
                 if ((j==0 ? at!=0 : at<=last) || at>27L*Integer.MAX_VALUE-27) throw new IOException("Invalid chest slot");
                 sum[token>>>8]+=(at-last)*(token&255);
                 token=in.readUnsignedShort();
-                if ((token>>>8)>=sum.length || (token&255)>32 || ((token>>>8)==0)!=((token&255)==0))
+                if ((token>>>8)>=sum.length || (token&255)>FieldBag.limit(token>>>8) || ((token>>>8)==0)!=((token&255)==0))
                     throw new IOException("Invalid chest stack");
                 runs.put(at,token); last=at;
             }
@@ -782,15 +789,42 @@ final class TripWorld {
         }
         guardTicks=0;
         shield--;
+        if (beltTools) offhand=shield==0?0:FieldBag.SHIELD*256+shield;
         recordHit(source,(float)angle,true);
         stage.notice=shield==0?"Shield broken":"Rush deflected";
         return true;
     }
     void writeGuard(DataOutput out) throws IOException {
-        out.writeByte(shield); out.writeByte(guardTicks); out.writeByte(cooldown); out.writeDouble(guardYaw);
+        out.writeByte(shield | (beltTools?128:0));
+        if (beltTools) {
+            out.writeShort(offhand);
+            out.writeInt(lostTools.size());
+            for (var e:lostTools.entrySet()) {
+                Runoff.put(out,e.getKey()); out.writeInt(e.getValue().size());
+                for (int t:e.getValue()) out.writeShort(t);
+            }
+        }
+        out.writeByte(guardTicks); out.writeByte(cooldown); out.writeDouble(guardYaw);
     }
     void readGuard(DataInput in) throws IOException {
-        shield=in.readUnsignedByte(); guardTicks=in.readUnsignedByte(); cooldown=in.readUnsignedByte(); guardYaw=in.readDouble();
+        shield=in.readUnsignedByte(); beltTools=(shield&128)!=0; shield&=127;
+        lostTools.clear(); offhand=0;
+        if (beltTools) {
+            offhand=in.readUnsignedShort();
+            int k=offhand>>>8,n=offhand&255;
+            if ((k==0)!=(n==0) || n>FieldBag.limit(k) || k!=0 && k!=FieldBag.SHIELD && k!=TORCH && nutrition(k)==0 ||
+                shield!=(k==FieldBag.SHIELD?n:0)) throw new IOException("Invalid offhand");
+            for (int i=StageE.size(in);i>0;i--) {
+                var c=Runoff.get(in,this);
+                var tools=lostTools.computeIfAbsent(c,key->new ArrayList<>());
+                for (int j=StageE.size(in);j>0;j--) {
+                    int token=in.readUnsignedShort();
+                    if (!FieldBag.gear(token>>>8) && (token>>>8)!=TORCH && nutrition(token>>>8)==0 || (token&255)==0 || (token&255)>FieldBag.limit(token>>>8)) throw new IOException("Invalid tool");
+                    tools.add(token);
+                }
+            }
+        }
+        guardTicks=in.readUnsignedByte(); cooldown=in.readUnsignedByte(); guardYaw=in.readDouble();
         if (shield>8 || guardTicks>18 || cooldown>72 || !Double.isFinite(guardYaw) ||
                 guardTicks>0 && (shield==0 || cooldown!=guardTicks+54)) throw new IOException("Invalid shield");
     }
@@ -1083,7 +1117,7 @@ final class TripWorld {
             if (this==SHIELD && w.shield>0) return "Shield equipped";
             if (armor.contains(this) && w.stage.armor[armor.indexOf(this)]>=0) return "Already owned";
             if (this==DEEP && (!w.copperPick || w.stage.cobalt)) return "Needs copper pick";
-            if (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0) return "Already equipped";
+            if (!w.beltTools && (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0)) return "Already equipped";
             if (this==MEND && w.stage.repairPart()<0 && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
             if (output>=BED && w.version<CAMP) return "New expeditions only";
@@ -1093,10 +1127,10 @@ final class TripWorld {
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
             if (this==UPGRADE && w.copperPick) return "Already upgraded";
             if (this==LIGHT && w.version<2) return "Expeditions only";
-            if (this==PICK && (w.version<2 || w.pick)) return "Pick unavailable";
+            if (this==PICK && (w.version<2 || !w.beltTools && w.pick)) return "Pick unavailable";
             if (this==SHARPEN && !w.pick) return "Craft a pick first";
             if (this==SHARPEN && w.pickWear==0) return "Already sharp";
-            if (this==CHISEL && w.chiselUses>=0) return "Already crafted";
+            if (!w.beltTools && this==CHISEL && w.chiselUses>=0) return "Already crafted";
             if (this==REPAIR && w.chiselUses<0) return "Craft the chisel first";
             if (this==REPAIR && w.chiselUses==CHISEL_USES) return "Already at full condition";
             if (staged) {
@@ -1202,6 +1236,19 @@ final class TripWorld {
     }
 
     private void finishRecipe(Recipe recipe) {
+        if (beltTools) {
+            int k=recipe==Recipe.PICK?FieldBag.PICK:recipe==Recipe.AXE?FieldBag.AXE:
+                recipe==Recipe.SPADE?FieldBag.SPADE:recipe==Recipe.CHISEL?FieldBag.CHISEL:
+                recipe==Recipe.SHIELD?FieldBag.SHIELD:0;
+            if (k!=0) { giveGear(k,FieldBag.limit(k)); selectSlot(hand); return; }
+            if (recipe==Recipe.DEEP || recipe==Recipe.UPGRADE || recipe==Recipe.SHARPEN ||
+                recipe==Recipe.REPAIR || recipe==Recipe.MEND && stage.repairPart()<0) {
+                if (recipe==Recipe.DEEP) bag.kind[hand]=FieldBag.COBALT;
+                if (recipe==Recipe.UPGRADE) bag.kind[hand]=FieldBag.COPPER;
+                bag.quantity[hand]=FieldBag.limit(bag.kind[hand]);
+                selectSlot(hand); return;
+            }
+        }
         if (recipe==Recipe.SHIELD) shield=8;
         if (Recipe.armor.contains(recipe)) {
             int i=Recipe.armor.indexOf(recipe);
@@ -1220,7 +1267,97 @@ final class TripWorld {
         if (recipe==Recipe.CHISEL || recipe==Recipe.REPAIR) { chiselUses=CHISEL_USES; chiselEquipped=true; }
     }
 
-    void selectSlot(int slot) { hand=slot; selected=bag.kind[slot]; }
+    void dropHeld(boolean all) {
+        int k=bag.kind[hand];
+        if (k==0) return;
+        int count=all || FieldBag.gear(k)?bag.quantity[hand]:1;
+        var c=new Cell(floor(x),floor(y),floor(z));
+        if (!inside(c) || tile(c)!=0) return;
+        var combat=meadow.combat;
+        if (FieldBag.gear(k) && combat.loot.containsKey(c) && combat.loot.get(c)[k]!=0) {
+            stage.notice="Move to drop another tool"; return;
+        }
+        combat.drop(x,y,z,k,count);
+        combat.waitUntil=meadow.ticks+45;
+        bag.take(k,count,hand);
+        selectSlot(hand);
+    }
+    boolean beltTools;
+    private boolean legacyEquipment;
+    void preserveEquipmentSave(Path path) throws IOException {
+        if (!beltTools || !legacyEquipment || Files.notExists(path) || Files.size(path)==0) return;
+        Path backup=path.resolveSibling(path.getFileName()+".before-tools");
+        if (Files.notExists(backup)) {
+            Path temp=Files.createTempFile(path.toAbsolutePath().getParent(),".equipment-",".tmp");
+            try {
+                Files.copy(path,temp,StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp,backup);
+            } finally { Files.deleteIfExists(temp); }
+        }
+        legacyEquipment=false;
+    }
+    int offhand;
+    final Map<Cell,List<Integer>> lostTools=new LinkedHashMap<>();
+
+    void giveGear(int k,int uses) {
+        if (uses<=0 || bag.add(k,uses)>0) return;
+        var feet=new Cell(floor(x),floor(y),floor(z));
+        lostTools.computeIfAbsent(feet,c->new ArrayList<>()).add(k*256+uses);
+        stage.graves.computeIfAbsent(feet,c->new int[BLOCK_NAMES.length]);
+    }
+    void enableTools() {
+        if (version<CAMP || beltTools) return;
+        legacyEquipment=pick || chiselUses>=0 || stage.uses[1]>=0 || stage.uses[2]>=0 || shield>0;
+        beltTools=true;
+        if (pick) giveGear(stage.cobalt?FieldBag.COBALT:copperPick?FieldBag.COPPER:FieldBag.PICK,Math.max(1,pickRemaining()));
+        if (chiselUses>=0) giveGear(FieldBag.CHISEL,Math.max(1,chiselUses));
+        if (stage.uses[1]>=0) giveGear(FieldBag.AXE,Math.max(1,stage.uses[1]));
+        if (stage.uses[2]>=0) giveGear(FieldBag.SPADE,Math.max(1,stage.uses[2]));
+        if (shield>0) offhand=FieldBag.SHIELD*256+shield;
+        selectSlot(hand);
+    }
+    void selectSlot(int slot) {
+        hand=slot; selected=bag.kind[slot];
+        if (!beltTools) return;
+        stage.cobalt=selected==FieldBag.COBALT;
+        copperPick=stage.cobalt || selected==FieldBag.COPPER;
+        pick=copperPick || selected==FieldBag.PICK;
+        pickWear=pick?pickCapacity()-bag.quantity[slot]:0;
+        chiselEquipped=selected==FieldBag.CHISEL;
+        chiselUses=chiselEquipped?bag.quantity[slot]:-1;
+        stage.tool=selected==FieldBag.AXE?1:selected==FieldBag.SPADE?2:0;
+        stage.uses[1]=stage.tool==1?bag.quantity[slot]:-1;
+        stage.uses[2]=stage.tool==2?bag.quantity[slot]:-1;
+    }
+    void offhandClick() {
+        int k=bag.held;
+        if (!beltTools || k!=0 && k!=FieldBag.SHIELD && k!=TORCH && nutrition(k)==0) return;
+        if (k!=0 && offhand!=0 && !FieldBag.gear(k) && !FieldBag.gear(offhand>>>8) && k!=(offhand>>>8)) {
+            int previous=offhand;
+            offhand=bag.pointer(); bag.held=previous>>>8; bag.amount=previous&255; bag.source=-1;
+        } else offhand=bag.exchange(-1,offhand,false);
+        guardTicks=0;
+        shield=(offhand>>>8)==FieldBag.SHIELD?offhand&255:0;
+    }
+    boolean useOffhand(double yaw,Cell cell) {
+        int k=offhand>>>8;
+        if (k==FieldBag.SHIELD) {
+            if (guardTicks>0) { guardTicks=18; cooldown=72; guardYaw=yaw; }
+            else raiseGuard(yaw);
+            return guardTicks>0;
+        }
+        if (k==TORCH && cell==null || nutrition(k)>0 && food==FULL || offhand==0) return false;
+        int old=bag.token(hand);
+        bag.kind[hand]=k; bag.quantity[hand]=offhand&255;
+        try {
+            boolean ok=k==TORCH?place(cell,TORCH):nutrition(k)>0 && eat();
+            offhand=bag.token(hand);
+            return ok;
+        } finally {
+            bag.kind[hand]=old>>>8; bag.quantity[hand]=old&255;
+            selectSlot(hand);
+        }
+    }
 
     void equip(int kind) {
         int i=bag.first(kind);
@@ -1329,7 +1466,7 @@ final class TripWorld {
                 stage.notice="Remove the shelf first"; return;
             }
         }
-        if (tile(cell)==CABINET && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
+        if ((tile(cell)==CABINET || tile(cell)==BOX && beltTools && java.util.stream.IntStream.range(FieldBag.PICK,FieldBag.SHIELD+1).anyMatch(k->boxes.get(cell)[k]>0)) && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
             stage.notice="Empty the cabinet first"; return;
         }
         int kind = tile(cell);
@@ -1356,6 +1493,11 @@ final class TripWorld {
         if (kind==VEINSTONE) chiselUses--;
         if (stage.specialized(kind)) stage.uses[stage.tool]--;
         if (needsPick(kind) && !dull()) pickWear++;
+        if (beltTools && (kind==VEINSTONE || needsPick(kind) ||
+                stage.tool==1 && kind==WOOD || stage.tool==2 && (kind==SOIL || kind==SAND))) {
+            if (--bag.quantity[hand]==0) { bag.kind[hand]=0; stage.notice="Tool broke"; }
+            selectSlot(hand);
+        }
         setTile(cell, 0);
         stage.land.furnaces.remove(cell);
         stage.land.labels.remove(cell);
@@ -1371,9 +1513,11 @@ final class TripWorld {
             case "mine" -> mine(cell);
             case "craftBench" -> applyRecipe(null,Recipe.TABLE);
             case "switchTool" -> {
+                if (beltTools) return;
                 stage.cycle(this);
             }
             case "drop", "dropStack" -> {
+                if (beltTools) { dropHeld(action.equals("dropStack")); return; }
                 Cell feet = new Cell(floor(x),floor(y),floor(z));
                 if (!inside(feet) || tile(feet) != 0 || bag.count(selected) == 0) return;
                 int[] items = new int[BLOCK_NAMES.length];
@@ -1442,7 +1586,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int materialLimit() { return version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();
@@ -1481,6 +1625,7 @@ final class TripWorld {
     }
 
     void save(Path path, Runnable beforeCommit) throws IOException {
+        preserveEquipmentSave(path);
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
             out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?23:20)); out.writeInt(seed); out.writeInt(version);
@@ -1643,6 +1788,7 @@ final class TripWorld {
             if (restored) stage.readRestored(in,this); else stage.land.restored.clear();
             loaded.closeGrid();
             bag.copyFrom(loaded);
+            if (beltTools) selectSlot(hand);
             if (in.read() != -1) throw new IOException("Unexpected trailing data");
             recoverBedPosition();
             crouched = blocked(x, y, z, 1.8);

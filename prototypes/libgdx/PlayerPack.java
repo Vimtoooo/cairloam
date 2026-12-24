@@ -16,7 +16,7 @@ final class PlayerPack {
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff, 0xbf8664ff, 0x526075ff, 0x4bb8acff, 0x80af39ff, 0xb26654ff, 0x4cbb34ff, 0xdf5c41ff, 0xf1bd57ff, 0xcb9353ff, 0x976037ff, 0xa96f42ff, 0x86523dff,0xe7ae59ff,0xd5ad72ff,0x58c7eaff, 0xd6c178ff, 0x8bb94cff, 0xf4a740ff, 0xce754cff, 0x698fecff, 0x93d464ff, 0x81c5cdff, 0xa5a4baff, 0xe89a5cff, 0xa48251ff, 0x78b3ffff, 0xe3c076ff, 0xb6dbdfff, 0xf5eed1ff, 0xb47e45ff, 0xf57089ff, 0xf7bf31ff, 0x87cfffff, 0xffd581ff, 0x29968aff};
     final Texture pixel;
     private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6),ItemArt.texture(-7),ItemArt.texture(-8),ItemArt.texture(-9),ItemArt.texture(-10)};
-    private final Texture[] icons = new Texture[MATERIAL.length];
+    private final Texture[] icons = new Texture[TripWorld.BLOCK_NAMES.length];
     private final Matrix4 projection = new Matrix4();
     private final Color tint = new Color();
     private float width, height, scale;
@@ -273,11 +273,13 @@ final class PlayerPack {
             return true;
         }
         public boolean scrolled(float x,float y) {
+            if (!open && y!=0) { wheel+=(int)Math.signum(y); return true; }
             if (!open || listOpen || y==0) return false;
             scroll=Math.max(0,scroll+(int)Math.signum(y));
             return true;
         }
     };
+    int wheel;
     private String feedback="";
     private float left() { return (width-W)/2; }
     private float bottom() { return (height-H)/2; }
@@ -476,6 +478,10 @@ final class PlayerPack {
     void click(TripWorld w,int screenX,int screenY,boolean right) {
         if (!open) return;
         float x=screenX/scale-left(), y=height-screenY/scale-bottom();
+        if (w.beltTools && container==null && !browsing(w) && !listOpen && inside(x,y,274,298,36,36)) {
+            send(w,new SharedMining.Move(-3,w.offhand,w.bag.pointer(),false,SharedMining.OFFHAND));
+            return;
+        }
         if (listOpen) { if (!right) shoppingClick(x,y); return; }
         if (gesture!=null) return;
         if (w.version>=TripWorld.CAMP && !storage(w) && !browsing(w)) {
@@ -617,7 +623,10 @@ final class PlayerPack {
         box(b,x+2,y+2,32,32,INK);
         if (kind==0) return;
         icon(b,kind,x+4,y+5,26);
-        if (quantity>0) text(b,f,Integer.toString(quantity),x+(quantity>9 ? 16 : 24),y+15,CREAM);
+        if (FieldBag.gear(kind)) {
+            box(b,x+3,y+2,30,3,INK);
+            box(b,x+3,y+2,30f*quantity/FieldBag.limit(kind),3,GOLD);
+        } else if (quantity>0) text(b,f,Integer.toString(quantity),x+(quantity>9 ? 16 : 24),y+15,CREAM);
     }
 
     private void supplies(SpriteBatch b,BitmapFont f,TripWorld.Recipe recipe,FieldBag bag,
@@ -883,6 +892,7 @@ final class PlayerPack {
             float x=(width-FieldBag.QUICK*STEP)/2;
             for (int i=0;i<FieldBag.QUICK;i++)
                 slot(b,f,x+i*STEP,10,w.bag.kind[i],w.bag.quantity[i],i==w.hand);
+            if (w.beltTools) slot(b,f,x-44,10,w.offhand>>>8,w.offhand&255,false);
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
             float size=(float)prefs.value(PlayerSettings.Option.ICON_SIZE)/100;
             float labelY=90+(size-1)*20;
@@ -946,6 +956,10 @@ final class PlayerPack {
             box(b,x,y,W,H,PANEL);
             box(b,x,y+H-5,W,5,bench(w) ? 0xba885aff : GOLD);
             text(b,f,fire(w) ? "Campfire" : bench(w) ? (shared ? "Shared workbench" : "Ridge workbench") : furnace(w)!=null ? "Furnace" : storage(w) ? (w.tile(container)==TripWorld.CABINET ? (naming?query+"|":w.stage.land.labels.getOrDefault(container,"Cabinet")+"  ["+prefs.keys.name(Bind.RENAME)+"]") : "Storage box") : "Field pack",x+18,y+327,CREAM);
+            if (w.beltTools && container==null && !browsing(w)) {
+                text(b,f,"Offhand",x+205,y+323,GOLD);
+                slot(b,f,x+274,y+298,w.offhand>>>8,w.offhand&255,false);
+            }
             if (naming) {
                 int limit=StageE.CABINET_NAME_LIMIT;
                 text(b,f,query.length()+"/"+limit,x+516,y+327,query.length()==limit?GOLD:MUTED);
@@ -964,7 +978,9 @@ final class PlayerPack {
             String equipment=w.equipmentDetail();
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);
-                target(x+sx(i),y+row,w.bag.kind[i]);
+                if (FieldBag.gear(w.bag.kind[i])) targets.add(new Target(x+sx(i),y+row,36,36,
+                    TripWorld.BLOCK_NAMES[w.bag.kind[i]]+"  "+w.bag.quantity[i]+"/"+FieldBag.limit(w.bag.kind[i])));
+                else target(x+sx(i),y+row,w.bag.kind[i]);
                 int token=previewToken(i,w.bag.token(i));
                 slot(b,f,x+sx(i),y+row,token>>>8,token&255,i==w.hand || token!=w.bag.token(i));
                 if (w.bag.locked(i)) {

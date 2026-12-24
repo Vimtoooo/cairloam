@@ -62,6 +62,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
+        if (FieldBag.gear(kind)) return true;
         if (kind>=TripWorld.SPEAR && kind<=TripWorld.FISH) return true;
         if (kind>=TripWorld.SQUASH_SEED && kind<=TripWorld.SQUASH_MEAL) return true;
         if (kind==TripWorld.STAR || kind==TripWorld.ROPE || kind==TripWorld.COMPASS || kind==TripWorld.CU_BAR || kind==TripWorld.CO_BAR || kind>=TripWorld.BEAN_SEED && kind<=TripWorld.POT) return true;
@@ -78,6 +79,7 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
+        if (FieldBag.gear(kind)) kind=kind==FieldBag.SHIELD?-10:FieldBag.PICK-1-kind;
         if (kind<0) return toolPixel(kind,x,y);
         int dx=Math.abs(2*x-15), dy=Math.abs(2*y-15);
         if (kind==TripWorld.STAR) {

@@ -96,6 +96,10 @@ class SharedDesktop extends ApplicationAdapter {
         hud = new SpriteBatch();
         font = new BitmapFont();
         pack=new PlayerPack(true);
+        if (world.version>=TripWorld.CAMP && !world.beltTools) {
+            pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.ENABLE);
+            idleFrame();
+        }
         Gdx.input.setInputProcessor(pack.browserInput);
         pack.prefs=prefs;
         map.keys=prefs.keys;
@@ -121,6 +125,7 @@ class SharedDesktop extends ApplicationAdapter {
             keys = 0;
             action = Interaction.LOOK;
         }
+        if (action==Interaction.MINE && ray==null) actions.cancel();
         if (action==Interaction.MINE && ray!=null) {
             if (dig.blocked(world,ray.cell(),prefs.keys.name(Bind.TOOL))) ray=null;
             else { dig.face=ray; dig.cell=ray.cell(); }
@@ -248,6 +253,7 @@ class SharedDesktop extends ApplicationAdapter {
         world.managedRules=in.readBoolean();
         if (world.managedRules) {
             world.stage.land.read(in,world); world.stage.read(in,world); world.readGuard(in);
+            if (world.beltTools) world.selectSlot(belt);
             world.stage.readRestored(in,world);
             world.stage.notice=in.readUTF(); world.stage.resting=in.readBoolean();
             world.stage.land.online=in.readUnsignedByte();
@@ -300,6 +306,10 @@ class SharedDesktop extends ApplicationAdapter {
         if (pack.open) pack.shortcuts(world);
         else for (int i=0;i<FieldBag.QUICK;i++) if (prefs.keys.tap(Bind.slot(i))) pendingBelt = i;
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.input.setCursorCatched(false);
+        if (!pack.open && pack.wheel!=0) {
+            pendingBelt=Math.floorMod(world.hand+pack.wheel,FieldBag.QUICK);
+            pack.wheel=0;
+        }
         boolean captured = !pack.open && Gdx.input.isCursorCatched();
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         boolean rightClick = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
@@ -323,6 +333,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (captured && world.version>=TripWorld.CAMP && prefs.keys.tap(Bind.TOOL)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.TOOL);
         if (captured && prefs.keys.tap(Bind.RESTORE)) requestRestoration();
         if (captured && prefs.keys.tap(Bind.GUARD)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.GUARD);
+        if (captured && prefs.keys.tap(Bind.DROP)) pack.move=new SharedMining.Move(-3,world.bag.token(world.hand),world.bag.pointer(),prefs.keys.pressed(Bind.SPRINT),SharedMining.DROP);
         if (captured && prefs.keys.tap(Bind.COLLECT)) pack.move=new SharedMining.Move(-3,0,world.bag.pointer(),false,SharedMining.RECOVER);
         boolean hunt=captured && prefs.keys.tap(Bind.HUNT);
         boolean eat=captured && prefs.keys.tap(Bind.EAT);
@@ -330,6 +341,8 @@ class SharedDesktop extends ApplicationAdapter {
         var aim=PlayActions.aim(world,yaw,pitch);
         boolean peer=peerPresent && Double.isFinite(Combat.peer(world,yaw,pitch,peerX,peerY,peerZ,peerCrouched));
         boolean mine=actions.mine(click,holding,pendingBelt<0?world.hand:pendingBelt,peer || aim.id()>=0);
+        rightClick|=actions.continueGuard(world,rightClick,captured && Gdx.input.isButtonPressed(Input.Buttons.RIGHT),
+            !holding && aim.id()<0 && PlayActions.secondary(world,yaw,pitch));
         boolean released=!mine && (dig.progress>0 || !dig.hint.isEmpty());
         if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null && fieldAction==null) return;
         try {
@@ -341,6 +354,8 @@ class SharedDesktop extends ApplicationAdapter {
             else if (mine) action = Interaction.MINE;
             else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
             else if (captured && rightClick && PlayActions.food(world,yaw,pitch)) action=Interaction.EAT;
+            else if (captured && rightClick && PlayActions.secondary(world,yaw,pitch))
+                pack.move=new SharedMining.Move(world.bag.token(world.hand),world.offhand,world.bag.pointer(),false,SharedMining.SECONDARY);
             else if (captured && rightClick) action = Interaction.PLACE;
             if (action==Interaction.PLACE) hands.swing(false);
             exchange(keys,action);

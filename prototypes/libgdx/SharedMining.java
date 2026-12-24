@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=26, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=27, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -61,7 +61,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14, GUARD=-15, RESTORE=-16;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14, GUARD=-15, RESTORE=-16, OFFHAND=-17, SECONDARY=-18, ENABLE=-19, DROP=-20;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets,String label) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
             this(slot,observed,pointer,right,shortcut,targets,"");
@@ -129,7 +129,7 @@ final class SharedMining {
 
         void distribute(TripWorld w,TripWorld.Chest chest,int page) {
             var b=w.bag;
-            if (b.pointer()!=pointer || targets.isEmpty() || targets.size()>b.amount) return;
+            if (FieldBag.gear(b.held) || b.pointer()!=pointer || targets.isEmpty() || targets.size()>b.amount) return;
             int chestCount=0;
             // Validate the entire gesture against this snapshot before writing any slot.
             for (var e:targets.entrySet()) {
@@ -157,7 +157,10 @@ final class SharedMining {
         void apply(TripWorld w) {
             var bag=w.bag;
             if (bag.pointer()!=pointer) return;
-            if (shortcut==RECOVER) w.stage.recover(w);
+            if (shortcut==ENABLE) w.enableTools();
+            else if (shortcut==OFFHAND && observed==w.offhand) w.offhandClick();
+            else if (shortcut==DROP && observed==bag.token(w.hand)) w.dropHeld(right);
+            else if (shortcut==RECOVER) w.stage.recover(w);
             else if (shortcut==ARMOR && w.version>=TripWorld.CAMP) w.stage.equip(slot,observed);
             else if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
             else if (shortcut==DISTRIBUTE) distribute(w,null,0);
@@ -166,7 +169,7 @@ final class SharedMining {
             else if (slot==-1) bag.recover();
             else if (slot>=FieldBag.GRID && slot<FieldBag.GRID+bag.cells.length) {
                 int i=slot-FieldBag.GRID;
-                if (bag.cells[i]!=observed) return;
+                if (FieldBag.gear(bag.held) || bag.cells[i]!=observed) return;
                 if (shortcut==-2 && pointer==0) bag.returnCell(i);
                 else if (shortcut==-1) bag.cells[i]=bag.exchange(slot,observed,right);
             }
@@ -369,6 +372,7 @@ final class SharedMining {
         if (belt < -1 || belt >= FieldBag.QUICK) throw new IOException("Invalid belt slot");
         if (failed) throw new IOException("Shared session unavailable");
         boolean commit = intent > lastIntent[player] || (belt >= 0 && belt != w.hand);
+        if (belt>=0 && belt!=w.hand) digging[player].cancel();
         if (belt >= 0) w.selectSlot(belt);
         movement[player] = keys;
         heading[player] = yaw;
@@ -438,6 +442,16 @@ final class SharedMining {
                 if (move!=null && (move.shortcut==FURNACE || move.shortcut==POUR)) {
                     if (ray!=null) move.furnace(w,ray.cell());
                 } else if (move!=null && move.shortcut==GUARD) w.raiseGuard(yaw);
+                else if (move!=null && move.shortcut==SECONDARY) {
+                    var cell=ray==null?null:ray.previous();
+                    if (move.observed==w.offhand && move.slot==w.bag.token(w.hand) &&
+                            PlayActions.aim(w,yaw,pitch).id()<0 && PlayActions.secondary(w,yaw,pitch) &&
+                            (w.offhand>>>8!=TripWorld.TORCH || cell!=null && !players[1-player].overlaps(cell)) &&
+                            w.useOffhand(yaw,cell) && move.observed>>>8==TripWorld.TORCH) {
+                        changes.add(new SharedEdit(cell,TripWorld.TORCH));
+                        lastPlacementRevision=changes.size();
+                    }
+                }
                 else if (move!=null && move.shortcut==RESTORE) w.stage.restore(w);
                 else if (move!=null) move.apply(w);
                 else if (swap >= 0 && swap < FieldBag.SIZE) w.bag.swap(swap,w.hand);
@@ -471,6 +485,7 @@ final class SharedMining {
             var changed=changes.get(changes.size()-1).cell();
             for (var active : digging) if (changed.equals(active.cell)) active.cancel();
         }
+        if (w.beltTools) w.selectSlot(w.hand);
         if (commit) checkpoint();
         if (action == BOX_FRAME) {
             snapshot.writeBoolean(box != null);

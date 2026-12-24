@@ -49,6 +49,81 @@ final class ControlsCheck {
         check(!Combat.duel(w,other,0,0),"PvP default");
         w.stage.land.rules=w.rules().cycle(6);
         check(!Combat.duel(w,other,Math.PI,0) && Combat.duel(w,other,0,0) && !Combat.duel(w,other,0,0),"PvP validation");
-        System.out.println("Controls and combat passed");
+        tools();
+        System.out.println("Controls, combat and equipment passed");
+    }
+    static void tools() throws Exception {
+        var old=SettlementCheck.world();
+        old.pick=true; old.pickWear=64; old.chiselUses=2;
+        old.bag.add(TripWorld.SOIL,2000);
+        var dir=java.nio.file.Files.createTempDirectory("tools-migration");
+        var save=dir.resolve("world.save");
+        var backup=dir.resolve("world.save.before-tools");
+        try {
+            old.save(save,()->{});
+            byte[] before=java.nio.file.Files.readAllBytes(save);
+            old.enableTools();
+            old.save(save,()->{});
+            check(java.util.Arrays.equals(before,java.nio.file.Files.readAllBytes(backup)),"backup");
+            var loaded=SettlementCheck.world(); loaded.load(save); loaded.enableTools();
+            loaded.bag.take(TripWorld.SOIL,64,0);
+            loaded.stage.recover(loaded); loaded.stage.recover(loaded);
+            check(loaded.bag.count(FieldBag.PICK)==1 && loaded.bag.count(FieldBag.CHISEL)==2,"overflow migration");
+        } finally {
+            java.nio.file.Files.deleteIfExists(backup);
+            java.nio.file.Files.deleteIfExists(save);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+        var w=SettlementCheck.world();
+        var b=w.bag;
+        b.copyFrom(new FieldBag());
+        w.pick=true; w.pickWear=62; w.hand=4; w.enableTools(); w.enableTools();
+        check(!w.pick && b.token(0)==FieldBag.PICK*256+2,"migration and empty hand");
+        b.add(FieldBag.PICK,50);
+        b.move(1,true);
+        check(b.amount==50 && b.kind[1]==0,"right click split tool");
+        b.move(2,true);
+        w.selectSlot(0);
+        var stone=new TripWorld.Cell(3,3,3);
+        w.setTile(stone,TripWorld.STONE);
+        w.act(1,"mine",stone);
+        w.act(1,"mine",stone);
+        check(b.quantity[0]==1 && b.quantity[2]==50,"wear or duplicate");
+        b.add(TripWorld.TORCH,2);
+        b.move(b.first(TripWorld.TORCH),false); w.offhandClick();
+        check(w.useOffhand(0,stone) && (w.offhand&255)==1 && b.quantity[0]==1,"offhand torch");
+        w=SettlementCheck.reopen(w);
+        b=w.bag;
+        check(w.pickRemaining()==1 && w.offhand==TripWorld.TORCH*256+1,"equipment reload");
+        w.setTile(stone,TripWorld.STONE);
+        w.mine(stone);
+        check(!w.pick && b.kind[0]==0 && b.count(TripWorld.STONE)==2,"final use");
+        w.offhandClick(); b.recover();
+        b.add(FieldBag.SHIELD,8); b.move(b.first(FieldBag.SHIELD),false); w.offhandClick();
+        check(w.useOffhand(0,null) && w.deflect("test",w.x+1,w.z) && (w.offhand&255)==7,"shield");
+        w.offhandClick(); b.recover();
+        b.add(TripWorld.ROAST,1); b.move(b.first(TripWorld.ROAST),false); w.offhandClick();
+        w.food=TripWorld.FULL;
+        check(!w.useOffhand(0,null) && w.offhand!=0,"full hunger spent food");
+        w.food-=3;
+        check(w.useOffhand(0,null) && w.food==TripWorld.FULL && w.offhand==0,"offhand food");
+        var chest=new TripWorld.Chest(new int[TripWorld.BLOCK_NAMES.length]);
+        chest.store(b,2);
+        check(chest.get(0)==FieldBag.PICK*256+50,"cabinet split tool");
+        chest.move(b,0,true); b.move(2,false); w.selectSlot(2);
+        w.stage.drop(w); w.stage.recover(w);
+        check(b.count(FieldBag.PICK)==50,"grave lost condition");
+        w.equip(FieldBag.PICK);
+        w.dropHeld(false);
+        var receiver=SettlementCheck.world(); receiver.enableTools();
+        receiver.x=w.x; receiver.y=w.y; receiver.z=w.z;
+        receiver.meadow=w.meadow; receiver.meadow.ticks+=45;
+        receiver.meadow.combat.collect(receiver);
+        check(b.first(FieldBag.PICK)<0 && receiver.bag.count(FieldBag.PICK)==50,"player transfer");
+        receiver.equip(FieldBag.PICK); receiver.bag.add(TripWorld.SHALE,2);
+        var bench=new TripWorld.Cell(2,8,3);
+        receiver.setTile(bench,TripWorld.BENCH);
+        check(receiver.applyRecipe(bench,TripWorld.Recipe.SHARPEN) && receiver.pickRemaining()==64 &&
+            !receiver.applyRecipe(bench,TripWorld.Recipe.SHARPEN),"repair");
     }
 }
