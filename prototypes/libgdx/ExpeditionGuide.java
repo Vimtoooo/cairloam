@@ -20,7 +20,7 @@ final class ExpeditionGuide {
             if (w.bag.count(TripWorld.COBALT)>0 && !beetle.lit(w) && !moth.lit(w))
                 return w.bag.count(TripWorld.WOOD)+w.bag.count(TripWorld.PLANKS)==0
                     ? "Night watch: gather alder wood for lamp bases. Try X -14, Z 5."
-                    : "At a bench, make planks and place cobalt above a plank for a lamp.";
+                    : "Split wood by hand. At a bench, place cobalt above a plank for a lamp.";
             if (w.x>17 && w.x<44 && Math.abs(w.z)<8 && (beetle.lit(w) || moth.lit(w)))
                 return beetle.lit(w) && moth.lit(w) ? "Night watch complete. Both crossings are lit."
                     : "One crossing protected. Light the other with a cobalt lamp.";

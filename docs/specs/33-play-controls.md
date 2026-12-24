@@ -60,3 +60,7 @@ F70-AC3. In a camp or newer expedition, put a torch stack, food or a shield into
 ## F71 · Controls and profiles
 
 F71-AC3. Verify default hunt and tool shortcuts are inactive, ingredient uses still works and swapped keyboard actions and mouse handedness survive profile reload. ControlsCheck passed. FrontierCheck and StageBCheck now send explicit attack and use requests. The two-seat fixture uses a spear within reach of a wounded hare and checks for one physical drop after restart.
+
+## F72 · Hand crafting and wood recipes
+
+F72-AC1. In a world with trees, split two Alder logs by hand for four planks. A two by two square yields one Field bench. The Timber box now uses four planks around a hollow center at the bench. A Storage box needs two planks and masonry. Torches use amber above a plank. Soil alone must fail without spending inputs. Generators before 7 retain original recipes because they lack trees. The current game has one wood species and a common plank material. ControlsCheck passed the wood, bench, pick, stone, aimed hunt, pickup and meal sequence. The rendered home and replay suites passed.

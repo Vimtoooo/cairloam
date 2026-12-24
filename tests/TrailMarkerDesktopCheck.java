@@ -105,7 +105,12 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         choose("Create and play");
         var w=solo.world;
         for (int x=-18;x<=-14;x++) edit(new TripWorld.Cell(x,6,-1),false);
-        solo.pack.toggleInventory(); craft(TripWorld.Recipe.TABLE); solo.pack.toggleInventory();
+        w.bag.add(TripWorld.WOOD,2);
+        solo.pack.toggleInventory();
+        craft(solo.pack.output(TripWorld.PLANKS));
+        craft(solo.pack.output(TripWorld.PLANKS));
+        craft(TripWorld.Recipe.TABLE);
+        solo.pack.toggleInventory();
         w.equip(TripWorld.BENCH); edit(new TripWorld.Cell(-15,6,1),true);
         walk(-1);
         for (var ore:w.resources) edit(ore,false);
@@ -134,7 +139,7 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         else SupplyPreview.check(true,true);
         takeOutput();
         TripReplay.check(w.bag.count(TripWorld.TRAIL_MARKER)==1 && w.bag.count(TripWorld.RIDGEGLASS)==0
-            && w.bag.count(TripWorld.MASONRY)==0 && w.bag.count(TripWorld.SOIL)==(alternate?0:1),
+            && w.bag.count(TripWorld.MASONRY)==0 && w.bag.count(TripWorld.SOIL)==(alternate?4:5),
             "Marker did not consume the configured ingredients");
         solo.pack.toggleInventory();
         walk(-13); w.equip(TripWorld.TRAIL_MARKER); edit(new TripWorld.Cell(-14,6,1),true);

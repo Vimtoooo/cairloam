@@ -36,6 +36,7 @@ public class SharedDesktopCheck extends SharedDesktop {
 
     public void create() {
         super.create();
+        if (mode.equals("outward")) prefs.keys.classic=true;
         var original = Gdx.input;
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},
             (proxy, method, args) -> switch (method.getName()) {
@@ -161,7 +162,7 @@ public class SharedDesktopCheck extends SharedDesktop {
         if (player == 1) {
             switch (step) {
                 case 0 -> { aim(-2,7,-2); rightClick = true; }
-                case 1 -> recipe(TripWorld.Recipe.CRATE); // Storage box at the bench
+                case 1 -> recipe(TripWorld.Recipe.LEGACY_CRATE); // Storage box at the bench
                 case 2 -> takeOutput();
                 case 3 -> {
                     TripReplay.check(world.bag.kind[1]==TripWorld.BOX && world.bag.count(TripWorld.SOIL)==7,
@@ -343,7 +344,7 @@ public class SharedDesktopCheck extends SharedDesktop {
                 }
                 case 1 -> { aim(14,6,1); click=true; }
                 case 2 -> {
-                    TripReplay.check(world.bag.count(TripWorld.FLINT)==1 && routeHint().contains("Press U"),"Missed flint or pick cue");
+                    TripReplay.check(world.bag.count(TripWorld.FLINT)==1 && routeHint().contains("craft a flint pick"),"Missed flint or pick cue");
                     if (world.x<100.5) { travel(true); super.render(); return; }
                     stoppedAt=System.nanoTime();
                 }
@@ -385,7 +386,8 @@ public class SharedDesktopCheck extends SharedDesktop {
                 case 5,7 -> takeOutput();
                 case 6 -> recipe(pack.output(TripWorld.TRAIL_MARKER)); // Trail marker
                 case 8 -> {
-                    TripReplay.check(world.bag.kind[0]==TripWorld.TRAIL_MARKER,"Marker craft failed");
+                    pendingBelt=world.bag.first(TripWorld.TRAIL_MARKER);
+                    TripReplay.check(pendingBelt>=0 && pendingBelt<FieldBag.QUICK && world.bag.kind[0]==FieldBag.PICK,"Marker craft displaced pick");
                     toggle=true;
                 }
                 case 9 -> { aim(-1,6,0); rightClick=true; }

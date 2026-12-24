@@ -88,7 +88,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
 
     private void checkShaft(TripDesktop game) {
         var w=game.world;
-        w.pick=true;
+        w.enableTools(); w.giveGear(FieldBag.COBALT,192); w.equip(FieldBag.COBALT);
         for (int y=6;y>w.minY;y--) w.mine(new TripWorld.Cell(3,y,0));
         game.terrain.refresh(new TripWorld.Cell(3,0,0));
         game.camera.position.set(3.5f,-14f,.5f);
