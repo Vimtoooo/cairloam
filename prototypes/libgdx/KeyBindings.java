@@ -4,15 +4,26 @@ import java.util.*;
 
 final class KeyBindings {
     private final EnumMap<Bind,Integer> codes=new EnumMap<>(Bind.class);
+    boolean classic, leftHanded;
+    boolean active(Bind action) {
+        return classic || codes.containsKey(action) || switch(action) {
+            case HUNT,EAT,GUARD,PICK,TOOL,CRAFT -> false;
+            default -> true;
+        };
+    }
+    int primary() { return leftHanded?1:0; }
+    int use() { return leftHanded?0:1; }
+    String primaryName() { return leftHanded?"Right":"Left"; }
+    String useName() { return leftHanded?"Left":"Right"; }
     int code(Bind action) { return codes.getOrDefault(action,action.initial); }
     String name(Bind action) { return Keys.toString(code(action)); }
     String movement() { return name(Bind.FORWARD)+" "+name(Bind.LEFT)+" "+name(Bind.BACK)+" "+name(Bind.RIGHT); }
-    boolean pressed(Bind action) { return Gdx.input.isKeyPressed(code(action)); }
-    boolean tap(Bind action) { return Gdx.input.isKeyJustPressed(code(action)); }
+    boolean pressed(Bind action) { return active(action) && Gdx.input.isKeyPressed(code(action)); }
+    boolean tap(Bind action) { return active(action) && Gdx.input.isKeyJustPressed(code(action)); }
     static boolean valid(int code) {
         return code>0 && code<=255 && code!=Keys.ESCAPE && Keys.toString(code)!=null;
     }
-    void reset() { codes.clear(); }
+    void reset() { codes.clear(); classic=leftHanded=false; }
 
     // Swap all affected actions across the two keys, including actions shared by two screens.
     Set<Bind> conflicts(Bind action,int key) {
@@ -41,6 +52,8 @@ final class KeyBindings {
 
     boolean read(Properties props) {
         reset();
+        classic=Boolean.parseBoolean(props.getProperty("keys.classic"));
+        leftHanded=Boolean.parseBoolean(props.getProperty("keys.leftHanded"));
         boolean clean=true;
         for (var action:Bind.values()) {
             String value=props.getProperty("key."+action.name());
@@ -66,6 +79,8 @@ final class KeyBindings {
         return clean;
     }
     void write(Properties props) {
+        if (classic) props.setProperty("keys.classic","true");
+        if (leftHanded) props.setProperty("keys.leftHanded","true");
         for (var a:Bind.values()) if (code(a)!=a.initial)
             props.setProperty("key."+a.name(),Integer.toString(code(a)));
     }

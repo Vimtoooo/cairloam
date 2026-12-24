@@ -32,9 +32,9 @@ final class PlayActions {
         }
         return new Aim(a,a==null?h:null);
     }
-    static String prompt(TripWorld w,double yaw,double pitch) {
+    static String prompt(TripWorld w,double yaw,double pitch,KeyBindings keys) {
         var aim=aim(w,yaw,pitch);
-        return aim.id()<0 ? w.meadow.prompt(w,yaw,pitch,"Right") : aim.prompt(w);
+        return aim.id()<0 ? w.meadow.prompt(w,yaw,pitch,keys.useName()) : aim.prompt(w).replace("Left:","@primary@").replace("Right:",keys.useName()+":").replace("@primary@",keys.primaryName()+":");
     }
     private int slot=-1, guarding=-1;
     boolean continueGuard(TripWorld w,boolean press,boolean held,boolean free) {

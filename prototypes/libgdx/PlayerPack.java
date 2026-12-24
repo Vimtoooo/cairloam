@@ -632,7 +632,7 @@ final class PlayerPack {
     private void supplies(SpriteBatch b,BitmapFont f,TripWorld.Recipe recipe,FieldBag bag,
                             float x,float y) {
         var items=recipe.ingredients(bag);
-        if (!recipe.purpose.isEmpty()) text(b,f,recipe==TripWorld.Recipe.AXE ? prefs.keys.name(Bind.TOOL)+" switches tools." : recipe.purpose,x+178,y+327,MUTED);
+        if (!recipe.purpose.isEmpty()) text(b,f,recipe==TripWorld.Recipe.AXE ? "Select the axe in your hotbar." : recipe.purpose,x+178,y+327,MUTED);
         box(b,x+18,y+282,586,28,INK);
         text(b,f,"Have / need",x+26,y+302,GOLD);
         // A custom 3x3 pattern can require up to nine distinct materials.
@@ -851,7 +851,7 @@ final class PlayerPack {
 
     private void feedback(SpriteBatch b,BitmapFont f,TripWorld w,double yaw,float x) {
         if (prefs.enabled(PlayerSettings.Option.HINTS)) {
-            String meal=w.mealHint(prefs.enabled(PlayerSettings.Option.REMINDERS)?prefs.keys.name(Bind.EAT):"");
+            String meal=w.mealHint(prefs.enabled(PlayerSettings.Option.REMINDERS)?prefs.keys.useName()+" mouse":"");
             if (!meal.isEmpty()) {
                 float y=w.conditionWarning().isEmpty()?143:175;
                 box(b,x,y,300,24,0x111e22ed);
@@ -943,7 +943,7 @@ final class PlayerPack {
             if (w.shield>0 || w.cooldown>0) {
                 float left=x+404;
                 box(b,left,10,108,40,INK);
-                text(b,f,prefs.keys.name(Bind.GUARD)+"  "+(w.guardTicks>0?"Raised":w.shield==0?"Broken":"Guard "+w.shield),left+5,43,GOLD);
+                text(b,f,prefs.keys.useName()+"  "+(w.guardTicks>0?"Raised":w.shield==0?"Broken":"Guard "+w.shield),left+5,43,GOLD);
                 box(b,left+5,15,98,5,SLOT);
                 box(b,left+5,15,98*(72-w.cooldown)/72f,5,w.cooldown>0?GOLD:ENOUGH);
             }
@@ -1121,7 +1121,7 @@ final class PlayerPack {
                         text(b,f,StageE.PART[i]+"   "+(n<0?"Missing":n+"/8    "+((w.stage.worn&(1<<i))!=0?"On":"Off")),x+235,line+24,n<0?MUTED:CREAM);
                     }
                     text(b,f,"Click to equip or remove",x+222,y+101,MUTED);
-                    text(b,f,prefs.keys.name(Bind.TOOL)+"   Cycle tools",x+224,y+79,GOLD);
+                    text(b,f,"Equip tools in hotbar",x+224,y+79,GOLD);
                 }
             }
             int tool=ItemArt.tool(w);

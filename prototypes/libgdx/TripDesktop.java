@@ -280,29 +280,15 @@ public final class TripDesktop extends ApplicationAdapter {
         if (!captured) dig.cancel();
         if (Gdx.input.justTouched() && !captured) Gdx.input.setCursorCatched(true);
         else if (captured) {
-            if (prefs.keys.tap(Bind.HUNT)) {
-                var target=world.meadow.target(world,yaw,pitch);
-                var actor=world.meadow.frontier.aim(world,yaw,pitch);
-                if (actor!=null) {
-                    world.meadow.frontier.use(world,actor);
-                    message=world.stage.notice;
-                } else if (target!=null) {
-                    boolean feeding=target.feeding(world);
-                    boolean success=target.interact(world);
-                    message=feeding || target.tame ? world.stage.notice :
-                        success ? "Gathered raw meat." : "Pack full. Meat remains here.";
-                }
-            }
-            if (prefs.keys.tap(Bind.EAT) && world.eat()) message="";
             if (prefs.keys.tap(Bind.DROP)) world.act(world.lastIntent+1,
                 prefs.keys.pressed(Bind.SPRINT) ? "dropStack" : "drop",null);
             if (prefs.keys.tap(Bind.COLLECT)) world.act(world.lastIntent+1,"collect",null);
             updateCamera();
-            boolean press=Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-            boolean use=Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
-            boolean held=Gdx.input.isButtonPressed(Input.Buttons.LEFT);
+            boolean press=Gdx.input.isButtonJustPressed(prefs.keys.primary()) || prefs.keys.tap(Bind.HUNT);
+            boolean use=Gdx.input.isButtonJustPressed(prefs.keys.use()) || prefs.keys.tap(Bind.EAT);
+            boolean held=Gdx.input.isButtonPressed(prefs.keys.primary()) || prefs.keys.pressed(Bind.HUNT);
             var aim=PlayActions.aim(world,yaw,pitch);
-            use|=actions.continueGuard(world,use,Gdx.input.isButtonPressed(Input.Buttons.RIGHT),
+            use|=actions.continueGuard(world,use,Gdx.input.isButtonPressed(prefs.keys.use()) || prefs.keys.pressed(Bind.EAT),
                 !held && aim.id()<0 && PlayActions.secondary(world,yaw,pitch));
             if (press && aim.living()) {
                 hands.swing(true);
@@ -334,7 +320,7 @@ public final class TripDesktop extends ApplicationAdapter {
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
         if (prefs.keys.tap(Bind.CRAFT)) world.act(world.lastIntent+1,"craft",null);
-        if (exploration && prefs.keys.tap(Bind.PICK)) {
+        if (exploration && (!world.beltTools && Gdx.input.isKeyJustPressed(prefs.keys.code(Bind.PICK)) || prefs.keys.tap(Bind.PICK))) {
             world.act(world.lastIntent+1,"upgrade",null);
             message = world.pick ? "Tool: " + world.toolName() : "A pick needs one flint.";
         }
@@ -404,27 +390,27 @@ public final class TripDesktop extends ApplicationAdapter {
             String position=prefs.enabled(PlayerSettings.Option.COORDINATES)
                 ? (exploration?ExpeditionGuide.bearing(yaw)+"   ":"")+"x "+TripWorld.floor(world.x)+"   y "+TripWorld.floor(world.y)+"   z "+TripWorld.floor(world.z)+"   " : "";
             font.draw(hud,position+"Milestone "+world.milestone+"     "+message,14,Gdx.graphics.getHeight()-35);
-            if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,prefs.keys.name(Bind.SPRINT)+" sprint   "+prefs.keys.name(Bind.CROUCH)+" crouch   "+prefs.keys.name(Bind.JUMP)+" jump   Hold left to mine   Right place/open   "+prefs.keys.name(Bind.DROP)+" drop   "+prefs.keys.name(Bind.COLLECT)+" collect",14,Gdx.graphics.getHeight()-81);
+            if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,prefs.keys.name(Bind.SPRINT)+" sprint   "+prefs.keys.name(Bind.CROUCH)+" crouch   "+prefs.keys.name(Bind.JUMP)+" jump   "+prefs.keys.primaryName()+" attack/mine   "+prefs.keys.useName()+" place/open   "+prefs.keys.name(Bind.DROP)+" drop   "+prefs.keys.name(Bind.COLLECT)+" collect",14,Gdx.graphics.getHeight()-81);
             if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
                 + (world.graceTicks > 0 ? "   Recovering" : ""),
                 14,Gdx.graphics.getHeight()-58);
-            if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.name(Bind.EAT)),14,Gdx.graphics.getHeight()-104);
+            if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.useName()+" mouse"),14,Gdx.graphics.getHeight()-104);
         }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-            font.draw(hud,PlayActions.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
+            font.draw(hud,PlayActions.prompt(world,yaw,pitch,prefs.keys),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }
     String survivalHint() {
         String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;
-        if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. "+prefs.keys.name(Bind.TOOL)+" switches tools. Repair at your workbench.";
+        if (world.chiselUses >= 0) return "Purple veinstone: x = 104-107, z = 2. Select the chisel in your hotbar. Repair at your workbench.";
         if (world.bag.count(TripWorld.TRAIL_MARKER) > 0) return "Place your blue-capped trail marker where you want to find camp.";
         if (world.bag.count(TripWorld.RIDGEGLASS) > 0) return world.x < 0 ? "Ridgeglass brought home. Open your workbench to find the trail marker pattern." : "Bring your ridgeglass home to the meadow, west of x = 0.";
         if (world.pick) return world.tile(world.glassCell) == TripWorld.RIDGEGLASS
             ? "Blue ridgeglass "+ExpeditionGuide.destination(world,world.glassCell.x(),world.glassCell.z())+(world.version>=TripWorld.ORES && !world.copperPick ? "   |   Copper: X 24, Z 2" : "   |   Give the grazer room.")
             : ExpeditionGuide.missingRidgeglass(world,prefs.keys.name(Bind.COLLECT));
-        return ExpeditionGuide.flint(world,false,prefs.keys.name(Bind.PICK),prefs.keys.name(Bind.COLLECT));
+        return ExpeditionGuide.flint(world,false,world.beltTools?prefs.keys.name(Bind.PACK):prefs.keys.name(Bind.PICK),prefs.keys.name(Bind.COLLECT));
     }
     public void resize(int width,int height) {
         if (height < 1 || width < 1) return;
