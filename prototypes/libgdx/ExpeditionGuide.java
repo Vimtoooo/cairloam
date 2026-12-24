@@ -36,6 +36,11 @@ final class ExpeditionGuide {
 
     static String flint(TripWorld world,boolean shared) { return flint(world,shared,"U","F"); }
     static String flint(TripWorld world,boolean shared,String pick,String collect) {
+        if (world.beltTools) {
+            for (int k:new int[]{FieldBag.PICK,FieldBag.COPPER,FieldBag.COBALT})
+                if (world.bag.first(k)>=0) return "Select a pick in the hotbar to mine stone.";
+            if (world.bag.count(TripWorld.FLINT)>0) return "Open "+pick+" to craft a flint pick and put it in the hotbar.";
+        }
         if (world.bag.count(TripWorld.FLINT)>0) return "Press "+pick+" to make a flint pick.";
         var seam=world.tile(world.flintCell)==TripWorld.FLINT ? world.flintCell : null;
         var other=world.secondFlint;

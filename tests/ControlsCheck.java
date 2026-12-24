@@ -33,6 +33,14 @@ final class ControlsCheck {
         check(!Combat.duel(w,other,0,0),"PvP default");
         w.stage.land.rules=w.rules().cycle(6);
         check(!Combat.duel(w,other,Math.PI,0) && Combat.duel(w,other,0,0) && !Combat.duel(w,other,0,0),"PvP validation");
+        var keys=new KeyBindings();
+        check(!keys.active(Bind.HUNT) && !keys.active(Bind.TOOL) && keys.active(Bind.USES),"obsolete shortcuts");
+        keys.leftHanded=true;
+        keys.assign(Bind.HUNT,com.badlogic.gdx.Input.Keys.J);
+        var props=new java.util.Properties(); keys.write(props);
+        keys=new KeyBindings();
+        check(keys.read(props) && keys.active(Bind.HUNT) && keys.primary()==1 && keys.use()==0 &&
+            keys.code(Bind.JOURNAL)==Bind.HUNT.initial,"profile migration");
         tools();
         System.out.println("Controls, combat and equipment passed");
     }

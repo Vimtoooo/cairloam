@@ -939,7 +939,7 @@ final class TripWorld {
         static final Recipe DIAL=new Recipe("Homeward compass",COMPASS,true,"Select a target in Pause > Compass.",
             new int[][]{{0,CU_BAR,0},{CU_BAR,GLASS,CU_BAR},{0,CU_BAR,0}});
         static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{PLANKS,0}});
-        static final Recipe AXE=new Recipe("Wood axe",0,true,"T switches tools.",new int[][]{{CU_BAR,CU_BAR},{PLANKS,0}});
+        static final Recipe AXE=new Recipe("Wood axe",0,true,"Equip in hotbar.",new int[][]{{CU_BAR,CU_BAR},{PLANKS,0}});
         static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{PLANKS}});
         static final Recipe MEND=new Recipe("Mend gear",0,true,"Broken armor first, then axe or spade.",new int[][]{{CU_BAR}});
         static final Recipe CAP=new Recipe("Copper cap",0,true,"Guard the head.",new int[][]{{CU_BAR,CU_BAR,CU_BAR}});
@@ -1036,7 +1036,7 @@ final class TripWorld {
             recipes.add(new Recipe("Copper spear",SPEAR,true,"Hunt at five blocks.",new int[][]{{CU_BAR},{PLANKS},{PLANKS}}));
             recipes.add(new Recipe("Shortbow",BOW,true,"Hunt at 14 blocks. Costs one flint.",new int[][]{{0,WOOD,0},{PLANKS,0,ROPE},{0,WOOD,0}}));
             recipes.add(new Recipe("Cobalt sword",SWORD,true,"Hunt within three blocks.",new int[][]{{CO_BAR},{CO_BAR},{PLANKS}}));
-            recipes.add(new Recipe("Shears",SHEARS,true,"Hunt on a moss ram.",new int[][]{{CU_BAR,0},{0,CU_BAR}}));
+            recipes.add(new Recipe("Shears",SHEARS,true,"Use on a moss ram.",new int[][]{{CU_BAR,0},{0,CU_BAR}}));
             recipes.add(new Recipe("Panniers",PANNIERS,true,"Fit to a hill yak.",new int[][]{{PLANKS,ROPE,PLANKS},{WOOL,0,WOOL}}));
             recipes.add(new Recipe("Orchard flower",FLOWER,true,"Place near squash for bees.",new int[][]{{SEED,BERRIES}}));
             recipes.add(new Recipe("Wool rug",RUG,true,"Woven floor covering.",new int[][]{{WOOL,WOOL}}));

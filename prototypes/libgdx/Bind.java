@@ -5,7 +5,7 @@ enum Bind {
     FORWARD("Forward",Keys.W,1), LEFT("Left",Keys.A,1), BACK("Backwards",Keys.S,1), RIGHT("Right",Keys.D,1),
     JUMP("Jump / swim",Keys.SPACE,1), SPRINT("Sprint / drop modifier",Keys.CONTROL_LEFT,1),
     CROUCH("Crouch / dive",Keys.SHIFT_LEFT,1),
-    EAT("Eat",Keys.G,1), HUNT("Hunt / gather",Keys.H,1), PICK("Make pick",Keys.U,1),
+    EAT("Use",Keys.G,1), HUNT("Attack / mine",Keys.H,1), PICK("Make pick",Keys.U,1),
     TOOL("Switch tool",Keys.T,1), COLLECT("Collect",Keys.F,1), DROP("Drop",Keys.Q,1),
     CRAFT("Craft",Keys.C,1), SAVE("Save solo",Keys.F5,1),
     RESTORE("Restore observatory",Keys.B,1), GUARD("Guard",Keys.V,1), JOURNAL("Journal",Keys.J,1), DETAILS("Details",Keys.F3,1),

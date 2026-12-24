@@ -56,3 +56,7 @@ F69-AC3. Toggle Player vs player on the host. With PvP disabled a hit does nothi
 ## F70 · Hotbar tools and offhand
 
 F70-AC3. In a camp or newer expedition, put a torch stack, food or a shield into the offhand through inventory. A valid placement spends one torch. A full hunger meter spends no food. A directional block costs one shield use. Tools carry remaining uses in indivisible slot tokens. ControlsCheck and FrontierCheck passed with protocol 27. Older pre-camp generators retain legacy equipment.
+
+## F71 · Controls and profiles
+
+F71-AC3. Verify default hunt and tool shortcuts are inactive, ingredient uses still works and swapped keyboard actions and mouse handedness survive profile reload. ControlsCheck passed. FrontierCheck and StageBCheck now send explicit attack and use requests. The two-seat fixture uses a spear within reach of a wounded hare and checks for one physical drop after restart.
