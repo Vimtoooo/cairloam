@@ -923,14 +923,25 @@ final class TripWorld {
 
     static final class Recipe {
         static final Recipe MASON = new Recipe("Amber masonry", MASONRY, false, "22");
-        static final Recipe TABLE = new Recipe("Field bench", BENCH, false, "11","11");
+        static final Recipe LEGACY_TABLE = new Recipe("Field bench", BENCH, false, "11","11");
+        static final Recipe TABLE = new Recipe("Field bench",BENCH,false,"Use any four planks.",
+            new int[][]{{PLANKS,PLANKS},{PLANKS,PLANKS}});
         static final Recipe PICK = new Recipe("Flint pick", 0, false, "5");
-        static final Recipe CRATE = new Recipe("Storage box", BOX, true, "101","030");
+        static final Recipe LEGACY_CRATE = new Recipe("Storage box", BOX, true, "101","030");
+        static final Recipe CRATE = new Recipe("Storage box",BOX,true,"Reinforce two planks with masonry.",
+            new int[][]{{PLANKS,0,PLANKS},{0,MASONRY,0}});
         static final Recipe CUT = new Recipe("Shale masonry", MASONRY, true, "444");
         static final Recipe CHISEL = new Recipe("Shale chisel", 0, true, "4","4");
         static final Recipe SHARPEN = new Recipe("Sharpen pick",0,true,"Restore all pick uses.",new int[][]{{SHALE,SHALE}});
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
-        static final Recipe LIGHT = new Recipe("Torch", TORCH, false, "2","1");
+        static final Recipe LEGACY_LIGHT = new Recipe("Torch", TORCH, false, "2","1");
+        static final Recipe LIGHT = new Recipe("Torch",TORCH,false,"Amber on a wooden handle.",
+            new int[][]{{AMBER},{PLANKS}});
+
+        boolean supportedMaterials(TripWorld w) {
+            if (this==LEGACY_TABLE || this==LEGACY_CRATE || this==LEGACY_LIGHT) return w.version<GROVES;
+            return w.version>=GROVES || this!=TABLE && this!=CRATE && this!=LIGHT;
+        }
         static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
         static final Recipe SHIELD=new Recipe("Alder shield",0,true,"Guard just before impact to shove a rushing creature.",
             new int[][]{{PLANKS,CU_BAR,PLANKS},{0,PLANKS,0}});
@@ -967,7 +978,7 @@ final class TripWorld {
         static final List<Recipe> shared = sharedCatalog();
 
         private static List<Recipe> sharedCatalog() {
-            var patterns = new ArrayList<>(List.of(MASON,TABLE,CRATE,PICK,CUT));
+            var patterns = new ArrayList<>(List.of(MASON,TABLE,CRATE,PICK,CUT,LEGACY_TABLE,LEGACY_CRATE,LEGACY_LIGHT));
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
@@ -1008,11 +1019,11 @@ final class TripWorld {
         }
 
         boolean woodcraft() {
-            return !gear.contains(this) && output<SAND && this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
+            return this!=TABLE && this!=LIGHT && this!=CRATE && !gear.contains(this) && output<SAND && this!=FIRE && (cost[WOOD]>0 || cost[PLANKS]>0);
         }
 
         private static List<Recipe> loadCatalog() {
-            var recipes = new ArrayList<>(List.of(MASON,TABLE,PICK,CRATE,CUT,CHISEL,REPAIR));
+            var recipes = new ArrayList<>(List.of(MASON,TABLE,PICK,CRATE,CUT,CHISEL,REPAIR,LEGACY_TABLE,LEGACY_CRATE,LEGACY_LIGHT));
             try (var source = Recipe.class.getResourceAsStream("/workbench-recipes.json")) {
                 if (source == null) throw new IllegalStateException("Missing workbench-recipes.json");
                 for (var entry : new com.badlogic.gdx.utils.JsonReader().parse(source)) recipes.add(fromData(entry));
@@ -1072,7 +1083,7 @@ final class TripWorld {
                 }
             }
             if (!occupied) throw new IllegalArgumentException("Empty pattern for " + title);
-            return new Recipe(title,material(entry.getString("output")),true,entry.getString("purpose"),rows,entry.getInt("amount",1));
+            return new Recipe(title,material(entry.getString("output")),!entry.getBoolean("hand",false),entry.getString("purpose"),rows,entry.getInt("amount",1));
         }
 
         private static int material(String name) {
@@ -1109,6 +1120,7 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (!supportedMaterials(w)) return "Unavailable in this world";
             if (output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
             if (output==BANNER && !w.meadow.frontier.vaults.get(0).repaired) return "Repair the village dye works";
             if (Workshop.machine(output) && w.version<SETTLEMENT) return "Needs a settlement world";
@@ -1126,7 +1138,7 @@ final class TripWorld {
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
             if (this==UPGRADE && w.copperPick) return "Already upgraded";
-            if (this==LIGHT && w.version<2) return "Expeditions only";
+            if ((this==LIGHT || this==LEGACY_LIGHT) && w.version<2) return "Expeditions only";
             if (this==PICK && (w.version<2 || !w.beltTools && w.pick)) return "Pick unavailable";
             if (this==SHARPEN && !w.pick) return "Craft a pick first";
             if (this==SHARPEN && w.pickWear==0) return "Already sharp";
@@ -1497,13 +1509,13 @@ final class TripWorld {
         lastIntent = id;
         switch (action) {
             case "mine" -> mine(cell);
-            case "craftBench" -> applyRecipe(null,Recipe.TABLE);
+            case "craftBench" -> applyRecipe(null,version>=GROVES?Recipe.TABLE:Recipe.LEGACY_TABLE);
             case "switchTool" -> {
                 if (beltTools) return;
                 stage.cycle(this);
             }
             case "drop", "dropStack" -> {
-                if (beltTools) { dropHeld(action.equals("dropStack")); return; }
+                if (beltTools && FieldBag.gear(selected)) { dropHeld(true); return; }
                 Cell feet = new Cell(floor(x),floor(y),floor(z));
                 if (!inside(feet) || tile(feet) != 0 || bag.count(selected) == 0) return;
                 int[] items = new int[BLOCK_NAMES.length];

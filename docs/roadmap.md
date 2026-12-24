@@ -1,5 +1,8 @@
 # Cairloam development roadmap
 
+**F72 · Hand crafting and wood recipes** in review. See [implementation and checks](specs/33-play-controls.md). Next, review the five PRs before merging.
+
+
 **F71 · Controls and profiles** in review. See [implementation and checks](specs/33-play-controls.md). Next, F72.
 
 

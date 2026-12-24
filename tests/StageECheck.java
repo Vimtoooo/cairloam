@@ -225,8 +225,7 @@ final class StageECheck {
         batch.bag.add(TripWorld.PLANKS,29);
         batch.bag.add(TripWorld.STONE,FieldBag.SIZE*32);
         batch.bag.cells[0]=TripWorld.WOOD*256+12;
-        check(!batch.craftAll(null,boards,true),"Craft without station");
-        check(batch.craftAll(bench,boards,true) && batch.bag.count(TripWorld.PLANKS)==31
+        check(batch.craftAll(null,boards,true) && batch.bag.count(TripWorld.PLANKS)==31
             && batch.bag.cells[0]==TripWorld.WOOD*256+11,"Partial yield consumed materials");
         check(!batch.craftAll(bench,boards,true) && batch.bag.cells[0]==TripWorld.WOOD*256+11,"Full destination");
         batch.bag.copyFrom(new FieldBag());
