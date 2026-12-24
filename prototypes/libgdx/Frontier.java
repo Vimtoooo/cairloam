@@ -9,7 +9,11 @@ final class Frontier {
         final int side;
         final int[] left={2,2};
         int reputation;
-        Village(TripWorld.Cell c,int side) { center=c; this.side=side; }
+        final Resident[] people;
+        Village(TripWorld.Cell c,int side) {
+            center=c; this.side=side;
+            people=new Resident[]{new Resident(this,GROWER),new Resident(this,SMITH)};
+        }
         TripWorld.Cell at(int x,int y,int z) { return StageE.offset(center,x,y,z); }
         TripWorld.Cell post(int role,boolean night) {
             return at((role==GROWER?-5:5)*side,1,night?5:1);
@@ -125,11 +129,8 @@ final class Frontier {
             var v=villages.get(i);
             if (StageE.distance(w,v.center)>48*48) continue;
             for (int role=0;role<2;role++) {
-                var c=v.post(role,StageE.night(w));
-                String offer=role==GROWER?"Grower / 2 grain for torches":"Smith / 1 copper bar for tiles";
-                offer+=" x"+(v.reputation>=2?4:2);
-                String label=StageE.night(w)?"Sleeping until dawn":v.left[role]==0?"Sold out":offer+" / "+v.left[role]+" left";
-                out.add(new Target(100+i*2+role,role,c.x()+.5,c.y(),c.z()+.5,label));
+                var r=v.people[role];
+                out.add(new Target(100+i*2+role,role,r.x(),r.cell.y(),r.z(),r.label(w)));
             }
         }
         for (int i=0;i<vaults.size();i++) vaults.get(i).targets(out,i);
@@ -220,7 +221,10 @@ final class Frontier {
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         if (encounters!=null) encounters.tick(w,first,second);
         if (pasture!=null) pasture.tick(w,first,second);
-        if (w.meadow.ticks%TripWorld.DAY==0) for (var v:villages) Arrays.fill(v.left,2);
+        for (var v:villages) {
+            if (w.meadow.ticks%TripWorld.DAY==0) Arrays.fill(v.left,2);
+            for (var r:v.people) r.tick(w,first,second);
+        }
     }
     void write(DataOutput out) throws IOException {
         if (encounters!=null) encounters.write(out);
@@ -228,14 +232,20 @@ final class Frontier {
         for (var vault:vaults) vault.write(out);
         for (var v:villages) {
             out.writeByte(v.left[0]); out.writeByte(v.left[1]); out.writeByte(v.reputation);
+            for (var r:v.people) r.write(out);
         }
     }
-    void read(DataInput in,TripWorld w) throws IOException {
+    void read(DataInput in,TripWorld w,int format) throws IOException {
         if (encounters!=null) encounters.read(in,w);
         if (pasture!=null) pasture.read(in,w);
         for (var vault:vaults) vault.read(in,w);
         for (var v:villages) {
             v.left[0]=in.readUnsignedByte(); v.left[1]=in.readUnsignedByte(); v.reputation=in.readUnsignedByte();
+            if (format>=9) for (var r:v.people) r.read(in);
+            else for (var r:v.people) {
+                r.cell=r.next=v.post(r.role,StageE.night(w));
+                r.progress=0; r.worked=-1;
+            }
             if (v.left[0]>2 || v.left[1]>2 || v.reputation>4) throw new IOException("Invalid village ledger");
         }
     }

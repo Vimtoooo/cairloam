@@ -10,7 +10,7 @@ The owner approved all four [groups](../roadmap.md#stage-h-proposal) on 2026-12-
 
 **F59-AC1.** Deliver two grain to the grower and a copper bar to the smith. The shared reputation improves rewards. A full pack or missing ingredient leaves stock and supplies unchanged. Stock replenishes after one active day.
 
-The offline package and [FrontierCheck](../../tests/FrontierCheck.java) passed on JDK 25 alongside SettlementCheck and StageGCheck. The fixture checks seed variation, road heights, capacity, nightly return, restocking, edit persistence and last-stock contention through two desktop clients across host restart. Run via `python prototypes/libgdx/check_shared.py`. Residents switch between fixed home and work positions at dusk and dawn. They do not route around new walls.
+The offline package and [FrontierCheck](../../tests/FrontierCheck.java) passed on JDK 25 alongside SettlementCheck and StageGCheck. The fixture checks seed variation, road heights, capacity, nightly return, restocking, edit persistence and last-stock contention through two desktop clients across host restart. Run via `python prototypes/libgdx/check_shared.py`. The original position switches were replaced by the walking routines in F58-AC2.
 
 ## H2 underground expeditions
 
@@ -40,7 +40,7 @@ JDK 25 offline build, FrontierCheck and rendered replay passed on generator 19 a
 
 ## Combined checks
 
-Use generator 20 and desktop protocol 24. Hunt defaults to H. Equip the relevant item, aim at a resident, creature, sluice, cache or pump and press the binding. The northern village leads to the flooded vault and the southern one to the quarry. The entrance is 21 blocks east of the village center. Take the stairs, check both side galleries and bring the rotor to the northern pump. Craft a banner at a bench after the repair. Local threats can be disabled. Ashwings require roaming threats and darkness.
+Use generator 20 and desktop protocol 25 for the updated routines. Hunt defaults to H. Equip the relevant item, aim at a resident, creature, sluice, cache or pump and press the binding. The northern village leads to the flooded vault and the southern one to the quarry. The entrance is 21 blocks east of the village center. Take the stairs, check both side galleries and bring the rotor to the northern pump. Craft a banner at a bench after the repair. Local threats can be disabled. Ashwings require roaming threats and darkness.
 
 [FrontierCheck](../../tests/FrontierCheck.java) exercises the aimed repair route under Peaceful rules, catches stale trades and shots, checks the five defenses against attacks without a counter and reopens during warnings. The loaded yak crossed a region boundary on a prepared level path. Two crouching clients attempted the same withdrawal after restarting and only one received the cargo. A field guide entry stayed private. All five peaceful observations survived reopening. Generators 16 through 20 round-tripped. On seed 41027 the solo fixture grew from 17,113 to 17,241 bytes with four simultaneous threats.
 
@@ -61,3 +61,7 @@ The JDK 25 offline package, focused FrontierCheck and StageCCheck, `python proto
 **F58-AC2.** Give each grower and smith a stable identity, a visible walk between home, market, workplace and meeting point, and a return home at night. Respect new walls and removed floors. Reopening or changing seats preserves the routine. Residents never attack. Aim to see the current task, trade cost and stock. Check a working grower tends an immature crop and a working smith replenishes an offer. Work cannot create instant repeated rewards or consume player inventory. Keep completed trades and shared trust across restarts.
 
 For F66-AC2 the host measures the chosen cell center against both players before adding an encounter, stoneback or prowler. Prowlers retain their stronger distance check. Village residents, passive animals, existing threats and fixed patrols keep their own movement. Search the actual dungeon gallery so a distant sentinel can appear ahead of the player. No valid site means no spawn on that attempt.
+
+Growers and smiths work from 06–08, 11–13 and 15–17, meet at 13 and 18 and otherwise visit market stalls until 19. Both return home after dark. They take 24 active ticks per step on the level village footprint. A blocked route waits and retries. Growers speed the ten farm plots and replant one vacant soil tile. Smiths restore one missing offer at an intact bench. Each can complete one job per active day. These additions preserve existing trades, trust and the original daily stock reset.
+
+The offline build, FrontierCheck, shared and replay suites and rendered PixelCheck passed before merge. The follow-up tests check center distances, a peer blocking a dungeon spawn, stock, planting, both growth clocks, a mid-walk restart, a blocked doorway and recovery, old ledgers and invalid resident positions. Format 9 adds 52 bytes for four residents. The seed 41027 save now measures 17,165 bytes and 17,293 with four threats.

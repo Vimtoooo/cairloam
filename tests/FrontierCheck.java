@@ -58,7 +58,9 @@ final class FrontierCheck {
         w.bag.add(TripWorld.CU_BAR,1);
         check(f(w).use(w,f(w).targets(w).get(1)) && w.bag.count(TripWorld.TILE)==4,"Trust reward");
         w.timeOfDay=22*TripWorld.HOUR;
-        check(f(w).aim(w,Math.PI/2,Math.atan2(-.75,2))==null,"Home at night");
+        check(!f(w).use(w,a),"Night trade closed");
+        SettlementCheck.advance(w,180);
+        check(f(w).aim(w,Math.PI/2,Math.atan2(-.75,2))==null && v.people[0].cell.equals(v.post(0,true)),"Home at night");
         w.setTile(v.at(5,3,5),0);
         w=reopen(w);
         check(f(w).villages.get(0).reputation==3 && w.tile(v.at(5,3,5))==0,"Village restart");
@@ -430,8 +432,69 @@ final class FrontierCheck {
         }
         check(count>0 && farthest>24,"Outer habitat sampling");
     }
+    static void residents() throws Exception {
+        var w=world();
+        var v=f(w).villages.get(0);
+        var grower=v.people[0];
+        var wall=StageE.offset(grower.cell,0,0,-1);
+        w.setTile(wall,TripWorld.STONE);
+        var soil=v.at(-5*v.side,0,-5);
+        w.meadow.patches.put(soil,new Meadow.Patch(TripWorld.GRAIN,8000));
+        var row=v.at(-4*v.side,0,-4);
+        var vacant=v.at(-3*v.side,0,-4);
+        w.meadow.patches.remove(vacant);
+        w.meadow.patches.put(row,new Meadow.Patch(TripWorld.SQUASH,8000));
+        v.left[1]=0;
+        w.timeOfDay=11*TripWorld.HOUR;
+        SettlementCheck.advance(w,20);
+        check(grower.progress>0 && !grower.next.equals(wall),"Detour");
+        var copy=reopen(w);
+        var town=f(copy).villages.get(0);
+        check(town.people[0].x()==grower.x() && town.people[0].z()==grower.z(),"Mid-step resume");
+        SettlementCheck.advance(copy,360);
+        check(town.people[0].cell.equals(town.people[0].goal(copy)) && town.left[1]==1,"Work posts");
+        check(copy.meadow.patches.get(vacant).kind()==TripWorld.GRAIN && copy.meadow.patches.get(soil).ready()==7100
+            && copy.meadow.patches.get(row).ready()==8000-760-1800,"Grower tends crops once");
+        copy=reopen(copy); town=f(copy).villages.get(0);
+        SettlementCheck.advance(copy,60);
+        check(town.left[1]==1 && copy.meadow.patches.get(soil).ready()==7100 && copy.meadow.patches.get(row).ready()==8000-880-1800,"No repeat work");
+        copy.timeOfDay=13*TripWorld.HOUR;
+        SettlementCheck.advance(copy,360);
+        for (var r:town.people) check(r.cell.equals(r.goal(copy)),"Meet in square");
+        copy.timeOfDay=19*TripWorld.HOUR;
+        var door=StageE.offset(town.post(0,true),0,0,-2);
+        copy.setTile(door,TripWorld.STONE);
+        SettlementCheck.advance(copy,400);
+        check(!town.people[0].cell.equals(town.post(0,true)) && town.people[1].cell.equals(town.post(1,true)),"Blocked door");
+        copy.setTile(door,0);
+        SettlementCheck.advance(copy,400);
+        check(town.people[0].cell.equals(town.post(0,true)),"Return home after opening");
+    }
+    static void upgradeResidents() throws Exception {
+        for (int version=17;version<=20;version++) {
+            var w=StageGCheck.world(version);
+            f(w).villages.get(1).left[1]=0;
+            f(w).villages.get(0).reputation=3;
+            var bytes=new java.io.ByteArrayOutputStream();
+            w.meadow.write(new java.io.DataOutputStream(bytes));
+            // Format 8 ended with two three-byte ledgers. Drop the format 9 movement records.
+            byte[] data=bytes.toByteArray();
+            check(data[0]==9,"Resident format");
+            int end=data.length-58;
+            data[0]=8;
+            System.arraycopy(data,end+29,data,end+3,3);
+            var copy=StageGCheck.world(version);
+            copy.meadow.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(data,0,end+6)),copy);
+            check(f(copy).villages.get(1).left[1]==0 && f(copy).villages.get(0).reputation==3,"Ledger migration");
+            data[0]=9; data[end+3]=127;
+            try {
+                copy.meadow.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(data)),copy);
+                throw new AssertionError("Out-of-town resident accepted");
+            } catch (java.io.IOException expected) { check(expected.getMessage().contains("resident"),"Invalid resident"); }
+        }
+    }
     public static void main(String[] args) throws Exception {
-        spawnRing(); villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing(); aimedRepairs();
+        upgradeResidents(); residents(); spawnRing(); villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing(); aimedRepairs();
         System.out.println("Frontier checks passed");
     }
 }

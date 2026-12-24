@@ -60,7 +60,7 @@ On 2026-12-22 the owner requested [F68–F71](specs/33-play-controls.md) for lat
 
 ## Stage H proposal
 
-On 2026-12-22 the owner suggested more generated structures and at least ten new creatures, split evenly between peaceful and hostile species. The owner approved all four groups on 2026-12-22. See the [checks](specs/32-frontier.md). H1 through H4 are implemented in four stacked draft PRs awaiting review.
+On 2026-12-22 the owner suggested more generated structures and at least ten new creatures, split evenly between peaceful and hostile species. The owner approved all four groups on 2026-12-22. See the [checks](specs/32-frontier.md). The owner authorized merging [H1](https://github.com/Vimtoooo/cairloam/pull/129), [H2](https://github.com/Vimtoooo/cairloam/pull/130), [H3](https://github.com/Vimtoooo/cairloam/pull/131) and [H4](https://github.com/Vimtoooo/cairloam/pull/132) in order after [the playtest changes](specs/32-frontier.md#playtest-follow-up-on-2026-12-22).
 
 **First trip.** Follow a broken road to a working hamlet. Trade surplus grain for a clue to a flooded vault. Use a rope ladder and drain a chamber to recover a missing pump part. Return it to reopen the village dye workshop and unlock a cloth pattern for home. Revisit after a restart to see the repaired pump and stocked workshop.
 

@@ -218,8 +218,14 @@ final class MeadowView3D {
         for (var a:w.meadow.frontier.targets(w)) {
             if (a.kind()==Frontier.ENEMY || Math.hypot(a.x()-w.x,a.z()-w.z)>w.mobRange) continue;
             var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
-            m.transform.setToTranslation((float)a.x(),(float)a.y(),(float)a.z())
-                .rotate(com.badlogic.gdx.math.Vector3.Y,90);
+            float facing=90,lift=0;
+            if (a.kind()==Frontier.GROWER || a.kind()==Frontier.SMITH) {
+                var r=w.meadow.frontier.villages.get((a.id()-100)/2).people[a.kind()];
+                facing=r.facing(w);
+                lift=.055f*(float)Math.sin(Math.PI*r.progress/Resident.STEP);
+            }
+            m.transform.setToTranslation((float)a.x(),(float)a.y()+lift,(float)a.z())
+                .rotate(com.badlogic.gdx.math.Vector3.Y,facing);
             if (a.kind()==Pasture.YAK) m.transform.scale(1.25f,1.25f,1.25f);
             if (a.kind()==Pasture.RAM && w.meadow.frontier.pasture.woolAt>w.meadow.ticks) m.transform.scale(1,.84f,.8f);
             if (a.kind()==Vault.PUMP && w.meadow.frontier.vaults.get(0).repaired)
