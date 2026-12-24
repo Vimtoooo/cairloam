@@ -51,7 +51,7 @@ final class PlayActions {
         return slot>=0;
     }
     static boolean food(TripWorld w,double yaw,double pitch) {
-        return TripWorld.nutrition(w.bag.kind[w.hand])>0 && free(w,yaw,pitch);
+        return (TripWorld.nutrition(w.bag.kind[w.hand])>0 || w.bag.kind[w.hand]==TripWorld.LEAVES && w.bag.count(TripWorld.LEAVES)>=2 && w.food<TripWorld.FULL) && free(w,yaw,pitch);
     }
     static boolean secondary(TripWorld w,double yaw,double pitch) {
         int k=w.bag.kind[w.hand];
