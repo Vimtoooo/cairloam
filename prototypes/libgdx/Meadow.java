@@ -111,6 +111,9 @@ final class Meadow {
         combat.collect(first);
         combat.collect(second);
         if (world.version>=TripWorld.VILLAGES) frontier.tick(world,first,second);
+        if (ticks%60==0 && !combat.wounds.isEmpty()) combat.wounds.keySet().removeIf(id->
+            id>=10000 ? world.stage.land.wildlife.actors.stream().noneMatch(m->Frontier.enemyId(m)==id) :
+            id>=1000 && frontier.encounters!=null && frontier.encounters.mobs.stream().noneMatch(m->m.id==id));
         if (wetCount!=world.runoff.wet.size()) {
             waterAccess.clear();
             wetCount=world.runoff.wet.size();
