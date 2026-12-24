@@ -29,6 +29,7 @@ final class TripWorld {
     static final int ROOT=44;
     static final int POT=45;
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
+    static final int SPEAR=61, BOW=62, SWORD=63, PUMP=64;
     static final int CHAIR=46;
     static final int LOW_TABLE=47;
     static final int SHELF=48;
@@ -40,7 +41,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -324,7 +325,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, CURRENT = VILLAGES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, CURRENT = VAULTS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -499,6 +500,8 @@ final class TripWorld {
     // from a source. Search upstream only through excavations, never through a dam.
     boolean water(int bx,int by,int bz) {
         if (version<WATERWAYS || (version<EXPANSION && Math.abs(bz)<6) || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
+        if (version>=VAULTS && by==Vault.FLOOR+1 && meadow.frontier.flooded(bx,bz))
+            return tile(new Cell(bx,by,bz))==0;
         if (edits.isEmpty() && by<=height(bx,bz)) return false;
         var pos=new Cell(bx,by,bz);
         if (source(pos)) return true;
@@ -524,6 +527,8 @@ final class TripWorld {
 
     private static final int[][] UPSTREAM={{0,1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
     boolean source(Cell c) {
+        if (version>=VAULTS && Math.abs(c.z)>40 && Math.abs(c.z)<77)
+            for (var vault:meadow.frontier.vaults) if (vault.stair(c.x,c.z)) return false;
         if (Math.abs(c.z)<6 || c.y>6) return false;
         var col=landscape.at(c.x,c.z);
         return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake") || col.region().equals("Reedfen")) && tile(c)==0;
@@ -986,6 +991,9 @@ final class TripWorld {
                 new int[][]{{0,PLANKS,0},{PLANKS,CU_BAR,PLANKS},{0,PLANKS,0}}));
             recipes.add(new Recipe("Stone mill",MILL,true,"Wind beside. Stone above, sand below.",
                 new int[][]{{STONE,STONE,STONE},{CO_BAR,0,CO_BAR},{0,PLANKS,0}}));
+            recipes.add(new Recipe("Copper spear",SPEAR,true,"Hunt at five blocks.",new int[][]{{CU_BAR},{PLANKS},{PLANKS}}));
+            recipes.add(new Recipe("Shortbow",BOW,true,"Hunt at 14 blocks. Costs one flint.",new int[][]{{0,WOOD,0},{PLANKS,0,ROPE},{0,WOOD,0}}));
+            recipes.add(new Recipe("Cobalt sword",SWORD,true,"Hunt within three blocks.",new int[][]{{CO_BAR},{CO_BAR},{PLANKS}}));
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
@@ -1054,6 +1062,7 @@ final class TripWorld {
         String blockedReason(TripWorld w) { return blockedReason(w,false); }
 
         String blockedReason(TripWorld w,boolean staged) {
+            if (output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
             if (Workshop.machine(output) && w.version<SETTLEMENT) return "Needs a settlement world";
             if (this==BOWL && w.version<GARDENS) return "Needs a new garden world";
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
@@ -1419,7 +1428,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int materialLimit() { return version>=SETTLEMENT ? BLOCK_NAMES.length-1 : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int materialLimit() { return version>=VAULTS ? BLOCK_NAMES.length-1 : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();

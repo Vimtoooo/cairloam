@@ -11,3 +11,13 @@ The owner approved all four [groups](../roadmap.md#stage-h-proposal) on 2026-12-
 **F59-AC1.** Deliver two grain to the grower and a copper bar to the smith. The shared reputation improves rewards. A full pack or missing ingredient leaves stock and supplies unchanged. Stock replenishes after one active day.
 
 The offline package and [FrontierCheck](../../tests/FrontierCheck.java) passed on JDK 25 alongside SettlementCheck and StageGCheck. The fixture checks seed variation, road heights, capacity, nightly return, restocking, edit persistence and last-stock contention through two desktop clients across host restart. Run via `python prototypes/libgdx/check_shared.py`. Residents switch between fixed home and work positions at dusk and dawn. They do not route around new walls.
+
+## H2 underground expeditions
+
+**F60-AC1.** Follow the grower clue east from either village. Descend the lit stair, explore a side chamber and operate the sluice to drain the north vault. Check the southern quarry for cobalt. Return by the stair with threats disabled.
+
+**F61-AC1.** Craft a sword, spear and shortbow at the bench. Aim at a warned threat and use Hunt. Check reach, walls, ammunition and a stale attack. A miss never consumes flint.
+
+**F62-AC1.** Attempt a flooded pickup and a full-pack pickup. Drain the vault, recover the pump part and bring it to a village dye works. Reopen after each step. Pay once, restore one pump and receive glazed tiles. Repeated interaction must preserve inventory.
+
+The offline package, FrontierCheck and shared suite passed. Tests exercised stair clearance, water removal, saved claims, capacity rejection, repair, all three weapon recipes, obstructed and out-of-range attacks and ammunition. Version 18 and protocol 22 add one dungeon per village. The shortbow resolves the aimed shot immediately. H3 supplies the cloth recipe.

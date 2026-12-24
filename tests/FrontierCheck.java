@@ -97,8 +97,54 @@ final class FrontierCheck {
         }
         Files.delete(path); Files.deleteIfExists(dir.resolve("shared.save.lock")); Files.delete(dir);
     }
+    static void vaults() throws Exception {
+        var w=world();
+        var v=f(w).vaults.get(0);
+        check(w.water(v.x+8,-2,v.z) && !v.use(w,Vault.CACHE),"Flooded rotor");
+        for (int i=-v.length;i<=8;i++) {
+            int y=i<-3?Math.max(-3,v.start-(i+v.length)):-3;
+            check(w.tile(new TripWorld.Cell(v.x+i,y,v.z))!=0 && w.tile(new TripWorld.Cell(v.x+i,y+1,v.z))==0
+                && w.tile(new TripWorld.Cell(v.x+i,y+2,v.z))==0,"Stair clearance "+i);
+        }
+        check(v.use(w,Vault.VALVE) && !w.water(v.x+8,-2,v.z),"Drain");
+        w=reopen(w); v=f(w).vaults.get(0);
+        w.bag.add(TripWorld.STONE,1152);
+        check(!v.use(w,Vault.CACHE) && !v.claimed,"Full pack");
+        w.bag.copyFrom(new FieldBag());
+        check(v.use(w,Vault.CACHE) && !v.use(w,Vault.CACHE),"One rotor");
+        w=reopen(w); v=f(w).vaults.get(0);
+        check(v.use(w,Vault.PUMP) && !v.use(w,Vault.PUMP) && w.bag.count(TripWorld.TILE)==6,"Repair once");
+        check(f(reopen(w)).vaults.get(0).repaired && f(w).vaults.get(1).use(w,Vault.CACHE)
+            && w.bag.count(TripWorld.CO_BAR)==1,"Quarry reward");
+    }
+    static void weapons() throws Exception {
+        for (int k:new int[]{TripWorld.SPEAR,TripWorld.SWORD,TripWorld.BOW}) {
+            var w=SettlementCheck.line(TripWorld.BENCH);
+            var recipe=TripWorld.Recipe.shared.stream().filter(r->r.output==k).findFirst().orElseThrow();
+            w.bag.copyFrom(new FieldBag());
+            for (int i=1;i<recipe.cost.length;i++) if (recipe.cost[i]>0) w.bag.add(i,recipe.cost[i]);
+            check(w.craftAll(SettlementCheck.TOP,recipe,false),"Craft weapon");
+            w.equip(k);
+            stand(w,new TripWorld.Cell(0,7,0));
+            var mob=new Wildlife.Actor(Wildlife.PROWLER,new TripWorld.Cell(2,7,0));
+            w.stage.land.wildlife.actors.add(mob);
+            mob.x=Frontier.reach(w)+1.5;
+            check(f(w).aim(w,0,0)==null,"Outside reach");
+            mob.x=2.5;
+            var a=f(w).aim(w,0,Math.atan2(-.75,2));
+            check(a!=null,"Aim "+k);
+            w.setTile(new TripWorld.Cell(1,8,0),TripWorld.STONE);
+            check(f(w).aim(w,0,Math.atan2(-.75,2))==null,"Wall");
+            w.setTile(new TripWorld.Cell(1,8,0),0);
+            if (k==TripWorld.BOW) {
+                check(!f(w).use(w,a),"No free shot");
+                w.bag.add(TripWorld.FLINT,1);
+            }
+            check(f(w).use(w,a) && !f(w).use(w,a) && w.bag.count(TripWorld.FLINT)==0,"Hit once");
+        }
+    }
     public static void main(String[] args) throws Exception {
-        villages(); shared();
+        villages(); shared(); vaults(); weapons();
         System.out.println("Frontier checks passed");
     }
 }
