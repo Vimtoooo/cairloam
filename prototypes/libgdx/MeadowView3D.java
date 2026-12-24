@@ -201,7 +201,7 @@ final class MeadowView3D {
 
     void draw(ModelBatch batch,TripWorld w) {
         var encounters=w.meadow.frontier.encounters;
-        if (encounters!=null) for (var mob:encounters.mobs) if (mob.timer>0) {
+        if (encounters!=null) for (var mob:encounters.mobs) if (mob.timer>0 && mob.distance(w)<=w.mobRange) {
             var ring=shapes.computeIfAbsent(mob.kind==Encounters.WING?-131:-130,this::build);
             ring.transform.setToTranslation((float)mob.tx,(float)mob.home.y()+.04f,(float)mob.tz);
             batch.render(ring);
@@ -216,7 +216,7 @@ final class MeadowView3D {
             }
         }
         for (var a:w.meadow.frontier.targets(w)) {
-            if (a.kind()==Frontier.ENEMY || Math.hypot(a.x()-w.x,a.z()-w.z)>48) continue;
+            if (a.kind()==Frontier.ENEMY || Math.hypot(a.x()-w.x,a.z()-w.z)>w.mobRange) continue;
             var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
             m.transform.setToTranslation((float)a.x(),(float)a.y(),(float)a.z())
                 .rotate(com.badlogic.gdx.math.Vector3.Y,90);
@@ -239,6 +239,7 @@ final class MeadowView3D {
             batch.render(marker);
         }
         for (var a:w.stage.land.wildlife.actors) {
+            if (a.range(w)>w.mobRange) continue;
             var model=shapes.computeIfAbsent(-10-a.kind,this::build);
             float lift=a.kind==0?.72f:a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)

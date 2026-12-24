@@ -57,7 +57,7 @@ final class Encounters {
         if (!StageE.clear(w,c)) return false;
         if (kind==SENTINEL) {
             for (var v:w.meadow.frontier.vaults)
-                if (y==Vault.FLOOR+1 && Math.abs(x-v.x)<4 && Math.abs(z-v.z)<4) return true;
+                if (y==Vault.FLOOR+1 && x>=v.x-2 && x<=v.x+10 && Math.abs(z-v.z)<4) return true;
             return false;
         }
         if (kind==BURROW) return y<w.height(x,z)-1 && y>=0;
@@ -68,26 +68,42 @@ final class Encounters {
     }
 
     void spawn(TripWorld w,TripWorld p,TripWorld other) {
-        if (p==null || mobs.size()>=4 || w.rules().local()==0) return;
+        if (p==null || mobs.size()>=4 || w.rules().local()==0 || w.mobRange<Wildlife.MIN_SPAWN) return;
         int near=0;
         for (var m:mobs) if (m.distance(p)<24) near++;
         if (near>=(w.rules().local()==1?1:2)) return;
         var rng=new Random(w.seed+w.meadow.ticks*53+TripWorld.floor(p.x));
+        // Search the actual gallery for sentinels. A random surface ring rarely intersects a small room.
+        if (p.y<0) {
+            for (var v:w.meadow.frontier.vaults) {
+                if (Math.hypot(p.x-v.x,p.z-v.z)>w.mobRange+5) continue;
+                if (mobs.stream().anyMatch(m->m.kind==SENTINEL && Math.hypot(m.home.x()-v.x,m.home.z()-v.z)<12)) continue;
+                for (int i=0;i<36;i++) {
+                    var c=v.at(rng.nextInt(-2,11),1,rng.nextInt(-2,3));
+                    if (add(w,p,other,SENTINEL,c)) return;
+                }
+            }
+            return;
+        }
         for (int i=0;i<100;i++) {
-            double angle=rng.nextDouble()*Math.PI*2,radius=4+rng.nextDouble()*5;
+            double angle=rng.nextDouble()*Math.PI*2;
+            double radius=Wildlife.MIN_SPAWN+rng.nextDouble()*(w.mobRange-Wildlife.MIN_SPAWN);
             int x=TripWorld.floor(p.x+radius*Math.cos(angle)),z=TripWorld.floor(p.z+radius*Math.sin(angle));
             int y=TripWorld.floor(p.y);
-            int kind=y<0?SENTINEL:y<w.height(TripWorld.floor(p.x),TripWorld.floor(p.z))-1?BURROW:
+            int kind=y<w.height(TripWorld.floor(p.x),TripWorld.floor(p.z))-1?BURROW:
                 i%3==0?MIRE:i%3==1?THORN:WING;
             if (!enabled(w,kind) || mobs.stream().anyMatch(m->m.kind==kind && m.distance(p)<28)) continue;
             if (kind==MIRE) y=6;
             else if (kind==THORN || kind==WING) y=w.height(x,z)+1;
-            var c=new TripWorld.Cell(x,y,z);
-            if (other!=null && StageE.distance(other,c)<12 || Math.abs(y-p.y)>3 || !habitat(w,kind,c)) continue;
-            while (next==10000 || mobs.stream().anyMatch(m->m.id==next)) next=next==10000?1000:next+1;
-            mobs.add(new Mob(next++,kind,c));
-            return;
+            if (add(w,p,other,kind,new TripWorld.Cell(x,y,z))) return;
         }
+    }
+    private boolean add(TripWorld w,TripWorld p,TripWorld other,int kind,TripWorld.Cell c) {
+        if (!Wildlife.hostileSpawn(p,other,c) || Math.abs(c.y()-p.y)>3 || !habitat(w,kind,c)) return false;
+        if (mobs.stream().anyMatch(m->m.home.equals(c))) return false;
+        while (next==10000 || mobs.stream().anyMatch(m->m.id==next)) next=next==10000?1000:next+1;
+        mobs.add(new Mob(next++,kind,c));
+        return true;
     }
     static boolean avoids(TripWorld p,int kind) {
         int x=TripWorld.floor(p.x),y=TripWorld.floor(p.y),z=TripWorld.floor(p.z);
@@ -132,7 +148,7 @@ final class Encounters {
         }
     }
     void tick(TripWorld w,TripWorld a,TripWorld b) {
-        mobs.removeIf(m->!enabled(w,m.kind) || Math.min(m.distance(a),m.distance(b))>40 ||
+        mobs.removeIf(m->!enabled(w,m.kind) || Math.min(m.distance(a),m.distance(b))>w.mobRange ||
             protectedAt(w,m.home.x(),m.home.y(),m.home.z()) || w.tile(m.home)!=0);
         if (w.meadow.ticks%300==0) { spawn(w,a,b); spawn(w,b,a); }
         if (w.meadow.ticks%20==0) { observe(a); observe(b); }

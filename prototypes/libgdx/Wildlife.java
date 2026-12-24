@@ -28,6 +28,16 @@ final class Wildlife {
             a.kind==PROWLER && (!w.rules().roaming() || !StageE.night(w)) ||
             a.kind==GLOW && !StageE.night(w));
     }
+    static final int MIN_SPAWN=10;
+
+    // Measure the final cell center, including when a site replaced a sampled position.
+    static boolean hostileSpawn(TripWorld p,TripWorld other,TripWorld.Cell c) {
+        double x=c.x()+.5,z=c.z()+.5;
+        double d=Math.hypot(x-p.x,z-p.z);
+        return d>=MIN_SPAWN && d<=p.mobRange &&
+            (other==null || Math.hypot(x-other.x,z-other.z)>=MIN_SPAWN);
+    }
+
     void spawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
         if (p==null || actors.stream().anyMatch(a->a.kind==kind && a.range(p)<34)) return;
         var rng=new Random(w.seed+w.meadow.ticks+kind*971L+(int)p.x);
@@ -47,7 +57,7 @@ final class Wildlife {
                 if (!wet || w.water(x,y+1,z)) continue;
             } else if (wet || !StageE.clear(w,c)) continue;
             if (kind==GOAT && w.height(x,z)<12) continue;
-            if (kind>=STONE && (safe(w,x,z) || lit(w,x,y,z))) continue;
+            if (kind>=STONE && (!hostileSpawn(p,other,c) || safe(w,x,z) || lit(w,x,y,z))) continue;
             var a=new Actor(kind,c);
             if (kind==PROWLER && a.range(other)<16) continue;
             a.angle=angle; actors.add(a); return;
@@ -55,7 +65,7 @@ final class Wildlife {
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         retire(w);
-        actors.removeIf(a->Math.min(a.range(first),a.range(second))>48);
+        actors.removeIf(a->Math.min(a.range(first),a.range(second))>(a.kind>=STONE?w.mobRange:48));
         long time=w.meadow.ticks;
         if (time%600==0) for (int k=0;k<=4;k++) {
             if (k==GLOW && !StageE.night(w) || k==STONE && w.rules().local()==0 ||

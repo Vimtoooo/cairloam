@@ -5,7 +5,7 @@ import java.util.*;
 
 final class TripWorld {
     record Cell(int x, int y, int z) {}
-    final int seed, version, edge, minX, maxX, minZ, maxZ, minY, maxY;
+    final int seed, version, edge, mobRange, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
@@ -349,6 +349,7 @@ final class TripWorld {
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
+        mobRange = edge * bounds.getInt("visible_radius_chunks");
         var min = bounds.require("min_chunk_xz");
         var max = bounds.require("max_chunk_xz_inclusive");
         minX = (version >= EXPEDITION ? -32 : min.getInt(0)) * edge;

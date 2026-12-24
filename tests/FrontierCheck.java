@@ -289,7 +289,13 @@ final class FrontierCheck {
         var v=f(w).vaults.get(0);
         check(Encounters.habitat(w,Encounters.SENTINEL,v.at(1,1,0)),"Vault habitat");
         check(!Encounters.habitat(w,Encounters.THORN,new TripWorld.Cell(0,7,0)),"Spawn safety");
-        stand(w,v.at(-4,1,0));
+        stand(w,v.at(2,1,0));
+        e.spawn(w,w,null);
+        check(e.mobs.isEmpty(),"Too close for a vault spawn");
+        var peer=world(); stand(peer,v.at(3,1,0));
+        stand(w,v.at(-10,1,0));
+        e.spawn(w,w,peer);
+        check(e.mobs.isEmpty(),"Other seat shields gallery");
         for (int i=0;i<10;i++) { w.meadow.ticks+=300; e.spawn(w,w,null); }
         check(e.mobs.size()==1 && e.mobs.get(0).kind==Encounters.SENTINEL,"Local cap");
         w.stage.land.rules=WorldRules.defaults(0,2);
@@ -398,8 +404,34 @@ final class FrontierCheck {
         f(w).encounters.observe(w);
         check((reopen(w).stage.sightings&31)==31,"All five peaceful entries");
     }
+    static void spawnRing() {
+        var w=world(); var peer=world();
+        stand(w,new TripWorld.Cell(-21,7,-10));
+        stand(peer,new TripWorld.Cell(-1,44,-10));
+        check(w.mobRange==64,"Terrain-derived range");
+        for (int dx:new int[]{0,9,10,11,63,64,65}) {
+            var c=new TripWorld.Cell(-21+dx,7,-10);
+            check(Wildlife.hostileSpawn(w,null,c)==(dx>=10 && dx<=64),"Boundary "+dx);
+            if (dx==10 || dx==11) check(Wildlife.hostileSpawn(w,peer,c)==(dx==10),"Other seat "+dx);
+        }
+        w.x+=.01;
+        check(!Wildlife.hostileSpawn(w,null,new TripWorld.Cell(-11,7,-10)),"Final center");
+        w.stage.land.rules=WorldRules.defaults(3,1); w.timeOfDay=21*TripWorld.HOUR;
+        stand(w,new TripWorld.Cell(15,6,-32)); stand(peer,new TripWorld.Cell(28,6,-32));
+        int count=0; double farthest=0;
+        for (int i=0;i<60;i++) {
+            w.meadow.ticks=i*300;
+            var e=f(w).encounters;
+            e.mobs.clear(); e.spawn(w,w,peer);
+            for (var m:e.mobs) {
+                check(m.distance(w)>=10 && m.distance(peer)>=10 && m.distance(w)<=64,"Generated ring");
+                farthest=Math.max(farthest,m.distance(w)); count++;
+            }
+        }
+        check(count>0 && farthest>24,"Outer habitat sampling");
+    }
     public static void main(String[] args) throws Exception {
-        villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing(); aimedRepairs();
+        spawnRing(); villages(); shared(); vaults(); weapons(); pasture(); encounters(); sharedFight(); versions(); crossing(); aimedRepairs();
         System.out.println("Frontier checks passed");
     }
 }
