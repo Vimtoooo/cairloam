@@ -121,6 +121,7 @@ public final class TripDesktop extends ApplicationAdapter {
         } catch (IOException ex) { throw new UncheckedIOException(ex); }
     }
 
+    final PlayActions actions=new PlayActions();
     void updateCamera() {
         camera.position.set((float)world.x,(float)world.y+(world.crouched ? .78f : 1.6f),(float)world.z);
         camera.direction.set((float)(Math.cos(yaw)*Math.cos(pitch)),(float)Math.sin(pitch),
@@ -221,6 +222,7 @@ public final class TripDesktop extends ApplicationAdapter {
 
     void play() {
         pack.hudKeys(world,map.open);
+        if (pack.open || map.open || !Gdx.input.isCursorCatched()) actions.cancel();
         if (!pack.open && map.input(world,false)) {
             dig.cancel();
             accumulator=0;
@@ -247,6 +249,7 @@ public final class TripDesktop extends ApplicationAdapter {
             pack.resetPattern();
             pack.container = null;
             dig.cancel();
+            actions.cancel();
             pack.toggleInventory();
             accumulator = 0;
             return;
@@ -293,7 +296,20 @@ public final class TripDesktop extends ApplicationAdapter {
             if (prefs.keys.tap(Bind.DROP)) world.act(world.lastIntent+1,
                 prefs.keys.pressed(Bind.SPRINT) ? "dropStack" : "drop",null);
             if (prefs.keys.tap(Bind.COLLECT)) world.act(world.lastIntent+1,"collect",null);
-            if (Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+            updateCamera();
+            boolean press=Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+            boolean use=Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+            boolean held=Gdx.input.isButtonPressed(Input.Buttons.LEFT);
+            var aim=PlayActions.aim(world,yaw,pitch);
+            if (press && aim.living()) {
+                hands.swing(true);
+                aim.attack(world);
+            } else if (use && !held) {
+                if (aim.id()>=0) aim.use(world);
+                else if (PlayActions.food(world,yaw,pitch)) world.eat();
+                else edit(true,world.lastIntent+1);
+            }
+            if (actions.mine(press,held,world.hand,aim.id()>=0)) {
                 var p=camera.position;
                 var d=camera.direction;
                 var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
@@ -307,7 +323,6 @@ public final class TripDesktop extends ApplicationAdapter {
                     }
                 }
             } else dig.cancel();
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) edit(true,world.lastIntent+1);
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
         if (prefs.keys.tap(Bind.CRAFT)) world.act(world.lastIntent+1,"craft",null);
@@ -388,7 +403,7 @@ public final class TripDesktop extends ApplicationAdapter {
             if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.name(Bind.EAT)),14,Gdx.graphics.getHeight()-104);
         }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-            font.draw(hud,world.meadow.prompt(world,yaw,pitch,prefs.keys.name(Bind.HUNT)),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
+            font.draw(hud,PlayActions.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
     }

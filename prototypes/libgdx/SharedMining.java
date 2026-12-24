@@ -391,7 +391,12 @@ final class SharedMining {
                 lastIntent[player]=intent;
                 var animal=w.meadow.target(w,yaw,pitch);
                 var actor=w.meadow.frontier.aim(w,yaw,pitch);
-                if (actor!=null) {
+                var aim=PlayActions.aim(w,yaw,pitch);
+                if (animalId<=-2 || animalId>=10000000) {
+                    boolean attack=animalId<0;
+                    if (aim.id()>=0 && aim.id()==(attack?-2-animalId:animalId-10000000)
+                            && (attack?aim.attack(w):aim.use(w))) gestures[player]++;
+                } else if (actor!=null) {
                     if (actor.id()==animalId && w.meadow.frontier.use(w,actor)) gestures[player]++;
                 } else if (animal!=null && animal.id+(animal.feeding(w)?64:0)==animalId && animal.interact(w)) gestures[player]++;
             } else if (action==EAT_FRAME) {
