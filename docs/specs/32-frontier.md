@@ -21,3 +21,11 @@ The offline package and [FrontierCheck](../../tests/FrontierCheck.java) passed o
 **F62-AC1.** Attempt a flooded pickup and a full-pack pickup. Drain the vault, recover the pump part and bring it to a village dye works. Reopen after each step. Pay once, restore one pump and receive glazed tiles. Repeated interaction must preserve inventory.
 
 The offline package, FrontierCheck and shared suite passed. Tests exercised stair clearance, water removal, saved claims, capacity rejection, repair, all three weapon recipes, obstructed and out-of-range attacks and ammunition. Version 18 and protocol 22 add one dungeon per village. The shortbow resolves the aimed shot immediately. H3 supplies the cloth recipe.
+
+## H3 peaceful species
+
+**F63-AC1.** At the north village find the ram and yak, visit the west fishing pool and watch the lantern finch circle the vault stair at dusk. Place a flower by squash to bring a bee. Observe pollination and harvest honey. Check that moving the flower stops the bonus.
+
+**F64-AC1.** Use Hunt with shears on the ram. Reopen before regrowth and verify no second fleece. Weave a rug and unlock a patterned banner at the repaired dye works. Fit panniers, load a stack, lead the yak with grain and crouch to recover the stack after rejoining. A full pack leaves cargo intact.
+
+JDK 25 offline build, FrontierCheck and rendered replay passed on generator 19 and protocol 23. The original landscape depth check caught overcut hillsides. H1 now grades approaches, H2 covers descending stairs and H3 follows local elevation for the pool. Both directions passed on all seven replay seeds. The solo test checks regrowth, crafting, fishing, packed cargo and a blocked unload. Both shared seats retain cargo and repaired vault state across a host restart. The first orchard flower in coordinate order attracts the single bee. Lead the yak on dry ground with one-block steps. Cross-region navigation and player balance remain playtest items.

@@ -140,7 +140,7 @@ final class TripTerrain {
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = tile(light,x,y,z);
                     if (kind == 0) {
-                        if (y<=6 && world.water(x,y,z)) {
+                        if (world.water(x,y,z)) {
                             if (world.version>=TripWorld.EXPANSION) {
                                 water.add(new TripWorld.Cell(x,y,z));
                                 continue;

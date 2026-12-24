@@ -8,7 +8,7 @@ final class Pieces {
     final Set<TripWorld.Cell> dirty=new HashSet<>();
     static final int OPEN=4, TOP=8;
 
-    static boolean shaped(int k) { return k==TripWorld.STAR || k==TripWorld.ROPE || k>=TripWorld.CHAIR && k<=TripWorld.SHELF || k==TripWorld.BED || k>=TripWorld.DOOR && k<=TripWorld.SLAB; }
+    static boolean shaped(int k) { return k==TripWorld.FLOWER || k==TripWorld.RUG || k==TripWorld.BANNER || k==TripWorld.STAR || k==TripWorld.ROPE || k>=TripWorld.CHAIR && k<=TripWorld.SHELF || k==TripWorld.BED || k>=TripWorld.DOOR && k<=TripWorld.SLAB; }
     int at(TripWorld.Cell c) { return state.getOrDefault(c,0); }
     static TripWorld.Cell above(TripWorld.Cell c) { return new TripWorld.Cell(c.x(),c.y()+1,c.z()); }
     TripWorld.Cell other(TripWorld.Cell c) {
@@ -42,6 +42,9 @@ final class Pieces {
     List<Box> boxes(TripWorld w,TripWorld.Cell c,int k) {
         int s=at(c);
         return switch(k) {
+            case TripWorld.RUG -> List.of(new Box(0,0,0,1,.06f,1));
+            case TripWorld.BANNER -> List.of(new Box(.45f,0,.08f,.55f,1,.92f).turn(s));
+            case TripWorld.FLOWER -> List.of(new Box(.46f,0,.46f,.54f,.42f,.54f),new Box(.27f,.38f,.27f,.73f,.62f,.73f));
             case TripWorld.STAR -> List.of(new Box(.2f,0,.2f,.8f,.14f,.8f),
                 new Box(.44f,.14f,.44f,.56f,1,.56f),
                 new Box(.1f,.6f,.44f,.9f,.72f,.56f),new Box(.44f,.6f,.1f,.56f,.72f,.9f),

@@ -14,7 +14,31 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind<=-102 && kind>=-105) {
+        if (kind==-110 || kind==-113) {
+            boolean yak=kind==-113;
+            part.setColor(.24f,.17f,.13f,1);
+            for (int i:new int[]{-1,1}) for (int j:new int[]{-1,1}) part.box(i*.34f,.24f,j*.22f,.14f,.48f,.15f);
+            part.setColor(yak?.44f:.84f,yak?.24f:.85f,yak?.15f:.61f,1);
+            part.box(0,.67f,0,1.08f,yak?.86f:.64f,.72f);
+            part.setColor(.29f,.18f,.13f,1); part.box(.51f,.82f,0,.47f,.45f,.42f);
+            part.setColor(1,.83f,.54f,1);
+            for (int i:new int[]{-1,1}) {
+                part.box(.54f,1.04f,i*.28f,.16f,.16f,.24f);
+                part.box(.47f,yak?1.17f:.91f,i*.36f,.15f,.23f,.1f);
+            }
+        } else if (kind==-112) {
+            part.setColor(.59f,.33f,.2f,1); part.box(0,.17f,0,.76f,.31f,.33f);
+            part.box(-.46f,.09f,0,.4f,.12f,.18f);
+            part.setColor(.94f,.76f,.53f,1); part.box(.34f,.32f,0,.31f,.31f,.29f);
+            part.setColor(.16f,.1f,.08f,1); part.box(.52f,.33f,0,.08f,.09f,.12f);
+        } else if (kind==-111 || kind==-114) {
+            boolean bee=kind==-111;
+            part.setColor(1,.7f,.15f,1); part.box(0,.2f,0,.39f,.23f,.24f);
+            part.setColor(.18f,.21f,.33f,1); part.box(.04f,.2f,0,.09f,.25f,.26f);
+            if (!bee) part.box(.18f,.32f,0,.23f,.21f,.22f);
+            part.setColor(.8f,.97f,1,1);
+            for (int i:new int[]{-1,1}) part.box(-.07f,.31f,i*.22f,.23f,.05f,bee?.24f:.38f);
+        } else if (kind<=-102 && kind>=-105) {
             part.setColor(.24f,.2f,.19f,1); part.box(0,.29f,0,.79f,.58f,.7f);
             part.setColor(.97f,.66f,.24f,1);
             if (kind==-102 || kind==-104) {
@@ -146,6 +170,8 @@ final class MeadowView3D {
             var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
             m.transform.setToTranslation((float)a.x(),(float)a.y(),(float)a.z())
                 .rotate(com.badlogic.gdx.math.Vector3.Y,90);
+            if (a.kind()==Pasture.YAK) m.transform.scale(1.25f,1.25f,1.25f);
+            if (a.kind()==Pasture.RAM && w.meadow.frontier.pasture.woolAt>w.meadow.ticks) m.transform.scale(1,.84f,.8f);
             if (a.kind()==Vault.PUMP && w.meadow.frontier.vaults.get(0).repaired)
                 m.transform.rotate(com.badlogic.gdx.math.Vector3.Y,w.meadow.ticks%360);
             batch.render(m);
