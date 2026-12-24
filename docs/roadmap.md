@@ -1,5 +1,8 @@
 # Cairloam development roadmap
 
+**F68 · Contextual actions** in review. See [implementation and checks](specs/33-play-controls.md). Next, F69.
+
+
 **[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and merged in [PR #123](https://github.com/Vimtoooo/cairloam/pull/123) on 2026-12-21.
 
 **Earlier work.** [Stage E](#stage-e) merged. The [HUD and crafting follow-up](specs/26-survival-hud.md) merged. [Expedition planning](specs/28-expedition-planning.md) merged. PRs #71 through #74 merged [Stage C](specs/22-world-expansion.md) on 2026-12-15. F9 and F2 merged in PRs #57 through #59. PR #64 completed F1 integration after #60. PRs #65 through #70 completed [Stage B survival](specs/21-survival.md).
@@ -56,7 +59,7 @@ PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](sp
 
 ## Controls backlog
 
-On 2026-12-22 the owner requested [F68–F71](specs/33-play-controls.md) for later implementation. Consolidate attack and use, introduce mob HP and persistent drops, make tools selectable hotbar items and migrate custom bindings safely. Planning only. The existing controls remain active.
+On 2026-12-22 the owner requested [F68–F71](specs/33-play-controls.md) for later implementation. Consolidate attack and use, introduce mob HP and persistent drops, make tools selectable hotbar items and migrate custom bindings safely. The owner approved F68 through F72 in five separate PRs. F72 reviews soil costs and makes the first bench from four planks.
 
 ## Stage H proposal
 

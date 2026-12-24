@@ -1,10 +1,13 @@
 # Current state
 
+**F68 · Contextual actions** in review. See [implementation and checks](specs/33-play-controls.md). Next, F69.
+
+
 **Stage H approved on 2026-12-22.** [PR #128](https://github.com/Vimtoooo/cairloam/pull/128) merged at `ee15da9` and matched the reviewed tree. The owner approved four separate implementation PRs. [H1 villages](specs/32-frontier.md) uses generator 17 and desktop protocol 21. [H1 PR #129](https://github.com/Vimtoooo/cairloam/pull/129) targets main. H2 uses generator 18 and protocol 22. [H2 PR #130](https://github.com/Vimtoooo/cairloam/pull/130) adds dungeon expeditions. [H3 PR #131](https://github.com/Vimtoooo/cairloam/pull/131) uses generator 19 and protocol 23. The complete H4 build uses generator 20 and matching desktop protocol 25. Existing worlds keep their original generator.
 
 **Verification.** The [combined checks](specs/32-frontier.md#final-verification-on-2026-12-22) passed after addressing terrain depth and lake flow regressions. The graphics runtime still emits a JNI compatibility warning.
 
-**Playtest follow-up on 2026-12-22.** The owner authorized the ordered merge of PRs #129–#132 after updating spawn separation and villager routines. [PR #132](https://github.com/Vimtoooo/cairloam/pull/132) includes the [new checks](specs/32-frontier.md#playtest-follow-up-on-2026-12-22). The [controls, health, drops and tools backlog](specs/33-play-controls.md) is planning only. The [state decision](adr/0016-frontier.md) remains proposed.
+**Playtest follow-up on 2026-12-22.** The owner authorized the ordered merge of PRs #129–#132 after updating spawn separation and villager routines. [PR #132](https://github.com/Vimtoooo/cairloam/pull/132) includes the [new checks](specs/32-frontier.md#playtest-follow-up-on-2026-12-22). The [controls, health, drops and tools backlog](specs/33-play-controls.md) is now approved. The [state decision](adr/0016-frontier.md) remains proposed.
 
 **Next playtest.** Follow the [Stage H checks](specs/32-frontier.md) on a disposable seed 41027 world. Look northwest or northeast of camp for a road, find the grower and follow the clue to the east. Assess visibility, navigation, animal handling and encounter timing. The owner handles deployment.
 
