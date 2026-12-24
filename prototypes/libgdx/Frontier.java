@@ -134,17 +134,18 @@ final class Frontier {
             }
         }
         for (int i=0;i<vaults.size();i++) vaults.get(i).targets(out,i);
-        if (!vaults.isEmpty()) for (var mob:w.stage.land.wildlife.actors) if (mob.kind>=Wildlife.STONE)
-            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,"Hunt / equip sword, spear or bow"));
+        for (var mob:w.stage.land.wildlife.actors)
+            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,switch(mob.kind) { case Wildlife.DUCK -> "Duck"; case Wildlife.GOAT -> "Goat"; default -> "Wildlife"; }));
         if (pasture!=null) pasture.targets(w,out);
         if (encounters!=null) for (var m:encounters.mobs)
             out.add(new Target(m.id,m.kind,m.x(),m.y(),m.z(),m.label()));
+        out.removeIf(a->w.meadow.combat.dead(Combat.key(a)));
         return out;
     }
 
     static final int ENEMY=6;
     static int enemyId(Wildlife.Actor mob) {
-        return 10000+(mob.home.x()+512)*2048+(mob.home.z()+512)*2+mob.kind-Wildlife.STONE;
+        return 10000+(mob.home.x()+512)*5120+(mob.home.z()+512)*5+mob.kind;
     }
     static int reach(TripWorld w) {
         return switch (w.bag.kind[w.hand]) {
@@ -163,7 +164,7 @@ final class Frontier {
         return true;
     }
     Target aim(TripWorld w,double yaw,double pitch) {
-        if (villages.isEmpty()) return null;
+        if (w.version<TripWorld.CAMP) return null;
         double dx=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
         double eye=w.y+(w.crouched?.78:1.6),best=15;
         Target result=null;
@@ -173,7 +174,7 @@ final class Frontier {
                 default -> .85;
             };
             double x=a.x-w.x,y=a.y+lift-eye,z=a.z-w.z,t=dx*x+dy*y+dz*z;
-            int range=a.kind==ENEMY || a.kind>=Encounters.BURROW?Math.max(3,reach(w)):4;
+            int range=Math.max(4,reach(w));
             if (t>range) continue;
             if (t<=0 || t>best || x*x+y*y+z*z-t*t>.38) continue;
             if (w.trace((float)w.x,(float)eye,(float)w.z,(float)dx,(float)dy,(float)dz,(float)t)!=null) continue;

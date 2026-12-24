@@ -1,5 +1,8 @@
 # Cairloam development roadmap
 
+**F69 · Health and shared combat** in review. See [implementation and checks](specs/33-play-controls.md). Next, F70.
+
+
 **F68 · Contextual actions** in review. See [implementation and checks](specs/33-play-controls.md). Next, F69.
 
 
