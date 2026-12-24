@@ -689,7 +689,7 @@ final class TripWorld {
         Cell beacon(TripWorld w) { return new Cell(start,w.height(start,1)+1,1); }
         boolean lit(TripWorld w) { return w.tile(beacon(w))==LAMP; }
         boolean active(TripWorld w) {
-            return (!w.hasRules() || w.rules().local()!=0) && w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
+            return !w.meadow.combat.dead(Frontier.PATROL+ordinal()) && (!w.hasRules() || w.rules().local()!=0) && w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
         }
         double x(TripWorld w) {
             int phase=w.timeOfDay%period;
@@ -759,7 +759,7 @@ final class TripWorld {
         if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
         else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);
         else {
-            if (Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
+            if (meadow.combat.dead(Frontier.GRAZER) || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
             int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             creatureHit();
@@ -1264,7 +1264,7 @@ final class TripWorld {
     }
 
     private boolean grazerOccupies(Cell c) {
-        if (version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
+        if (meadow.combat.dead(Frontier.GRAZER) || version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
             || c.z + 1 <= GRAZER_Z - .31 || c.z >= GRAZER_Z + .31) return false;
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }

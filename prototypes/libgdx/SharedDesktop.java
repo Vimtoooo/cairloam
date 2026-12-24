@@ -26,6 +26,7 @@ class SharedDesktop extends ApplicationAdapter {
     String disconnected;
     TripWorld world;
     TripTerrain terrain;
+    final LooseItems drops=new LooseItems();
     private ExpeditionSky sky;
     private PerspectiveCamera camera;
     private ModelBatch models;
@@ -100,7 +101,7 @@ class SharedDesktop extends ApplicationAdapter {
         map.keys=prefs.keys;
     }
 
-    enum Interaction { LOOK, MINE, PLACE, EAT, HUNT, ATTACK, USE }
+    enum Interaction { LOOK, MINE, PLACE, EAT, HUNT, DUEL, ATTACK, USE }
 
     Survey.Command command;
 
@@ -138,7 +139,7 @@ class SharedDesktop extends ApplicationAdapter {
         else if (plant) frame=SharedMining.PLANT_FRAME;
         else if (gather) frame=SharedMining.GATHER_FRAME;
         else frame=switch(action) {
-            case HUNT, ATTACK, USE -> SharedMining.HUNT_FRAME;
+            case HUNT, DUEL, ATTACK, USE -> SharedMining.HUNT_FRAME;
             case EAT -> SharedMining.EAT_FRAME;
             case PLACE -> SharedMining.PLACE_FRAME;
             case MINE -> ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
@@ -159,7 +160,7 @@ class SharedDesktop extends ApplicationAdapter {
                 && world.meadow.hares[id].alive();
             var actor=world.meadow.frontier.aim(world,yaw,pitch);
             var aim=PlayActions.aim(world,yaw,pitch);
-            out.writeInt(action==Interaction.ATTACK ? -2-aim.id() : action==Interaction.USE ?
+            out.writeInt(action==Interaction.DUEL ? Integer.MIN_VALUE : action==Interaction.ATTACK ? -2-aim.id() : action==Interaction.USE ?
                 10000000+aim.id() : actor!=null?actor.id():feed?id+64:id);
         }
         else if (box) {
@@ -327,13 +328,15 @@ class SharedDesktop extends ApplicationAdapter {
         boolean eat=captured && prefs.keys.tap(Bind.EAT);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         var aim=PlayActions.aim(world,yaw,pitch);
-        boolean mine=actions.mine(click,holding,pendingBelt<0?world.hand:pendingBelt,aim.id()>=0);
+        boolean peer=peerPresent && Double.isFinite(Combat.peer(world,yaw,pitch,peerX,peerY,peerZ,peerCrouched));
+        boolean mine=actions.mine(click,holding,pendingBelt<0?world.hand:pendingBelt,peer || aim.id()>=0);
         boolean released=!mine && (dig.progress>0 || !dig.hint.isEmpty());
         if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null && fieldAction==null) return;
         try {
             Interaction action = Interaction.LOOK;
             if (hunt) action=Interaction.HUNT;
             else if (eat) action=Interaction.EAT;
+            else if (captured && click && peer && aim.id()<0) action=Interaction.DUEL;
             else if (captured && click && aim.living()) action=Interaction.ATTACK;
             else if (mine) action = Interaction.MINE;
             else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
@@ -389,9 +392,10 @@ class SharedDesktop extends ApplicationAdapter {
         if (peerPresent && disconnected==null) peer.draw(models,this,Gdx.graphics.getDeltaTime());
         else peer.hide();
         grazer.position(world);
-        models.render(grazer.model);
+        if (!world.meadow.combat.dead(Frontier.GRAZER)) models.render(grazer.model);
         audio.warning(world);
         meadowView.draw(models,world);
+        drops.draw(models,world,terrain);
         dust.weather=prefs.enabled(PlayerSettings.Option.PARTICLES) && !prefs.enabled(PlayerSettings.Option.REDUCED);
         dust.draw(models,camera,world);
         if (watch!=null) watch.draw(models,world,terrain);
@@ -451,6 +455,7 @@ class SharedDesktop extends ApplicationAdapter {
 
     public void dispose() {
         meadowView.dispose();
+        drops.dispose();
         dig.dispose();
         ambience.close();
         audio.close();

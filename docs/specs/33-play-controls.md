@@ -48,3 +48,7 @@ Suggested delivery order is shared target selection and prompts, creature HP and
 ## F68 · Contextual actions
 
 F68-AC3. With a hare between player and wall, press attack and hold as it moves. The wall stays intact until a new press. ControlsCheck passed after the offline package build. Legacy shortcuts remain during migration.
+
+## F69 · Health and shared combat
+
+F69-AC3. Toggle Player vs player on the host. With PvP disabled a hit does nothing. When enabled an aimed hit damages the partner once during the grace window. Protocol 26 carries optional wounds and loot. ControlsCheck and FrontierCheck passed on JDK 25 including reload, full packs and cooldown rejection. The original H interaction remains until F71. Aimed tests also defeat the ridge grazer and both night patrols. Their death timers suspend contact, targeting and rendering together.

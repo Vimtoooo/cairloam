@@ -33,7 +33,7 @@ final class RulesMenu {
     }
     private void customize() {
         menu.page(draft.title(),this::open);
-        for (int i=0;i<6;i++) {
+        for (int i=0;i<WorldRules.LABELS.length;i++) {
             int row=i;
             String label=WorldRules.LABELS[i]+"    "+draft.value(i);
             if (guest) menu.note(label);
@@ -45,7 +45,7 @@ final class RulesMenu {
     }
     private void review() {
         menu.page("Apply "+draft.title()+"?",this::open);
-        for (int i=0;i<6;i++) if (!original.value(i).equals(draft.value(i)))
+        for (int i=0;i<WorldRules.LABELS.length;i++) if (!original.value(i).equals(draft.value(i)))
             menu.note(WorldRules.LABELS[i]+"    "+original.value(i)+"  >  "+draft.value(i));
         menu.note(draft.death());
         menu.button("Apply",()->{
