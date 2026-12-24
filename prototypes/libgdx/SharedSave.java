@@ -34,6 +34,7 @@ final class SharedSave implements AutoCloseable {
     }
 
     void commit(TripWorld[] players, int[] intents, List<SharedEdit> changes) throws IOException {
+        for (var seat:players) seat.preserveEquipmentSave(path);
         Path stage = sibling(".tmp");
         try (var file = new FileOutputStream(stage.toFile());
              var out = new DataOutputStream(new BufferedOutputStream(file))) {

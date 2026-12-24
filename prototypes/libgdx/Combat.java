@@ -46,6 +46,8 @@ final class Combat {
         var old=wounds.get(id);
         if (old!=null && (old.hp==0 || now<old.until) || h!=null && !h.alive()) return false;
         var frontier=w.meadow.frontier;
+        if (kind==Frontier.ENEMY && id>=10000 && w.stage.land.wildlife.actors.stream().noneMatch(m->Frontier.enemyId(m)==id))
+            return false;
         if (kind>=Encounters.BURROW && frontier.encounters.mobs.stream().noneMatch(m->m.id==id && m.exposed())) {
             w.stage.notice="Armored / dodge first"; return false;
         }
@@ -65,8 +67,18 @@ final class Combat {
             frontier.encounters.mobs.removeIf(m->m.id==id);
             w.stage.sightings|=1<<Encounters.page(kind);
         } else if (kind==Frontier.ENEMY) {
-            w.stage.land.wildlife.actors.removeIf(m->Frontier.enemyId(m)==id);
-            if (a.label().equals("Duck") || a.label().equals("Goat")) drop(a.x(),a.y(),a.z(),TripWorld.RAW_MEAT,1);
+            if (id>=Frontier.GRAZER && id<Frontier.PATROL+TripWorld.Patrol.values().length) {
+                wounds.put(id,new Health(0,now+10800));
+                if (id==Frontier.GRAZER) drop(a.x(),a.y()+.3,a.z(),TripWorld.RAW_MEAT,1);
+            } else {
+                for (var it=w.stage.land.wildlife.actors.iterator();it.hasNext();) {
+                    var mob=it.next();
+                    if (Frontier.enemyId(mob)!=id) continue;
+                    if (mob.kind==Wildlife.DUCK || mob.kind==Wildlife.GOAT) drop(a.x(),a.y(),a.z(),TripWorld.RAW_MEAT,1);
+                    it.remove();
+                    break;
+                }
+            }
         } else {
             wounds.put(id,new Health(0,now+10800));
             if (kind==Pasture.RAM || kind==Pasture.YAK) drop(a.x(),a.y(),a.z(),TripWorld.RAW_MEAT,1);
