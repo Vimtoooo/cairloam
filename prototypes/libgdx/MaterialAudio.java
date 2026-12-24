@@ -55,6 +55,9 @@ final class MaterialAudio {
             nextCall=world.meadow.ticks+180;
         }
         boolean active=false;
+        var encounters=world.meadow.frontier.encounters;
+        if (encounters!=null) for (var mob:encounters.mobs)
+            if (mob.timer>15 && mob.distance(world)<10) active=true;
         for (var a:world.stage.land.wildlife.actors)
             if (a.charge>30 && a.range(world)<9) active=true;
         if (active && !charging && prefs.effectsGain()>0 && samples.containsKey("stone-break")) {

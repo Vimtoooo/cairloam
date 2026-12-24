@@ -256,7 +256,7 @@ final class Meadow {
     final Workshop workshop=new Workshop();
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:8);
+        out.writeByte(frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:9);
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -278,7 +278,7 @@ final class Meadow {
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        if (format<1 || format>8 || (format==8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>9 || (format>=8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
@@ -309,6 +309,6 @@ final class Meadow {
             }
         }
         if (settlement) workshop.read(in,w,format);
-        frontier.read(in,w);
+        frontier.read(in,w,format);
     }
 }

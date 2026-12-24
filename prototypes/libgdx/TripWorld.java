@@ -5,7 +5,7 @@ import java.util.*;
 
 final class TripWorld {
     record Cell(int x, int y, int z) {}
-    final int seed, version, edge, minX, maxX, minZ, maxZ, minY, maxY;
+    final int seed, version, edge, mobRange, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
     static final int SOIL = 1, AMBER = 2, MASONRY = 3, SHALE = 4;
@@ -327,7 +327,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, CURRENT = PASTURES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, CURRENT = ENCOUNTERS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -349,6 +349,7 @@ final class TripWorld {
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
+        mobRange = edge * bounds.getInt("visible_radius_chunks");
         var min = bounds.require("min_chunk_xz");
         var max = bounds.require("max_chunk_xz_inclusive");
         minX = (version >= EXPEDITION ? -32 : min.getInt(0)) * edge;
@@ -368,6 +369,7 @@ final class TripWorld {
         flintCell = new Cell(14, height(14, 1), 1);
         secondFlint = version >= EXPEDITION ? new Cell(16,height(16,1),1) : null;
         glassCell = new Cell(102, height(102, 2), 2);
+        stage.guide=version>=ENCOUNTERS;
         if (version>=SITES) stage.generate(this);
         meadow.populate(this);
         if (version>=VILLAGES) meadow.frontier.generate(this);
