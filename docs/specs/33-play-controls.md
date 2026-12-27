@@ -52,3 +52,7 @@ F68-AC3. With a hare between player and wall, press attack and hold as it moves.
 ## F69 · Health and shared combat
 
 F69-AC3. Toggle Player vs player on the host. With PvP disabled a hit does nothing. When enabled an aimed hit damages the partner once during the grace window. Protocol 26 carries optional wounds and loot. ControlsCheck and FrontierCheck passed on JDK 25 including reload, full packs and cooldown rejection. The original H interaction remains until F71. Aimed tests also defeat the ridge grazer and both night patrols. Their death timers suspend contact, targeting and rendering together.
+
+## F70 · Hotbar tools and offhand
+
+F70-AC3. In a camp or newer expedition, put a torch stack, food or a shield into the offhand through inventory. A valid placement spends one torch. A full hunger meter spends no food. A directional block costs one shield use. Tools carry remaining uses in indivisible slot tokens. The first conversion of owned gear preserves a .before-tools backup. Legacy depleted tools get one last use so the player can repair them. Full packs send surplus gear to a recovery cache. ControlsCheck and FrontierCheck passed with protocol 27. Older pre-camp generators retain legacy equipment.

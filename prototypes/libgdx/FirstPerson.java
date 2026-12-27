@@ -85,6 +85,14 @@ final class FirstPerson {
         batch.begin(camera);
         arm.userData=w;
         batch.render(arm);
+        if (w.offhand!=0) {
+            int left=w.offhand>>>8;
+            if (held[left+6]==null) held[left+6]=ItemArt.model(left,atlas);
+            var item=held[left+6];
+            item.transform.setToTranslation(-edge+.38f*scale,w.guardTicks>0?-.12f:-.46f+lift,0)
+                .rotate(Vector3.Y,25).scale(scale*.58f,scale*.58f,scale*.58f);
+            batch.render(item);
+        }
         if (kind!=0) {
             int slot=kind+6;
             if (held[slot]==null) held[slot]=ItemArt.model(kind,atlas);

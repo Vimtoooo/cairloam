@@ -249,6 +249,7 @@ final class StageE {
     boolean cobalt;
     final int[] uses={0,-1,-1};
     void cycle(TripWorld w) {
+        if (w.beltTools) return;
         int current=w.chiselEquipped ? 3 : tool;
         do { current=(current+1)%4; }
         while (current==3 ? w.chiselUses<0 : uses[current]<0);
@@ -275,6 +276,17 @@ final class StageE {
             }
         }
         var bag=w.bag;
+        if (w.beltTools) {
+            var tools=w.lostTools.computeIfAbsent(safe,c->new ArrayList<>());
+            for (int i=0;i<FieldBag.SIZE;i++) if (FieldBag.gear(bag.kind[i])) {
+                tools.add(bag.token(i)); bag.kind[i]=bag.quantity[i]=0;
+            }
+            if (FieldBag.gear(bag.held)) { tools.add(bag.pointer()); bag.amount=bag.held=0; bag.source=-1; }
+            if (w.offhand!=0) { tools.add(w.offhand); w.offhand=w.shield=w.guardTicks=0; }
+            if (!tools.isEmpty()) graves.computeIfAbsent(safe,c->new int[TripWorld.BLOCK_NAMES.length]);
+            else w.lostTools.remove(safe);
+            w.selectSlot(w.hand);
+        }
         var left=bag.totals();
         left[bag.held]+=bag.amount;
         for (int t:bag.cells) left[t>>>8]+=t&255;
@@ -293,7 +305,12 @@ final class StageE {
             if (distance(w,entry.getKey())>9) continue;
             int[] stock=entry.getValue();
             for (int k=1;k<stock.length;k++) if (stock[k]>0) stock[k]-=w.bag.add(k,stock[k]);
-            if (Arrays.stream(stock).sum()==0) iterator.remove();
+            var tools=w.lostTools.get(entry.getKey());
+            if (tools!=null) {
+                tools.removeIf(t->w.bag.add(t>>>8,t&255)==(t&255));
+                if (tools.isEmpty()) w.lostTools.remove(entry.getKey());
+            }
+            if (Arrays.stream(stock).sum()==0 && !w.lostTools.containsKey(entry.getKey())) iterator.remove();
             w.selectSlot(w.hand);
             notice=graves.isEmpty()?"Pack recovered":"Some items remain";
         }

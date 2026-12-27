@@ -221,6 +221,7 @@ public final class TripDesktop extends ApplicationAdapter {
     }
 
     void play() {
+        world.enableTools();
         pack.hudKeys(world,map.open);
         if (pack.open || map.open || !Gdx.input.isCursorCatched()) actions.cancel();
         if (!pack.open && map.input(world,false)) {
@@ -301,19 +302,26 @@ public final class TripDesktop extends ApplicationAdapter {
             boolean use=Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
             boolean held=Gdx.input.isButtonPressed(Input.Buttons.LEFT);
             var aim=PlayActions.aim(world,yaw,pitch);
+            use|=actions.continueGuard(world,use,Gdx.input.isButtonPressed(Input.Buttons.RIGHT),
+                !held && aim.id()<0 && PlayActions.secondary(world,yaw,pitch));
             if (press && aim.living()) {
                 hands.swing(true);
                 aim.attack(world);
             } else if (use && !held) {
                 if (aim.id()>=0) aim.use(world);
                 else if (PlayActions.food(world,yaw,pitch)) world.eat();
+                else if (PlayActions.secondary(world,yaw,pitch)) {
+                    var p=camera.position; var d=camera.direction;
+                    var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
+                    if (world.useOffhand(yaw,ray==null?null:ray.previous()) && ray!=null) terrain.refresh(ray.previous());
+                }
                 else edit(true,world.lastIntent+1);
             }
             if (actions.mine(press,held,world.hand,aim.id()>=0)) {
                 var p=camera.position;
                 var d=camera.direction;
                 var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
-                if (ray==null) dig.cancel();
+                if (ray==null) { dig.cancel(); actions.cancel(); }
                 else if (!dig.blocked(world,ray.cell(),prefs.keys.name(Bind.TOOL))) {
                     dig.face=ray;
                     hands.holdStroke();

@@ -5,6 +5,19 @@ final class FieldBag {
     static final int QUICK = 9, LEGACY = 18, SIZE = 36, LIMIT = 32;
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
+    // A durable token stores one item. Its low byte is remaining uses, never a stack count.
+    static final int PICK=73, COPPER=74, CHISEL=75, COBALT=76, AXE=77, SPADE=78, SHIELD=79;
+    static boolean gear(int k) { return k>=PICK && k<=SHIELD; }
+    static int limit(int k) {
+        return switch(k) {
+            case PICK, AXE, SPADE -> 64;
+            case COPPER -> 128;
+            case COBALT -> 192;
+            case CHISEL -> TripWorld.CHISEL_USES;
+            case SHIELD -> 8;
+            default -> LIMIT;
+        };
+    }
     long locks;
 
     boolean locked(int i) { return (locks & (1L<<i))!=0; }
@@ -48,7 +61,7 @@ final class FieldBag {
     void readGrid(DataInput in) throws IOException {
         for (int i=0;i<cells.length;i++) {
             int k=in.readUnsignedByte(), q=in.readUnsignedByte();
-            if (k>=TripWorld.BLOCK_NAMES.length || q>LIMIT || (k==0)!=(q==0))
+            if (k>=TripWorld.BLOCK_NAMES.length || q>limit(k) || (k==0)!=(q==0))
                 throw new IOException("Invalid crafting stack");
             cells[i]=k*256+q;
         }
@@ -60,6 +73,12 @@ final class FieldBag {
 
     int exchange(int slot,int token,boolean right) {
         int k=token>>>8, q=token&255;
+        if (gear(k) || gear(held)) {
+            if (right && amount!=0 && q!=0) return token;
+            int previous=pointer();
+            held=k; amount=q; source=q==0?-1:slot;
+            return previous;
+        }
         if (amount==0) {
             if (q==0) return 0;
             source=slot; held=k; amount=right ? (q+1)/2 : q;
@@ -94,7 +113,7 @@ final class FieldBag {
     }
 
     void collect(int from) {
-        if (from<0 || from>=SIZE || locked(from) || source!=from || amount==0) return;
+        if (gear(held) || from<0 || from>=SIZE || locked(from) || source!=from || amount==0) return;
         for (int n=1;n<=LIMIT && amount<LIMIT;n++) {
             for (int i=0;i<SIZE && amount<LIMIT;i++) {
                 if (locked(i) || kind[i]!=held || quantity[i]!=n) continue;
@@ -111,9 +130,9 @@ final class FieldBag {
         var counts=new java.util.TreeMap<Integer,Integer>(java.util.Comparator
             .comparingInt(FieldBag::group).thenComparing(k->TripWorld.BLOCK_NAMES[k]).thenComparingInt(k->k));
         for (int i=QUICK;i<SIZE;i++)
-            if (!locked(i) && kind[i]!=0) counts.merge(kind[i],quantity[i],Integer::sum);
+            if (!locked(i) && kind[i]!=0 && !gear(kind[i])) counts.merge(kind[i],quantity[i],Integer::sum);
         for (int i=QUICK;i<SIZE;i++) {
-            if (locked(i)) continue;
+            if (locked(i) || gear(kind[i])) continue;
             if (counts.isEmpty()) { kind[i]=quantity[i]=0; continue; }
             int k=counts.firstKey(), n=counts.get(k);
             kind[i]=k;
@@ -128,13 +147,13 @@ final class FieldBag {
         move(slot,false);
         int start=slot<QUICK ? QUICK : 0, end=slot<QUICK ? SIZE : QUICK;
         for (int pass=0;pass<2;pass++) for (int i=start;i<end && amount>0;i++)
-            if (kind[i]==(pass==0 ? held : 0)) move(i,false);
+            if ((!gear(held) || pass==1) && kind[i]==(pass==0 ? held : 0)) move(i,false);
         if (amount>0) move(slot,false);
     }
 
     void recover() {
         if (amount==0) return;
-        if (source>=0 && source<SIZE && (kind[source]==0 || kind[source]==held)) move(source,false);
+        if (source>=0 && source<SIZE && (kind[source]==0 || !gear(held) && kind[source]==held)) move(source,false);
         if (amount>0) amount-=add(held,amount);
         if (amount==0) { held=0; source=-1; }
     }
@@ -145,7 +164,7 @@ final class FieldBag {
 
     void readPointer(DataInput in) throws IOException {
         held=in.readUnsignedByte(); amount=in.readUnsignedByte(); source=in.readInt();
-        if (held>=TripWorld.BLOCK_NAMES.length || amount>LIMIT || (held==0)!=(amount==0)
+        if (held>=TripWorld.BLOCK_NAMES.length || amount>limit(held) || (held==0)!=(amount==0)
                 || source < -1 || (amount==0 && source!=-1)) throw new IOException("Invalid held stack");
     }
 
@@ -165,6 +184,14 @@ final class FieldBag {
     int addFrom(int material,int amount,int start) {
         if (material <= 0 || material >= TripWorld.BLOCK_NAMES.length || amount < 0)
             throw new IllegalArgumentException("Invalid material stack");
+        if (gear(material)) {
+            if (amount<=0 || amount>limit(material)) return 0;
+            for (int n=0;n<SIZE;n++) {
+                int i=(start+n)%SIZE;
+                if (kind[i]==0) { kind[i]=material; quantity[i]=amount; return amount; }
+            }
+            return 0;
+        }
         int left = amount;
         for (int pass=0; pass<2; pass++) {
             for (int n=0; n<SIZE && left>0; n++) {
@@ -219,7 +246,7 @@ final class FieldBag {
         java.util.Arrays.fill(quantity,0);
         for (int i=0;i<slots;i++) {
             int k=in.readUnsignedByte(), q=in.readUnsignedByte();
-            if (k>=TripWorld.BLOCK_NAMES.length || q>LIMIT || (k==0)!=(q==0)) throw new IOException("Invalid pack slot");
+            if (k>=TripWorld.BLOCK_NAMES.length || q>limit(k) || (k==0)!=(q==0)) throw new IOException("Invalid pack slot");
             kind[i]=k; quantity[i]=q;
         }
     }

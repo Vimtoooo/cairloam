@@ -36,16 +36,29 @@ final class PlayActions {
         var aim=aim(w,yaw,pitch);
         return aim.id()<0 ? w.meadow.prompt(w,yaw,pitch,"Right") : aim.prompt(w);
     }
-    private int slot=-1;
-    void cancel() { slot=-1; }
+    private int slot=-1, guarding=-1;
+    boolean continueGuard(TripWorld w,boolean press,boolean held,boolean free) {
+        if (!held || !free || w.offhand>>>8!=FieldBag.SHIELD) guarding=-1;
+        else if (press) guarding=w.hand;
+        else if (guarding!=w.hand) guarding=-1;
+        return guarding>=0 && !press && w.guardTicks<12;
+    }
+    void cancel() { slot=guarding=-1; }
     boolean mine(boolean press,boolean held,int hand,boolean occupied) {
-        if (!held || occupied) cancel();
+        if (!held || occupied) slot=-1;
         else if (press) slot=hand;
         else if (slot!=hand) cancel();
         return slot>=0;
     }
     static boolean food(TripWorld w,double yaw,double pitch) {
-        if (TripWorld.nutrition(w.bag.kind[w.hand])==0) return false;
+        return TripWorld.nutrition(w.bag.kind[w.hand])>0 && free(w,yaw,pitch);
+    }
+    static boolean secondary(TripWorld w,double yaw,double pitch) {
+        int k=w.bag.kind[w.hand];
+        return w.offhand!=0 && (k==0 || FieldBag.gear(k) || k==TripWorld.SPEAR || k==TripWorld.SWORD ||
+            k==TripWorld.BOW || k==TripWorld.SHEARS) && free(w,yaw,pitch);
+    }
+    static boolean free(TripWorld w,double yaw,double pitch) {
         var ray=w.trace((float)w.x,(float)w.y+(w.crouched?.78f:1.6f),(float)w.z,
             (float)(Math.cos(yaw)*Math.cos(pitch)),(float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)));
         if (ray==null || w.crouched) return true;
