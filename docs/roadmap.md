@@ -1,5 +1,47 @@
 # Cairloam development roadmap
 
+## River expeditions proposal
+
+**Decision pending.** On 2026-12-27 the owner requested ideas and a handoff. F79–F84 are provisional. Start with F79 and decide whether boating feels good before committing to the rest. Each row is a candidate for a separate PR.
+
+**The trip.** Launch a wooden skiff, follow the current to a stranded barge and bring a recovered bell back to shore. Hang it at a landing you built. When a friend arrives by boat, hear the bell from your workshop. A solo player can complete the trip without combat or a second seat.
+
+The [waterways](specs/16-waterways.md) already have eastward drift and banks. [Frontier wildlife](specs/32-frontier.md) offers fish at an otter pool. [Quarry expeditions](specs/34-quarry.md) added carts and a village loading deck. The deck sits in a village lane and may be far from water. Let players pick the shoreline and connect it to the village themselves.
+
+### A. Travel together
+
+| Feature | Player experience | First acceptance check |
+|---|---|---|
+| F79 · Shallow-water skiff | Craft a skiff from planks at a bench. Use it on open water to launch, use the hull to board, steer with movement controls and crouch to step ashore. Recover an empty hull with crouch and use. | F79-AC1. Launch, drift downstream, paddle upstream and land on a clear bank. A blocked launch spends nothing. Exit and reload with exactly one skiff in the world or pack. |
+| F80 · A second seat | Invite another player aboard. The first rider steers. A passenger can take the helm when the pilot leaves. | F80-AC1. Race two boarding attempts, disconnect the pilot midstream and reconnect in reverse order. Only one rider steers at a time. Neither player appears underwater or inside a bank. |
+
+### B. Reasons to stop
+
+| Feature | Player experience | First acceptance check |
+|---|---|---|
+| F81 · Rod fishing | Cast with use from shore or a stopped boat. Read a bobber dip and a sound cue, then use again to reel in a fen fish. Otter dives reveal good pools. Keep the seed trade. | F81-AC1. Reel early, on time and with a full pack. Award at most one fish per bite. A failed catch leaves no invisible line or duplicate reward after reconnect. |
+| F82 · Stranded barges | Follow broken posts on a river bend to a grounded cargo boat. Search above and below water for a salvage chest holding a brass bell and supplies. | F82-AC1. On two seeds, reach the chest without blocking the channel or breaking protected terrain. Two simultaneous claims yield one bell. Reload with the chest still looted. Older worlds keep their terrain. |
+
+### C. Build a working waterfront
+
+| Feature | Player experience | First acceptance check |
+|---|---|---|
+| F83 · Freight landing | Fit a box in the passenger seat for one stack of stone, copper or cobalt. Moor beside a player-built pier and transfer the stack to an empty rail cart. | F83-AC1. An occupied seat rejects a box. A full cart leaves cargo aboard. Disconnect during transfer, reconnect and count the original quantity across boat, cart and storage. |
+| F84 · Ferry routes and arrival bells | Pair two shoreline landings on the map. Show the destination and bearing while piloting. Hang a salvaged bell to signal arrivals and light a station lamp. Offer a craftable bell for older worlds. | F84-AC1. Sail the route manually in both directions. Trigger one signal per arrival, including after a reload while moored. Removing one landing clears the stale destination without damaging nearby builds. |
+
+### First playable test
+
+1. Use disposable worlds with seeds 41027 and 7. Check the lake near X 16, Z -32 and the river near Z 29 separately. Verify water depth, turns, bridge clearance and safe banks before choosing a route. Do not assume a connected lake and river.
+2. In F79, place a skiff under a low roof, against a bank and on clear water. Verify that the two blocked attempts preserve the selected item. Before boarding, build a low wall around the landing so there is no safe spot to disembark. A failed exit keeps the rider aboard and explains why. Mine a gap from the boat or have a second player clear one and try again.
+3. Break and rebuild a short section of bank. Save afloat, reopen and reach land. Recover the skiff once. Test a second pickup request against the same hull. In shared play, have both players try to board the single seat. The host must accept only one. F80 adds passenger travel.
+4. Compare the same short journey on foot, swimming and paddling. Record travel time, collisions, stuck exits and whether a new player could launch and return without instructions. Fix steering and recovery before adding cargo.
+
+**Dependencies.** F80 and F81 build on F79. F82 can be explored separately after the route survey. F83 depends on F80 seat ownership and the existing rail rules. F84 uses F82 bells and F83 landings. Keep fishing and salvage optional for basic travel. Use existing primary and use bindings, preserve selected-item and offhand priority, and keep player-built shores intact. Only introduce a new generator for new terrain placement. Check save and client compatibility before assigning version numbers.
+
+**Other candidates.** For a building wave, add a second tree species with distinct planks, doors and stairs. Verify that mixed woods still make the same workbench. For a combat wave, give the shortbow a drawn shot, recoverable arrows and practice targets. Test wall occlusion, arrow recovery and disabled PvP. These remain independent alternatives.
+
+## Delivery history
+
 **Controls, combat and crafting** merged in order and passed [verification on main](specs/33-play-controls.md#verification-on-main). [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
 
 **[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and merged in [PR #123](https://github.com/Vimtoooo/cairloam/pull/123) on 2026-12-21.
@@ -72,8 +114,6 @@ F73 through F78 merged in order and passed [verification on main](specs/34-quarr
 | F78 · Settlement projects ([#143](https://github.com/Vimtoooo/cairloam/pull/143), merged) | Supply the village with planks, stone and bars to rebuild a loading dock. Residents use the completed structure. | Two players contribute the final delivery. Build one dock without overwriting player construction. |
 
 **Combined review.** The [quarry specification](specs/34-quarry.md) covers the six changes, a two-player playtest and the automated results. Start with the map and return with ore before assessing the value of freight and upgrades.
-
-**Other directions.** A river trip could combine shallow boats, fishing and a ferry landing. A building update could pair new wood species with matching doors and stairs while keeping the common plank recipe. A combat update could add recoverable arrows, bow draw strength and practice targets.
 
 ## Controls history
 

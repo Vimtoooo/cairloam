@@ -1,10 +1,25 @@
 # Current state
 
+**Next decision · 2026-12-27.** The owner requested a brainstorm and handoff. [River expeditions](roadmap.md#river-expeditions-proposal) is the recommended next wave. F79–F84 are proposals. No implementation or version change has been approved. Recommend starting with F79 alone so steering and safe exits can be tested before adding passengers or cargo.
+
+**Verified baseline.** [PR #145](https://github.com/Vimtoooo/cairloam/pull/145) merged into main at `913f7a4`. The documentation matched reviewed commit `aae5a5c` and all 68 Markdown files passed the link check. Game code is unchanged from [the verified mining fix](specs/33-play-controls.md#held-mining-follow-up) at `0f83c8f`. Use generator 21 and desktop protocol 29 for baseline tests. The earlier version numbers below describe historical checks.
+
+## Next agent handoff
+
+1. Check for the latest owner decision. If scope is still open, present [the proposed groups and alternatives](roadmap.md#river-expeditions-proposal) before starting implementation. Record the approved scope and date.
+2. For F79, read [waterways and headroom](specs/16-waterways.md#surface-control), [held input](specs/33-play-controls.md#held-mining-follow-up) and [the quarry playtest](specs/34-quarry.md#combined-playtest). Run the [route survey](roadmap.md#first-playable-test) in disposable worlds. Record a launch site, a blocked shore and a safe exit for each seed.
+3. After approval, write the skiff criteria under `docs/specs/` before coding. Decide how the host records hull position, rider ownership and recovery on disconnect. Start with [TripWorld](../prototypes/libgdx/TripWorld.java) for water and collision, [PlayActions](../prototypes/libgdx/PlayActions.java) for input, and [SharedMining](../prototypes/libgdx/SharedMining.java) and [SharedSave](../prototypes/libgdx/SharedSave.java) for authority and persistence.
+4. Use [MaterialAudioCheck](../tests/MaterialAudioCheck.java) for shore regressions and [MiningCheck](../tests/MiningCheck.java) for two-seat restart examples. Prove F79-AC1, including rejected launches and duplicate pickups, then run the [full verification suite](specs/34-quarry.md#verification-on-main). Record manual steering feedback separately. Prepare scoped PRs and wait for explicit merge approval.
+
+## Recent deliveries
+
 **Held mining merged.** [PR #144](https://github.com/Vimtoooo/cairloam/pull/144) passed [post-merge verification](specs/33-play-controls.md#held-mining-follow-up) on main at `0f83c8f`. For the next hands-on check, hold primary through a gap between blocks in a disposable world, then release while looking at the sky. Verify that aiming at another block after releasing leaves it intact.
 
 **Quarry expeditions merged.** The owner approved PRs #138 through #143. All six merged in order and passed [verification on main](specs/34-quarry.md#verification-on-main) at `258d062`. Use generator 21 and matching protocol 29 clients for the [quarry playtest](specs/34-quarry.md#combined-playtest). The owner handles deployment.
 
 **F68–F72 merged.** The owner approved the ordered stack. All five merge commits matched their reviewed trees. The [post-merge suite](specs/33-play-controls.md#verification-on-main) passed on main at `871cacd`. [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
+
+## Earlier handoffs
 
 **Stage H approved on 2026-12-22.** [PR #128](https://github.com/Vimtoooo/cairloam/pull/128) merged at `ee15da9` and matched the reviewed tree. The owner approved four separate implementation PRs. [H1 villages](specs/32-frontier.md) uses generator 17 and desktop protocol 21. [H1 PR #129](https://github.com/Vimtoooo/cairloam/pull/129) targets main. H2 uses generator 18 and protocol 22. [H2 PR #130](https://github.com/Vimtoooo/cairloam/pull/130) adds dungeon expeditions. [H3 PR #131](https://github.com/Vimtoooo/cairloam/pull/131) uses generator 19 and protocol 23. The complete H4 build uses generator 20 and matching desktop protocol 25. Existing worlds keep their original generator.
 
