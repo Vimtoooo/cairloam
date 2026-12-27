@@ -13,3 +13,7 @@ F74-AC1. In generator 21 follow the copper stripe east from the quarry. The pale
 ## F75 · Freight carts
 
 F75-AC1. Crouch and use a copper bar on a clear floor for rails, then use a box for a cart. Use ore to load, an empty hand to push along your facing direction, or crouch empty to recover cargo, cart and track in order. A cart climbs one block per step. Place a hopper over storage as the final rail support. A full destination retains cargo. Reopen during unloading and count items once.
+
+## F76 · Switches and gates
+
+F76-AC1. Use a torch on a rail to set a turnout along your facing direction. Repeat to reset. Use planks to toggle an arrival plate. When a cart reaches it, the station lamp lights and adjacent doors open. Empty rails release doors only when both players are clear. Save before arrival and verify the route, cargo and signal on reload.

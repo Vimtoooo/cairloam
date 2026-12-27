@@ -108,7 +108,10 @@ final class Meadow {
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
         ticks++;
-        if (ticks%12==0 && !freight.rails.isEmpty()) freight.tick(world);
+        if (ticks%12==0 && !freight.rails.isEmpty()) {
+            freight.tick(world);
+            freight.signals(world,first,second);
+        }
         combat.wounds.values().removeIf(v->v.hp()==0 && ticks>=v.until());
         combat.collect(first);
         combat.collect(second);
