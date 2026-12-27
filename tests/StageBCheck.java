@@ -46,6 +46,8 @@ public class StageBCheck {
         a.x=-.5; b.x=1.5; a.z=b.z=-1.0; a.y=b.y=7;
         var h=a.meadow.hares[0];
         h.x=0; h.y=7; h.z=2;
+        a.bag.add(TripWorld.SPEAR,1); a.equip(TripWorld.SPEAR);
+        a.meadow.combat.wounds.put(0,new Combat.Health(1,0));
         var ripe=new TripWorld.Cell(0,6,0);
         a.meadow.patches.put(ripe,new Meadow.Patch(TripWorld.GRAIN,0));
         var planted=new TripWorld.Cell(2,6,0);
@@ -70,7 +72,7 @@ public class StageBCheck {
                             seat.pitch=Math.atan2(target.y+.37+target.hop()-seat.world.y-1.6,Math.hypot(dx,dz));
                             check(seat.world.meadow.targetId(seat.world,seat.yaw,seat.pitch)==0,"Shared aim");
                         }
-                        for (var seat:List.of(first,second)) seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                        for (var seat:List.of(first,second)) seat.exchange(0,SharedDesktop.Interaction.ATTACK);
                         // Both clients still see ripe grain. B has seed selected and must not replant it.
                         for (var seat:List.of(first,second)) {
                             seat.yaw=Math.atan2(1.5,.5-seat.world.x);
@@ -86,7 +88,7 @@ public class StageBCheck {
                     check(first.world.bag.count(TripWorld.GRAIN)==1 && second.world.bag.count(TripWorld.GRAIN)==0
                         && second.world.bag.count(TripWorld.SEED)==0 && first.world.meadow.patches.containsKey(planted)
                         && second.world.meadow.patches.containsKey(planted),"Shared crops or restart");
-                    check(first.world.bag.count(TripWorld.RAW_MEAT)==1 && second.world.bag.count(TripWorld.RAW_MEAT)==0
+                    check(first.world.meadow.combat.loot.values().stream().mapToInt(s->s[TripWorld.RAW_MEAT]).sum()==1
                         && !second.world.meadow.hares[0].alive(),"Shared duplicate or restart");
                 } finally { first.closeSocket(); second.closeSocket(); }
             }

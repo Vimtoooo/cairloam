@@ -1,5 +1,8 @@
 # Current state
 
+**F71 · Controls and profiles** in review. See [implementation and checks](specs/33-play-controls.md). Next, F72.
+
+
 **F70 · Hotbar tools and offhand** in review. See [implementation and checks](specs/33-play-controls.md). Next, F71.
 
 

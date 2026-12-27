@@ -93,7 +93,16 @@ final class SettingsMenu {
         Runnable back=()->category(PlayerSettings.Group.CONTROLS);
         menu.page("Keyboard",back);
         if (!warning.isEmpty()) menu.note(warning);
+        menu.button(prefs.keys.classic?"Classic shortcuts: on":"Classic shortcuts: off",()->{
+            prefs.keys.classic=!prefs.keys.classic;
+            save(PlayerSettings.Group.CONTROLS); bindings(0);
+        });
+        menu.button("Attack / mine: "+prefs.keys.primaryName()+" mouse",()->{
+            prefs.keys.leftHanded=!prefs.keys.leftHanded;
+            save(PlayerSettings.Group.CONTROLS); bindings(1);
+        });
         for (var a:Bind.values()) {
+            if (!prefs.keys.active(a)) continue;
             if (a==Bind.FORWARD) menu.note("Gameplay");
             if (a==Bind.SLOT1) menu.note("Hotbar and slot swaps");
             if (a==Bind.RENAME) menu.note("Inventory");

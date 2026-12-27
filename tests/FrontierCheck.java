@@ -97,7 +97,7 @@ final class FrontierCheck {
                 for (var seat:List.of(first,second)) {
                     seat.yaw=Math.atan2(2,seat==first?.5:-.5);
                     seat.pitch=Math.atan2(-.75,Math.hypot(2,.5));
-                    seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                    seat.exchange(0,SharedDesktop.Interaction.USE);
                 }
                 for (var seat:List.of(first,second)) {
                     var farm=f(seat.world);
@@ -117,8 +117,8 @@ final class FrontierCheck {
                         }
                         check(seat.world.crouched,"Host acknowledged crouch");
                     }
-                    first.exchange(32,SharedDesktop.Interaction.HUNT);
-                    second.exchange(32,SharedDesktop.Interaction.HUNT);
+                    first.exchange(32,SharedDesktop.Interaction.USE);
+                    second.exchange(32,SharedDesktop.Interaction.USE);
                     check(first.world.bag.count(TripWorld.WOOL)==7 && second.world.bag.count(TripWorld.WOOL)==0 &&
                         f(second.world).pasture.cargo==0,"One cargo withdrawal");
                 }
@@ -314,6 +314,7 @@ final class FrontierCheck {
             w.bag.add(TripWorld.BOW,1); w.equip(TripWorld.BOW); w.bag.add(TripWorld.FLINT,2);
         }
         var e=f(a).encounters;
+        a.meadow.combat.wounds.put(e.next,new Combat.Health(3,0));
         e.mobs.add(new Encounters.Mob(e.next++,Encounters.THORN,v.at(0,1,0)));
         try (var save=new SharedSave(path,n->{})) {
             save.commit(new TripWorld[]{a,b},new int[2],List.of());
@@ -327,7 +328,7 @@ final class FrontierCheck {
                 for (var seat:List.of(first,second)) {
                     seat.yaw=Math.atan2(3,seat==first?.5:-.5);
                     seat.pitch=Math.atan2(-.75,Math.hypot(3,.5));
-                    seat.exchange(0,SharedDesktop.Interaction.HUNT);
+                    seat.exchange(0,SharedDesktop.Interaction.ATTACK);
                     check(f(seat.world).encounters.mobs.isEmpty(),"No duplicate enemy");
                 }
                 check(first.world.bag.count(TripWorld.FLINT)==1 && second.world.bag.count(TripWorld.FLINT)==2,

@@ -162,6 +162,7 @@ final class SharedMining {
             else if (shortcut==DROP && observed==bag.token(w.hand)) w.dropHeld(right);
             else if (shortcut==RECOVER) w.stage.recover(w);
             else if (shortcut==ARMOR && w.version>=TripWorld.CAMP) w.stage.equip(slot,observed);
+            else if (shortcut==TOOL && w.beltTools) w.cycleBelt();
             else if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
             else if (shortcut==DISTRIBUTE) distribute(w,null,0);
             else if (shortcut==SORT) bag.sortReserve();
@@ -393,8 +394,6 @@ final class SharedMining {
                 if (w.version>=TripWorld.EXPANSION) w.survey.apply(w,command,players[1-player].survey);
             } else if (action==HUNT_FRAME) {
                 lastIntent[player]=intent;
-                var animal=w.meadow.target(w,yaw,pitch);
-                var actor=w.meadow.frontier.aim(w,yaw,pitch);
                 var aim=PlayActions.aim(w,yaw,pitch);
                 if (animalId==Integer.MIN_VALUE) {
                     if (present[1-player] && aim.id()<0 && Combat.duel(w,players[1-player],yaw,pitch)) gestures[player]++;
@@ -402,9 +401,7 @@ final class SharedMining {
                     boolean attack=animalId<0;
                     if (aim.id()>=0 && aim.id()==(attack?-2-animalId:animalId-10000000)
                             && (attack?aim.attack(w):aim.use(w))) gestures[player]++;
-                } else if (actor!=null) {
-                    if (actor.id()==animalId && w.meadow.frontier.use(w,actor)) gestures[player]++;
-                } else if (animal!=null && animal.id+(animal.feeding(w)?64:0)==animalId && animal.interact(w)) gestures[player]++;
+                }
             } else if (action==EAT_FRAME) {
                 lastIntent[player]=intent;
                 w.eat();
