@@ -67,9 +67,9 @@ The owner approved F73 through F78 for implementation in separate PRs. The recom
 | F75 · Freight carts (in review) | Lay rails and push a small ore cart uphill to a loading platform. Use the existing hopper network to unload it. | A full cabinet stops unloading. Reconnect two players during transfer and count every item once. |
 | F76 · Switches and gates (in review) | Connect a lever or pressure plate to a lamp, track junction or gate. Build a station that signals when a cart arrives. | Switch a junction before a cart arrives. Save and resume with the same route and cargo. |
 | F77 · Smithing choices (in review) | Use recovered minerals for one visible tool improvement. Choose longer life or faster mining. | Compare two picks on identical stone. Repair and trade each one without losing its improvement. |
-| F78 · Settlement projects | Supply the village with planks, stone and bars to rebuild a loading dock. Residents use the completed structure. | Two players contribute the final delivery. Build one dock without overwriting player construction. |
+| F78 · Settlement projects (in review) | Supply the village with planks, stone and bars to rebuild a loading dock. Residents use the completed structure. | Two players contribute the final delivery. Build one dock without overwriting player construction. |
 
-**Suggested first experiment.** Pair F73 with one F74 cave type. Use an existing quarry entrance and the current journal. Ask a player to find a seam, bring back ore and locate the entrance again after reloading. If transport becomes the interesting problem, prioritize F75. If the trip lacks a reward, try F77 first.
+**Combined review.** The [quarry specification](specs/34-quarry.md) covers the six changes, a two-player playtest and the automated results. Start with the map and return with ore before assessing the value of freight and upgrades.
 
 **Other directions.** A river trip could combine shallow boats, fishing and a ferry landing. A building update could pair new wood species with matching doors and stairs while keeping the common plank recipe. A combat update could add recoverable arrows, bow draw strength and practice targets.
 

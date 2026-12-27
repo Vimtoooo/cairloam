@@ -148,12 +148,79 @@ final class MiningCheck {
             check(peer.selected==kind && peer.pickRemaining()==FieldBag.limit(kind),"trade");
         }
     }
+    static void dock() throws Exception {
+        var w=SettlementCheck.world();
+        var f=w.meadow.frontier;
+        var v=f.villages.get(0);
+        FrontierCheck.stand(w,v.at(0,1,0));
+        w.timeOfDay=10*TripWorld.HOUR;
+        var grower=f.targets(w).stream().filter(a->a.kind()==Frontier.GROWER).findFirst().orElseThrow();
+        w.bag.add(TripWorld.PLANKS,7); w.equip(TripWorld.PLANKS);
+        check(f.use(w,grower) && v.planks==6,"planks");
+        var peer=SettlementCheck.world(); peer.meadow=w.meadow; peer.timeOfDay=w.timeOfDay;
+        peer.bag.add(TripWorld.STONE,2); peer.equip(TripWorld.STONE);
+        check(f.use(peer,grower),"partner");
+        var blocked=v.at(1,1,5); var other=v.at(1,1,-5);
+        w.setTile(blocked,TripWorld.GLASS); w.setTile(other,TripWorld.GLASS);
+        w.bag.add(TripWorld.CU_BAR,1); w.equip(TripWorld.CU_BAR);
+        check(!f.use(w,grower) && v.dock==0,"blocked site");
+        w.setTile(other,0);
+        check(f.use(w,grower) && v.dock==-1 && w.tile(blocked)==TripWorld.GLASS,"alternate lane");
+        peer.bag.add(TripWorld.CU_BAR,1); peer.equip(TripWorld.CU_BAR);
+        check(!f.use(peer,grower) && peer.bag.count(TripWorld.CU_BAR)==1,"duplicate delivery");
+        var copy=SettlementCheck.reopen(w);
+        v=copy.meadow.frontier.villages.get(0);
+        check(v.dock==-1 && copy.tile(v.at(0,0,-5))==TripWorld.LAMP,"saved dock");
+        copy.timeOfDay=13*TripWorld.HOUR;
+        for (int i=0;i<600;i++) {
+            copy.meadow.ticks++;
+            for (var r:v.people) r.tick(copy,null,null);
+        }
+        for (var r:v.people) check(r.cell.equals(r.goal(copy)) && r.cell.z()==v.center.z()-5,"dock meeting");
+    }
+    static void emptyTrack() throws Exception {
+        var w=SettlementCheck.world();
+        var f=w.meadow.freight;
+        var c=SettlementCheck.TOP;
+        w.setTile(c,TripWorld.STONE);
+        w.bag.copyFrom(new FieldBag()); w.crouched=true;
+        w.bag.add(TripWorld.CU_BAR,1); w.equip(TripWorld.CU_BAR);
+        f.use(w,c,0);
+        check(w.selected==0 && f.revision==1,"rail placement");
+        f.use(w,c,0);
+        var restored=SettlementCheck.reopen(w);
+        check(f.rails.isEmpty() && f.revision==restored.meadow.freight.revision,"empty network reconnect");
+        f.use(w,c,0);
+        check(f.rails.size()==1 && w.bag.count(TripWorld.CU_BAR)==0,"rail replaced");
+    }
+    static void routes() throws Exception {
+        for (int seed:new int[]{7,41027}) {
+            try (var stream=MiningCheck.class.getResourceAsStream("/m1-trip.json")) {
+                var w=new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(stream),seed,TripWorld.CURRENT);
+                var f=w.meadow.frontier;
+                var q=f.vaults.get(1);
+                w.timeOfDay=10*TripWorld.HOUR;
+                w.bag.add(TripWorld.AMBER,1); w.equip(TripWorld.AMBER);
+                check(f.buySurvey(w),"map");
+                for (int i=-q.length;i<=22;i++) {
+                    int y=Math.max(Vault.FLOOR,q.start-(i+q.length));
+                    check(!w.blocked(q.x+i+.5,y+1,q.z+.5) && w.blocked(q.x+i+.5,y+.9,q.z+.5),"path "+seed+" at "+i);
+                }
+                FrontierCheck.stand(w,new TripWorld.Cell(q.x-q.length,q.start+1,q.z));
+                f.tick(w,w,null);
+                check(f.survey==2,"arrival");
+            }
+        }
+    }
     public static void main(String[] args) throws Exception {
         survey();
         caves();
         freight();
         signals();
         smith();
+        dock();
+        emptyTrack();
+        routes();
         System.out.println("Quarry checks passed");
     }
 }

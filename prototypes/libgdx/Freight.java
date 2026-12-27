@@ -58,7 +58,8 @@ final class Freight {
             } else if (k==0 && w.bag.add(TripWorld.BOX,1)==1) t.cart=null;
             else return;
         }
-        revision++;
+        w.selectSlot(w.hand);
+        revision=rails.isEmpty()?0:revision+1;
     }
     void tick(TripWorld w) {
         Set<Cart> moved=new HashSet<>();

@@ -399,8 +399,19 @@ final class SharedMining {
                     if (present[1-player] && aim.id()<0 && Combat.duel(w,players[1-player],yaw,pitch)) gestures[player]++;
                 } else if (animalId<=-2 || animalId>=10000000) {
                     boolean attack=animalId<0;
+                    var towns=w.meadow.frontier.villages;
+                    var unfinished=towns.stream().filter(v->v.dock==0).toList();
                     if (aim.id()>=0 && aim.id()==(attack?-2-animalId:animalId-10000000)
-                            && (attack?aim.attack(w):aim.use(w))) gestures[player]++;
+                            && (attack?aim.attack(w):aim.use(w))) {
+                        gestures[player]++;
+                        for (var v:unfinished) if (v.dock!=0) {
+                            for (var c:v.deck(v.dock)) {
+                                changes.add(new SharedEdit(c,0));
+                                changes.add(new SharedEdit(c,w.tile(c)));
+                            }
+                            lastPlacementRevision=changes.size();
+                        }
+                    }
                 }
             } else if (action==EAT_FRAME) {
                 lastIntent[player]=intent;
