@@ -56,7 +56,7 @@ Record first-time hunger observations on the existing route before comparing new
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
-**Held mining follow-up (in review).** [F68-AC4](specs/33-play-controls.md#held-mining-follow-up) keeps a primary hold active across gaps in reach. Only continuous contact with the current block counts toward breaking it.
+**Held mining follow-up (merged in [#144](https://github.com/Vimtoooo/cairloam/pull/144)).** [F68-AC4](specs/33-play-controls.md#held-mining-follow-up) keeps a primary hold active across gaps in reach. Only continuous contact with the current block counts toward breaking it.
 
 ## Quarry expeditions
 
