@@ -696,7 +696,7 @@ final class TripWorld {
         Cell beacon(TripWorld w) { return new Cell(start,w.height(start,1)+1,1); }
         boolean lit(TripWorld w) { return w.tile(beacon(w))==LAMP; }
         boolean active(TripWorld w) {
-            return (!w.hasRules() || w.rules().local()!=0) && w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
+            return !w.meadow.combat.dead(Frontier.PATROL+ordinal()) && (!w.hasRules() || w.rules().local()!=0) && w.version>=REGIONS && (w.timeOfDay>=19*HOUR || w.timeOfDay<6*HOUR) && !lit(w);
         }
         double x(TripWorld w) {
             int phase=w.timeOfDay%period;
@@ -766,7 +766,7 @@ final class TripWorld {
         if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
         else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);
         else {
-            if (Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
+            if (meadow.combat.dead(Frontier.GRAZER) || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
             int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             creatureHit();
@@ -1295,6 +1295,19 @@ final class TripWorld {
         selectSlot(hand);
     }
     boolean beltTools;
+    private boolean legacyEquipment;
+    void preserveEquipmentSave(Path path) throws IOException {
+        if (!beltTools || !legacyEquipment || Files.notExists(path) || Files.size(path)==0) return;
+        Path backup=path.resolveSibling(path.getFileName()+".before-tools");
+        if (Files.notExists(backup)) {
+            Path temp=Files.createTempFile(path.toAbsolutePath().getParent(),".equipment-",".tmp");
+            try {
+                Files.copy(path,temp,StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp,backup);
+            } finally { Files.deleteIfExists(temp); }
+        }
+        legacyEquipment=false;
+    }
     int offhand;
     final Map<Cell,List<Integer>> lostTools=new LinkedHashMap<>();
 
@@ -1306,11 +1319,12 @@ final class TripWorld {
     }
     void enableTools() {
         if (version<CAMP || beltTools) return;
+        legacyEquipment=pick || chiselUses>=0 || stage.uses[1]>=0 || stage.uses[2]>=0 || shield>0;
         beltTools=true;
-        if (pick) giveGear(stage.cobalt?FieldBag.COBALT:copperPick?FieldBag.COPPER:FieldBag.PICK,pickRemaining());
-        giveGear(FieldBag.CHISEL,chiselUses);
-        giveGear(FieldBag.AXE,stage.uses[1]);
-        giveGear(FieldBag.SPADE,stage.uses[2]);
+        if (pick) giveGear(stage.cobalt?FieldBag.COBALT:copperPick?FieldBag.COPPER:FieldBag.PICK,Math.max(1,pickRemaining()));
+        if (chiselUses>=0) giveGear(FieldBag.CHISEL,Math.max(1,chiselUses));
+        if (stage.uses[1]>=0) giveGear(FieldBag.AXE,Math.max(1,stage.uses[1]));
+        if (stage.uses[2]>=0) giveGear(FieldBag.SPADE,Math.max(1,stage.uses[2]));
         if (shield>0) offhand=FieldBag.SHIELD*256+shield;
         selectSlot(hand);
     }
@@ -1326,6 +1340,12 @@ final class TripWorld {
         stage.tool=selected==FieldBag.AXE?1:selected==FieldBag.SPADE?2:0;
         stage.uses[1]=stage.tool==1?bag.quantity[slot]:-1;
         stage.uses[2]=stage.tool==2?bag.quantity[slot]:-1;
+    }
+    void cycleBelt() {
+        for (int i=1;i<FieldBag.QUICK;i++) {
+            int slot=(hand+i)%FieldBag.QUICK;
+            if (FieldBag.gear(bag.kind[slot])) { selectSlot(slot); return; }
+        }
     }
     void offhandClick() {
         int k=bag.held;
@@ -1399,7 +1419,7 @@ final class TripWorld {
     }
 
     private boolean grazerOccupies(Cell c) {
-        if (version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
+        if (meadow.combat.dead(Frontier.GRAZER) || version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
             || c.z + 1 <= GRAZER_Z - .31 || c.z >= GRAZER_Z + .31) return false;
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
@@ -1511,8 +1531,8 @@ final class TripWorld {
             case "mine" -> mine(cell);
             case "craftBench" -> applyRecipe(null,version>=GROVES?Recipe.TABLE:Recipe.LEGACY_TABLE);
             case "switchTool" -> {
-                if (beltTools) return;
-                stage.cycle(this);
+                if (beltTools) cycleBelt();
+                else stage.cycle(this);
             }
             case "drop", "dropStack" -> {
                 if (beltTools && FieldBag.gear(selected)) { dropHeld(true); return; }
@@ -1623,6 +1643,7 @@ final class TripWorld {
     }
 
     void save(Path path, Runnable beforeCommit) throws IOException {
+        preserveEquipmentSave(path);
         Path staged = path.resolveSibling(path.getFileName() + ".tmp");
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
             out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?23:20)); out.writeInt(seed); out.writeInt(version);

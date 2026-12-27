@@ -933,7 +933,7 @@ final class PlayerPack {
             var ridge=w.stage.nearbyRidge(w);
             if (ridge!=null && !journalOpen && !w.stage.land.restored.contains(ridge)) {
                 box(b,x,178,417,26,INK);
-                text(b,f,prefs.keys.name(Bind.RESTORE)+"  Restore ridge    Glazed tile + cobalt bar + glass",x+6,198,GOLD);
+                text(b,f,prefs.keys.name(Bind.CROUCH)+" + "+prefs.keys.useName()+" with glazed tile   + cobalt bar + glass",x+6,198,GOLD);
             }
             if (journalOpen) quickJournal(b,f,w);
             if (!details && !journalOpen) drawCompass(b,f,w,yaw);

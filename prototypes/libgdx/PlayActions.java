@@ -34,7 +34,19 @@ final class PlayActions {
     }
     static String prompt(TripWorld w,double yaw,double pitch,KeyBindings keys) {
         var aim=aim(w,yaw,pitch);
-        return aim.id()<0 ? w.meadow.prompt(w,yaw,pitch,keys.useName()) : aim.prompt(w).replace("Left:","@primary@").replace("Right:",keys.useName()+":").replace("@primary@",keys.primaryName()+":");
+        if (aim.id()<0) {
+            String prompt=w.meadow.prompt(w,yaw,pitch,keys.useName());
+            if (!prompt.isEmpty()) return prompt;
+            if (restore(w)) return keys.useName()+"  Restore ridge";
+            if (food(w,yaw,pitch)) return keys.useName()+"  Eat";
+            if (secondary(w,yaw,pitch)) return keys.useName()+"  "+switch(w.offhand>>>8) {
+                case FieldBag.SHIELD -> "Guard";
+                case TripWorld.TORCH -> "Place torch";
+                default -> "Eat";
+            };
+            return "";
+        }
+        return aim.prompt(w).replace("Left:","@primary@").replace("Right:",keys.useName()+":").replace("@primary@",keys.primaryName()+":");
     }
     private int slot=-1, guarding=-1;
     boolean continueGuard(TripWorld w,boolean press,boolean held,boolean free) {
@@ -49,6 +61,11 @@ final class PlayActions {
         else if (press) slot=hand;
         else if (slot!=hand) cancel();
         return slot>=0;
+    }
+    static boolean restore(TripWorld w) {
+        if (w.bag.kind[w.hand]!=TripWorld.TILE || !w.crouched) return false;
+        var ridge=w.stage.nearbyRidge(w);
+        return ridge!=null && !w.stage.land.restored.contains(ridge);
     }
     static boolean food(TripWorld w,double yaw,double pitch) {
         return (TripWorld.nutrition(w.bag.kind[w.hand])>0 || w.bag.kind[w.hand]==TripWorld.LEAVES && w.bag.count(TripWorld.LEAVES)>=2 && w.food<TripWorld.FULL) && free(w,yaw,pitch);
