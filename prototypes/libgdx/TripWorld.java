@@ -1467,6 +1467,7 @@ final class TripWorld {
     }
 
     void mine(Cell cell) {
+        if (meadow.freight.rails.containsKey(cell)) { stage.notice="Lift rail first"; return; }
         if (version>=CAMP) {
             if (tile(cell)==ROPE && (usingRung(cell) || tile(StageE.offset(cell,0,-1,0))==ROPE)) {
                 stage.notice="Clear lower rungs and step off first"; return;
@@ -1555,6 +1556,7 @@ final class TripWorld {
     boolean place(Cell cell,int material) { return place(cell,material,0,false); }
 
     boolean place(Cell cell,int material,double yaw,boolean upper) {
+        if (cell!=null && meadow.freight.rails.containsKey(StageE.offset(cell,0,-1,0))) return false;
         var top=Pieces.above(cell);
         if (material==ROPE && ropeDirection(cell)<0) { stage.notice="Anchor to a solid wall"; return false; }
         if (material==SHELF) {

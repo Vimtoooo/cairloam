@@ -349,6 +349,10 @@ class SharedDesktop extends ApplicationAdapter {
             else if (captured && click && aim.living()) action=Interaction.ATTACK;
             else if (mine) action = Interaction.MINE;
             else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
+            else if (captured && rightClick && PlayActions.rail(world,yaw,pitch)!=null) {
+                var c=PlayActions.rail(world,yaw,pitch);
+                pack.move=new SharedMining.Move(Freight.location(c),world.meadow.freight.revision&65535,world.bag.token(world.hand),world.crouched,SharedMining.RAIL);
+            }
             else if (captured && rightClick && PlayActions.restore(world)) requestRestoration();
             else if (captured && rightClick && PlayActions.food(world,yaw,pitch)) action=Interaction.EAT;
             else if (captured && rightClick && PlayActions.secondary(world,yaw,pitch))

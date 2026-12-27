@@ -9,3 +9,7 @@ F73-AC1. Offer a smith one amber in daylight. Both players see the southern sett
 ## F74 · Cave habitats
 
 F74-AC1. In generator 21 follow the copper stripe east from the quarry. The pale gallery has shallow water beside a dry path. Mine the illuminated cobalt seam and reopen the world. The excavation must remain empty. Generator 20 keeps its original rock.
+
+## F75 · Freight carts
+
+F75-AC1. Crouch and use a copper bar on a clear floor for rails, then use a box for a cart. Use ore to load, an empty hand to push along your facing direction, or crouch empty to recover cargo, cart and track in order. A cart climbs one block per step. Place a hopper over storage as the final rail support. A full destination retains cargo. Reopen during unloading and count items once.

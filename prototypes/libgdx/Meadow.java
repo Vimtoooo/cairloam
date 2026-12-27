@@ -6,6 +6,7 @@ final class Meadow {
     record Patch(int kind,long ready) {}
     final Map<TripWorld.Cell,Patch> patches=new LinkedHashMap<>();
     long ticks;
+    final Freight freight=new Freight();
     final Combat combat=new Combat();
     private final Map<TripWorld.Cell,Boolean> waterAccess=new HashMap<>();
     private int wetCount=-1;
@@ -107,6 +108,7 @@ final class Meadow {
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
         ticks++;
+        if (ticks%12==0 && !freight.rails.isEmpty()) freight.tick(world);
         combat.wounds.values().removeIf(v->v.hp()==0 && ticks>=v.until());
         combat.collect(first);
         combat.collect(second);
@@ -264,7 +266,7 @@ final class Meadow {
 
     void write(DataOutput out) throws IOException {
         boolean health=!combat.wounds.isEmpty() || !combat.loot.isEmpty();
-        out.writeByte((frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:9));
+        out.writeByte((freight.rails.isEmpty()?0:32) | (frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:9));
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -284,11 +286,12 @@ final class Meadow {
         frontier.write(out);
         if (health) combat.write(out);
         if (frontier.survey>0) out.writeByte(frontier.survey);
+        if (!freight.rails.isEmpty()) freight.write(out);
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
-        boolean chart=(format&64)!=0,health=(format&128)!=0; format&=63;
+        boolean chart=(format&64)!=0,health=(format&128)!=0; boolean tracks=(format&32)!=0; format&=31;
         if (format<1 || format>9 || (format>=8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
@@ -323,7 +326,9 @@ final class Meadow {
         frontier.read(in,w,format);
         combat.wounds.clear(); combat.loot.clear();
         if (health) combat.read(in,w);
+        freight.rails.clear();
         frontier.survey=chart?in.readUnsignedByte():0;
+        if (tracks) freight.read(in,w);
         if (chart && (frontier.survey<1 || frontier.survey>2 || frontier.vaults.size()<2))
             throw new IOException("Invalid quarry survey");
     }
