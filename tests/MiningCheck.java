@@ -119,11 +119,41 @@ final class MiningCheck {
         f.signals(copy,copy,null);
         check((copy.pieces.at(door)&Pieces.OPEN)==0,"release");
     }
+    static void smith() throws Exception {
+        for (boolean swift:new boolean[]{true,false}) {
+            var w=SettlementCheck.world();
+            w.enableTools();
+            w.bag.copyFrom(new FieldBag());
+            w.giveGear(FieldBag.COPPER,100); w.equip(FieldBag.COPPER);
+            var f=w.meadow.frontier;
+            FrontierCheck.stand(w,f.villages.get(0).at(0,1,0));
+            w.timeOfDay=10*TripWorld.HOUR; w.crouched=swift;
+            var smith=f.targets(w).stream().filter(a->a.kind()==Frontier.SMITH).findFirst().orElseThrow();
+            check(!f.use(w,smith),"missing bar");
+            w.bag.add(TripWorld.CO_BAR,2);
+            int original=w.miningMillis(TripWorld.STONE);
+            int kind=swift?FieldBag.SWIFT:FieldBag.BRACED;
+            check(f.use(w,smith) && w.selected==kind && w.pickWear==28,"upgrade");
+            check(w.bag.count(TripWorld.CO_BAR)==1 && w.miningMillis(TripWorld.STONE)==(swift?original/2:original),"stone");
+            w=SettlementCheck.reopen(w);
+            w.enableTools(); w.equip(kind);
+            check(w.pickWear==28 && w.toolName().equals(TripWorld.BLOCK_NAMES[kind]),"saved condition");
+            w.setTile(SettlementCheck.TOP,TripWorld.BENCH);
+            w.bag.add(TripWorld.SHALE,2);
+            check(w.applyRecipe(SettlementCheck.TOP,TripWorld.Recipe.SHARPEN),"repair");
+            var chest=new TripWorld.Chest(new int[TripWorld.BLOCK_NAMES.length]);
+            chest.store(w.bag,w.hand);
+            var peer=SettlementCheck.world(); peer.enableTools();
+            peer.bag.copyFrom(new FieldBag()); chest.move(peer.bag,0,false); peer.bag.move(0,false); peer.selectSlot(0);
+            check(peer.selected==kind && peer.pickRemaining()==FieldBag.limit(kind),"trade");
+        }
+    }
     public static void main(String[] args) throws Exception {
         survey();
         caves();
         freight();
         signals();
+        smith();
         System.out.println("Quarry checks passed");
     }
 }

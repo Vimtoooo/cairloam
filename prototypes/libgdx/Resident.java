@@ -48,6 +48,8 @@ final class Resident {
             case MEET -> "Meeting";
             default -> "Market";
         };
+        if (role==Frontier.SMITH && w.beltTools && w.bag.kind[w.hand]==FieldBag.COPPER)
+            return "1 cobalt bar / "+(w.crouched?"Swift pick":"Braced pick (crouch for speed)");
         if (role==Frontier.SMITH && w.meadow.frontier.vaults.size()>=2 && w.bag.kind[w.hand]==TripWorld.AMBER)
             return w.meadow.frontier.survey==0?"Smith / 1 amber for quarry survey":w.meadow.frontier.directions();
         int count=town.reputation>=2?4:2;

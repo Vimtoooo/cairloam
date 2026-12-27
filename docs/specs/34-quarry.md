@@ -17,3 +17,7 @@ F75-AC1. Crouch and use a copper bar on a clear floor for rails, then use a box 
 ## F76 · Switches and gates
 
 F76-AC1. Use a torch on a rail to set a turnout along your facing direction. Repeat to reset. Use planks to toggle an arrival plate. When a cart reaches it, the station lamp lights and adjacent doors open. Empty rails release doors only when both players are clear. Save before arrival and verify the route, cargo and signal on reload.
+
+## F77 · Smithing choices
+
+F77-AC1. At a daytime smith, select a copper pick and bring one cobalt bar. Stand for 192 uses or crouch for faster mining with 128 uses. Preserve wear and prevent repeat upgrades. Compare stone times, sharpen with shale, transfer through a cabinet and verify the recipient gets the same improved tool.
