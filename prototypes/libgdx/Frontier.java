@@ -229,6 +229,15 @@ final class Frontier {
         if (a.id>=200) return vaults.get((a.id-200)/10).use(w,a.kind);
         var v=villages.get((a.id-100)/2);
         int role=a.kind;
+        if (role==SMITH && w.beltTools && w.bag.kind[w.hand]==FieldBag.COPPER) {
+            if (StageE.night(w) || w.bag.count(TripWorld.CO_BAR)<1) return false;
+            w.bag.take(TripWorld.CO_BAR,1,w.hand);
+            w.bag.kind[w.hand]=w.crouched?FieldBag.SWIFT:FieldBag.BRACED;
+            if (!w.crouched) w.bag.quantity[w.hand]+=64;
+            w.selectSlot(w.hand);
+            w.stage.notice=w.equipmentDetail();
+            return true;
+        }
         if (role==SMITH && w.bag.kind[w.hand]==TripWorld.AMBER && vaults.size()>=2) return buySurvey(w);
         if (StageE.night(w) || v.left[role]==0) { w.stage.notice=a.label; return false; }
         int count=v.reputation>=2?4:2;

@@ -79,6 +79,11 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
+        if (kind==FieldBag.BRACED || kind==FieldBag.SWIFT) {
+            int pixel=toolPixel(COPPER_PICK,x,y);
+            if (pixel==0xe2703bff || pixel==0xffc17fff) return kind==FieldBag.BRACED?0x9f92eaff:0x59e8e2ff;
+            return pixel;
+        }
         if (FieldBag.gear(kind)) kind=kind==FieldBag.SHIELD?-10:FieldBag.PICK-1-kind;
         if (kind<0) return toolPixel(kind,x,y);
         int dx=Math.abs(2*x-15), dy=Math.abs(2*y-15);

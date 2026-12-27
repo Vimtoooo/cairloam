@@ -4,7 +4,7 @@
 
 **Next playtest.** Start a disposable world on main. Try mining with two worn picks, placing torches from the offhand, guarding a timed attack, hunting a hare and trading in a village. For shared play use matching protocol 27 clients. The owner handles deployment.
 
-**Quarry update.** The owner approved F73 through F78. [F73–F76](specs/34-quarry.md) are in review. Next, F77.
+**Quarry update.** The owner approved F73 through F78. [F73–F77](specs/34-quarry.md) are in review. Next, F78.
 
 **Stage H approved on 2026-12-22.** [PR #128](https://github.com/Vimtoooo/cairloam/pull/128) merged at `ee15da9` and matched the reviewed tree. The owner approved four separate implementation PRs. [H1 villages](specs/32-frontier.md) uses generator 17 and desktop protocol 21. [H1 PR #129](https://github.com/Vimtoooo/cairloam/pull/129) targets main. H2 uses generator 18 and protocol 22. [H2 PR #130](https://github.com/Vimtoooo/cairloam/pull/130) adds dungeon expeditions. [H3 PR #131](https://github.com/Vimtoooo/cairloam/pull/131) uses generator 19 and protocol 23. The complete H4 build uses generator 20 and matching desktop protocol 25. Existing worlds keep their original generator.
 

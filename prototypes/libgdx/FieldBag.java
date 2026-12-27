@@ -6,13 +6,13 @@ final class FieldBag {
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
     // A durable token stores one item. Its low byte is remaining uses, never a stack count.
-    static final int PICK=73, COPPER=74, CHISEL=75, COBALT=76, AXE=77, SPADE=78, SHIELD=79;
-    static boolean gear(int k) { return k>=PICK && k<=SHIELD; }
+    static final int PICK=73, COPPER=74, CHISEL=75, COBALT=76, AXE=77, SPADE=78, SHIELD=79, BRACED=80, SWIFT=81;
+    static boolean gear(int k) { return k>=PICK && k<=SWIFT; }
     static int limit(int k) {
         return switch(k) {
             case PICK, AXE, SPADE -> 64;
-            case COPPER -> 128;
-            case COBALT -> 192;
+            case COPPER, SWIFT -> 128;
+            case COBALT, BRACED -> 192;
             case CHISEL -> TripWorld.CHISEL_USES;
             case SHIELD -> 8;
             default -> LIMIT;

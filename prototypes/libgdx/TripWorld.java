@@ -42,7 +42,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -897,6 +897,8 @@ final class TripWorld {
             case COBALT -> 800;
             default -> copperPick ? 500 : 800;
         };
+        if (beltTools && selected==FieldBag.BRACED) return duration;
+        if (beltTools && selected==FieldBag.SWIFT) return duration/2;
         return dull() ? duration*2 : stage.cobalt ? duration*2/3 : duration;
     }
 
@@ -916,6 +918,7 @@ final class TripWorld {
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
         if (stage.tool!=0) return stage.tool==1 ? "Wood axe" : "Spade";
+        if (beltTools && (selected==FieldBag.SWIFT || selected==FieldBag.BRACED)) return BLOCK_NAMES[selected];
         if (stage.cobalt) return "Cobalt pick";
         if (copperPick) return "Copper pick";
         return pick ? "Flint pick" : "Bare hands";
@@ -1128,7 +1131,7 @@ final class TripWorld {
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
             if (this==SHIELD && w.shield>0) return "Shield equipped";
             if (armor.contains(this) && w.stage.armor[armor.indexOf(this)]>=0) return "Already owned";
-            if (this==DEEP && (!w.copperPick || w.stage.cobalt)) return "Needs copper pick";
+            if (this==DEEP && (!w.copperPick || w.stage.cobalt || w.selected==FieldBag.SWIFT)) return "Needs copper pick";
             if (!w.beltTools && (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0)) return "Already equipped";
             if (this==MEND && w.stage.repairPart()<0 && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
@@ -1331,8 +1334,8 @@ final class TripWorld {
     void selectSlot(int slot) {
         hand=slot; selected=bag.kind[slot];
         if (!beltTools) return;
-        stage.cobalt=selected==FieldBag.COBALT;
-        copperPick=stage.cobalt || selected==FieldBag.COPPER;
+        stage.cobalt=selected==FieldBag.COBALT || selected==FieldBag.BRACED;
+        copperPick=stage.cobalt || selected==FieldBag.COPPER || selected==FieldBag.SWIFT;
         pick=copperPick || selected==FieldBag.PICK;
         pickWear=pick?pickCapacity()-bag.quantity[slot]:0;
         chiselEquipped=selected==FieldBag.CHISEL;
@@ -1485,7 +1488,7 @@ final class TripWorld {
                 stage.notice="Remove the shelf first"; return;
             }
         }
-        if ((tile(cell)==CABINET || tile(cell)==BOX && beltTools && java.util.stream.IntStream.range(FieldBag.PICK,FieldBag.SHIELD+1).anyMatch(k->boxes.get(cell)[k]>0)) && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
+        if ((tile(cell)==CABINET || tile(cell)==BOX && beltTools && java.util.stream.IntStream.range(FieldBag.PICK,FieldBag.SWIFT+1).anyMatch(k->boxes.get(cell)[k]>0)) && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
             stage.notice="Empty the cabinet first"; return;
         }
         int kind = tile(cell);
