@@ -19,8 +19,23 @@ final class MiningCheck {
         f.tick(w,w,other);
         check(SettlementCheck.reopen(w).meadow.frontier.survey==2,"discovery");
     }
+    static void caves() throws Exception {
+        var w=SettlementCheck.world();
+        var q=w.meadow.frontier.vaults.get(1);
+        for (int i=11;i<23;i++) {
+            check(w.tile(q.at(i,1,0))==0 && w.tile(q.at(i,2,0))==0 && !w.water(q.x+i,-2,q.z),"dry trail");
+        }
+        check(w.water(q.x+15,-2,q.z+2),"pool");
+        check(!StageGCheck.world(20).meadow.frontier.vaults.get(1).gallery,"legacy");
+        var ore=q.at(23,2,0);
+        check(w.tile(ore)==TripWorld.COBALT,"seam");
+        w.enableTools(); w.giveGear(FieldBag.COPPER,128); w.equip(FieldBag.COPPER);
+        w.mine(ore);
+        check(SettlementCheck.reopen(w).tile(ore)==0,"mined seam");
+    }
     public static void main(String[] args) throws Exception {
         survey();
+        caves();
         System.out.println("Quarry checks passed");
     }
 }

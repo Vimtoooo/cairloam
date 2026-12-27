@@ -22,7 +22,7 @@ final class Frontier {
     Encounters encounters;
     Pasture pasture;
     final List<Vault> vaults=new ArrayList<>();
-    boolean flooded(int x,int z) { return !vaults.isEmpty() && vaults.get(0).flooded(x,z); }
+    boolean flooded(int x,int z) { return !vaults.isEmpty() && (vaults.get(0).flooded(x,z) || vaults.size()>1 && vaults.get(1).flooded(x,z)); }
 
     int survey; // 0 unknown, 1 purchased, 2 surveyed on foot
     String directions() {

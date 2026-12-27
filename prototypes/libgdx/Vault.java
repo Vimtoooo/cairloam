@@ -7,7 +7,7 @@ final class Vault {
     final int x,z,turn,start,length;
     final boolean quarry;
     final Frontier.Village village;
-    boolean drained,claimed,repaired,bonus;
+    boolean gallery,drained,claimed,repaired,bonus;
 
     Vault(TripWorld w,Frontier.Village v,int index) {
         village=v; quarry=index==1; drained=quarry;
@@ -42,12 +42,26 @@ final class Vault {
             for (int k=0;k<=4;k++) Frontier.put(w,at(i,k,j),k==0?quarry?TripWorld.SLATE:TripWorld.TILE:
                 k==4?(i%4==0 && j==0?TripWorld.LAMP:TripWorld.STONE):0);
         }
+        gallery=quarry && w.version>=TripWorld.GALLERIES;
+        if (gallery) {
+            for (int i=11;i<=23;i++) {
+                int width=i<14?2:4;
+                for (int j=-width;j<=width;j++) for (int k=0;k<=4;k++) {
+                    boolean edge=Math.abs(j)==width;
+                    int rock=edge || k==4 || k==0 || i==23?TripWorld.TILE:0;
+                    if (edge && k==2 && j*turn>0) rock=TripWorld.COPPER;
+                    if (i==23 && k==2 && Math.abs(j)<=2) rock=j%2==0?TripWorld.COBALT:TripWorld.LAMP;
+                    if (k==4 && j==0 && i%4==0) rock=TripWorld.LAMP;
+                    Frontier.put(w,at(i,k,j),rock);
+                }
+            }
+        }
     }
     TripWorld.Cell at(int i,int k,int j) { return new TripWorld.Cell(x+i,FLOOR+k,z+j); }
     boolean stair(int bx,int bz) {
         return bx>=x-length && bx<x-3 && Math.abs(bz-z)<=2;
     }
-    boolean flooded(int bx,int bz) { return !drained && bx>=x+4 && bx<=x+10 && Math.abs(bz-z)<=3; }
+    boolean flooded(int bx,int bz) { return gallery && bx>=x+14 && bx<x+23 && Math.abs(bz-z)>=2 && Math.abs(bz-z)<=3 || !drained && bx>=x+4 && bx<=x+10 && Math.abs(bz-z)<=3; }
     void drain(TripWorld w) {
         drained=true;
         for (int i=4;i<=10;i++) for (int j=-3;j<=3;j++) w.runoff.dirty.add(at(i,1,j));
