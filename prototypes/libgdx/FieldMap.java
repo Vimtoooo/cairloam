@@ -139,6 +139,16 @@ final class FieldMap {
             rect(b,dot,0x15292ce6,a-length,d-34,length,21);
             f.draw(b,label,a-length+6,d-17);
         }
+        var frontier=w.meadow.frontier;
+        if (frontier.survey>0) {
+            var q=frontier.vaults.get(1);
+            int u=cx+(q.village.center.x()-x)*scale,v=cy-(q.z-z)*scale;
+            int end=cx+(q.x-q.length-x)*scale;
+            rect(b,dot,0xffc264ff,u-4,v-4,9,9);
+            for (int i=u+6;i<end;i+=8) rect(b,dot,0xffc264ff,i,v,4,2);
+            if (frontier.survey==2) rect(b,dot,0xff9650ff,end-5,v-5,11,11);
+            f.draw(b,frontier.survey==1?"South square  >  search east":"Quarry stair",u-8,v+22);
+        }
         for (var c:w.stage.graves.keySet()) {
             int u=cx+(int)((c.x()-x)*scale),v=cy-(int)((c.z()-z)*scale);
             rect(b,dot,0xffbc55ff,u-6,v-2,13,5);

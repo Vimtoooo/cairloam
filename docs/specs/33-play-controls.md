@@ -1,6 +1,6 @@
 # Everyday controls and combat
 
-**Original proposal, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. The table records the original design. The implementation notes below describe the settings and save migration now in review. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
+**Original proposal, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. The table records the original design. The implementation notes below describe the settings and save migration merged on main. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
 
 ## F68 · Two actions and one hotbar
 
@@ -83,3 +83,9 @@ Use disposable saves and JDK 25. Run from the repository root.
 - Run `python prototypes/libgdx/check_playtest.py` and `python scripts/check_docs.py`. Both passed. The playtest script checks the harness. Human assessment of targeting, timing and balance remains open.
 
 The graphics runtime reports a JNI compatibility warning and a deprecated memory access warning. No installed game or personal save is needed.
+
+## Verification on main
+
+The owner approved PRs #133 through #137. Each merge matched its second parent exactly. In order the merge commits were `ef708a3`, `12fc914`, `903ba7c`, `9d8ce4d` and `871cacd`. The final tree matched the tested head `1d866ad`.
+
+On main at `871cacd`, the offline JDK 25 package and every command in [Evidence](#evidence) exited successfully. The shared suite ran ControlsCheck including the two-client PvP restart case. The rendered runs verified the seeded expedition, storage transfers, marker crafting, live rejoin and reverse-order restart. The link checker covered 67 documents. The JNI and deprecated memory warnings remained. These automated checks leave combat feel, balance and usability for human playtesting.

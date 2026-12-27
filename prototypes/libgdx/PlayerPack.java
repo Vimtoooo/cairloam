@@ -785,6 +785,10 @@ final class PlayerPack {
         }
         String footer=w.version>=TripWorld.SETTLEMENT?"Settlement   /   "+w.meadow.workshop.tier():"Pause to track a goal";
         text(b,f,footer,x,y-24,MUTED);
+        if (w.meadow.frontier.vaults.size()>=2) {
+            box(b,x-14,y-61,258,38,0x111e22f2);
+            text(b,f,w.meadow.frontier.directions(),x-6,y-41,GOLD);
+        }
     }
 
     private void condition(SpriteBatch b,BitmapFont f,TripWorld w,float beltX) {

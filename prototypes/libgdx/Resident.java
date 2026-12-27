@@ -48,6 +48,8 @@ final class Resident {
             case MEET -> "Meeting";
             default -> "Market";
         };
+        if (role==Frontier.SMITH && w.meadow.frontier.vaults.size()>=2 && w.bag.kind[w.hand]==TripWorld.AMBER)
+            return w.meadow.frontier.survey==0?"Smith / 1 amber for quarry survey":w.meadow.frontier.directions();
         int count=town.reputation>=2?4:2;
         String offer=role==Frontier.GROWER?"2 grain for "+count+" torches":"1 copper bar for "+count+" tiles";
         return name+" / "+work+" / "+(town.left[role]==0?"Sold out":offer+" / "+town.left[role]+" left");

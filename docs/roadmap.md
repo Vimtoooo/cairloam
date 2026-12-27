@@ -1,6 +1,6 @@
 # Cairloam development roadmap
 
-**Controls, combat and crafting** are in review. The owner approved five separate pull requests. [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
+**Controls, combat and crafting** merged in order and passed [verification on main](specs/33-play-controls.md#verification-on-main). [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
 
 **[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and merged in [PR #123](https://github.com/Vimtoooo/cairloam/pull/123) on 2026-12-21.
 
@@ -56,7 +56,24 @@ Record first-time hunger observations on the existing route before comparing new
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
-## Controls backlog
+## Next feature ideas
+
+The owner approved F73 through F78 for implementation in separate PRs. The recommended first trip starts at a village smith, follows a survey map to an abandoned quarry and ends with the player hauling ore home. Keep the first trip playable without hostile encounters.
+
+| Proposal | Player experience | First check |
+|---|---|---|
+| F73 · Survey maps (in review) | Trade with a smith for a sketch showing a landmark and a promising shaft. Discover the exact entrance by exploring. | Follow the sketch on two seeds. Both routes reach an accessible entrance. A returning player keeps discovery credit. |
+| F74 · Cave habitats | Find a flooded limestone gallery or a glowing crystal seam below a quarry. Read mineral streaks to decide where to dig. | Follow clues to a deposit and return without digging through an unbreakable barrier. Preserve excavations after reload. |
+| F75 · Freight carts | Lay rails and push a small ore cart uphill to a loading platform. Use the existing hopper network to unload it. | A full cabinet stops unloading. Reconnect two players during transfer and count every item once. |
+| F76 · Switches and gates | Connect a lever or pressure plate to a lamp, track junction or gate. Build a station that signals when a cart arrives. | Switch a junction before a cart arrives. Save and resume with the same route and cargo. |
+| F77 · Smithing choices | Use recovered minerals for one visible tool improvement. Choose longer life or faster mining. | Compare two picks on identical stone. Repair and trade each one without losing its improvement. |
+| F78 · Settlement projects | Supply the village with planks, stone and bars to rebuild a loading dock. Residents use the completed structure. | Two players contribute the final delivery. Build one dock without overwriting player construction. |
+
+**Suggested first experiment.** Pair F73 with one F74 cave type. Use an existing quarry entrance and the current journal. Ask a player to find a seam, bring back ore and locate the entrance again after reloading. If transport becomes the interesting problem, prioritize F75. If the trip lacks a reward, try F77 first.
+
+**Other directions.** A river trip could combine shallow boats, fishing and a ferry landing. A building update could pair new wood species with matching doors and stairs while keeping the common plank recipe. A combat update could add recoverable arrows, bow draw strength and practice targets.
+
+## Controls history
 
 On 2026-12-22 the owner requested [F68–F71](specs/33-play-controls.md) for later implementation. Consolidate attack and use, introduce mob HP and persistent drops, make tools selectable hotbar items and migrate custom bindings safely. The owner approved F68 through F72 in five separate PRs. F72 reviews soil costs and makes the first bench from four planks.
 
