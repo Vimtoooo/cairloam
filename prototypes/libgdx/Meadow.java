@@ -269,7 +269,7 @@ final class Meadow {
 
     void write(DataOutput out) throws IOException {
         boolean health=!combat.wounds.isEmpty() || !combat.loot.isEmpty();
-        out.writeByte((freight.rails.isEmpty()?0:32) | (frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:9));
+        out.writeByte((freight.rails.isEmpty()?0:32) | (frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:frontier.projects()?10:9));
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -295,7 +295,7 @@ final class Meadow {
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
         boolean chart=(format&64)!=0,health=(format&128)!=0; boolean tracks=(format&32)!=0; format&=31;
-        if (format<1 || format>9 || (format>=8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
+        if (format<1 || format>10 || (format>=8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");

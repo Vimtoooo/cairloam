@@ -9,6 +9,45 @@ final class Frontier {
         final int side;
         final int[] left={2,2};
         int reputation;
+        int planks,stone,dock;
+        boolean supply(int k) { return k==TripWorld.PLANKS || k==TripWorld.STONE || k==TripWorld.CU_BAR; }
+        String project() {
+            return dock!=0?"Loading dock complete":"Dock / "+planks+"/6 planks / "+stone+"/2 stone / 1 copper bar last";
+        }
+        List<TripWorld.Cell> deck(int side) {
+            var cells=new ArrayList<TripWorld.Cell>();
+            for (int j=4;j<=6;j++) for (int i=-1;i<=1;i++) cells.add(at(i,0,j*side));
+            return cells;
+        }
+        boolean clear(TripWorld w,int side) {
+            for (var c:deck(side)) {
+                if (w.edits.containsKey(c) || w.meadow.patches.containsKey(c) ||
+                    w.meadow.freight.rails.containsKey(c) || !StageE.clear(w,Pieces.above(c))) return false;
+            }
+            return true;
+        }
+        boolean deliver(TripWorld w) {
+            if (StageE.night(w) || dock!=0) return false;
+            int k=w.bag.kind[w.hand],n=w.bag.quantity[w.hand];
+            if (k==TripWorld.PLANKS) {
+                n=Math.min(n,6-planks); planks+=n;
+            } else if (k==TripWorld.STONE) {
+                n=Math.min(n,2-stone); stone+=n;
+            } else if (k==TripWorld.CU_BAR && planks==6 && stone==2) {
+                dock=clear(w,1)?1:clear(w,-1)?-1:0;
+                if (dock==0) { w.stage.notice="Clear a dock lane first"; return false; }
+                int i=0;
+                for (var c:deck(dock)) {
+                    w.setTile(c,i==4?TripWorld.LAMP:i==0 || i==2?TripWorld.STONE:TripWorld.PLANKS);
+                    i++;
+                }
+                n=1;
+            } else return false;
+            if (n==0) return false;
+            w.bag.take(k,n,w.hand); w.selectSlot(w.hand);
+            w.stage.notice=project();
+            return true;
+        }
         final Resident[] people;
         Village(TripWorld.Cell c,int side) {
             center=c; this.side=side;
@@ -229,6 +268,8 @@ final class Frontier {
         if (a.id>=200) return vaults.get((a.id-200)/10).use(w,a.kind);
         var v=villages.get((a.id-100)/2);
         int role=a.kind;
+        if (role==GROWER && w.version>=TripWorld.GALLERIES && v.supply(w.bag.kind[w.hand]))
+            return v.deliver(w);
         if (role==SMITH && w.beltTools && w.bag.kind[w.hand]==FieldBag.COPPER) {
             if (StageE.night(w) || w.bag.count(TripWorld.CO_BAR)<1) return false;
             w.bag.take(TripWorld.CO_BAR,1,w.hand);
@@ -265,6 +306,9 @@ final class Frontier {
             for (var r:v.people) r.tick(w,first,second);
         }
     }
+    boolean projects() {
+        return villages.stream().anyMatch(v->v.planks!=0 || v.stone!=0 || v.dock!=0);
+    }
     void write(DataOutput out) throws IOException {
         if (encounters!=null) encounters.write(out);
         if (pasture!=null) pasture.write(out);
@@ -272,6 +316,7 @@ final class Frontier {
         for (var v:villages) {
             out.writeByte(v.left[0]); out.writeByte(v.left[1]); out.writeByte(v.reputation);
             for (var r:v.people) r.write(out);
+            if (projects()) { out.writeByte(v.planks); out.writeByte(v.stone); out.writeByte(v.dock); }
         }
     }
     void read(DataInput in,TripWorld w,int format) throws IOException {
@@ -284,6 +329,12 @@ final class Frontier {
             else for (var r:v.people) {
                 r.cell=r.next=v.post(r.role,StageE.night(w));
                 r.progress=0; r.worked=-1;
+            }
+            v.planks=v.stone=v.dock=0;
+            if (format>=10) {
+                v.planks=in.readUnsignedByte(); v.stone=in.readUnsignedByte(); v.dock=in.readByte();
+                if (v.planks>6 || v.stone>2 || Math.abs(v.dock)>1 || v.dock!=0 && (v.planks!=6 || v.stone!=2))
+                    throw new IOException("Invalid dock");
             }
             if (v.left[0]>2 || v.left[1]>2 || v.reputation>4) throw new IOException("Invalid village ledger");
         }

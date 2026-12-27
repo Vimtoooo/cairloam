@@ -36,7 +36,7 @@ final class Resident {
         return switch(task(w)) {
             case HOME -> town.post(role,true);
             case WORK -> role==Frontier.GROWER?town.at(side*(4+shift%3),1,-3):town.at(5*side,1,6);
-            case MEET -> town.at(side,1,0);
+            case MEET -> town.at(side,1,5*town.dock);
             case MARKET -> town.at(side*(5-shift%3),1,1);
         };
     }
@@ -48,6 +48,8 @@ final class Resident {
             case MEET -> "Meeting";
             default -> "Market";
         };
+        if (role==Frontier.GROWER && w.version>=TripWorld.GALLERIES && town.supply(w.bag.kind[w.hand]))
+            return town.project();
         if (role==Frontier.SMITH && w.beltTools && w.bag.kind[w.hand]==FieldBag.COPPER)
             return "1 cobalt bar / "+(w.crouched?"Swift pick":"Braced pick (crouch for speed)");
         if (role==Frontier.SMITH && w.meadow.frontier.vaults.size()>=2 && w.bag.kind[w.hand]==TripWorld.AMBER)

@@ -148,6 +148,36 @@ final class MiningCheck {
             check(peer.selected==kind && peer.pickRemaining()==FieldBag.limit(kind),"trade");
         }
     }
+    static void dock() throws Exception {
+        var w=SettlementCheck.world();
+        var f=w.meadow.frontier;
+        var v=f.villages.get(0);
+        FrontierCheck.stand(w,v.at(0,1,0));
+        w.timeOfDay=10*TripWorld.HOUR;
+        var grower=f.targets(w).stream().filter(a->a.kind()==Frontier.GROWER).findFirst().orElseThrow();
+        w.bag.add(TripWorld.PLANKS,7); w.equip(TripWorld.PLANKS);
+        check(f.use(w,grower) && v.planks==6,"planks");
+        var peer=SettlementCheck.world(); peer.meadow=w.meadow; peer.timeOfDay=w.timeOfDay;
+        peer.bag.add(TripWorld.STONE,2); peer.equip(TripWorld.STONE);
+        check(f.use(peer,grower),"partner");
+        var blocked=v.at(1,1,5); var other=v.at(1,1,-5);
+        w.setTile(blocked,TripWorld.GLASS); w.setTile(other,TripWorld.GLASS);
+        w.bag.add(TripWorld.CU_BAR,1); w.equip(TripWorld.CU_BAR);
+        check(!f.use(w,grower) && v.dock==0,"blocked site");
+        w.setTile(other,0);
+        check(f.use(w,grower) && v.dock==-1 && w.tile(blocked)==TripWorld.GLASS,"alternate lane");
+        peer.bag.add(TripWorld.CU_BAR,1); peer.equip(TripWorld.CU_BAR);
+        check(!f.use(peer,grower) && peer.bag.count(TripWorld.CU_BAR)==1,"duplicate delivery");
+        var copy=SettlementCheck.reopen(w);
+        v=copy.meadow.frontier.villages.get(0);
+        check(v.dock==-1 && copy.tile(v.at(0,0,-5))==TripWorld.LAMP,"saved dock");
+        copy.timeOfDay=13*TripWorld.HOUR;
+        for (int i=0;i<600;i++) {
+            copy.meadow.ticks++;
+            for (var r:v.people) r.tick(copy,null,null);
+        }
+        for (var r:v.people) check(r.cell.equals(r.goal(copy)) && r.cell.z()==v.center.z()-5,"dock meeting");
+    }
     static void emptyTrack() throws Exception {
         var w=SettlementCheck.world();
         var f=w.meadow.freight;
@@ -188,6 +218,7 @@ final class MiningCheck {
         freight();
         signals();
         smith();
+        dock();
         emptyTrack();
         routes();
         System.out.println("Quarry checks passed");
