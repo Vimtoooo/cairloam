@@ -330,6 +330,7 @@ final class Meadow {
         combat.wounds.clear(); combat.loot.clear();
         if (health) combat.read(in,w);
         freight.rails.clear();
+        freight.revision=0;
         frontier.survey=chart?in.readUnsignedByte():0;
         if (tracks) freight.read(in,w);
         if (chart && (frontier.survey<1 || frontier.survey>2 || frontier.vaults.size()<2))
