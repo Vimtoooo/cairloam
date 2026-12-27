@@ -73,7 +73,40 @@ final class ControlsCheck {
         tools();
         crafting();
         expedition();
+        sharedDuel();
         System.out.println("Controls, combat and equipment passed");
+    }
+    static void sharedDuel() throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("duel");
+        var path=dir.resolve("duel.save");
+        var entry=new WorldLibrary.Entry(path,"Duel",41027,true,0);
+        try {
+            for (int pass=0;pass<2;pass++) try (var host=new MenuHost(entry,0)) {
+                var first=new SharedDesktop(host.port(),1);
+                var second=new SharedDesktop(host.port(),2);
+                try {
+                    second.prepare(); first.prepare();
+                    first.yaw=0; first.pitch=0;
+                    check(first.world.rules().pvp()==(pass==1),"PvP rule after restart");
+                    if (pass==1) {
+                        check(second.world.health==TripWorld.MAX_HEALTH-1,"PvP damage after restart");
+                        continue;
+                    }
+                    first.exchange(0,SharedDesktop.Interaction.DUEL);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    check(second.world.health==TripWorld.MAX_HEALTH,"disabled PvP");
+                    host.session.applyRules(first.world.rules().cycle(6));
+                    first.exchange(0,SharedDesktop.Interaction.DUEL);
+                    first.exchange(0,SharedDesktop.Interaction.DUEL);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    check(second.world.health==TripWorld.MAX_HEALTH-1,"PvP grace window");
+                } finally { first.closeSocket(); second.closeSocket(); }
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(path);
+            java.nio.file.Files.deleteIfExists(dir.resolve("duel.save.lock"));
+            java.nio.file.Files.deleteIfExists(dir);
+        }
     }
     static void expedition() {
         var w=SettlementCheck.world();

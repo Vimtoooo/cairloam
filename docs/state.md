@@ -1,19 +1,8 @@
 # Current state
 
-**F72 · Hand crafting and wood recipes** in review. See [implementation and checks](specs/33-play-controls.md). Next, review the five PRs before merging.
+**F68–F72 are in review.** The five pull requests depend on one another. Review them in order and wait for owner approval before merging. [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
 
-
-**F71 · Controls and profiles** in review. See [implementation and checks](specs/33-play-controls.md). Next, F72.
-
-
-**F70 · Hotbar tools and offhand** in review. See [implementation and checks](specs/33-play-controls.md). Next, F71.
-
-
-**F69 · Health and shared combat** in review. See [implementation and checks](specs/33-play-controls.md). Next, F70.
-
-
-**F68 · Contextual actions** in review. See [implementation and checks](specs/33-play-controls.md). Next, F69.
-
+**Next playtest.** Start a disposable world on the F72 branch. Try mining with two worn picks, placing torches from the offhand, guarding a timed attack, hunting a hare and trading in a village. For shared play use matching protocol 27 clients. The owner handles deployment.
 
 **Stage H approved on 2026-12-22.** [PR #128](https://github.com/Vimtoooo/cairloam/pull/128) merged at `ee15da9` and matched the reviewed tree. The owner approved four separate implementation PRs. [H1 villages](specs/32-frontier.md) uses generator 17 and desktop protocol 21. [H1 PR #129](https://github.com/Vimtoooo/cairloam/pull/129) targets main. H2 uses generator 18 and protocol 22. [H2 PR #130](https://github.com/Vimtoooo/cairloam/pull/130) adds dungeon expeditions. [H3 PR #131](https://github.com/Vimtoooo/cairloam/pull/131) uses generator 19 and protocol 23. The complete H4 build uses generator 20 and matching desktop protocol 25. Existing worlds keep their original generator.
 

@@ -1,19 +1,6 @@
 # Cairloam development roadmap
 
-**F72 · Hand crafting and wood recipes** in review. See [implementation and checks](specs/33-play-controls.md). Next, review the five PRs before merging.
-
-
-**F71 · Controls and profiles** in review. See [implementation and checks](specs/33-play-controls.md). Next, F72.
-
-
-**F70 · Hotbar tools and offhand** in review. See [implementation and checks](specs/33-play-controls.md). Next, F71.
-
-
-**F69 · Health and shared combat** in review. See [implementation and checks](specs/33-play-controls.md). Next, F70.
-
-
-**F68 · Contextual actions** in review. See [implementation and checks](specs/33-play-controls.md). Next, F69.
-
+**Controls, combat and crafting** are in review. The owner approved five separate pull requests. [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
 
 **[Stage F](#stage-f) closed on 2026-12-21.** All ten features merged and the owner verified both playtest fixes. The [Stage G garden group](#stage-g-proposal) passed [review checks](specs/30-stage-g-gardens.md#pr-123-review-fixes-on-2026-12-21) and merged in [PR #123](https://github.com/Vimtoooo/cairloam/pull/123) on 2026-12-21.
 
