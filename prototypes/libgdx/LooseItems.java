@@ -8,7 +8,11 @@ final class LooseItems {
 
     void draw(ModelBatch batch,TripWorld world,TripTerrain terrain) {
         time=(time+Math.min(Gdx.graphics.getDeltaTime(),.1f))%120;
-        for (var entry:world.piles.entrySet()) {
+        drawPiles(batch,terrain,world.piles);
+        drawPiles(batch,terrain,world.meadow.combat.loot);
+    }
+    private void drawPiles(ModelBatch batch,TripTerrain terrain,java.util.Map<TripWorld.Cell,int[]> piles) {
+        for (var entry:piles.entrySet()) {
             var cell=entry.getKey();
             if (!terrain.loaded.containsKey(terrain.column(cell.x(),cell.z()))) continue;
             int offset=0;

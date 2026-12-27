@@ -11,13 +11,14 @@ final class PlayActions {
             return hare!=null && (hare.dropped || hare.feeding(w)) && hare.interact(w);
         }
         boolean attack(TripWorld w) {
-            if (hostile()) return w.meadow.frontier.use(w,actor);
-            return hare!=null && hare.alive() && !hare.tame && hare.claim(w);
+            if (!living()) return false;
+            double x=actor==null?hare.px():actor.x(),z=actor==null?hare.pz():actor.z();
+            return Math.hypot(x-w.x,z-w.z)<=Math.max(3,Frontier.reach(w)) && w.meadow.combat.hit(w,actor,hare);
         }
         String prompt(TripWorld w) {
             if (id()<0) return "";
             String use=actor!=null ? actor.label() : hare.action(w);
-            return (living()?"Left: attack  ":"")+(hostile() || hare!=null && living() && !hare.feeding(w) ? "" : "Right: "+use);
+            return (living()?"Left: attack  "+w.meadow.combat.hp(actor==null?id():Combat.key(actor),actor==null?-1:actor.kind())+" HP  ":"")+(hostile() || hare!=null && living() && !hare.feeding(w) ? "" : "Right: "+use);
         }
     }
     static Aim aim(TripWorld w,double yaw,double pitch) {

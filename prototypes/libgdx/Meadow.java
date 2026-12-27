@@ -6,6 +6,7 @@ final class Meadow {
     record Patch(int kind,long ready) {}
     final Map<TripWorld.Cell,Patch> patches=new LinkedHashMap<>();
     long ticks;
+    final Combat combat=new Combat();
     private final Map<TripWorld.Cell,Boolean> waterAccess=new HashMap<>();
     private int wetCount=-1;
 
@@ -19,7 +20,7 @@ final class Meadow {
         if (w.version<TripWorld.HOMESTEAD) return null;
         double eye=w.y+(w.crouched?.78:1.6);
         double dx=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
-        double best=4;
+        double best=Math.max(4,Frontier.reach(w));
         ReedHare nearest=null;
         for (var h:hares) {
             if (!h.alive() && !h.dropped) continue;
@@ -106,7 +107,13 @@ final class Meadow {
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
         ticks++;
+        combat.wounds.values().removeIf(v->v.hp()==0 && ticks>=v.until());
+        combat.collect(first);
+        combat.collect(second);
         if (world.version>=TripWorld.VILLAGES) frontier.tick(world,first,second);
+        if (ticks%60==0 && !combat.wounds.isEmpty()) combat.wounds.keySet().removeIf(id->
+            id>=10000 ? world.stage.land.wildlife.actors.stream().noneMatch(m->Frontier.enemyId(m)==id) :
+            id>=1000 && frontier.encounters!=null && frontier.encounters.mobs.stream().noneMatch(m->m.id==id));
         if (wetCount!=world.runoff.wet.size()) {
             waterAccess.clear();
             wetCount=world.runoff.wet.size();
@@ -256,7 +263,8 @@ final class Meadow {
     final Workshop workshop=new Workshop();
 
     void write(DataOutput out) throws IOException {
-        out.writeByte(frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:9);
+        boolean health=!combat.wounds.isEmpty() || !combat.loot.isEmpty();
+        out.writeByte((health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:9));
         out.writeLong(ticks);
         out.writeShort(patches.size());
         for (var entry:patches.entrySet()) {
@@ -274,10 +282,12 @@ final class Meadow {
         }
         if (settlement) workshop.write(out);
         frontier.write(out);
+        if (health) combat.write(out);
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
         int format=in.readUnsignedByte();
+        boolean health=(format&128)!=0; format&=127;
         if (format<1 || format>9 || (format>=8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
@@ -303,12 +313,14 @@ final class Meadow {
                 if (settlement) {
                     h.tame=in.readBoolean();
                     h.fedUntil=in.readLong(); h.adultAt=in.readLong(); h.coolUntil=in.readLong();
-                    if (h.tame && !h.alive() || i>=ReedHare.COUNT && !h.tame ||
+                    if (h.tame && !health && !h.alive() || i>=ReedHare.COUNT && !h.tame ||
                         h.fedUntil<0 || h.adultAt<0 || h.coolUntil<0) throw new IOException("Invalid herd");
                 }
             }
         }
         if (settlement) workshop.read(in,w,format);
         frontier.read(in,w,format);
+        combat.wounds.clear(); combat.loot.clear();
+        if (health) combat.read(in,w);
     }
 }
