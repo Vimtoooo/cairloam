@@ -24,6 +24,20 @@ final class Frontier {
     final List<Vault> vaults=new ArrayList<>();
     boolean flooded(int x,int z) { return !vaults.isEmpty() && vaults.get(0).flooded(x,z); }
 
+    int survey; // 0 unknown, 1 purchased, 2 surveyed on foot
+    String directions() {
+        if (survey==0) return "Smith / offer amber for map";
+        var q=vaults.get(1);
+        return survey==1?"South square / follow east road":"Quarry X "+(q.x-q.length)+" Z "+q.z;
+    }
+    boolean buySurvey(TripWorld w) {
+        if (survey!=0 || vaults.size()<2 || StageE.night(w) || w.bag.kind[w.hand]!=TripWorld.AMBER) return false;
+        w.bag.take(TripWorld.AMBER,1,w.hand);
+        w.selectSlot(w.hand);
+        survey=1;
+        w.stage.notice="Survey shared / "+directions();
+        return true;
+    }
     final List<Village> villages=new ArrayList<>();
 
     static void put(TripWorld w,TripWorld.Cell c,int kind) {
@@ -215,6 +229,7 @@ final class Frontier {
         if (a.id>=200) return vaults.get((a.id-200)/10).use(w,a.kind);
         var v=villages.get((a.id-100)/2);
         int role=a.kind;
+        if (role==SMITH && w.bag.kind[w.hand]==TripWorld.AMBER && vaults.size()>=2) return buySurvey(w);
         if (StageE.night(w) || v.left[role]==0) { w.stage.notice=a.label; return false; }
         int count=v.reputation>=2?4:2;
         boolean ok=role==GROWER?exchange(w,TripWorld.GRAIN,2,TripWorld.TORCH,count)
@@ -227,6 +242,13 @@ final class Frontier {
         return true;
     }
     void tick(TripWorld w,TripWorld first,TripWorld second) {
+        if (survey==1) {
+            var q=vaults.get(1);
+            for (var player:new TripWorld[]{first,second}) if (player!=null &&
+                Math.abs(player.y-q.start-1)<4 && Math.hypot(player.x-q.x+q.length-.5,player.z-q.z-.5)<4) {
+                survey=2; player.stage.notice="Quarry entrance mapped";
+            }
+        }
         if (encounters!=null) encounters.tick(w,first,second);
         if (pasture!=null) pasture.tick(w,first,second);
         for (var v:villages) {
