@@ -1329,6 +1329,12 @@ final class TripWorld {
         stage.uses[1]=stage.tool==1?bag.quantity[slot]:-1;
         stage.uses[2]=stage.tool==2?bag.quantity[slot]:-1;
     }
+    void cycleBelt() {
+        for (int i=1;i<FieldBag.QUICK;i++) {
+            int slot=(hand+i)%FieldBag.QUICK;
+            if (FieldBag.gear(bag.kind[slot])) { selectSlot(slot); return; }
+        }
+    }
     void offhandClick() {
         int k=bag.held;
         if (!beltTools || k!=0 && k!=FieldBag.SHIELD && k!=TORCH && nutrition(k)==0) return;
@@ -1513,8 +1519,8 @@ final class TripWorld {
             case "mine" -> mine(cell);
             case "craftBench" -> applyRecipe(null,Recipe.TABLE);
             case "switchTool" -> {
-                if (beltTools) return;
-                stage.cycle(this);
+                if (beltTools) cycleBelt();
+                else stage.cycle(this);
             }
             case "drop", "dropStack" -> {
                 if (beltTools) { dropHeld(action.equals("dropStack")); return; }

@@ -50,7 +50,7 @@ final class ControlsCheck {
         w.stage.land.rules=w.rules().cycle(6);
         check(!Combat.duel(w,other,Math.PI,0) && Combat.duel(w,other,0,0) && !Combat.duel(w,other,0,0),"PvP validation");
         var keys=new KeyBindings();
-        check(!keys.active(Bind.HUNT) && !keys.active(Bind.TOOL) && keys.active(Bind.USES),"obsolete shortcuts");
+        check(!keys.active(Bind.RESTORE) && !keys.active(Bind.HUNT) && !keys.active(Bind.TOOL) && keys.active(Bind.USES),"obsolete shortcuts");
         keys.leftHanded=true;
         keys.assign(Bind.HUNT,com.badlogic.gdx.Input.Keys.J);
         var props=new java.util.Properties(); keys.write(props);

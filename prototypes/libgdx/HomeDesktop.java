@@ -583,7 +583,7 @@ class HomeDesktop extends ApplicationAdapter {
             }
             var active=solo!=null?solo.world:shared.world;
             if (active.version>=TripWorld.HOMESTEAD) {
-                menu.note("Right-click soil to forage, plant seeds or harvest golden grain.");
+                menu.note(prefs.keys.useName()+" mouse on soil to forage, plant seeds or harvest grain.");
                 menu.note("Attack a hare and walk over its meat. Open a campfire to cook.");
             }
             menu.note("Esc   Close pack, pause or go back");

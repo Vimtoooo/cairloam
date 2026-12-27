@@ -295,6 +295,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 aim.attack(world);
             } else if (use && !held) {
                 if (aim.id()>=0) aim.use(world);
+                else if (PlayActions.restore(world)) world.stage.restore(world);
                 else if (PlayActions.food(world,yaw,pitch)) world.eat();
                 else if (PlayActions.secondary(world,yaw,pitch)) {
                     var p=camera.position; var d=camera.direction;
@@ -319,10 +320,10 @@ public final class TripDesktop extends ApplicationAdapter {
             } else dig.cancel();
             if (Gdx.input.isButtonJustPressed(Input.Buttons.MIDDLE)) targetBlock(false,true,0);
         }
-        if (prefs.keys.tap(Bind.CRAFT)) world.act(world.lastIntent+1,"craft",null);
+        if (prefs.keys.tap(Bind.CRAFT)) { actions.cancel(); dig.cancel(); pack.toggleInventory(); }
         if (exploration && (!world.beltTools && Gdx.input.isKeyJustPressed(prefs.keys.code(Bind.PICK)) || prefs.keys.tap(Bind.PICK))) {
             world.act(world.lastIntent+1,"upgrade",null);
-            message = world.pick ? "Tool: " + world.toolName() : "A pick needs one flint.";
+            message = world.bag.first(FieldBag.PICK)>=0 ? "Select the pick in your hotbar." : world.pick ? world.toolName() : "A pick needs one flint.";
         }
         if (prefs.keys.tap(Bind.SAVE)) persist();
     }

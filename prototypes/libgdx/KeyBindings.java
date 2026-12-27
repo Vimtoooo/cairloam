@@ -7,7 +7,7 @@ final class KeyBindings {
     boolean classic, leftHanded;
     boolean active(Bind action) {
         return classic || codes.containsKey(action) || switch(action) {
-            case HUNT,EAT,GUARD,PICK,TOOL,CRAFT -> false;
+            case HUNT,EAT,GUARD,PICK,TOOL,CRAFT,RESTORE -> false;
             default -> true;
         };
     }

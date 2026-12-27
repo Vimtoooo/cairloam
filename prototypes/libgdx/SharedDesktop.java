@@ -285,7 +285,7 @@ class SharedDesktop extends ApplicationAdapter {
             return;
         }
         if (pack.textInput(world)) { if (System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; } return; }
-        boolean toggle=prefs.keys.tap(Bind.PACK);
+        boolean toggle=prefs.keys.tap(Bind.PACK) || !pack.open && prefs.keys.tap(Bind.CRAFT);
         if (toggle || (pack.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))) {
             if (pack.open && world.bag.amount!=0 && !toggle) {
                 pack.cancel(world);
@@ -349,6 +349,7 @@ class SharedDesktop extends ApplicationAdapter {
             else if (captured && click && aim.living()) action=Interaction.ATTACK;
             else if (mine) action = Interaction.MINE;
             else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
+            else if (captured && rightClick && PlayActions.restore(world)) requestRestoration();
             else if (captured && rightClick && PlayActions.food(world,yaw,pitch)) action=Interaction.EAT;
             else if (captured && rightClick && PlayActions.secondary(world,yaw,pitch))
                 pack.move=new SharedMining.Move(world.bag.token(world.hand),world.offhand,world.bag.pointer(),false,SharedMining.SECONDARY);

@@ -162,6 +162,7 @@ final class SharedMining {
             else if (shortcut==DROP && observed==bag.token(w.hand)) w.dropHeld(right);
             else if (shortcut==RECOVER) w.stage.recover(w);
             else if (shortcut==ARMOR && w.version>=TripWorld.CAMP) w.stage.equip(slot,observed);
+            else if (shortcut==TOOL && w.beltTools) w.cycleBelt();
             else if (shortcut==TOOL && w.version>=TripWorld.CAMP) w.stage.cycle(w);
             else if (shortcut==DISTRIBUTE) distribute(w,null,0);
             else if (shortcut==SORT) bag.sortReserve();
