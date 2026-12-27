@@ -1,6 +1,6 @@
 # Current state
 
-**Held mining in review.** [F68-AC4](specs/33-play-controls.md#held-mining-follow-up) addresses missed blocks in solo and shared play. Try holding primary through a gap, then release while looking at the sky. Review the fix before requesting merge approval.
+**Held mining merged.** [PR #144](https://github.com/Vimtoooo/cairloam/pull/144) passed [post-merge verification](specs/33-play-controls.md#held-mining-follow-up) on main at `0f83c8f`. For the next hands-on check, hold primary through a gap between blocks in a disposable world, then release while looking at the sky. Verify that aiming at another block after releasing leaves it intact.
 
 **Quarry expeditions merged.** The owner approved PRs #138 through #143. All six merged in order and passed [verification on main](specs/34-quarry.md#verification-on-main) at `258d062`. Use generator 21 and matching protocol 29 clients for the [quarry playtest](specs/34-quarry.md#combined-playtest). The owner handles deployment.
 
