@@ -1,6 +1,6 @@
 # Everyday controls and combat
 
-**Planning only, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. This proposal leaves today's bindings and saves intact. The mappings, numbers and migration choices below are candidates for playtesting. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
+**Original proposal, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. This proposal leaves today's bindings and saves intact. The mappings, numbers and migration choices below are candidates for playtesting. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
 
 ## F68 · Two actions and one hotbar
 
@@ -19,7 +19,7 @@ The player should be able to finish a first expedition knowing movement, primary
 
 **F68-AC1.** Aim past a hare at stone, start an attack and move the crosshair onto the wall. Only one swing occurs. Release and press again to start mining. Changing slot, losing focus, opening a menu or moving out of reach cancels held progress. Closing a menu must wait for button release.
 
-**F68-AC2.** Aim at a grower with grain selected, then at a cabinet and then at empty air with food selected. Verify the prompt and effect agree for each. Delayed replies, a replaced target or an unaffordable offer cannot fall through to placement, consumption or a different target. Protect villagers and tame animals against accidental attacks by default.
+**F68-AC2.** Aim at a grower with grain selected, then at a cabinet and then at empty air with food selected. Verify the prompt and effect agree for each. Delayed replies, a replaced target or an unaffordable offer cannot fall through to placement, consumption or a different target. Right click never attacks villagers or tame animals. Left click can damage both.
 
 ## F69 · Creature health, damage and drops
 
@@ -33,7 +33,7 @@ Give each living actor a stable world identity, maximum and current HP, a brief 
 
 Craft, carry, store, transfer, drop and repair tools as nonstacking inventory items. Keep condition per instance. The hotbar is the first nine inventory slots. Display remaining durability on the selected item and in its tooltip. Empty hand uses hand speed and harvest eligibility. A separate shield slot is optional. Never auto-equip the strongest tool.
 
-**F70-AC1.** Carry two picks with different wear. Mine soil by hand and place blocks, then cancel a mining attempt. Neither pick changes. Select the worn pick and complete one eligible stone break. Only that pick loses one use. Reject stale or repeated breaks. The final use awards the valid drop once and leaves the slot empty or visibly broken according to the agreed repair rule.
+**F70-AC1.** Carry two picks with different wear. Mine soil by hand and place blocks, then cancel a mining attempt. Neither pick changes. Select the worn pick and complete one eligible stone break. Only that pick loses one use. Reject stale or repeated breaks. The final use awards the valid drop once and leaves the slot empty.
 
 **F70-AC2.** Move the worn pick through hotbar, cabinet, another player's inventory and a recovery cache. Preserve condition through every save, disconnect and repair. A legacy save converts each owned tool exactly once, preserving remaining uses and previous selection where possible. A full inventory must preserve surplus tools in an accessible recovery store. Preserve a backup and reject unsupported downgrades before writing.
 
@@ -43,4 +43,8 @@ Craft, carry, store, transfer, drop and repair tools as nonstacking inventory it
 
 **F71-AC2.** Run a fresh solo and two-seat trip using only movement, hotbar, primary, use and pack. Craft and equip a pick, mine, hunt, recover food, eat, trade and place a block. Repeat with audio muted, reduced motion and remapped actions. Record accidental attacks, unwanted wear and occasions requiring an unexplained shortcut.
 
-Suggested delivery order is shared target selection and prompts, creature HP and loot, per-item tools, then default mapping migration. Keep existing shortcuts available during the transition. Decide friendly fire, broken tools and offhand policy with the owner before enabling new defaults.
+Suggested delivery order is shared target selection and prompts, creature HP and loot, per-item tools, then default mapping migration. Keep existing shortcuts available during the transition. The owner chose damage to all creatures, configurable PvP, destruction on the final use and an offhand for shields, torches and food.
+
+## F68 · Contextual actions
+
+F68-AC3. With a hare between player and wall, press attack and hold as it moves. The wall stays intact until a new press. ControlsCheck passed after the offline package build. Legacy shortcuts remain during migration.

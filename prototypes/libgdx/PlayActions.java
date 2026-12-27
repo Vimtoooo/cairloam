@@ -1,0 +1,55 @@
+/** Resolve once per press. The host recomputes the target before committing. */
+final class PlayActions {
+    record Aim(Frontier.Target actor, ReedHare hare) {
+        int id() { return actor!=null ? actor.id() : hare!=null ? hare.id : -1; }
+        boolean living() {
+            return actor!=null ? actor.kind()<Vault.VALVE || actor.kind()>=Frontier.ENEMY : hare!=null && hare.alive();
+        }
+        boolean hostile() { return actor!=null && (actor.kind()==Frontier.ENEMY || actor.kind()>=Encounters.BURROW); }
+        boolean use(TripWorld w) {
+            if (actor!=null) return !hostile() && w.meadow.frontier.use(w,actor);
+            return hare!=null && (hare.dropped || hare.feeding(w)) && hare.interact(w);
+        }
+        boolean attack(TripWorld w) {
+            if (hostile()) return w.meadow.frontier.use(w,actor);
+            return hare!=null && hare.alive() && !hare.tame && hare.claim(w);
+        }
+        String prompt(TripWorld w) {
+            if (id()<0) return "";
+            String use=actor!=null ? actor.label() : hare.action(w);
+            return (living()?"Left: attack  ":"")+(hostile() || hare!=null && living() && !hare.feeding(w) ? "" : "Right: "+use);
+        }
+    }
+    static Aim aim(TripWorld w,double yaw,double pitch) {
+        var a=w.meadow.frontier.aim(w,yaw,pitch);
+        var h=w.meadow.target(w,yaw,pitch);
+        if (a!=null && h!=null) {
+            double dx=Math.cos(yaw)*Math.cos(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
+            double lift=a.kind()==Pasture.BEE || a.kind()==Pasture.FINCH || a.kind()==Pasture.OTTER ? .25 : .85;
+            if ((a.x()-h.px())*dx+(a.z()-h.pz())*dz+
+                (a.y()+lift-h.y-(h.dropped?.16:.37+h.hop()))*Math.sin(pitch)>0) a=null;
+        }
+        return new Aim(a,a==null?h:null);
+    }
+    static String prompt(TripWorld w,double yaw,double pitch) {
+        var aim=aim(w,yaw,pitch);
+        return aim.id()<0 ? w.meadow.prompt(w,yaw,pitch,"Right") : aim.prompt(w);
+    }
+    private int slot=-1;
+    void cancel() { slot=-1; }
+    boolean mine(boolean press,boolean held,int hand,boolean occupied) {
+        if (!held || occupied) cancel();
+        else if (press) slot=hand;
+        else if (slot!=hand) cancel();
+        return slot>=0;
+    }
+    static boolean food(TripWorld w,double yaw,double pitch) {
+        if (TripWorld.nutrition(w.bag.kind[w.hand])==0) return false;
+        var ray=w.trace((float)w.x,(float)w.y+(w.crouched?.78f:1.6f),(float)w.z,
+            (float)(Math.cos(yaw)*Math.cos(pitch)),(float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)));
+        if (ray==null || w.crouched) return true;
+        int k=w.tile(ray.cell());
+        return !TripWorld.storage(k) && k!=TripWorld.BED && k!=TripWorld.BENCH && k!=TripWorld.FURNACE &&
+            k!=TripWorld.DOOR && k!=TripWorld.CAMPFIRE && !w.meadow.handles(w,ray.cell());
+    }
+}

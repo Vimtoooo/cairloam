@@ -100,7 +100,7 @@ class SharedDesktop extends ApplicationAdapter {
         map.keys=prefs.keys;
     }
 
-    enum Interaction { LOOK, MINE, PLACE, EAT, HUNT }
+    enum Interaction { LOOK, MINE, PLACE, EAT, HUNT, ATTACK, USE }
 
     Survey.Command command;
 
@@ -114,6 +114,7 @@ class SharedDesktop extends ApplicationAdapter {
                 && (world.tile(ray.cell())==TripWorld.FURNACE || world.tile(ray.cell()) == TripWorld.BENCH || TripWorld.storage(world.tile(ray.cell())) || world.tile(ray.cell())==TripWorld.CAMPFIRE)) {
             pack.resetPattern();
             pack.container = ray.cell();
+            actions.cancel();
             pack.toggleInventory();
             ray = null;
             keys = 0;
@@ -137,7 +138,7 @@ class SharedDesktop extends ApplicationAdapter {
         else if (plant) frame=SharedMining.PLANT_FRAME;
         else if (gather) frame=SharedMining.GATHER_FRAME;
         else frame=switch(action) {
-            case HUNT -> SharedMining.HUNT_FRAME;
+            case HUNT, ATTACK, USE -> SharedMining.HUNT_FRAME;
             case EAT -> SharedMining.EAT_FRAME;
             case PLACE -> SharedMining.PLACE_FRAME;
             case MINE -> ray!=null ? SharedMining.HOLD_FRAME : SharedMining.EDIT_FRAME;
@@ -157,7 +158,9 @@ class SharedDesktop extends ApplicationAdapter {
             boolean feed=id>=0 && world.version>=TripWorld.SETTLEMENT && world.bag.kind[hand]==TripWorld.GRAIN
                 && world.meadow.hares[id].alive();
             var actor=world.meadow.frontier.aim(world,yaw,pitch);
-            out.writeInt(actor!=null?actor.id():feed?id+64:id);
+            var aim=PlayActions.aim(world,yaw,pitch);
+            out.writeInt(action==Interaction.ATTACK ? -2-aim.id() : action==Interaction.USE ?
+                10000000+aim.id() : actor!=null?actor.id():feed?id+64:id);
         }
         else if (box) {
             var cell = pack.container;
@@ -263,8 +266,10 @@ class SharedDesktop extends ApplicationAdapter {
 
     private int pressed(int key, int mask) { return Gdx.input.isKeyPressed(key) ? mask : 0; }
 
+    final PlayActions actions=new PlayActions();
     private void input() {
         pack.hudKeys(world,map.open);
+        if (pack.open || map.open || !Gdx.input.isCursorCatched()) actions.cancel();
         if (disconnected != null) return;
         if (!pack.open && map.input(world,true)) {
             command=map.pending;
@@ -286,6 +291,7 @@ class SharedDesktop extends ApplicationAdapter {
             }
             if (pack.open) pack.returnInputs(world);
             leaveContainer();
+            actions.cancel();
             pack.toggleInventory();
             if (pack.move!=null) idleFrame();
             return;
@@ -320,13 +326,18 @@ class SharedDesktop extends ApplicationAdapter {
         boolean hunt=captured && prefs.keys.tap(Bind.HUNT);
         boolean eat=captured && prefs.keys.tap(Bind.EAT);
         boolean holding=captured && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
-        boolean released=!holding && (dig.progress>0 || !dig.hint.isEmpty());
+        var aim=PlayActions.aim(world,yaw,pitch);
+        boolean mine=actions.mine(click,holding,pendingBelt<0?world.hand:pendingBelt,aim.id()>=0);
+        boolean released=!mine && (dig.progress>0 || !dig.hint.isEmpty());
         if (!hunt && !released && !eat && System.nanoTime() < nextPoll && !click && !rightClick && pack.pendingRecipe == null && pack.move==null && fieldAction==null) return;
         try {
             Interaction action = Interaction.LOOK;
             if (hunt) action=Interaction.HUNT;
             else if (eat) action=Interaction.EAT;
-            else if (holding) action = Interaction.MINE;
+            else if (captured && click && aim.living()) action=Interaction.ATTACK;
+            else if (mine) action = Interaction.MINE;
+            else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
+            else if (captured && rightClick && PlayActions.food(world,yaw,pitch)) action=Interaction.EAT;
             else if (captured && rightClick) action = Interaction.PLACE;
             if (action==Interaction.PLACE) hands.swing(false);
             exchange(keys,action);
@@ -408,7 +419,7 @@ class SharedDesktop extends ApplicationAdapter {
             if (world.version>=TripWorld.WATERWAYS && !peer.covers(top-110)) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.name(Bind.EAT)),14,top-110);
         }
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
-            font.draw(hud,world.meadow.prompt(world,yaw,pitch,prefs.keys.name(Bind.HUNT)),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
+            font.draw(hud,PlayActions.prompt(world,yaw,pitch),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
         hud.end();
         if (!map.open) pack.draw(hud,font,world,yaw);
