@@ -1,6 +1,6 @@
 # Quarry expeditions
 
-The owner approved the six [roadmap features](../roadmap.md#next-feature-ideas) for implementation together. Use disposable worlds and matching desktop clients. Run MiningCheck through `python prototypes/libgdx/check_shared.py --rendered`.
+The owner approved the six [roadmap features](../roadmap.md#quarry-expeditions) for implementation together. Use disposable worlds and matching desktop clients. Run MiningCheck through `python prototypes/libgdx/check_shared.py --rendered`.
 
 ## F73 · Survey maps
 
@@ -43,3 +43,9 @@ Use a disposable generator 21 world and matching protocol 29 desktop clients. Ex
 ## Combined results
 
 On the F78 branch, the JDK 25 offline package and focused MiningCheck passed. From the desktop prototype directory, `python check_shared.py --rendered`, `python check_replay.py --rendered` and `python check_home.py` each exited successfully after the empty-track correction. So did `python check_playtest.py` and the repository check `python scripts/check_docs.py`. LWJGL reported JNI compatibility and deprecated memory access warnings. No installed game or live save was used.
+
+## Verification on main
+
+The owner approved PRs #138 through #143. The ordered merge commits were `26852ae`, `f986723`, `b812c1b`, `341396d`, `647cdc2` and `258d062`. Each tree matched its reviewed second parent. The final tree matched `eaa0fb0`.
+
+On main at `258d062`, run `mvn -o -q -ntp package` under JDK 25 from the desktop prototype directory followed by `python check_shared.py --rendered`, `python check_replay.py --rendered`, `python check_home.py` and `python check_playtest.py`. Run `python scripts/check_docs.py` from the repository root. All exited successfully, including the two-seat restart, rendered rejoin, inventory, expedition and settings checks. The documentation check covered 68 documents. LWJGL still warned about JNI compatibility and deprecated memory access.

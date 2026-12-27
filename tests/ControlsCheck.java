@@ -74,7 +74,64 @@ final class ControlsCheck {
         crafting();
         expedition();
         sharedDuel();
+        heldMining();
+        sharedMining();
         System.out.println("Controls, combat and equipment passed");
+    }
+    static void heldMining() {
+        var w=SettlementCheck.world();
+        var input=new PlayActions();
+        var dig=new Dig();
+        var cell=SettlementCheck.TOP;
+        w.setTile(cell,TripWorld.SOIL);
+        var hit=new TripWorld.RayHit(cell,Pieces.above(cell));
+        check(input.mine(true,true,0,false) && !dig.target(w,null,"T"),"press over air");
+        check(input.mine(false,true,0,false) && dig.target(w,hit,"T"),"first contact");
+        dig.hold(w,cell,TripWorld.SOIL,0);
+        check(dig.hold(w,cell,TripWorld.SOIL,200_000_000)>.5,"partial dig");
+        check(!dig.target(w,null,"T") && dig.progress==0 && dig.face==null,"lose contact");
+        check(input.mine(false,true,0,false) && dig.target(w,hit,"T") &&
+            dig.hold(w,cell,TripWorld.SOIL,250_000_000)<.01,"no progress across a brief miss");
+        check(dig.hold(w,cell,TripWorld.SOIL,550_000_000)==1,"finish after fresh hold");
+        dig.cancel();
+        check(input.mine(false,true,0,false) && !dig.target(w,null,"T"),"gap after break");
+        check(!input.mine(false,false,0,false) && !input.mine(false,true,0,false),"release in air");
+    }
+    static void sharedMining() throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("held-mining");
+        var path=dir.resolve("mine.save");
+        var entry=new WorldLibrary.Entry(path,"Mining",41027,true,0);
+        try (var host=new MenuHost(entry,0)) {
+            var client=new SharedDesktop(host.port(),1);
+            try {
+                client.prepare();
+                int hand=client.world.hand;
+                client.pitch=-Math.PI/2;
+                check(client.actions.mine(true,true,hand,false),"initial press");
+                client.exchange(0,SharedDesktop.Interaction.MINE);
+                var target=client.dig.cell;
+                check(target!=null && client.dig.progress>0,"ground contact");
+                client.pitch=Math.PI/2;
+                client.exchange(0,SharedDesktop.Interaction.MINE);
+                check(client.dig.cell==null && client.dig.progress==0,"clear cracks in air");
+                check(client.actions.mine(false,true,hand,false),"lost held input over air");
+                client.pitch=-Math.PI/2;
+                client.exchange(0,SharedDesktop.Interaction.MINE);
+                check(target.equals(client.dig.cell) && client.dig.progress>0 && client.dig.progress<.01f,
+                    "reacquire from zero");
+                for (int i=0;i<50 && client.world.tile(target)!=0;i++) {
+                    Thread.sleep(25);
+                    check(client.actions.mine(false,true,hand,false),"released while looking at block");
+                    client.exchange(0,SharedDesktop.Interaction.MINE);
+                }
+                check(client.world.tile(target)==0,"host did not finish mining");
+                check(!client.actions.mine(false,false,hand,false),"release");
+            } finally { client.closeSocket(); }
+        } finally {
+            java.nio.file.Files.deleteIfExists(path);
+            java.nio.file.Files.deleteIfExists(dir.resolve("mine.save.lock"));
+            java.nio.file.Files.deleteIfExists(dir);
+        }
     }
     static void sharedDuel() throws Exception {
         var dir=java.nio.file.Files.createTempDirectory("duel");

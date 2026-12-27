@@ -17,6 +17,8 @@ The player should be able to finish a first expedition knowing movement, primary
 | E pack, C craft | E opens inventory and basic crafting together. Use a bench for the larger grid. | Keep recipe search, pinned ingredients and drag operations. C can remain an optional shortcut. |
 | Movement and menus | WASD, Space, Shift, Ctrl, Escape, M and J stay available. | Keep sprint, crouch, jump, map and journal distinctly accessible. Keep F3 and F5 optional. Preserve map-only and inventory-only bindings in their contexts. |
 
+**F68-AC4.** Hold primary in empty space, aim at a reachable block, look away briefly and return without releasing. In solo and shared play, contact starts automatically on each acquisition. Cracks clear on a miss and the full mining time starts again even on the same block. Breaking a block does not end the hold. Release in air, change slots or open a menu and confirm that aiming again cannot mine without another press. The attack rule below still applies.
+
 **F68-AC1.** Aim past a hare at stone, start an attack and move the crosshair onto the wall. Only one swing occurs. Release and press again to start mining. Changing slot, losing focus, opening a menu or moving out of reach cancels held progress. Closing a menu must wait for button release.
 
 **F68-AC2.** Aim at a grower with grain selected, then at a cabinet and then at empty air with food selected. Verify the prompt and effect agree for each. Delayed replies, a replaced target or an unaffordable offer cannot fall through to placement, consumption or a different target. Right click never attacks villagers or tame animals. Left click can damage both.
@@ -89,3 +91,11 @@ The graphics runtime reports a JNI compatibility warning and a deprecated memory
 The owner approved PRs #133 through #137. Each merge matched its second parent exactly. In order the merge commits were `ef708a3`, `12fc914`, `903ba7c`, `9d8ce4d` and `871cacd`. The final tree matched the tested head `1d866ad`.
 
 On main at `871cacd`, the offline JDK 25 package and every command in [Evidence](#evidence) exited successfully. The shared suite ran ControlsCheck including the two-client PvP restart case. The rendered runs verified the seeded expedition, storage transfers, marker crafting, live rejoin and reverse-order restart. The link checker covered 67 documents. The JNI and deprecated memory warnings remained. These automated checks leave combat feel, balance and usability for human playtesting.
+
+## Held mining follow-up
+
+F68-AC4 separates a held primary button from timed contact with one block. Both desktop clients now clear the Dig target on an empty ray while keeping the existing PlayActions hold. Shared play sends a frame without a mining target, so the host also clears progress. Release, a creature interaction, changing slots and opening a menu still end the hold.
+
+Before the fix, the new [ControlsCheck](../../tests/ControlsCheck.java) failed with `lost held input over air` when a connected player looked up. After the fix the same client acquired the ground again from zero progress and the host broke the block without another press. The local check also covers starting in air, a 50 ms break in contact, release in air and the gap after breaking a block.
+
+The JDK 25 offline package, ControlsCheck and the [full suite](34-quarry.md#verification-on-main) passed again on the fix branch. LWJGL warnings persisted. Automated checks used disposable worlds and simulated inputs. Physical mouse feel remains unverified.

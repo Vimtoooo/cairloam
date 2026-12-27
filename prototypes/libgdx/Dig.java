@@ -22,6 +22,14 @@ final class Dig {
 
     void cancel() { face=null; cell=null; progress=0; hint=""; }
 
+    // Losing the block ends contact. PlayActions owns the button until release or interruption.
+    boolean target(TripWorld world,TripWorld.RayHit ray,String toolKey) {
+        if (ray==null) { cancel(); return false; }
+        if (blocked(world,ray.cell(),toolKey)) return false;
+        face=ray;
+        return true;
+    }
+
     float hold(TripWorld world,TripWorld.Cell hit,int kind,long now) {
         if (hit==null || kind==0) { cancel(); return 0; }
         if (!hit.equals(cell) || kind!=material || tool!=world.equippedTool() || now-last>300_000_000L) {

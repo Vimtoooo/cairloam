@@ -1,10 +1,10 @@
 # Current state
 
+**Held mining in review.** [F68-AC4](specs/33-play-controls.md#held-mining-follow-up) addresses missed blocks in solo and shared play. Try holding primary through a gap, then release while looking at the sky. Review the fix before requesting merge approval.
+
+**Quarry expeditions merged.** The owner approved PRs #138 through #143. All six merged in order and passed [verification on main](specs/34-quarry.md#verification-on-main) at `258d062`. Use generator 21 and matching protocol 29 clients for the [quarry playtest](specs/34-quarry.md#combined-playtest). The owner handles deployment.
+
 **F68–F72 merged.** The owner approved the ordered stack. All five merge commits matched their reviewed trees. The [post-merge suite](specs/33-play-controls.md#verification-on-main) passed on main at `871cacd`. [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).
-
-**Next playtest.** Start a disposable world on main. Try mining with two worn picks, placing torches from the offhand, guarding a timed attack, hunting a hare and trading in a village. For shared play use matching protocol 27 clients. The owner handles deployment.
-
-**Quarry update.** The owner approved F73 through F78. [F73–F78](specs/34-quarry.md) are in review. Use generator 21 with protocol 29 on the combined branch. Try the [quarry playtest](specs/34-quarry.md#combined-playtest) and obtain owner approval before merging the stack in order.
 
 **Stage H approved on 2026-12-22.** [PR #128](https://github.com/Vimtoooo/cairloam/pull/128) merged at `ee15da9` and matched the reviewed tree. The owner approved four separate implementation PRs. [H1 villages](specs/32-frontier.md) uses generator 17 and desktop protocol 21. [H1 PR #129](https://github.com/Vimtoooo/cairloam/pull/129) targets main. H2 uses generator 18 and protocol 22. [H2 PR #130](https://github.com/Vimtoooo/cairloam/pull/130) adds dungeon expeditions. [H3 PR #131](https://github.com/Vimtoooo/cairloam/pull/131) uses generator 19 and protocol 23. The complete H4 build uses generator 20 and matching desktop protocol 25. Existing worlds keep their original generator.
 
