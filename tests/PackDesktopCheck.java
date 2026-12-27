@@ -54,7 +54,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game.exploration = !firstTrip;
         game.create();
         game.pitch = -1;
-        if (flint) return;
+        if (flint) { game.prefs.keys.classic=true; return; }
         game.world.bag.add(TripWorld.SOIL,firstTrip ? 3 : 4);
         game.world.bag.add(TripWorld.AMBER,2);
         game.world.bag.add(TripWorld.FLINT,1);
@@ -127,7 +127,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 w.z=1.5;
                 check(game.survivalHint().contains("here   X 16"),"Ignored closer seam");
             }
-            case 1,4,6 -> check(w.bag.count(TripWorld.FLINT)==1 && hint.contains("Press U"),"Missing pick shortcut");
+            case 1,4,6 -> check(w.bag.count(TripWorld.FLINT)==1 && hint.contains("craft a flint pick"),"Missing pick shortcut");
             case 2 -> check(hint.contains("16"),"Missing remaining flint seam: "+hint);
             case 3 -> check(hint.contains("W ") && hint.contains("16"),"Wrong return bearing: "+hint);
             case 5 -> check(hint.contains("F ") && !hint.contains("16"),"Missing pickup cue: "+hint);
@@ -146,7 +146,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
         if (firstTrip) {
             switch (frame) {
                 case 0,5 -> key=Input.Keys.E;
-                case 1,6 -> pattern(TripWorld.Recipe.TABLE);
+                case 1,6 -> pattern(TripWorld.Recipe.LEGACY_TABLE);
                 case 2,7 -> output();
                 case 3 -> key=Input.Keys.ESCAPE;
                 case 4 -> button=Input.Buttons.LEFT;
@@ -182,7 +182,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 check(!game.pack.journalOpen,"Close journal");
                 game.prefs.keys.assign(Bind.EAT,Input.Keys.B);
                 w.bag.add(TripWorld.LEAVES,2);
-                key=Input.Keys.B; renderAction();
+                w.equip(TripWorld.LEAVES); key=Input.Keys.B; renderAction();
                 check(w.food==5 && w.bag.count(TripWorld.LEAVES)==0,"Rebound greens");
                 game.prefs.keys.assign(Bind.SLOT2,Input.Keys.N);
                 key=Input.Keys.N; renderAction();
@@ -266,30 +266,31 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 10 -> key=Input.Keys.NUM_2;
             case 11,13 -> button=Input.Buttons.MIDDLE;
             case 12 -> { w.bag.take(TripWorld.SOIL,3,w.hand); key=Input.Keys.NUM_2; }
-            case 15 -> { w.bag.add(TripWorld.SOIL,4); pattern(TripWorld.Recipe.TABLE); }
+            case 15 -> { w.bag.add(TripWorld.PLANKS,4); pattern(TripWorld.Recipe.TABLE); }
             case 17 -> w.equip(TripWorld.BENCH);
             case 21 -> pattern(TripWorld.Recipe.CHISEL);
             case 23 -> { w.bag.add(TripWorld.SHALE,3); output(); }
             case 25 -> {
+                w.equip(FieldBag.CHISEL);
                 w.x=104.5; w.z=2.5; w.y=w.height(104,2)+1; game.pitch=-1.52;
                 button=Input.Buttons.LEFT;
             }
             case 26 -> { w.x=-16.5; w.z=.5; w.y=7; game.pitch=-1; }
             case 28 -> pattern(TripWorld.Recipe.REPAIR);
-            case 30 -> { w.bag.add(TripWorld.SOIL,2); pattern(TripWorld.Recipe.CRATE); }
+            case 30 -> { w.bag.add(TripWorld.PLANKS,2); pattern(TripWorld.Recipe.CRATE); }
             case 32 -> w.equip(TripWorld.BOX);
-            case 36 -> { beforePhase=w.grazerPhase; game.accumulator=1.0/60; w.bag.add(TripWorld.SOIL,3); choose(TripWorld.SOIL); button=Input.Buttons.RIGHT; renderAction(); click(35,287); }
-            case 37 -> { click(35,287); button=Input.Buttons.RIGHT; renderAction(); choose(TripWorld.SOIL); }
-            case 39 -> { key=Input.Keys.Q; w.equip(TripWorld.SOIL); }
+            case 36 -> { beforePhase=w.grazerPhase; game.accumulator=1.0/60; w.bag.add(TripWorld.PLANKS,3); choose(TripWorld.PLANKS); button=Input.Buttons.RIGHT; renderAction(); click(35,287); }
+            case 37 -> { click(35,287); button=Input.Buttons.RIGHT; renderAction(); choose(TripWorld.PLANKS); }
+            case 39 -> { key=Input.Keys.Q; w.equip(TripWorld.PLANKS); }
             case 40 -> key=Input.Keys.F;
             case 41 -> key=Input.Keys.E;
-            case 42 -> choose(TripWorld.SOIL);
+            case 42 -> choose(TripWorld.PLANKS);
             case 43 -> click(32,218);
-            case 44 -> { w.bag.add(TripWorld.SOIL,2); choose(TripWorld.SOIL); }
+            case 44 -> { w.bag.add(TripWorld.PLANKS,2); choose(TripWorld.PLANKS); }
             case 45 -> click(245,218);
             case 46 -> {
                 click(245,218); button=Input.Buttons.RIGHT; renderAction();
-                check(w.bag.amount==2 && w.bag.cells[0]==258,"Grid split");
+                check(w.bag.amount==2 && w.bag.cells[0]==4354,"Grid split");
                 click(284,218); button=Input.Buttons.RIGHT;
             }
             case 47 -> click(245,179);
@@ -301,8 +302,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 51,53 -> output();
             case 50 -> pattern(TripWorld.Recipe.LIGHT); // Torch, no soil or amber.
             case 52 -> {
-                w.bag.add(TripWorld.SOIL,33);
-                w.bag.swap(w.bag.first(TripWorld.SOIL),10);
+                w.bag.add(TripWorld.PLANKS,33);
+                w.bag.swap(w.bag.first(TripWorld.PLANKS),10);
                 w.bag.add(TripWorld.AMBER,1);
             }
             case 54 -> { click(252,218); button=Input.Buttons.RIGHT; }
@@ -347,14 +348,14 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 59 -> key=Input.Keys.ESCAPE;
             case 60 -> {
                 w.bag.copyFrom(new FieldBag());
-                w.bag.add(1,5); w.bag.kind[9]=1; w.bag.quantity[9]=2;
+                w.bag.add(17,5); w.bag.kind[9]=17; w.bag.quantity[9]=2;
                 click(30,34);
             }
             case 61 -> click(30,34);
             case 62 -> click(30,218);
             case 63,68 -> { click(69,218); button=-1; }
             case 64,65,69,70 -> { click(108,218); button=-1; }
-            case 66 -> { w.bag.recover(); w.bag.copyFrom(new FieldBag()); w.bag.add(1,7); click(30,34); }
+            case 66 -> { w.bag.recover(); w.bag.copyFrom(new FieldBag()); w.bag.add(17,7); click(30,34); }
             case 67 -> { click(30,218); button=Input.Buttons.RIGHT; }
         }
         if (frame==19) { w.x=-12.5; w.y=7; } // Separate the bench from the earlier placed soil.
@@ -366,7 +367,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 1,14,41 -> check(mouseX==Gdx.graphics.getWidth()/2 && mouseY==Gdx.graphics.getHeight()/2,
                 "E did not center the pointer");
             case 6 -> {
-                check(w.bag.count(TripWorld.MASONRY)==1 && w.pick && w.selected==TripWorld.SOIL,"Hand recipes");
+                check(w.bag.count(TripWorld.MASONRY)==1 && w.bag.first(FieldBag.PICK)>=0 && !w.pick && w.selected==TripWorld.SOIL,"Hand recipes");
                 capture("inventory.png");
             }
             case 7 -> check(w.x==-16.5 && w.grazerPhase!=beforePhase,"Pack froze world or leaked movement");
@@ -374,38 +375,38 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 11 -> check(w.selected==TripWorld.SOIL,"Middle-click selection");
             case 13 -> check(w.selected==TripWorld.MASONRY,"Unowned selection");
             case 22 -> { SupplyPreview.check(false); check(game.pack.open && w.chiselUses==-1,"Bench shortage"); capture("workbench.png"); }
-            case 23 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==1,"Bench output");
+            case 23 -> check(w.bag.count(FieldBag.CHISEL)==4 && w.bag.count(TripWorld.SHALE)==1,"Bench output");
             case 25 -> check(w.chiselUses==3 && w.bag.count(TripWorld.VEINSTONE)==1,"Camera harvest");
             case 29 -> check(w.chiselUses==4 && w.bag.count(TripWorld.SHALE)==0,"Repair");
             case 31 -> check(w.bag.count(TripWorld.BOX)==1 && w.bag.count(TripWorld.MASONRY)==0,"Storage recipe");
             case 35 -> check(game.pack.open && w.tile(game.pack.container)==TripWorld.BOX,"Open storage");
             case 36 -> {
                 check(w.grazerPhase!=beforePhase,"Storage froze");
-                check(w.boxes.get(game.pack.container)[TripWorld.SOIL]==2,"Deposit half");
+                check(w.boxes.get(game.pack.container)[TripWorld.PLANKS]==2,"Deposit half");
                 capture("storage.png");
                 key=Input.Keys.U; button=-1; renderAction();
                 check(game.pack.usesOnly && game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"Chest uses");
                 key=-1; clickPanel(655,26); renderAction();
                 check(!game.pack.usesOnly && game.pack.container!=null,"Chest return");
-                w.bag.kind[35]=1; w.bag.quantity[35]=5;
+                w.bag.kind[35]=17; w.bag.quantity[35]=5;
                 clickPanel(621,194); renderAction();
-                check(w.bag.token(35)==0 && w.boxes.get(game.pack.container)[1]==7,"Deposit action");
-                w.chest(game.pack.container).put(0,258);
+                check(w.bag.token(35)==0 && w.boxes.get(game.pack.container)[17]==7,"Deposit action");
+                w.chest(game.pack.container).put(0,4354);
             }
-            case 37 -> check(w.bag.count(TripWorld.SOIL)==2,"Withdraw half");
-            case 39 -> check(w.bag.count(TripWorld.SOIL)==1 && !w.piles.isEmpty(),"Drop");
-            case 40 -> check(w.bag.count(TripWorld.SOIL)==2 && w.piles.isEmpty(),"Collect");
+            case 37 -> check(w.bag.count(TripWorld.PLANKS)==2,"Withdraw half");
+            case 39 -> check(w.bag.count(TripWorld.PLANKS)==1 && !w.piles.isEmpty(),"Drop");
+            case 40 -> check(w.bag.count(TripWorld.PLANKS)==2 && w.piles.isEmpty(),"Collect");
             case 42 -> check(w.bag.kind[w.hand]==0 && w.bag.amount==2,"Swap into empty reserve");
-            case 43 -> check(w.bag.quantity[9]==2 && w.bag.amount==0 && game.pack.tooltip.equals("Soil"),"Stack name only");
+            case 43 -> check(w.bag.quantity[9]==2 && w.bag.amount==0 && game.pack.tooltip.equals("Planks"),"Stack name only");
             case 44 -> check(w.bag.amount==4 && game.pack.tooltip.equals(""),"Lift four");
-            case 45 -> check(w.bag.amount==0 && w.bag.cells[0]==260,"Left-click did not place stack in grid");
+            case 45 -> check(w.bag.amount==0 && w.bag.cells[0]==4356,"Left-click did not place stack in grid");
             case 48 -> {
                 SupplyPreview.check(true);
                 check(w.bag.amount==0 && w.bag.count(TripWorld.BENCH)==0,"Premature craft");
                 capture("manual-result.png");
             }
             case 49 -> {
-                check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.SOIL)==0,"Hand-drawn pattern");
+                check(w.bag.count(TripWorld.BENCH)==1 && w.bag.count(TripWorld.PLANKS)==0,"Hand-drawn pattern");
                 check(!w.bag.staged(),"Grid inputs remained after craft");
             }
             case 50,51 -> {
@@ -415,13 +416,13 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 52 -> {
                 SupplyPreview.check(true,true);
                 var costs=TripWorld.Recipe.LIGHT.ingredients(w.bag);
-                check(costs.size()==2 && costs.get(0).counts().equals("33/1")
-                    && costs.get(1).counts().equals("1/1"),"Split stacks or recipe totals");
+                check(costs.size()==2 && costs.get(0).counts().equals("1/1")
+                    && costs.get(1).counts().equals("33/1"),"Split stacks or recipe totals");
                 capture("torch-ready.png");
             }
             case 53 -> {
-                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.SOIL)==32,"Torch result");
-                SupplyPreview.check(true,false);
+                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.PLANKS)==32,"Torch result");
+                SupplyPreview.check(false,true);
                 capture("torch-made.png");
             }
             case 54 -> SupplyPreview.check();
@@ -446,14 +447,14 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 check(fresh.favorites.equals(java.util.Set.of(TripWorld.Recipe.CUT.id)),"Device preferences");
                 capture("favorites.png");
             }
-            case 73 -> check(game.pack.usesOnly && game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"U on soil");
+            case 73 -> check(game.pack.usesOnly && game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"U on planks");
             case 74 -> capture("uses.png");
             case 75 -> check(game.pack.recipes(w).isEmpty(),"Workbench has no direct uses");
-            case 76 -> check(game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"Restore soil uses");
+            case 76 -> check(game.pack.recipes(w).contains(TripWorld.Recipe.TABLE),"Restore plank uses");
             case 77 -> check(game.pack.favoritesOnly && !game.pack.usesOnly,"Restore favorites");
             case 78 -> check(w.bag.locked(9),"Lock hovered slot");
             case 79 -> {
-                check(w.bag.token(9)==257 && w.bag.token(10)==258 && w.bag.token(11)==0,"Sort around lock");
+                check(w.bag.token(9)==4353 && w.bag.token(10)==4354 && w.bag.token(11)==0,"Sort around lock");
             }
             case 83 -> {
                 check(game.pack.open && !w.bag.staged() && w.bag.amount==4,"Escape committed or recovered preview");

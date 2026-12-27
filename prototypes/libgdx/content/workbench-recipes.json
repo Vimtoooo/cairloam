@@ -12,14 +12,15 @@
     "title": "Alder planks",
     "output": "Planks",
     "amount": 2,
-    "purpose": "Saw one log into two planks.",
+    "purpose": "Split one log into two planks by hand.",
+    "hand": true,
     "pattern": [["Alder wood"]]
   },
   {
     "title": "Timber box",
     "output": "Box",
     "purpose": "Store supplies at camp.",
-    "pattern": [["Planks", "Planks"], ["Planks", "Planks"]]
+    "pattern": [[null, "Planks", null], ["Planks", null, "Planks"], [null, "Planks", null]]
   },
   {
     "title": "Cobalt lamp",

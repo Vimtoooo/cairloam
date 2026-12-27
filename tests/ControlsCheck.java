@@ -1,6 +1,19 @@
 final class ControlsCheck {
     static void check(boolean ok,String reason) { if (!ok) throw new AssertionError(reason); }
     public static void main(String[] args) throws Exception {
+        if (args.length==3) {
+            try (var save=new SharedSave(java.nio.file.Path.of(args[0]),n->{})) {
+                var seats=new TripWorld[2];
+                for (int i=0;i<2;i++) seats[i]=new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(
+                    ControlsCheck.class.getResourceAsStream("/m1-trip.json")),Integer.parseInt(args[1]),TripWorld.CURRENT);
+                for (int i=0;i<2;i++) {
+                    seats[i].x=i==0?-1.5:.5; seats[i].z=-.5; seats[i].y=7;
+                }
+                seats[Integer.parseInt(args[2])].bag.add(TripWorld.PLANKS,args[0].endsWith("crafting.save")?8:4);
+                save.commit(seats,new int[2],java.util.List.of());
+            }
+            return;
+        }
         var input=new PlayActions();
         check(!input.mine(true,true,0,true) && !input.mine(false,true,0,false),"attack leaked into wall");
         check(input.mine(true,true,0,false) && !input.mine(false,true,1,false),"slot change");
@@ -58,7 +71,86 @@ final class ControlsCheck {
         check(keys.read(props) && keys.active(Bind.HUNT) && keys.primary()==1 && keys.use()==0 &&
             keys.code(Bind.JOURNAL)==Bind.HUNT.initial,"profile migration");
         tools();
+        crafting();
+        expedition();
+        sharedDuel();
         System.out.println("Controls, combat and equipment passed");
+    }
+    static void sharedDuel() throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("duel");
+        var path=dir.resolve("duel.save");
+        var entry=new WorldLibrary.Entry(path,"Duel",41027,true,0);
+        try {
+            for (int pass=0;pass<2;pass++) try (var host=new MenuHost(entry,0)) {
+                var first=new SharedDesktop(host.port(),1);
+                var second=new SharedDesktop(host.port(),2);
+                try {
+                    second.prepare(); first.prepare();
+                    first.yaw=0; first.pitch=0;
+                    check(first.world.rules().pvp()==(pass==1),"PvP rule after restart");
+                    if (pass==1) {
+                        check(second.world.health==TripWorld.MAX_HEALTH-1,"PvP damage after restart");
+                        continue;
+                    }
+                    first.exchange(0,SharedDesktop.Interaction.DUEL);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    check(second.world.health==TripWorld.MAX_HEALTH,"disabled PvP");
+                    host.session.applyRules(first.world.rules().cycle(6));
+                    first.exchange(0,SharedDesktop.Interaction.DUEL);
+                    first.exchange(0,SharedDesktop.Interaction.DUEL);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    check(second.world.health==TripWorld.MAX_HEALTH-1,"PvP grace window");
+                } finally { first.closeSocket(); second.closeSocket(); }
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(path);
+            java.nio.file.Files.deleteIfExists(dir.resolve("duel.save.lock"));
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+    }
+    static void expedition() {
+        var w=SettlementCheck.world();
+        w.enableTools();
+        w.bag.copyFrom(new FieldBag());
+        var log=new TripWorld.Cell(1,8,0);
+        for (int i=0;i<2;i++) { w.setTile(log,TripWorld.WOOD); w.mine(log); }
+        var boards=TripWorld.Recipe.catalog.stream().filter(r->r.output==TripWorld.PLANKS).findFirst().orElseThrow();
+        check(w.craftAll(null,boards,false) && w.applyRecipe(null,TripWorld.Recipe.TABLE),"wood to bench");
+        w.equip(TripWorld.BENCH);
+        check(w.place(log,TripWorld.BENCH),"bench placement");
+        w.mine(w.flintCell);
+        check(w.applyRecipe(null,TripWorld.Recipe.PICK),"flint pick");
+        w.equip(FieldBag.PICK);
+        var rock=new TripWorld.Cell(1,7,1);
+        w.setTile(rock,TripWorld.STONE); w.mine(rock);
+        check(w.pickRemaining()==63 && w.bag.count(TripWorld.STONE)==1,"stone harvest");
+        var h=w.meadow.hares[0];
+        w.x=h.px()-1; w.y=h.y; w.z=h.pz();
+        for (int i=0;i<4;i++) {
+            var aim=PlayActions.aim(w,0,Math.atan2(-1.23,1));
+            check(aim.hare()==h && aim.attack(w),"aimed hit "+i);
+            w.meadow.ticks+=12;
+        }
+        w.meadow.combat.collect(w);
+        check(w.pickRemaining()==63,"attack wore pick");
+        w.equip(TripWorld.RAW_MEAT); w.food=TripWorld.FULL-1;
+        check(w.eat() && w.food==TripWorld.FULL && w.bag.count(TripWorld.RAW_MEAT)==0,"meal");
+    }
+    static void crafting() {
+        var w=SettlementCheck.world(); w.enableTools();
+        var b=w.bag; b.copyFrom(new FieldBag());
+        b.add(TripWorld.SOIL,4);
+        check(!w.applyRecipe(null,TripWorld.Recipe.LEGACY_TABLE) && !w.applyRecipe(null,TripWorld.Recipe.TABLE)
+            && b.count(TripWorld.SOIL)==4,"soil crafted a bench");
+        for (var r:TripWorld.Recipe.catalog) if (r.supportedMaterials(w)) check(r.cost[TripWorld.SOIL]==0,r.title);
+        var boards=TripWorld.Recipe.shared.stream().filter(r->r.output==TripWorld.PLANKS).findFirst().orElseThrow();
+        b.add(TripWorld.WOOD,2);
+        check(w.craftAll(null,boards,false) && b.count(TripWorld.PLANKS)==4,"hand planks");
+        check(w.applyRecipe(null,TripWorld.Recipe.TABLE) && b.count(TripWorld.BENCH)==1 &&
+            b.count(TripWorld.PLANKS)==0 && !w.applyRecipe(null,TripWorld.Recipe.TABLE),"first bench");
+        check(TripWorld.Recipe.shared.stream().filter(r->r.matches(new int[]{17,17,17,17},2)).count()==1,"ambiguous bench");
+        b.add(TripWorld.AMBER,1); b.add(TripWorld.PLANKS,1);
+        check(w.applyRecipe(null,TripWorld.Recipe.LIGHT) && b.count(TripWorld.SOIL)==4,"torch cost");
     }
     static void tools() throws Exception {
         var old=SettlementCheck.world();

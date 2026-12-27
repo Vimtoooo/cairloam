@@ -42,8 +42,8 @@ public class StorageCheck {
         var bench = new TripWorld.Cell(4,7,0);
         w.edits.put(bench,TripWorld.BENCH);
         w.bag.add(TripWorld.SOIL,2);
-        w.craft(w.lastIntent+1,bench,TripWorld.Recipe.CRATE);
-        w.craft(w.lastIntent+1,bench,TripWorld.Recipe.CRATE);
+        w.craft(w.lastIntent+1,bench,TripWorld.Recipe.LEGACY_CRATE);
+        w.craft(w.lastIntent+1,bench,TripWorld.Recipe.LEGACY_CRATE);
         w.selected = TripWorld.BOX;
         act(w,"place",box);
         w.selected = TripWorld.SOIL;

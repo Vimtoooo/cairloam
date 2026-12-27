@@ -459,27 +459,25 @@ def check_storage(stack, command, crash_command, folder):
     print("Shared box race, capacity, stale targets, lost response and interrupted transfer passed.")
 
 
-def check_crafting(stack, command, save):
+def check_crafting(stack, command, save, fixture):
+    subprocess.run([*fixture, save, "41027", "0"], check=True)
     host, port = start_host(stack, command, save)
     a, _ = connect(stack, port, 1)
     b, _ = connect(stack, port, 2)
-    soil = [(x, 6, z) for x in (-2, -3) for z in (0, 1, 2, -2)]
-    for intent, cell in enumerate(soil, 1):
-        before = edit_frame(a, edit_request(1, intent, cell))
-    assert before[1][0] == (1, 8)
-    assert craft(a, craft_request(1, 9, [1, 1, 1, 0]), False) == before
-    assert craft(a, craft_request(1, 10, [2, 2, 0, 0]), False) == before
-    request = craft_request(1, 11, [1]*4)
+    before = edit_frame(a, edit_request(1))
+    assert before[1][0] == (17, 8)
+    assert craft(a, craft_request(1, 9, [17, 17, 17, 0]), False) == before
+    assert craft(a, craft_request(1, 10, [1]*4), False) == before
+    request = craft_request(1, 11, [17]*4)
     a.sendall(request)
     a.shutdown(socket.SHUT_WR)
     a, cursor = connect(stack, port, 1)
     assert cursor == 11
     recovered = craft(a, request, False)
-    assert recovered[1][:2] == [(1, 4), (8, 1)]
-    # Move the bench to the active slot, then replay the swap.
+    assert recovered[1][:2] == [(17, 4), (8, 1)]
     swap = frame_header(8, 1, 12) + bytes([1])
-    assert edit_frame(a, swap)[1][:2] == [(8, 1), (1, 4)]
-    assert edit_frame(a, swap)[1][:2] == [(8, 1), (1, 4)]
+    assert edit_frame(a, swap)[1][:2] == [(8, 1), (17, 4)]
+    assert edit_frame(a, swap)[1][:2] == [(8, 1), (17, 4)]
     bench = (-1, 7, 0)
     # A bench is usable by the other miner. Reject an unrelated station first.
     for intent, x in enumerate((0, -1), 1):
@@ -501,9 +499,9 @@ def check_crafting(stack, command, save):
     a, cursor = connect(stack, port, 1)
     assert cursor == 13 and craft(a, request, False) == placed
     edit_frame(b, edit_request(2, 5, bench))
-    stale = craft(a, craft_request(1, 14, [1,1,0,1,1,0,0,0,0], bench), False)
+    stale = craft(a, craft_request(1, 14, [17,17,0,17,17,0,0,0,0], bench), False)
     assert stale[1] == placed[1] and stale[2][-1] == (*bench, 0)
-    assert craft(a, craft_request(1, 15, [1]*4), True)[1][0] == (8, 1)
+    assert craft(a, craft_request(1, 15, [17]*4), True)[1][0] == (8, 1)
     print("Personal crafting, bench access, stale bench, lost reply, swap and restart passed.")
 
 
@@ -666,7 +664,7 @@ def main():
         check_strata(stack, command, Path(folder) / "shaft.save")
         check_m5_upgrade(stack, command, Path(folder) / "legacy.save")
         check_placement(stack, command, Path(folder) / "placement.save")
-        check_crafting(stack, command, Path(folder) / "crafting.save")
+        check_crafting(stack, command, Path(folder) / "crafting.save", [java, "-cp", runtime, "ControlsCheck"])
         check_craft_limits(stack, command, Path(folder) / "limits.save")
         check_held_restart(stack, command, Path(folder) / "held.save")
         check_storage(stack, command, [java, "-cp", runtime, "SharedSaveInterrupt"], folder)
@@ -720,6 +718,7 @@ def main():
             print("Player label, facing, crouch, stride, jump, mining swing and departure passed.")
 
             expedition = Path(folder) / "expedition.save"
+            subprocess.run([java, "-cp", runtime, "ControlsCheck", expedition, "-3", "1"], check=True)
             host, port = start_host(stack, command, expedition, "-3")
             scout, builder = client(1, "outward"), client(2, "outward")
             assert scout.wait(timeout=75) == 0
@@ -741,6 +740,7 @@ def main():
             assert visitor.wait(timeout=60) == 0
             print("Two windows crafted, placed, shared, emptied and recovered a storage box.")
 
+            subprocess.run([java, "-cp", runtime, "ControlsCheck", Path(folder) / "workshop.save", "41027", "0"], check=True)
             _, port = start_host(stack, command, Path(folder) / "workshop.save")
             builder, artisan = client(1, "craft"), client(2, "craft")
             assert builder.wait(timeout=60) == 0

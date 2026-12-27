@@ -69,10 +69,10 @@ public class StrataCheck {
         TripReplay.check(copy.timeOfDay==TripWorld.MORNING && copy.bag.count(TripWorld.STONE)==9,"Legacy morning");
         copy.bag.take(TripWorld.AMBER,copy.bag.count(TripWorld.AMBER),0);
         int soil=copy.bag.count(TripWorld.SOIL);
-        TripReplay.check(!copy.applyRecipe(null,TripWorld.Recipe.LIGHT) && copy.bag.count(TripWorld.SOIL)==soil,
+        TripReplay.check(!copy.applyRecipe(null,TripWorld.Recipe.LEGACY_LIGHT) && copy.bag.count(TripWorld.SOIL)==soil,
             "Failed torch craft consumed soil");
         copy.bag.add(TripWorld.AMBER,1);
-        copy.craft(45,null,TripWorld.Recipe.LIGHT);
+        copy.craft(45,null,TripWorld.Recipe.LEGACY_LIGHT);
         copy.equip(TripWorld.TORCH);
         TripReplay.check(!copy.place(box,TripWorld.TORCH) && copy.bag.count(TripWorld.TORCH)==1,"Blocked placement consumed torch");
         TripReplay.check(copy.place(step,TripWorld.TORCH),"Torch placement");

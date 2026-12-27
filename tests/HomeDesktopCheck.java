@@ -50,7 +50,7 @@ public class HomeDesktopCheck extends HomeDesktop {
             var b=new TripWorld(fixture,123,TripWorld.CURRENT);
             a.x=-1.5; b.x=.5; a.z=b.z=-.5; a.y=b.y=7;
             b.pick=true;
-            b.pickWear=64;
+            b.pickWear=63;
             b.bag.add(TripWorld.WOOD,20);
             b.bag.add(TripWorld.SHALE,2);
             b.bag.add(TripWorld.RAW_MEAT,1);
@@ -78,7 +78,9 @@ public class HomeDesktopCheck extends HomeDesktop {
 
     void sharpenGuestPick() throws java.io.IOException {
         var w=shared.world;
-        TripReplay.check(w.dull(),"Guest did not recover dull pick");
+        shared.pendingBelt=w.bag.first(FieldBag.PICK);
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.pick && w.pickRemaining()==1,"Guest did not recover worn pick");
         shared.yaw=Math.PI/2;
         shared.pitch=Math.atan2(-1.1,2);
         shared.exchange(0,SharedDesktop.Interaction.PLACE);
@@ -124,6 +126,7 @@ public class HomeDesktopCheck extends HomeDesktop {
         TripReplay.check(w.bag.count(TripWorld.SQUASH_MEAL)==1,"Guest squash storage");
         shared.pack.toggleInventory();
         shared.pack.container=null;
+        shared.pendingBelt=w.bag.first(TripWorld.ROAST);
         shared.exchange(0,SharedDesktop.Interaction.EAT);
         TripReplay.check(w.food==5 && w.bag.count(TripWorld.ROAST)==0,"Guest ate roast");
     }

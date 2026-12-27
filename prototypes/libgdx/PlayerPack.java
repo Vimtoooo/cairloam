@@ -352,6 +352,7 @@ final class PlayerPack {
     }
 
     private boolean supported(TripWorld w,TripWorld.Recipe r) {
+        if (!r.supportedMaterials(w)) return false;
         if (r.output>=TripWorld.SPEAR && r.output>w.materialLimit()) return false;
         if (Workshop.machine(r.output) && w.version<TripWorld.SETTLEMENT) return false;
         if (r==TripWorld.Recipe.BOWL && w.version<TripWorld.GARDENS) return false;
@@ -363,7 +364,7 @@ final class PlayerPack {
         if (r.woodcraft() && w.version<TripWorld.GROVES) return false;
         if (r==TripWorld.Recipe.SHARPEN && w.version<2) return false;
         if (r==TripWorld.Recipe.UPGRADE && w.version<TripWorld.ORES) return false;
-        return w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LIGHT);
+        return w.version>=2 || (r!=TripWorld.Recipe.PICK && r!=TripWorld.Recipe.LEGACY_LIGHT);
     }
     private java.util.List<TripWorld.Recipe> patterns() {
         return shared ? TripWorld.Recipe.shared : TripWorld.Recipe.catalog;

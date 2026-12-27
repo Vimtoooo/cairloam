@@ -106,11 +106,11 @@ public final class FieldBagCheck {
         b.add(TripWorld.SOIL,8); b.move(0,false);
         for (int i=0;i<4;i++) for (int n=0;n<2;n++) b.cells[i]=b.exchange(FieldBag.GRID+i,b.cells[i],true);
         check(!staged.takeResult(null,TripWorld.Recipe.MASON,true),"Wrong recipe paid");
-        check(staged.takeResult(null,TripWorld.Recipe.TABLE,true) && b.amount==1 && b.held==TripWorld.BENCH,
+        check(staged.takeResult(null,TripWorld.Recipe.LEGACY_TABLE,true) && b.amount==1 && b.held==TripWorld.BENCH,
             "Missing result on pointer");
         for (int i=0;i<4;i++) check(b.cells[i]==257,"Recipe must take one per cell");
         b.amount=32;
-        check(!staged.takeResult(null,TripWorld.Recipe.TABLE,true) && b.cells[0]==257,"Full cursor spent inputs");
+        check(!staged.takeResult(null,TripWorld.Recipe.LEGACY_TABLE,true) && b.cells[0]==257,"Full cursor spent inputs");
         b.amount=1;
         staged.save(checkpoint,()->{});
         staged.load(checkpoint);
@@ -126,7 +126,7 @@ public final class FieldBagCheck {
         int[] pile=new int[TripWorld.BLOCK_NAMES.length];
         pile[TripWorld.SOIL]=3; w.piles.put(feet,pile); w.collectAtFeet();
         check(w.bag.count(TripWorld.SOIL)==capacity && pile[TripWorld.SOIL]==2,"Partial pickup lost overflow");
-        var table=TripWorld.Recipe.TABLE;
+        var table=TripWorld.Recipe.LEGACY_TABLE;
         var soil=table.ingredients(w.bag).get(0);
         check(soil.enough() && soil.counts().equals(capacity+"/4") && table.blockedReason(w).equals("Pack full"),
             "Materials alone cannot guarantee capacity");

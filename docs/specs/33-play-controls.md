@@ -1,6 +1,6 @@
 # Everyday controls and combat
 
-**Original proposal, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. This proposal leaves today's bindings and saves intact. The mappings, numbers and migration choices below are candidates for playtesting. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
+**Original proposal, 2026-12-22.** The owner requested fewer dedicated controls, health-bearing mobs, physical drops and selectable tools. The table records the original design. The implementation notes below describe the settings and save migration now in review. See the [roadmap](../roadmap.md), [current bindings](../../prototypes/libgdx/Bind.java), [inventory rules](26-survival-hud.md) and [frontier interactions](32-frontier.md).
 
 ## F68 · Two actions and one hotbar
 
@@ -60,3 +60,26 @@ F70-AC3. In a camp or newer expedition, put a torch stack, food or a shield into
 ## F71 · Controls and profiles
 
 F71-AC3. Verify default hunt and tool shortcuts are inactive, ingredient uses still works and swapped keyboard actions and mouse handedness survive profile reload. ControlsCheck passed. FrontierCheck and StageBCheck now send explicit attack and use requests. The two-seat fixture uses a spear within reach of a wounded hare and checks for one physical drop after restart.
+
+## F72 · Hand crafting and wood recipes
+
+F72-AC1. In a world with trees, split two Alder logs by hand for four planks. A two by two square yields one Field bench. The Timber box now uses four planks around a hollow center at the bench. A Storage box needs two planks and masonry. Torches use amber above a plank. Soil alone must fail without spending inputs. Generators before 7 retain original recipes because they lack trees. The current game has one wood species and a common plank material. ControlsCheck passed the wood, bench, pick, stone, aimed hunt, pickup and meal sequence. The rendered home and replay suites passed.
+
+## Combined verification
+
+### How to play
+
+Left-click to attack or hold to mine. Right-click to interact with a target, use the selected item or use the offhand. Equip the offhand from the pack. Use the wheel or 1–9 to select a tool. Keep an eye on the durability bar and repair the tool before the final use. Crouch with glazed tile and use it near the observatory to restore it. F still recovers a private grave. Keyboard settings offer classic shortcuts and a mouse button swap. PvP starts disabled. The host can change it in world rules.
+
+The game still uses the existing food action and timed shield window. A successful hit, placement or meal must spend its cost only once. Combat loot uses proximity pickup. The solo drop command still uses the original collection prompts for ordinary materials.
+
+### Evidence
+
+Use disposable saves and JDK 25. Run from the repository root.
+
+- Build with `mvn -o -q -ntp -f prototypes/libgdx/pom.xml package`.
+- Run `python prototypes/libgdx/check_shared.py --rendered`. The suite compiles [ControlsCheck](../../tests/ControlsCheck.java), [FrontierCheck](../../tests/FrontierCheck.java) and the two-client fixtures. The focused checks passed for wounded reload, cooldowns, full packs, duplicate death, directional blocking, offhand food and torch costs, repairs, overflow recovery, a byte-identical migration backup and player transfers. A separate run of ControlsCheck also verified PvP off and on with two connected clients and a host restart.
+- Run `python prototypes/libgdx/check_replay.py --rendered` and `python prototypes/libgdx/check_home.py`. Both passed after updating the fixtures to select individual tools, craft the first bench from planks and keep a pick in the hotbar while placing the marker.
+- Run `python prototypes/libgdx/check_playtest.py` and `python scripts/check_docs.py`. Both passed. The playtest script checks the harness. Human assessment of targeting, timing and balance remains open.
+
+The graphics runtime reports a JNI compatibility warning and a deprecated memory access warning. No installed game or personal save is needed.
