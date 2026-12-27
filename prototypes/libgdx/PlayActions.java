@@ -35,6 +35,8 @@ final class PlayActions {
     static String prompt(TripWorld w,double yaw,double pitch,KeyBindings keys) {
         var aim=aim(w,yaw,pitch);
         if (aim.id()<0) {
+            var track=rail(w,yaw,pitch);
+            if (track!=null) return keys.useName()+"  "+w.meadow.freight.hint(track);
             String prompt=w.meadow.prompt(w,yaw,pitch,keys.useName());
             if (!prompt.isEmpty()) return prompt;
             if (restore(w)) return keys.useName()+"  Restore ridge";
@@ -74,6 +76,11 @@ final class PlayActions {
         int k=w.bag.kind[w.hand];
         return w.offhand!=0 && (k==0 || FieldBag.gear(k) || k==TripWorld.SPEAR || k==TripWorld.SWORD ||
             k==TripWorld.BOW || k==TripWorld.SHEARS) && free(w,yaw,pitch);
+    }
+    static TripWorld.Cell rail(TripWorld w,double yaw,double pitch) {
+        var ray=w.trace((float)w.x,(float)w.y+(w.crouched?.78f:1.6f),(float)w.z,
+            (float)(Math.cos(yaw)*Math.cos(pitch)),(float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)));
+        return ray!=null && w.meadow.freight.handles(w,ray.cell())?ray.cell():null;
     }
     static boolean free(TripWorld w,double yaw,double pitch) {
         var ray=w.trace((float)w.x,(float)w.y+(w.crouched?.78f:1.6f),(float)w.z,

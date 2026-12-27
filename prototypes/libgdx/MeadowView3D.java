@@ -14,7 +14,19 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-132) {
+        if (kind==-200) {
+            part.setColor(.45f,.28f,.13f,1);
+            for (float x:new float[]{-.33f,0,.33f}) part.box(x,.025f,0,.13f,.05f,.84f);
+            part.setColor(.86f,.55f,.3f,1);
+            for (float z:new float[]{-.27f,.27f}) part.box(0,.07f,z,1,.06f,.07f);
+        } else if (kind==-201 || kind==-202) {
+            part.setColor(.13f,.15f,.18f,1);
+            for (float x:new float[]{-.23f,.23f}) part.box(x,.18f,0,.2f,.2f,.65f);
+            part.setColor(.42f,.48f,.5f,1); part.box(0,.43f,0,.84f,.41f,.72f);
+            part.setColor(.83f,.57f,.25f,1); part.box(0,.63f,0,.9f,.06f,.78f);
+            part.setColor(kind==-202?.46f:.1f,.16f,.12f,1);
+            part.box(0,.67f,0,.72f,kind==-202?.18f:.03f,.59f);
+        } else if (kind==-132) {
             part.setColor(.97f,.81f,.24f,1); part.box(0,0,0,.25f,.14f,.25f);
         } else if (kind==-130 || kind==-131) {
             part.setColor(kind==-130?1:.21f,kind==-130?.65f:.18f,.15f,1);
@@ -200,6 +212,19 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for (var entry:w.meadow.freight.rails.entrySet()) {
+            var c=entry.getKey();
+            if (Math.hypot(c.x()-w.x,c.z()-w.z)>w.mobRange) continue;
+            var t=entry.getValue();
+            var rail=shapes.computeIfAbsent(-200,this::build);
+            rail.transform.setToTranslation(c.x()+.5f,c.y()+1f,c.z()+.5f).rotate(com.badlogic.gdx.math.Vector3.Y,90*t.axis);
+            batch.render(rail);
+            if (t.cart!=null) {
+                var cart=shapes.computeIfAbsent(t.cart.cargo==0?-201:-202,this::build);
+                cart.transform.set(rail.transform);
+                batch.render(cart);
+            }
+        }
         var encounters=w.meadow.frontier.encounters;
         if (encounters!=null) for (var mob:encounters.mobs) if (mob.timer>0 && mob.distance(w)<=w.mobRange) {
             var ring=shapes.computeIfAbsent(mob.kind==Encounters.WING?-131:-130,this::build);

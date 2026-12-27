@@ -1,0 +1,111 @@
+import java.io.*;
+import java.util.*;
+
+/** Keys are the supporting floor blocks. A cart occupies exactly one track. */
+final class Freight {
+    static final int[][] STEP={{1,0},{0,1},{-1,0},{0,-1}};
+    static class Cart {
+        int cargo, direction=-1;
+    }
+    static class Track {
+        Cart cart;
+        int axis;
+    }
+    final Map<TripWorld.Cell,Track> rails=new LinkedHashMap<>();
+    int revision;
+    static boolean ore(int k) { return k==TripWorld.COPPER || k==TripWorld.COBALT || k==TripWorld.STONE; }
+    static int location(TripWorld.Cell c) { return (c.x()&2047)<<21 | (c.z()&2047)<<10 | (c.y()&1023); }
+    static int facing(double yaw) { return (int)Math.round(yaw*2/Math.PI)&3; }
+    boolean handles(TripWorld w,TripWorld.Cell c) {
+        return c!=null && w.version>=TripWorld.GALLERIES && (rails.containsKey(c) ||
+            w.crouched && w.bag.kind[w.hand]==TripWorld.CU_BAR && StageE.clear(w,Pieces.above(c)));
+    }
+    String hint(TripWorld.Cell c) {
+        Track t=rails.get(c);
+        if (t==null) return "Lay rail";
+        if (t.cart==null) return "Box for cart / crouch empty to lift rail";
+        return "Cargo "+(t.cart.cargo&255)+" / ore to load / empty to push / crouch empty to collect";
+    }
+    void use(TripWorld w,TripWorld.Cell c,double yaw) {
+        if (!handles(w,c)) return;
+        Track t=rails.get(c);
+        int k=w.bag.kind[w.hand];
+        if (t==null) {
+            if (rails.size()>=512) return;
+            w.bag.take(k,1,w.hand);
+            t=new Track(); t.axis=facing(yaw)&1; rails.put(c,t);
+        } else if (t.cart==null) {
+            if (k==TripWorld.BOX) { w.bag.take(k,1,w.hand); t.cart=new Cart(); }
+            else if (k==0 && w.crouched && w.bag.add(TripWorld.CU_BAR,1)==1) rails.remove(c);
+            else return;
+        } else {
+            Cart cart=t.cart;
+            if (ore(k) && cart.cargo==0) {
+                cart.cargo=w.bag.token(w.hand);
+                w.bag.take(k,cart.cargo&255,w.hand);
+            } else if (k==0 && !w.crouched) cart.direction=facing(yaw);
+            else if (k==0 && cart.cargo!=0) {
+                int count=cart.cargo&255;
+                cart.cargo-=w.bag.add(cart.cargo>>>8,count);
+                if ((cart.cargo&255)==0) cart.cargo=0;
+            } else if (k==0 && w.bag.add(TripWorld.BOX,1)==1) t.cart=null;
+            else return;
+        }
+        revision++;
+    }
+    void tick(TripWorld w) {
+        Set<Cart> moved=new HashSet<>();
+        for (var entry:rails.entrySet()) {
+            var c=entry.getKey();
+            Track t=entry.getValue();
+            Cart cart=t.cart;
+            if (cart==null || !moved.add(cart)) continue;
+            if (w.tile(c)==TripWorld.HOPPER && cart.cargo!=0) {
+                cart.direction=-1;
+                if (Workshop.insert(w,StageE.offset(c,0,-1,0),cart.cargo>>>8)) {
+                    if ((--cart.cargo&255)==0) cart.cargo=0;
+                    revision++;
+                }
+            } else if (cart.direction>=0) {
+                int[] d=STEP[cart.direction];
+                for (int dy:new int[]{0,1,-1}) {
+                    var to=StageE.offset(c,d[0],dy,d[1]);
+                    Track next=rails.get(to);
+                    if (next==null) continue;
+                    if (next.cart==null && w.tile(Pieces.above(to))==0) {
+                        next.cart=cart; t.cart=null;
+                    }
+                    break;
+                }
+                if (t.cart!=null) cart.direction=-1;
+                revision++;
+            }
+        }
+    }
+    void write(DataOutput out) throws IOException {
+        out.writeShort(revision); out.writeShort(rails.size());
+        for (var entry:rails.entrySet()) {
+            Runoff.put(out,entry.getKey());
+            Track t=entry.getValue();
+            out.writeByte(t.axis);
+            out.writeBoolean(t.cart!=null);
+            if (t.cart!=null) { out.writeShort(t.cart.cargo); out.writeByte(t.cart.direction); }
+        }
+    }
+    void read(DataInput in,TripWorld w) throws IOException {
+        revision=in.readUnsignedShort();
+        int count=in.readUnsignedShort();
+        if (count>512) throw new IOException("Too many rails");
+        for (int i=0;i<count;i++) {
+            var c=Runoff.get(in,w);
+            Track t=new Track(); t.axis=in.readUnsignedByte();
+            if (t.axis>1 || rails.put(c,t)!=null) throw new IOException("Invalid rail");
+            if (in.readBoolean()) {
+                Cart a=t.cart=new Cart();
+                a.cargo=in.readUnsignedShort(); a.direction=in.readByte();
+                if (a.direction< -1 || a.direction>3 || a.cargo!=0 && (!ore(a.cargo>>>8) ||
+                    (a.cargo&255)<1 || (a.cargo&255)>FieldBag.LIMIT)) throw new IOException("Invalid cart");
+            }
+        }
+    }
+}

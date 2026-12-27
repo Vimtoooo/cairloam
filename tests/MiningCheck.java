@@ -33,9 +33,67 @@ final class MiningCheck {
         w.mine(ore);
         check(SettlementCheck.reopen(w).tile(ore)==0,"mined seam");
     }
+    static void freight() throws Exception {
+        var w=SettlementCheck.line(TripWorld.HOPPER,TripWorld.CABINET);
+        var top=SettlementCheck.TOP;
+        var base=StageE.offset(top,-1,-1,0);
+        var box=SettlementCheck.down(1);
+        w.setTile(base,TripWorld.STONE);
+        var f=w.meadow.freight;
+        w.bag.copyFrom(new FieldBag());
+        w.crouched=true;
+        w.bag.add(TripWorld.CU_BAR,2); w.equip(TripWorld.CU_BAR);
+        f.use(w,base,0); f.use(w,top,0);
+        w.mine(base); check(w.tile(base)==TripWorld.STONE,"rail support");
+        w.bag.add(TripWorld.BOX,1); w.equip(TripWorld.BOX); f.use(w,base,0);
+        w.bag.add(TripWorld.COPPER,2); w.equip(TripWorld.COPPER); f.use(w,base,0);
+        w.crouched=false; f.use(w,base,0);
+        for (int i=0;i<27;i++) w.chest(box).put(i,TripWorld.STONE*256+32);
+        f.tick(w); f.tick(w);
+        check((f.rails.get(top).cart.cargo&255)==2,"full cabinet");
+        w.chest(box).put(0,0); f.tick(w);
+        var dir=java.nio.file.Files.createTempDirectory("freight");
+        var path=dir.resolve("shared.save");
+        var peer=SettlementCheck.world();
+        var edits=new java.util.ArrayList<SharedEdit>();
+        for (var c:java.util.List.of(base,box,top)) {
+            if (peer.tile(c)!=0) edits.add(new SharedEdit(c,0));
+            edits.add(new SharedEdit(c,w.tile(c)));
+        }
+        try (var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{w,peer},new int[2],edits);
+        }
+        var entry=new WorldLibrary.Entry(path,"Rail",41027,true,0);
+        for (int pass=0;pass<2;pass++) try (var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            var b=new SharedDesktop(host.port(),2);
+            try {
+                a.prepare(); b.prepare();
+                for (var seat:java.util.List.of(a,b)) {
+                    var cart=seat.world.meadow.freight.rails.get(top).cart;
+                    check((cart.cargo&255)<=1,"shared cargo");
+                }
+            } finally { a.closeSocket(); b.closeSocket(); }
+        }
+        try (var save=new SharedSave(path,n->{})) {
+            var a=SettlementCheck.world();
+            save.open(new TripWorld[]{a,SettlementCheck.world()},new int[2],new java.util.ArrayList<>());
+            int count=a.meadow.freight.rails.get(top).cart.cargo&255;
+            check(count+a.boxes.get(box)[TripWorld.COPPER]==2,"reconnected inventory");
+        }
+        java.nio.file.Files.delete(path);
+        java.nio.file.Files.deleteIfExists(dir.resolve("shared.save.lock"));
+        java.nio.file.Files.delete(dir);
+        var copy=SettlementCheck.reopen(w);
+        var restored=copy.meadow.freight;
+        check((restored.rails.get(top).cart.cargo&255)==1,"in transit");
+        restored.tick(copy); restored.tick(copy);
+        check(copy.chest(box).get(0)==TripWorld.COPPER*256+2 && restored.rails.get(top).cart.cargo==0,"transfer once");
+    }
     public static void main(String[] args) throws Exception {
         survey();
         caves();
+        freight();
         System.out.println("Quarry checks passed");
     }
 }
