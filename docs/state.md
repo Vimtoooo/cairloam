@@ -1,5 +1,7 @@
 # Current state
 
+**Held mining in review.** [F68-AC4](specs/33-play-controls.md#held-mining-follow-up) addresses missed blocks in solo and shared play. Try holding primary through a gap, then release while looking at the sky. Review the fix before requesting merge approval.
+
 **Quarry expeditions merged.** The owner approved PRs #138 through #143. All six merged in order and passed [verification on main](specs/34-quarry.md#verification-on-main) at `258d062`. Use generator 21 and matching protocol 29 clients for the [quarry playtest](specs/34-quarry.md#combined-playtest). The owner handles deployment.
 
 **F68–F72 merged.** The owner approved the ordered stack. All five merge commits matched their reviewed trees. The [post-merge suite](specs/33-play-controls.md#verification-on-main) passed on main at `871cacd`. [F68 / #133](https://github.com/Vimtoooo/cairloam/pull/133), [F69 / #134](https://github.com/Vimtoooo/cairloam/pull/134), [F70 / #135](https://github.com/Vimtoooo/cairloam/pull/135), [F71 / #136](https://github.com/Vimtoooo/cairloam/pull/136), [F72 / #137](https://github.com/Vimtoooo/cairloam/pull/137). See the [implementation notes and checks](specs/33-play-controls.md#combined-verification).

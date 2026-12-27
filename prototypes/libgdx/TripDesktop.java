@@ -309,9 +309,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 var p=camera.position;
                 var d=camera.direction;
                 var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
-                if (ray==null) { dig.cancel(); actions.cancel(); }
-                else if (!dig.blocked(world,ray.cell(),prefs.keys.name(Bind.TOOL))) {
-                    dig.face=ray;
+                if (dig.target(world,ray,prefs.keys.name(Bind.TOOL))) {
                     hands.holdStroke();
                     if (dig.hold(world,ray.cell(),world.tile(ray.cell()),System.nanoTime())>=1) {
                         targetBlock(false,false,world.lastIntent+1);

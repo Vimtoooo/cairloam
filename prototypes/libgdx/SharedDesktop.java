@@ -125,10 +125,9 @@ class SharedDesktop extends ApplicationAdapter {
             keys = 0;
             action = Interaction.LOOK;
         }
-        if (action==Interaction.MINE && ray==null) actions.cancel();
-        if (action==Interaction.MINE && ray!=null) {
-            if (dig.blocked(world,ray.cell(),prefs.keys.name(Bind.TOOL))) ray=null;
-            else { dig.face=ray; dig.cell=ray.cell(); }
+        if (action==Interaction.MINE) {
+            if (dig.target(world,ray,prefs.keys.name(Bind.TOOL))) dig.cell=ray.cell();
+            else ray=null;
         } else dig.cancel();
         boolean craft = pack != null && pack.pendingRecipe != null;
         boolean swap = fieldAction!=null || pack != null && pack.move != null;
