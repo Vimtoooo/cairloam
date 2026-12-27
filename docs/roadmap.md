@@ -56,18 +56,18 @@ Record first-time hunger observations on the existing route before comparing new
 
 PR #106 merged after Stage E at `dc4376d`. [HUD1, HUD2, MOVE1 and CRAFT1–2](specs/26-survival-hud.md) cover the hidden-by-default F3 readout, heart and food meters, J journal, inventory transfers and Shift crafting. Keep this independent of the proposed features below.
 
-## Next feature ideas
+## Quarry expeditions
 
-The owner approved F73 through F78 for implementation in separate PRs. The recommended first trip starts at a village smith, follows a survey map to an abandoned quarry and ends with the player hauling ore home. Keep the first trip playable without hostile encounters.
+F73 through F78 merged in order and passed [verification on main](specs/34-quarry.md#verification-on-main). The recommended first trip starts at a village smith, follows a survey map to an abandoned quarry and ends with the player hauling ore home. Keep the first trip playable without hostile encounters.
 
 | Proposal | Player experience | First check |
 |---|---|---|
-| F73 · Survey maps (in review) | Trade with a smith for a sketch showing a landmark and a promising shaft. Discover the exact entrance by exploring. | Follow the sketch on two seeds. Both routes reach an accessible entrance. A returning player keeps discovery credit. |
-| F74 · Cave habitats (in review) | Find a flooded limestone gallery or a glowing crystal seam below a quarry. Read mineral streaks to decide where to dig. | Follow clues to a deposit and return without digging through an unbreakable barrier. Preserve excavations after reload. |
-| F75 · Freight carts (in review) | Lay rails and push a small ore cart uphill to a loading platform. Use the existing hopper network to unload it. | A full cabinet stops unloading. Reconnect two players during transfer and count every item once. |
-| F76 · Switches and gates (in review) | Connect a lever or pressure plate to a lamp, track junction or gate. Build a station that signals when a cart arrives. | Switch a junction before a cart arrives. Save and resume with the same route and cargo. |
-| F77 · Smithing choices (in review) | Use recovered minerals for one visible tool improvement. Choose longer life or faster mining. | Compare two picks on identical stone. Repair and trade each one without losing its improvement. |
-| F78 · Settlement projects (in review) | Supply the village with planks, stone and bars to rebuild a loading dock. Residents use the completed structure. | Two players contribute the final delivery. Build one dock without overwriting player construction. |
+| F73 · Survey maps ([#138](https://github.com/Vimtoooo/cairloam/pull/138), merged) | Trade with a smith for a sketch showing a landmark and a promising shaft. Discover the exact entrance by exploring. | Follow the sketch on two seeds. Both routes reach an accessible entrance. A returning player keeps discovery credit. |
+| F74 · Cave habitats ([#139](https://github.com/Vimtoooo/cairloam/pull/139), merged) | Find a flooded limestone gallery or a glowing crystal seam below a quarry. Read mineral streaks to decide where to dig. | Follow clues to a deposit and return without digging through an unbreakable barrier. Preserve excavations after reload. |
+| F75 · Freight carts ([#140](https://github.com/Vimtoooo/cairloam/pull/140), merged) | Lay rails and push a small ore cart uphill to a loading platform. Use the existing hopper network to unload it. | A full cabinet stops unloading. Reconnect two players during transfer and count every item once. |
+| F76 · Switches and gates ([#141](https://github.com/Vimtoooo/cairloam/pull/141), merged) | Connect a lever or pressure plate to a lamp, track junction or gate. Build a station that signals when a cart arrives. | Switch a junction before a cart arrives. Save and resume with the same route and cargo. |
+| F77 · Smithing choices ([#142](https://github.com/Vimtoooo/cairloam/pull/142), merged) | Use recovered minerals for one visible tool improvement. Choose longer life or faster mining. | Compare two picks on identical stone. Repair and trade each one without losing its improvement. |
+| F78 · Settlement projects ([#143](https://github.com/Vimtoooo/cairloam/pull/143), merged) | Supply the village with planks, stone and bars to rebuild a loading dock. Residents use the completed structure. | Two players contribute the final delivery. Build one dock without overwriting player construction. |
 
 **Combined review.** The [quarry specification](specs/34-quarry.md) covers the six changes, a two-player playtest and the automated results. Start with the map and return with ore before assessing the value of freight and upgrades.
 
