@@ -14,7 +14,17 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-200) {
+        if (kind==-203 || kind==-204) {
+            part.setColor(.35f,.25f,.19f,1);
+            part.box(.42f,.42f,.42f,.09f,.84f,.09f);
+            if (kind==-204) part.setColor(1,.87f,.19f,1);
+            else part.setColor(.23f,.26f,.28f,1);
+            part.box(.42f,.92f,.42f,.21f,.23f,.21f);
+        } else if (kind==-205) {
+            part.setColor(1,.65f,.16f,1);
+            part.box(.15f,.13f,0,.44f,.05f,.08f);
+            part.box(.31f,.13f,0,.09f,.06f,.25f);
+        } else if (kind==-200) {
             part.setColor(.45f,.28f,.13f,1);
             for (float x:new float[]{-.33f,0,.33f}) part.box(x,.025f,0,.13f,.05f,.84f);
             part.setColor(.86f,.55f,.3f,1);
@@ -219,6 +229,16 @@ final class MeadowView3D {
             var rail=shapes.computeIfAbsent(-200,this::build);
             rail.transform.setToTranslation(c.x()+.5f,c.y()+1f,c.z()+.5f).rotate(com.badlogic.gdx.math.Vector3.Y,90*t.axis);
             batch.render(rail);
+            if (t.plate) {
+                var signal=shapes.computeIfAbsent(t.cart==null?-203:-204,this::build);
+                signal.transform.set(rail.transform);
+                batch.render(signal);
+            }
+            if (t.route>=0) {
+                var arrow=shapes.computeIfAbsent(-205,this::build);
+                arrow.transform.setToTranslation(c.x()+.5f,c.y()+1f,c.z()+.5f).rotate(com.badlogic.gdx.math.Vector3.Y,-90*t.route);
+                batch.render(arrow);
+            }
             if (t.cart!=null) {
                 var cart=shapes.computeIfAbsent(t.cart.cargo==0?-201:-202,this::build);
                 cart.transform.set(rail.transform);

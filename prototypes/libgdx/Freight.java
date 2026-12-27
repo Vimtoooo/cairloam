@@ -9,7 +9,8 @@ final class Freight {
     }
     static class Track {
         Cart cart;
-        int axis;
+        int axis, route=-1;
+        boolean plate;
     }
     final Map<TripWorld.Cell,Track> rails=new LinkedHashMap<>();
     int revision;
@@ -23,6 +24,8 @@ final class Freight {
     String hint(TripWorld.Cell c) {
         Track t=rails.get(c);
         if (t==null) return "Lay rail";
+        if (t.route>=0) return "Exit "+new String[]{"east","south","west","north"}[t.route]+" / torch resets";
+        if (t.plate) return t.cart==null?"Station ready":"Cart arrived";
         if (t.cart==null) return "Box for cart / crouch empty to lift rail";
         return "Cargo "+(t.cart.cargo&255)+" / ore to load / empty to push / crouch empty to collect";
     }
@@ -34,6 +37,10 @@ final class Freight {
             if (rails.size()>=512) return;
             w.bag.take(k,1,w.hand);
             t=new Track(); t.axis=facing(yaw)&1; rails.put(c,t);
+        } else if (k==TripWorld.TORCH) {
+            t.route=t.route==facing(yaw)?-1:facing(yaw);
+        } else if (k==TripWorld.PLANKS) {
+            t.plate=!t.plate;
         } else if (t.cart==null) {
             if (k==TripWorld.BOX) { w.bag.take(k,1,w.hand); t.cart=new Cart(); }
             else if (k==0 && w.crouched && w.bag.add(TripWorld.CU_BAR,1)==1) rails.remove(c);
@@ -67,6 +74,7 @@ final class Freight {
                     revision++;
                 }
             } else if (cart.direction>=0) {
+                if (t.route>=0) cart.direction=t.route;
                 int[] d=STEP[cart.direction];
                 for (int dy:new int[]{0,1,-1}) {
                     var to=StageE.offset(c,d[0],dy,d[1]);
@@ -82,12 +90,27 @@ final class Freight {
             }
         }
     }
+    void signals(TripWorld w,TripWorld first,TripWorld second) {
+        Map<TripWorld.Cell,Boolean> gates=new HashMap<>();
+        for (var e:rails.entrySet()) if (e.getValue().plate) {
+            for (int[] d:STEP) {
+                var door=StageE.offset(e.getKey(),d[0],1,d[1]);
+                if (w.tile(door)==TripWorld.DOOR && (w.pieces.at(door)&Pieces.TOP)==0)
+                    gates.merge(door,e.getValue().cart!=null,Boolean::logicalOr);
+            }
+        }
+        for (var e:gates.entrySet()) {
+            var c=e.getKey();
+            if (((w.pieces.at(c)&Pieces.OPEN)!=0)!=e.getValue())
+                w.pieces.toggleDoor(w,c,first,second);
+        }
+    }
     void write(DataOutput out) throws IOException {
         out.writeShort(revision); out.writeShort(rails.size());
         for (var entry:rails.entrySet()) {
             Runoff.put(out,entry.getKey());
             Track t=entry.getValue();
-            out.writeByte(t.axis);
+            out.writeByte(t.axis | (t.route+1)<<1 | (t.plate?16:0));
             out.writeBoolean(t.cart!=null);
             if (t.cart!=null) { out.writeShort(t.cart.cargo); out.writeByte(t.cart.direction); }
         }
@@ -98,8 +121,9 @@ final class Freight {
         if (count>512) throw new IOException("Too many rails");
         for (int i=0;i<count;i++) {
             var c=Runoff.get(in,w);
-            Track t=new Track(); t.axis=in.readUnsignedByte();
-            if (t.axis>1 || rails.put(c,t)!=null) throw new IOException("Invalid rail");
+            Track t=new Track(); int flags=in.readUnsignedByte();
+            t.axis=flags&1; t.route=((flags>>1)&7)-1; t.plate=(flags&16)!=0;
+            if (flags>31 || t.route>3 || rails.put(c,t)!=null) throw new IOException("Invalid rail");
             if (in.readBoolean()) {
                 Cart a=t.cart=new Cart();
                 a.cargo=in.readUnsignedShort(); a.direction=in.readByte();

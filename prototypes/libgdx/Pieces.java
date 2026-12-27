@@ -91,17 +91,21 @@ final class Pieces {
         return false;
     }
 
+    boolean toggleDoor(TripWorld w,TripWorld.Cell c,TripWorld first,TripWorld peer) {
+        var n=other(c);
+        if (first!=null && (first.overlaps(c)||first.overlaps(n))||peer!=null && (peer.overlaps(c)||peer.overlaps(n))) return false;
+        for (var part:List.of(c,n)) {
+            state.put(part,at(part)^OPEN);
+            dirty.add(part);
+            w.runoff.edit(part,porous(TripWorld.DOOR,part)?0:TripWorld.DOOR);
+        }
+        return true;
+    }
+
     boolean interact(TripWorld w,TripWorld.Cell c,TripWorld peer) {
         int k=w.tile(c);
         if (k==TripWorld.DOOR && !w.crouched) {
-            var n=other(c);
-            if (w.overlaps(c)||w.overlaps(n)||peer!=null && (peer.overlaps(c)||peer.overlaps(n))) return false;
-            for (var part:List.of(c,n)) {
-                state.put(part,at(part)^OPEN);
-                dirty.add(part);
-                w.runoff.edit(part,porous(k,part)?0:k);
-            }
-            return true;
+            return toggleDoor(w,c,w,peer);
         }
         if (k==TripWorld.SLAB && w.bag.kind[w.hand]==k && at(c)!=TOP && !w.overlaps(c)
                 && (peer==null || !peer.overlaps(c))) {

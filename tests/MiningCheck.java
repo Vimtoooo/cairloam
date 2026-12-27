@@ -90,10 +90,40 @@ final class MiningCheck {
         restored.tick(copy); restored.tick(copy);
         check(copy.chest(box).get(0)==TripWorld.COPPER*256+2 && restored.rails.get(top).cart.cargo==0,"transfer once");
     }
+    static void signals() throws Exception {
+        var w=SettlementCheck.world();
+        var start=SettlementCheck.TOP;
+        var turn=StageE.offset(start,1,0,0);
+        var end=StageE.offset(turn,0,0,1);
+        var f=w.meadow.freight;
+        for (var c:java.util.List.of(start,turn,end)) {
+            w.setTile(c,TripWorld.STONE);
+            f.rails.put(c,new Freight.Track());
+        }
+        var cart=f.rails.get(start).cart=new Freight.Cart();
+        cart.cargo=TripWorld.COPPER*256+4; cart.direction=0;
+        w.bag.add(TripWorld.TORCH,1); w.equip(TripWorld.TORCH);
+        f.use(w,turn,Math.PI/2);
+        w.bag.add(TripWorld.PLANKS,1); w.equip(TripWorld.PLANKS);
+        f.use(w,end,0);
+        var door=StageE.offset(end,1,1,0);
+        w.setTile(StageE.offset(door,0,-1,0),TripWorld.STONE);
+        w.bag.add(TripWorld.DOOR,1); check(w.place(door,TripWorld.DOOR),"door");
+        var copy=SettlementCheck.reopen(w); f=copy.meadow.freight;
+        f.tick(copy); f.tick(copy); f.signals(copy,copy,null);
+        check(f.rails.get(end).cart.cargo==cart.cargo && (copy.pieces.at(door)&Pieces.OPEN)!=0,"arrival");
+        f.rails.get(end).cart=null;
+        var peer=SettlementCheck.world();
+        FrontierCheck.stand(peer,door); f.signals(copy,copy,peer);
+        check((copy.pieces.at(door)&Pieces.OPEN)!=0,"peer in door");
+        f.signals(copy,copy,null);
+        check((copy.pieces.at(door)&Pieces.OPEN)==0,"release");
+    }
     public static void main(String[] args) throws Exception {
         survey();
         caves();
         freight();
+        signals();
         System.out.println("Quarry checks passed");
     }
 }
