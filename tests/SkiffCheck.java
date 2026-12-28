@@ -115,8 +115,8 @@ public class SkiffCheck {
         h.x=15.5; h.z=-31.5; h.y=6.9;
         check(h.clear(w,h.x,h.y,h.z),"lake clearance");
     }
-    static void claim(SharedDesktop d,double yaw) throws Exception {
-        d.yaw=yaw; d.pitch=-.69;
+    static void claim(SharedDesktop d,double yaw,double pitch) throws Exception {
+        d.yaw=yaw; d.pitch=pitch;
         int key=Skiff.key(d.world,yaw,d.pitch);
         check(key<0,"client sees empty hull");
         d.fieldAction=new SharedMining.Move(key,d.world.bag.token(d.world.hand),0,false,SharedMining.SKIFF);
@@ -138,9 +138,31 @@ public class SkiffCheck {
             var second=new SharedDesktop(host.port(),2);
             try {
                 second.prepare(); first.prepare();
-                if(attempt==0) { claim(first,0); claim(second,Math.PI); }
+                if(attempt==0) { claim(first,0,-.69); claim(second,Math.PI,-.69); }
                 check(Skiff.aboard(first.world)!=null && Skiff.aboard(second.world)==null &&
                     second.world.meadow.skiffs.get(0).pilot==1,"single pilot after stale claim or restart");
+                if(attempt==1) {
+                    claim(first,0,-1.5);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    claim(second,Math.PI,-.69);
+                    check(Skiff.aboard(second.world).passenger==2,"invite");
+                    double start=second.world.x;
+                    second.exchange(1,SharedDesktop.Interaction.LOOK);
+                    Thread.sleep(100);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    check(Math.abs(second.world.x-start)<.01,"passenger steered");
+                    first.closeSocket();
+                    for(int i=0;i<40 && Skiff.aboard(second.world).pilot!=2;i++) {
+                        Thread.sleep(25); second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    }
+                    check(Skiff.aboard(second.world).pilot==2,"handover");
+                    var back=new SharedDesktop(host.port(),1);
+                    try {
+                        back.prepare();
+                        check(Skiff.aboard(back.world).passenger==1 && !back.world.submerged() &&
+                            !back.world.blocked(back.world.x,back.world.y,back.world.z),"safe return");
+                    } finally { back.closeSocket(); }
+                }
             } finally { first.closeSocket(); second.closeSocket(); }
         }
         Files.deleteIfExists(file);
