@@ -16,6 +16,7 @@ public class WaterCheck {
         var w=StageCCheck.world();
         var bench=c(12,42,0);
         w.setTile(bench,TripWorld.BENCH);
+        check(!w.runoff.dirty.contains(bench),"dry edit must not invalidate water mesh");
         var recipe=TripWorld.Recipe.shared.stream().filter(r->r.output==TripWorld.BUCKET && r!=TripWorld.Recipe.EARLY_BUCKET).findFirst().orElseThrow();
         w.bag.add(TripWorld.CU_BAR,3);
         check(w.applyRecipe(bench,recipe),"craft copper bucket");
@@ -79,18 +80,53 @@ public class WaterCheck {
             .findFirst().orElseThrow().z());
         int x=dam.x(), z=dam.z();
         for(int dz=-6;dz<=6;dz++) for(int y=dam.level()-5;y<=dam.level()+2;y++)
-            w.setTile(c(x,y,z+dz),TripWorld.STONE);
-        ticks(w,150);
+            if(w.tile(c(x,y,z+dz))==0) w.setTile(c(x,y,z+dz),TripWorld.STONE);
+        ticks(w,6);
+        if(seed==41027) sharedDam(w);
+        ticks(w,144);
         check(!w.runoff.dry.isEmpty(),"dry downstream "+seed);
         check(!w.runoff.wet.isEmpty(),"backwater "+seed);
         int dry=w.runoff.dry.size();
         w=StageCCheck.reopen(w);
         check(w.runoff.dry.size()==dry,"saved dam");
         for(int dz=-6;dz<=6;dz++) for(int y=dam.level()-5;y<=dam.level()+2;y++)
-            if(y>w.height(x,z+dz)) w.setTile(c(x,y,z+dz),0);
+            if(w.edits.containsKey(c(x,y,z+dz))) w.setTile(c(x,y,z+dz),0);
         ticks(w,150);
         check(w.runoff.dry.isEmpty(),"supply returns");
         System.out.println("Seed "+seed+" reached lake in "+steps+" with "+drops+" drops, drained "+dry+" cells");
+    }
+    static void sharedDam(TripWorld w) throws Exception {
+        var dir=Files.createTempDirectory("dam-restart-");
+        var file=dir.resolve("game.shared");
+        var edits=new ArrayList<SharedEdit>();
+        for(var e:w.edits.entrySet()) edits.add(new SharedEdit(e.getKey(),e.getValue()));
+        var other=StageCCheck.world();
+        try(var save=new SharedSave(file,n->{})) {
+            save.commit(new TripWorld[]{w,other},new int[2],edits);
+        }
+        var entry=new WorldLibrary.Entry(file,"Diversion",41027,true,0);
+        var cut=w.runoff.disconnected.stream().filter(c->!w.runoff.pooled.contains(c)).findFirst().orElseThrow();
+        var spring=w.landscape.rivers.springs.get(0);
+        try(var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            var b=new SharedDesktop(host.port(),2);
+            try {
+                b.prepare(); a.prepare();
+                long deadline=System.nanoTime()+5_000_000_000L;
+                for(var seat:List.of(a,b)) {
+                    while(seat.world.water(cut.x(),cut.y(),cut.z()) && System.nanoTime()<deadline) {
+                        Thread.sleep(50);
+                        seat.exchange(0,SharedDesktop.Interaction.LOOK);
+                    }
+                    check(!seat.world.water(cut.x(),cut.y(),cut.z()),"shared downstream drainage");
+                    check(seat.world.water(spring.x(),spring.level(),spring.z()),"shared spring retained");
+                    check(seat.world.runoff.disconnected.equals(w.runoff.disconnected),"same disconnected reach");
+                }
+            } finally { a.closeSocket(); b.closeSocket(); }
+        }
+        Files.deleteIfExists(file);
+        Files.deleteIfExists(dir.resolve("game.shared.lock"));
+        Files.delete(dir);
     }
     static void canal() {
         var w=StageCCheck.world(21);

@@ -24,9 +24,14 @@ final class Runoff {
     }
     void edit(TripWorld.Cell c,int kind) {
         if(kind!=0) {
-            wet.remove(c); active.remove(c); placed.remove(c); dry.remove(c); pooled.remove(c);
+            // The block edit already refreshes terrain. A second invalidation would
+            // cancel a newer mesh request, even on dry land.
+            if(wet.remove(c)) dirty.add(c);
+            if(placed.remove(c)) dirty.add(c);
+            active.remove(c);
+            dry.remove(c);
+            pooled.remove(c);
         }
-        dirty.add(c);
         rebuild=true;
     }
     boolean river(TripWorld w,TripWorld.Cell c) {

@@ -466,7 +466,7 @@ final class TripWorld {
             pieces.state.remove(c);
             storm.fires.remove(c);
         }
-        runoff.edit(c,kind);
+        if(version>=WATERWAYS) runoff.edit(c,kind);
         if (kind!=SOIL) meadow.patches.remove(c);
         if (kind == generatedTile(c) && (version<EXPANSION || kind==0)) edits.remove(c);
         else edits.put(c, kind);
