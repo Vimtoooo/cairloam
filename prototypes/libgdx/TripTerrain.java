@@ -20,6 +20,7 @@ final class TripTerrain {
     final Map<Column, Long> pending = new HashMap<>();
     long revision;
     Column center;
+    private final Set<Column> waterUpdates=new LinkedHashSet<>();
     final Deque<Column> incoming = new ArrayDeque<>();
 
     TripTerrain(TripWorld world, int radius) {
@@ -39,16 +40,25 @@ final class TripTerrain {
     }
 
     void stream() {
+        atlas().animate(world.timeOfDay);
         for (var c:world.pieces.dirty) refresh(c);
         world.pieces.dirty.clear();
         if (!world.runoff.dirty.isEmpty()) {
             var touched=new HashSet<Column>();
             for (var c:world.runoff.dirty)
-                for (var n:NORMALS) touched.add(column(c.x()+n[0],c.z()+n[2]));
+                for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) touched.add(column(c.x()+dx,c.z()+dz));
             world.runoff.dirty.clear();
             touched.forEach(pending::remove);
             touched.retainAll(loaded.keySet());
-            for (var key:touched) publish(prepare(key));
+            waterUpdates.addAll(touched);
+        }
+        // A flood can cross many sections at once. Coalesce repeated changes and
+        // sample the latest simulation state when each visible section is rebuilt.
+        for(int i=0;i<2 && !waterUpdates.isEmpty();i++) {
+            var it=waterUpdates.iterator();
+            var key=it.next();
+            it.remove();
+            if(loaded.containsKey(key)) publish(prepare(key));
         }
         var current = column(TripWorld.floor(world.x), TripWorld.floor(world.z));
         if (!current.equals(center)) plan(current);
@@ -301,8 +311,12 @@ final class TripTerrain {
         var c = new Vector3(b).add(v);
         var d = new Vector3(a).add(v);
         float light = world.version >= 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
+        if(kind==0 && n[1]>=0) {
+            for(var p:new Vector3[]{a,b,c,d}) if(p.y>y)
+                p.y=y+world.waterCorner(y,(int)p.x,(int)p.z);
+        }
         boolean alt=PixelAtlas.fleck(x+z*7,y+z)<96;
-        var tile=kind==0?PixelAtlas.Tile.WATER:PixelAtlas.face(kind,n[1]);
+        var tile=kind==0?WaterArt.tile(world,new TripWorld.Cell(x,y,z),n[1]):PixelAtlas.face(kind,n[1]);
         if (tile==PixelAtlas.Tile.STONE && alt) tile=PixelAtlas.Tile.STONE_B;
         if (tile==PixelAtlas.Tile.GRASS && alt) tile=PixelAtlas.Tile.GRASS_B;
         if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
@@ -337,5 +351,6 @@ final class TripTerrain {
         if (sheet!=null) sheet.dispose();
         loaded.clear();
         pending.clear();
+        waterUpdates.clear();
     }
 }

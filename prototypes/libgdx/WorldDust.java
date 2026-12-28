@@ -84,6 +84,15 @@ final class WorldDust {
                 .velocity.set(2*(float)Math.cos(angle),2,2*(float)Math.sin(angle));
             if (++spray==4) break;
         }
+        if(weather && w.landscape!=null && w.landscape.rivers!=null) {
+            for(int dx=-7;dx<=7 && spray<4;dx++) for(int dz=-7;dz<=7 && spray<4;dz++) {
+                int x=TripWorld.floor(w.x)+dx,z=TripWorld.floor(w.z)+dz;
+                var r=w.landscape.rivers.at(x,z);
+                if(r==null || !w.water(x,r.level(),z) || !WaterArt.landing(w,new TripWorld.Cell(x,r.level(),z))) continue;
+                spawn(0,x+.5f,r.level()+.94f,z+.5f,.44f,8,.08f).velocity.set(r.dx(),1.6f,r.dz());
+                spray++;
+            }
+        }
         // Visit a slice of the local volume each time, independent of the number of edits.
         for (int i=0;i<110;i++) {
             scan=(scan+137)%1210;

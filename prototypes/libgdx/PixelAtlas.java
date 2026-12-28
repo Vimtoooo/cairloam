@@ -10,7 +10,9 @@ import java.util.Locale;
 final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
-        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT
+        BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT,
+        POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
+        FAST_E, FAST_W, FAST_S, FAST_N, FAST_SE, FAST_SW, FAST_NE, FAST_NW
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
@@ -19,8 +21,31 @@ final class PixelAtlas {
     final Texture texture;
     final Material material;
 
+    private Pixmap waterStrip;
+    private int frame=-1, size;
+    void animate(int tick) {
+        int phase=(tick/5)&31;
+        if(phase==frame) return;
+        frame=phase;
+        int edge=2*size;
+        if(waterStrip==null) {
+            waterStrip=new Pixmap(edge,edge,Pixmap.Format.RGBA8888);
+            waterStrip.setBlending(Pixmap.Blending.None);
+        }
+        for(var tile:Tile.values()) if(tile.ordinal()>=Tile.POOL.ordinal()) {
+            for(int y=0;y<edge;y++) for(int x=0;x<edge;x++) {
+                int u=Math.clamp(x-size/2,0,size-1)*16/size;
+                int v=Math.clamp(y-size/2,0,size-1)*16/size;
+                waterStrip.drawPixel(x,y,WaterArt.pixel(tile,u,v,phase));
+            }
+            texture.draw(waterStrip,tile.ordinal()%GRID*edge,tile.ordinal()/GRID*edge);
+        }
+        texture.bind();
+        Gdx.gl.glGenerateMipmap(GL20.GL_TEXTURE_2D);
+    }
+
     PixelAtlas() {
-        int size=Integer.getInteger("cairloam.tileSize",16);
+        size=Integer.getInteger("cairloam.tileSize",16);
         if (size!=32 && size!=64) size=16;
         int edge=GRID*size*2;
         var sheet=new Pixmap(edge,edge,Pixmap.Format.RGBA8888);
@@ -65,7 +90,7 @@ final class PixelAtlas {
 
     TextureRegion region(Tile tile) { return regions[tile.ordinal()]; }
     void use(MeshPartBuilder part,Tile tile) { part.setUVRange(region(tile)); }
-    void dispose() { texture.dispose(); }
+    void dispose() { if(waterStrip!=null) waterStrip.dispose(); texture.dispose(); }
 
     // Integer marks repeat exactly at tile boundaries, including negative offsets.
     static int fleck(int x,int y) {
@@ -191,7 +216,8 @@ final class PixelAtlas {
                 if (d>5 || y<2+Math.abs(x%5-2)*2) yield 0x37242aff;
                 yield y>6 && d<3 ? 0xffec84ff : y>4 ? 0xff9a32ff : 0xe94d24ff;
             }
-            case WATER -> (y==3 && x>=3 && x<=8 || y==11 && x>=10 && x<=13) ? 0x87cedeFF : (y/3)%2==0 ? 0x3686aeff : 0x327ca4ff;
+            case WATER,POOL,DEEP,CASCADE,FOAM,EAST,WEST,SOUTH,NORTH,SE,SW,NE,NW,
+                FAST_E,FAST_W,FAST_S,FAST_N,FAST_SE,FAST_SW,FAST_NE,FAST_NW -> WaterArt.pixel(tile,x,y,0);
             case WHITE -> 0xffffffff;
             case BARK -> {
                 int grain=(x+fleck(x/4,y/5)%2)&3;

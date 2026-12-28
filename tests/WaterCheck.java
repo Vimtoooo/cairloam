@@ -178,9 +178,22 @@ public class WaterCheck {
         check(w.version==21 && w.edits.equals(edits) && w.water(27,6,-19),"restored reach and preserved terrain");
         System.out.println("Generator 21 channel upgrade passed");
     }
+    static void visual() {
+        for(var tile:List.of(PixelAtlas.Tile.POOL,PixelAtlas.Tile.DEEP,PixelAtlas.Tile.CASCADE,
+                PixelAtlas.Tile.FAST_W,PixelAtlas.Tile.EAST,PixelAtlas.Tile.FOAM)) {
+            int changes=0;
+            for(int x=0;x<16;x++) for(int y=0;y<16;y++)
+                if(WaterArt.pixel(tile,x,y,0)!=WaterArt.pixel(tile,x,y,7)) changes++;
+            check(changes>0,"animated "+tile);
+        }
+        for(int x=0;x<16;x++) for(int y=0;y<16;y++) {
+            check(WaterArt.pixel(PixelAtlas.Tile.EAST,x,y,0)==WaterArt.pixel(PixelAtlas.Tile.EAST,(x+1)%16,y,2),"east");
+            check(WaterArt.pixel(PixelAtlas.Tile.FAST_W,x,y,0)==WaterArt.pixel(PixelAtlas.Tile.FAST_W,(x+14)%16,y,1),"west");
+        }
+    }
     public static void main(String[] args) throws Exception {
         if(args.length>0) migration(Path.of(args[0]));
-        oldWorld(); bucket(); shared(); canal(); network(41027); network(7);
+        visual(); oldWorld(); bucket(); shared(); canal(); network(41027); network(7);
         System.out.println("Water checks passed");
     }
 }

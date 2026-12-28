@@ -166,9 +166,8 @@ final class ExpeditionSky {
                 #ifdef diffuseTextureFlag
                 vec4 texel=texture2D(u_diffuseTexture,uv);
                 if (texel.a<0.5) discard;
-                float wave=step(.94,sin(position.x*4.0+position.z*2.0-position.y*9.0-u_flow));
                 float liquid=step(0.0,u_flow);
-                gl_FragColor=vec4(lit*texel.rgb+vec3(.16*wave*liquid),u_flow < -1.5 ? .32 : 1.0-.38*liquid);
+                gl_FragColor=vec4(lit*texel.rgb,u_flow < -1.5 ? .32 : 1.0-.38*liquid);
                 #else
                 gl_FragColor=vec4(lit,1.0);
                 #endif
@@ -186,7 +185,7 @@ final class ExpeditionSky {
                     }
                     @Override public void render(Renderable model,Attributes attributes) {
                         if (program.hasUniform("u_flow"))
-                            program.setUniformf("u_flow","glass".equals(model.meshPart.id) ? -2f : "stream".equals(model.meshPart.id) ? terrain.world.timeOfDay*.07f : -1f);
+                            program.setUniformf("u_flow","glass".equals(model.meshPart.id) ? -2f : "stream".equals(model.meshPart.id) ? 1f : -1f);
                         program.setUniformf("u_modelLight",(float)terrain.modelLight(model));
                         super.render(model,attributes);
                     }
