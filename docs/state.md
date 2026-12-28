@@ -1,12 +1,14 @@
 # Current state
 
-**Water and rivers · 2026-12-28.** The owner approved the [water overhaul](specs/35-water.md) ahead of [river expeditions](roadmap.md#river-expeditions-proposal). Branch `feature/water-overhaul` is ready for review against `main` at `8b66f23`. New worlds use generator 22. Use desktop protocol 30 on both seats. Existing worlds keep their terrain generator. The old version numbers below describe earlier builds.
+**World variety and sticks on 2026-12-28.** Review [the new world and crafting checks](specs/36-variety.md) on `feature/world-variety-sticks`. Fresh exploration worlds use generator 23. Existing saves keep their generator and position. Both desktop seats need protocol 31. Earlier version numbers below describe past builds.
 
-**Next step.** Review the [river routes](specs/35-water.md#generator-22-route-samples), [simulation checks](specs/35-water.md#simulation-verification) and [rendered checks](specs/35-water.md#rendering-and-performance). Confirm swimmer control at a drop and inspect the downstream hollow with two people. Check a pre-upgrade irrigation channel and add a source if the shorter reach leaves a plot dry. Use disposable worlds. Wait for explicit owner approval before merging.
+**Next step.** Compare two blank-seed starts, then try the same explicit seed in solo and hosted play. Explore away from the starting area, make sticks by hand and check the torch and ladder recipes. Use disposable worlds. Wait for owner approval before merging this feature.
 
-**Following wave.** F79–F84 remain proposals. After water review, survey both seeds for launch clearance, rapids and safe exits. Bring F79 alone to the owner before implementing skiffs. Keep the passenger, fishing, salvage and freight dependencies in the [roadmap](roadmap.md#river-expeditions-proposal).
+**Following wave.** F79 through F84 remain proposals. Survey generator 23 routes for launch clearance, rapids and safe exits before asking the owner about F79. Keep [generator 22 route samples](specs/35-water.md#generator-22-route-samples) for earlier saves. See the [dependencies](roadmap.md#river-expeditions-proposal).
 
 ## Recent deliveries
+
+**Water and rivers merged.** The owner approved [PR #147](https://github.com/Vimtoooo/cairloam/pull/147) on 2026-12-28. Main at `38a8c97` has the same tree as reviewed head `61e79d2`. The docs check, offline package, rendered shared and replay suites, home and playtest checks passed on the merge. The Windows graphics checks used locally extracted native libraries after a loading failure. [Water verification](specs/35-water.md#simulation-verification) includes the earlier checks. Human assessment of swimmer control and pre-upgrade irrigation remains useful.
 
 **River proposals.** [PR #146](https://github.com/Vimtoooo/cairloam/pull/146) merged at `8b66f23`. [PR #145](https://github.com/Vimtoooo/cairloam/pull/145) recorded the earlier handoff at `913f7a4`. The pre-water game baseline was generator 21 and desktop protocol 29.
 

@@ -65,7 +65,7 @@ F71-AC3. Verify default hunt and tool shortcuts are inactive, ingredient uses st
 
 ## F72 · Hand crafting and wood recipes
 
-F72-AC1. In a world with trees, split two Alder logs by hand for four planks. A two by two square yields one Field bench. The Timber box now uses four planks around a hollow center at the bench. A Storage box needs two planks and masonry. Torches use amber above a plank. Soil alone must fail without spending inputs. Generators before 7 retain original recipes because they lack trees. The current game has one wood species and a common plank material. ControlsCheck passed the wood, bench, pick, stone, aimed hunt, pickup and meal sequence. The rendered home and replay suites passed.
+F72-AC1. In a world with trees, split two Alder logs by hand for four planks. A two by two square yields one Field bench. The Timber box now uses four planks around a hollow center at the bench. A Storage box needs two planks and masonry. At F72 torches used amber above a plank. [V-AC3](36-variety.md) replaces that handle with a stick. Soil alone must fail without spending inputs. Generators before 7 retain original recipes because they lack trees. The current game has one wood species and a common plank material. ControlsCheck passed the wood, bench, pick, stone, aimed hunt, pickup and meal sequence. The rendered home and replay suites passed.
 
 ## Combined verification
 
