@@ -63,8 +63,59 @@ public class RiverCheck {
         java.nio.file.Files.deleteIfExists(dir.resolve("game.shared.lock"));
         java.nio.file.Files.delete(dir);
     }
+    static void freight() throws Exception {
+        var w=SkiffCheck.launch();
+        var h=w.meadow.skiffs.get(0);
+        w.bag.add(TripWorld.BOX,1); w.equip(TripWorld.BOX);
+        h.pilot=1; h.passenger=2;
+        check(!h.load(w) && w.bag.count(TripWorld.BOX)==1,"fitted over rider");
+        h.passenger=h.pilot=0;
+        check(Skiff.use(w,0,-.69) && h.box,"fit");
+        w.bag.add(TripWorld.COPPER,19); w.equip(TripWorld.COPPER);
+        check(Skiff.use(w,0,-.69) && h.cargo==(TripWorld.COPPER<<8|19),"load");
+        check(Skiff.use(w,0,-.69),"pilot");
+        var pier=new TripWorld.Cell(13,6,-32);
+        w.setTile(pier,TripWorld.PLANKS);
+        var f=w.meadow.freight;
+        var track=new Freight.Track(); f.rails.put(pier,track);
+        track.cart=new Freight.Cart(); track.cart.cargo=TripWorld.STONE<<8|1;
+        f.use(w,pier,0);
+        check(h.cargo!=0 && track.cart.cargo==(TripWorld.STONE<<8|1),"full cart");
+        track.cart.cargo=0;
+        w=StageCCheck.reopen(w);
+        var dir=java.nio.file.Files.createTempDirectory("freight-");
+        var file=dir.resolve("game.shared");
+        var edits=new ArrayList<SharedEdit>();
+        for(var e:w.edits.entrySet()) edits.add(new SharedEdit(e.getKey(),e.getValue()));
+        try(var save=new SharedSave(file,n->{})) {
+            save.commit(new TripWorld[]{w,StageCCheck.world()},new int[2],edits);
+        }
+        var entry=new WorldLibrary.Entry(file,"Transfer",41027,true,0);
+        for(int pass=0;pass<2;pass++) try(var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            try {
+                a.prepare();
+                if(pass==0) {
+                    a.yaw=Math.PI; a.pitch=-.62;
+                    check(pier.equals(PlayActions.rail(a.world,a.yaw,a.pitch)),"pier out of reach");
+                    a.fieldAction=new SharedMining.Move(Freight.location(pier),a.world.meadow.freight.revision&65535,
+                        a.world.bag.token(a.world.hand),false,SharedMining.RAIL);
+                    a.exchange(0,SharedDesktop.Interaction.LOOK);
+                }
+                check(Skiff.aboard(a.world).cargo==0 && a.world.meadow.freight.rails.get(pier).cart.cargo==
+                    (TripWorld.COPPER<<8|19),"transfer on restart");
+            } finally { a.closeSocket(); }
+        }
+        java.nio.file.Files.deleteIfExists(file);
+        java.nio.file.Files.deleteIfExists(dir.resolve("game.shared.lock"));
+        java.nio.file.Files.delete(dir);
+        w.meadow.freight.use(w,pier,0);
+        w=StageCCheck.reopen(w);
+        check(Skiff.aboard(w).cargo==0 && w.bag.count(TripWorld.COPPER)==0 &&
+            w.meadow.freight.rails.get(pier).cart.cargo==(TripWorld.COPPER<<8|19),"cargo conservation");
+    }
     public static void main(String[] args) throws Exception {
-        fishing(); salvage(); claims();
+        fishing(); salvage(); claims(); freight();
         System.out.println("River expedition checks passed");
     }
 }

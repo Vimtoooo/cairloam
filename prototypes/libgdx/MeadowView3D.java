@@ -14,7 +14,12 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if(kind==-208) {
+        if(kind==-211 || kind==-212) {
+            part.setColor(.52f,.26f,.08f,1); part.box(-.38f,.46f,0,.62f,.48f,.7f);
+            part.setColor(.24f,.18f,.14f,1);
+            for(float x:new float[]{-.59f,-.17f}) part.box(x,.46f,0,.065f,.5f,.72f);
+            if(kind==-212) { part.setColor(.47f,.54f,.6f,1); part.box(-.38f,.76f,0,.43f,.14f,.52f); }
+        } else if(kind==-208) {
             part.setColor(.31f,.17f,.1f,1);
             part.box(0,-.24f,0,4.6f,.6f,1.35f);
             for(int i=-2;i<=2;i++) {
@@ -285,6 +290,10 @@ final class MeadowView3D {
             boat.transform.setToTranslation((float)h.x,(float)h.y,(float)h.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(h.yaw));
             batch.render(boat);
+            if(h.box) {
+                var cargo=shapes.computeIfAbsent(h.cargo==0?-211:-212,this::build);
+                cargo.transform.set(boat.transform); batch.render(cargo);
+            }
         }
         for (var entry:w.meadow.freight.rails.entrySet()) {
             var c=entry.getKey();
