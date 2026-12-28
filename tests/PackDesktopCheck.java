@@ -53,6 +53,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game = new TripDesktop(new String[0],folder.resolve("trip.save"));
         game.exploration = !firstTrip;
         game.create();
+        // This scripted inventory route starts beside the original marker.
+        game.world.x=-16.5; game.world.y=7; game.world.z=.5;
         game.pitch = -1;
         if (flint) { game.prefs.keys.classic=true; return; }
         game.world.bag.add(TripWorld.SOIL,firstTrip ? 3 : 4);

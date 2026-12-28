@@ -335,7 +335,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, CURRENT = RIVERS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, CURRENT = VARIETY;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -355,6 +355,7 @@ final class TripWorld {
         this.version = version;
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
+        if (version>=VARIETY) landscape.vary();
         if (version>=RIVERS) landscape.rivers();
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
@@ -382,6 +383,28 @@ final class TripWorld {
         if (version>=SITES) stage.generate(this);
         meadow.populate(this);
         if (version>=VILLAGES) meadow.frontier.generate(this);
+    }
+
+    // Pick one pair for the world, independent of who connects first.
+    void startExpedition(int seat) {
+        if(version<VARIETY) return;
+        var rng=new SplittableRandom(seed ^ 0x42a0919d7bL);
+        for(int i=0;i<192;i++) {
+            int bx=rng.nextInt(-40,13), bz=rng.nextInt(9,37)*(rng.nextBoolean()?1:-1);
+            int by=height(bx,bz)+1;
+            if(by<3 || by>=maxY-2 || tile(new Cell(bx,by-1,bz))!=SOIL) continue;
+            boolean safe=true;
+            for(int dx=-1;dx<=2 && safe;dx++) for(int dz=-1;dz<=1;dz++) {
+                int h=height(bx+dx,bz+dz)+1;
+                if(Math.abs(h-by)>1 || !StageE.clear(this,new Cell(bx+dx,h,bz+dz))) { safe=false; break; }
+            }
+            if(!safe) continue;
+            x=bx+.5; z=bz+.5;
+            for(var hare:meadow.hares) if(hare!=null) hare.settle(this,this,null);
+            x+=seat; y=height(bx+seat,bz)+1;
+            return;
+        }
+        x=-16.5+seat; z=.5; y=standingY(floor(x),0);
     }
 
     static int floor(double n) { return (int)Math.floor(n); }

@@ -45,7 +45,7 @@ def connect(stack, port, seat, characters=False, clock=False, protocol=2):
         peer.sendall(bytes([255, protocol, seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
-            assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)
+            assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)
             return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
@@ -640,7 +640,7 @@ def main():
         javac = args.jdk / "bin/javac" if args.jdk else "javac"
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
-                        tests / "MiningCheck.java", tests / "ControlsCheck.java", tests / "FrontierCheck.java", tests / "SettlementCheck.java", tests / "StageGCheck.java", tests / "TrailCheck.java", tests / "PlanningCheck.java", tests / "StageFCheck.java", tests / "WaterCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
+                        tests / "MiningCheck.java", tests / "ControlsCheck.java", tests / "FrontierCheck.java", tests / "SettlementCheck.java", tests / "StageGCheck.java", tests / "TrailCheck.java", tests / "PlanningCheck.java", tests / "StageFCheck.java", tests / "WaterCheck.java", tests / "VarietyCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "MiningCheck"], check=True)
@@ -653,6 +653,7 @@ def main():
         subprocess.run([java, "-cp", runtime, "StageFCheck", folder], check=True)
         subprocess.run([java, "-cp", runtime, "StageECheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageCCheck"], check=True)
+        subprocess.run([java, "-cp", runtime, "VarietyCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "WaterCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageBCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "PickCheck"], check=True)

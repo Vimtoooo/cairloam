@@ -11,17 +11,24 @@ final class RiverMap {
 
     RiverMap(WildTerrain land) {
         // Sample uncarved heights before installing this map. Leave the tutorial corridor intact.
-        for (int cx:new int[]{-324,0,324}) for (int cz:new int[]{-310,270}) {
+        var rng=land.streams();
+        for (int band:new int[]{-324,0,324}) for (int row:new int[]{-310,270}) {
+            int cx=land.varied?band+rng.nextInt(-31,32):band;
+            int cz=land.varied?Integer.signum(row)*rng.nextInt(162,414):row;
             int dir=land.at(cx-120,cz).height()>land.at(cx+120,cz).height()?1:-1;
-            int start=cx-dir*126;
-            int source=extreme(land,start,cz,true), lake=extreme(land,cx+dir*116,cz,false);
+            int start=cx-dir*(land.varied?rng.nextInt(89,132):126);
+            int end=cx+dir*(land.varied?rng.nextInt(98,132):116);
+            int source=extreme(land,start,cz,true), lake=extreme(land,end,cz,false);
             int high=Math.clamp(land.at(start,source).height(),16,MAX_LEVEL-2);
-            int low=Math.clamp(land.at(cx+dir*116,lake).height(),4,high-8);
+            int low=Math.clamp(land.at(end,lake).height(),4,high-8);
             int junction=extreme(land,cx,cz,false);
+            if(land.varied) source=Math.clamp(source,junction-Math.abs(cx-start)+1,junction+Math.abs(cx-start)-1);
             arm(land,start,source,cx,junction,dir,high,low+4,2);
-            arm(land,start,source<cz?cz+62:cz-62,cx,junction,dir,high+2,low+4,1);
-            arm(land,cx,junction,cx+dir*116,lake,dir,low+4,low,3);
-            paint(new Reach(cx+dir*116,lake,low,12,0,0,false,true));
+            int fork=source<cz?cz+62:cz-62;
+            if(land.varied) fork=Math.clamp(fork,junction-Math.abs(cx-start)+1,junction+Math.abs(cx-start)-1);
+            arm(land,start,fork,cx,junction,dir,high+2,low+4,1);
+            arm(land,cx,junction,end,lake,dir,low+4,low,land.varied?rng.nextInt(3,6):3);
+            paint(new Reach(end,lake,low,land.varied?rng.nextInt(8,18):12,0,0,false,true));
         }
     }
 

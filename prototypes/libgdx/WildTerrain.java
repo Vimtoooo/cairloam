@@ -2,6 +2,19 @@
 final class WildTerrain {
     private final long seed;
     private final boolean regions, waterways, districts;
+    // Generator 23 varies relief, groves and drainage while keeping old samples exact.
+    boolean varied;
+    int ridgeScale,groveScale,lakeX,lakeZ;
+    double reliefGain,lakeRadius;
+    void vary() {
+        varied=true;
+        ridgeScale=35+(int)(sample(0,0,81)*75);
+        groveScale=20+(int)(sample(0,0,82)*52);
+        reliefGain=.65+.75*sample(0,0,83);
+        lakeX=13+(int)(7*sample(0,0,84));
+        lakeZ=-35+(int)(7*sample(0,0,85));
+        lakeRadius=8+4*sample(0,0,86);
+    }
     RiverMap rivers;
     void rivers() { rivers=new RiverMap(this); java.util.Arrays.fill(cache,null); }
     int waterLevel(int x,int z) {
@@ -18,6 +31,8 @@ final class WildTerrain {
         this.seed=mix(seed);
         this.regions=regions;
     }
+
+    java.util.Random streams() { return new java.util.Random(seed ^ 0x321caf09L); }
 
     private static long mix(long v) {
         v = (v ^ (v >>> 30))*0xbf58476d1ce4e5b9L;
@@ -41,11 +56,11 @@ final class WildTerrain {
         Alder a=plots[slot];
         if (a==null || a.plotX!=px || a.plotZ!=pz) {
             boolean starter=px==-2 && pz==0;
-            int cx=starter ? -14 : px*9+3+(int)(sample(px,pz,16)*3);
-            int cz=starter ? 5 : pz*9+3+(int)(sample(px,pz,17)*3);
+            int cx=starter ? (varied?-16+(int)(sample(px,pz,16)*5):-14) : px*9+3+(int)(sample(px,pz,16)*3);
+            int cz=starter ? (varied?4+(int)(sample(px,pz,17)*3):5) : pz*9+3+(int)(sample(px,pz,17)*3);
             var soil=at(cx,cz);
             boolean grows=starter || (Math.abs(cz)>=7 && Math.abs(cx)<510 && Math.abs(cz)<510
-                && !soil.region.equals("River") && !soil.region.equals("Lake") && soil.material==TripWorld.SOIL && sample(px,pz,18)<.24+.65*noise(cx,cz,48,1));
+                && !soil.region.equals("River") && !soil.region.equals("Lake") && soil.material==TripWorld.SOIL && sample(px,pz,18)<(varied?.06+1.12*noise(cx,cz,groveScale,45):.24+.65*noise(cx,cz,48,1)));
             int trunk=grows ? 4+(int)(sample(px,pz,19)*3) : 0;
             plots[slot]=a=new Alder(px,pz,cx,cz,soil.height,trunk);
         }
@@ -88,13 +103,14 @@ final class WildTerrain {
 
     private Column generate(int x,int z) {
         double moisture=noise(x,z,42,1);
-        double relief=noise(x,z,74,2);
+        double relief=noise(x,z,varied?ridgeScale:74,2);
         double hills=noise(x,z,23,3);
         double crags=Math.abs(2*noise(x,z,36,4)-1);
         double wild=2+relief*relief*19+hills*6+noise(x,z,8,5)*3
             +smooth((relief-.38)*3)*crags*19;
         // Fractured rock towers above high plateaus.
         if (relief>.47) wild+=Math.floor(11*smooth((noise(x,z,6,6)-.66)*4));
+        if(varied) wild=4+(wild-4)*reliefGain;
         // Blend a walkable approach into the surrounding terrain. Keep the teaching seams accessible.
         double path=6+smooth((x-20)/79.0)*8
             + (noise(x,0,18,7)-.5)*5*smooth((x-20)/15.0)*smooth((98-x)/15.0);
@@ -114,7 +130,8 @@ final class WildTerrain {
                 if (strength>.5) region="Moss Hollow";
             }
         }
-        int h=(int)Math.round(blend(path,wild,smooth(away/(16+moisture*26))));
+        double transition=varied ? 7+14*noise(x,z,32,40) : 16+moisture*26;
+        int h=(int)Math.round(blend(path,wild,smooth(away/transition)));
         int grass=moisture<.34 ? 0xa5ac52ff : moisture<.61 ? 0x819e54ff : 0x478862ff;
         int kind=h>=17 || (x>=90 && x<=108 && Math.abs(z)<=2) ? TripWorld.SHALE : TripWorld.SOIL;
         if (region.equals("Sunstep Terraces")) kind=TripWorld.SHALE;
@@ -136,7 +153,10 @@ final class WildTerrain {
         }
         if (waterways && Math.abs(z)>=12) {
             double river=rivers!=null?Double.POSITIVE_INFINITY:Math.abs(z-29-12*(noise(x,0,40,24)-.5));
-            double lake=Math.hypot((x-16)*.72,z+32)+2*(noise(x,z,6,25)-.5);
+            double lake=varied ? Math.hypot((x-lakeX)*.72,z-lakeZ)+4*(noise(x,z,8,25)-.5)+10-lakeRadius
+                : Math.hypot((x-16)*.72,z+32)+2*(noise(x,z,6,25)-.5);
+            if(varied && Math.abs(z)>32 && h<12 && noise(x,z,38,46)>.68)
+                lake=Math.min(lake,10+(h-6)*.8+12*(.78-noise(x,z,38,46)));
             double shore=Math.min(river-3.5,lake-10);
             if (shore<6) {
                 h=(int)Math.round(blend(6,h,smooth((shore-1)/5)));

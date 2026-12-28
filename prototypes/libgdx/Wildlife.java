@@ -38,9 +38,19 @@ final class Wildlife {
             (other==null || Math.hypot(x-other.x,z-other.z)>=MIN_SPAWN);
     }
 
+    static int habitatY(TripWorld w,int kind,int x,int z) {
+        int y=w.standingY(x,z);
+        if(kind==DUCK || kind==GLOW)
+            while(y<w.maxY && w.water(x,y,z) && w.water(x,y+1,z)) y++;
+        return y;
+    }
+
     void spawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
-        if (p==null || actors.stream().anyMatch(a->a.kind==kind && a.range(p)<34)) return;
-        var rng=new Random(w.seed+w.meadow.ticks+kind*971L+(int)p.x);
+        if(p==null || actors.size()>=120) return;
+        boolean passive=kind==GOAT || kind==DUCK;
+        int cap=passive?3:1;
+        if(actors.stream().filter(a->a.kind==kind && a.range(p)<34).count()>=cap) return;
+        var rng=new Random(w.seed+w.meadow.ticks+kind*971L+(int)p.x+65537L*TripWorld.floor(p.z));
         for (int i=0;i<72;i++) {
             double angle=rng.nextDouble()*Math.PI*2,r=kind==PROWLER?17+rng.nextDouble()*14:5+rng.nextDouble()*20;
             int x=(int)Math.floor(p.x+Math.cos(angle)*r),z=(int)Math.floor(p.z+Math.sin(angle)*r);
@@ -49,14 +59,22 @@ final class Wildlife {
                 if (site==null) return;
                 x=site.x()+5; z=site.z();
             }
-            int y=w.standingY(x,z);
+            int y=habitatY(w,kind,x,z);
             var c=new TripWorld.Cell(x,y,z);
             if (!w.inside(c) || y<=w.minY || y>=w.maxY) continue;
             boolean wet=w.water(x,y,z);
             if (kind==DUCK || kind==GLOW) {
                 if (!wet || w.water(x,y+1,z)) continue;
             } else if (wet || !StageE.clear(w,c)) continue;
-            if (kind==GOAT && w.height(x,z)<12) continue;
+            if(kind==GOAT && w.height(x,z)<12 && (w.tile(Runoff.shift(c,0,-1,0))!=TripWorld.SOIL || rng.nextInt(5)!=0)) continue;
+            if(passive) {
+                if(Math.hypot(x+.5-p.x,z+.5-p.z)<9 ||
+                   other!=null && Math.hypot(x+.5-other.x,z+.5-other.z)<9 ||
+                   w.edits.containsKey(Runoff.shift(c,0,-1,0))) continue;
+                boolean crowded=false;
+                for(var existing:actors) if(Math.hypot(existing.x-x-.5,existing.z-z-.5)<4) { crowded=true; break; }
+                if(crowded) continue;
+            }
             if (kind>=STONE && (!hostileSpawn(p,other,c) || safe(w,x,z) || lit(w,x,y,z))) continue;
             var a=new Actor(kind,c);
             if (kind==PROWLER && a.range(other)<16) continue;
@@ -67,7 +85,10 @@ final class Wildlife {
         retire(w);
         actors.removeIf(a->Math.min(a.range(first),a.range(second))>(a.kind>=STONE?w.mobRange:48));
         long time=w.meadow.ticks;
-        if (time%600==0) for (int k=0;k<=4;k++) {
+        for (int k=0;k<=4;k++) {
+            if(k==GOAT || k==DUCK) {
+                if(time%180!=0) continue;
+            } else if(time%600!=0) continue;
             if (k==GLOW && !StageE.night(w) || k==STONE && w.rules().local()==0 ||
                 k==PROWLER && (!w.rules().roaming() || !StageE.night(w))) continue;
             spawn(w,first,second,k);
@@ -109,7 +130,7 @@ final class Wildlife {
                 }
             }
             double x=a.x+speed*Math.cos(a.angle),z=a.z+speed*Math.sin(a.angle);
-            int bx=(int)Math.floor(x),bz=(int)Math.floor(z),y=w.standingY(bx,bz);
+            int bx=(int)Math.floor(x),bz=(int)Math.floor(z),y=habitatY(w,a.kind,bx,bz);
             var c=new TripWorld.Cell(bx,y,bz);
             if (w.inside(c) && Math.abs(y-a.y)<=1 && (a.kind==GLOW ||
                 (a.kind==DUCK?w.water(bx,y,bz):StageE.clear(w,c))) &&

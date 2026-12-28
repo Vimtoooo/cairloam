@@ -80,7 +80,10 @@ public final class TripDesktop extends ApplicationAdapter {
             lockChannel=WorldLibrary.openSession(save);
             world = exploration ? new TripWorld(fixture,seed,TripWorld.soloGenerator(save)) : new TripWorld(fixture);
             if (Files.exists(save)) world.load(save);
-            else if (world.version>=TripWorld.CAMP) world.stage.land.rules=WorldLibrary.rules(save);
+            else if (world.version>=TripWorld.CAMP) {
+                world.stage.land.rules=WorldLibrary.rules(save);
+                if(args.length<3) world.startExpedition(0);
+            }
             boolean ridgeBenchmark = args.length == 3 && args[0].equals("ridge");
             int meshEdge = ridgeBenchmark ? Integer.getInteger("cairloam.meshEdge", world.edge) : world.edge;
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"), meshEdge);

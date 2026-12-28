@@ -251,7 +251,9 @@ final class SharedMining {
 
     SharedMining(SharedSave save) throws IOException { this(save,null); }
 
-    SharedMining(SharedSave save, Integer seed) throws IOException {
+    SharedMining(SharedSave save, Integer seed) throws IOException { this(save,seed,false); }
+
+    SharedMining(SharedSave save,Integer seed,boolean expedition) throws IOException {
         this.save = save;
         var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.CURRENT)
             : save.settings(seed);
@@ -265,6 +267,7 @@ final class SharedMining {
                 w.x = i == 0 ? -1.5 : .5;
                 w.z = -.5;
                 w.y = w.standingY(TripWorld.floor(w.x), TripWorld.floor(w.z));
+                if(expedition) w.startExpedition(i);
                 players[i] = w;
             }
         }
