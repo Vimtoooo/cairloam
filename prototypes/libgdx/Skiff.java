@@ -7,6 +7,8 @@ final class Skiff {
     long movingUntil;
     boolean invited,box;
     int cargo;
+    TripWorld.Cell dock;
+    boolean moored;
     boolean loading(TripWorld w) {
         int k=w.bag.kind[w.hand];
         return w.version>=TripWorld.GALLERIES && (k==TripWorld.BOX || box && Freight.ore(k));
@@ -190,6 +192,12 @@ final class Skiff {
         }
         if(passenger==w.seat) { seat(w); return; }
         var c=new TripWorld.Cell(TripWorld.floor(x),TripWorld.floor(y-.1),TripWorld.floor(z));
+        if(forward==0 && right==0) {
+            for(var pier:w.meadow.freight.rails.keySet()) if(Ferry.near(this,pier) && Freight.pier(w,pier)) {
+                seat(w);
+                return;
+            }
+        }
         var current=w.runoff.current(w,c);
         double speed=.105/Math.max(1,Math.hypot(forward,right));
         double dx=speed*(forward*Math.cos(heading)-right*Math.sin(heading))+current.x();
@@ -219,7 +227,8 @@ final class Skiff {
     static void write(DataOutput out,Meadow m) throws IOException {
         out.writeInt(m.nextHull); out.writeByte(m.skiffs.size());
         for(var h:m.skiffs) {
-            out.writeInt(h.id); out.writeByte(h.pilot | h.passenger<<2 | (h.invited?16:0) | (h.box?32:0));
+            out.writeInt(h.id); out.writeByte(h.pilot | h.passenger<<2 | (h.invited?16:0) | (h.box?32:0) | (h.dock!=null?64:0) | (h.moored?128:0));
+            if(h.dock!=null) Runoff.put(out,h.dock);
             if(h.box) out.writeShort(h.cargo);
             out.writeDouble(h.x); out.writeDouble(h.y); out.writeDouble(h.z); out.writeDouble(h.yaw);
         }
@@ -230,6 +239,10 @@ final class Skiff {
         if(n>64 || m.nextHull<1) throw new IOException("Invalid skiff count");
         for(int i=0;i<n;i++) {
             int id=in.readInt(),flags=in.readUnsignedByte(),pilot=flags&3,passenger=(flags>>2)&3;
+            var dock=(flags&64)!=0?Runoff.get(in,w):null;
+            boolean moored=(flags&128)!=0;
+            flags&=63;
+            if(moored && dock==null || dock!=null && !m.freight.rails.containsKey(dock)) throw new IOException("Invalid landing");
             boolean box=(flags&32)!=0;
             int cargo=box?in.readUnsignedShort():0;
             if(box && ((flags&~3)!=32 || cargo!=0 && (!Freight.ore(cargo>>>8) || (cargo&255)<1 || (cargo&255)>FieldBag.LIMIT)))
@@ -240,7 +253,7 @@ final class Skiff {
                 !w.inside(new TripWorld.Cell(TripWorld.floor(h.x),TripWorld.floor(h.y),TripWorld.floor(h.z))) ||
                 m.skiffs.stream().anyMatch(a->a.id==id || a.carries(pilot) || a.carries(passenger)))
                 throw new IOException("Invalid skiff");
-            h.box=box; h.cargo=cargo; h.pilot=pilot; h.passenger=passenger; h.invited=(flags&16)!=0; m.skiffs.add(h);
+            h.dock=dock; h.moored=moored; h.box=box; h.cargo=cargo; h.pilot=pilot; h.passenger=passenger; h.invited=(flags&16)!=0; m.skiffs.add(h);
         }
     }
 }

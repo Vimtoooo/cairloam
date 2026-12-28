@@ -14,14 +14,40 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if(kind==-211 || kind==-212) {
+        if(kind==-213) {
+            part.setColor(.47f,.26f,.1f,1);
+            part.box(.42f,1.36f,.42f,.08f,.74f,.08f);
+            part.box(.14f,1.68f,.42f,.64f,.08f,.08f);
+            part.setColor(1,.73f,.18f,1);
+            part.box(-.09f,1.47f,.42f,.22f,.32f,.22f);
+            part.box(-.09f,1.31f,.42f,.33f,.09f,.32f);
+            part.setColor(.28f,.17f,.06f,1); part.box(-.09f,1.22f,.42f,.09f,.11f,.09f);
+        } else if(kind==-211 || kind==-212) {
             part.setColor(.52f,.26f,.08f,1); part.box(-.38f,.46f,0,.62f,.48f,.7f);
             part.setColor(.24f,.18f,.14f,1);
             for(float x:new float[]{-.59f,-.17f}) part.box(x,.46f,0,.065f,.5f,.72f);
             if(kind==-212) { part.setColor(.47f,.54f,.6f,1); part.box(-.38f,.76f,0,.43f,.14f,.52f); }
         } else if(kind==-208) {
             part.setColor(.31f,.17f,.1f,1);
-            part.box(0,-.24f,0,4.6f,.6f,1.35f);
+            part.box(0,-.44f,0,4.6f,1.0f,1.35f);
+            for(int s:new int[]{1,-1}) {
+                part.setColor(.45f,.21f,.09f,1);
+                part.box(0,.04f,.7f*s,4.86f,.38f,.14f);
+                part.setColor(.13f,.39f,.4f,1);
+                part.box(0,.27f,.72f*s,4.98f,.12f,.15f);
+                part.setColor(.8f,.48f,.19f,1);
+                part.box(0,.38f,.72f*s,5.0f,.1f,.18f);
+                part.box(2.5f,.34f,.36f*s,.46f,.56f,.7f);
+                part.box(2.8f,.51f,.15f*s,.22f,.58f,.38f);
+            }
+            for(float cx:new float[]{.31f,1.22f}) {
+                part.setColor(.74f,.42f,.14f,1);
+                part.box(cx,.69f,0,.83f,.89f,.91f);
+                part.setColor(.22f,.16f,.13f,1);
+                for(float band:new float[]{-.27f,.27f}) part.box(cx+band,.69f,0,.08f,.93f,.95f);
+                part.setColor(.99f,.76f,.25f,1);
+                part.box(cx,.79f,-.49f,.18f,.22f,.05f);
+            }
             for(int i=-2;i<=2;i++) {
                 part.setColor(.65f,.39f,.18f,1);
                 part.box(i,.14f,0,.91f,.14f,1.45f);
@@ -31,9 +57,9 @@ final class MeadowView3D {
             }
             part.box(0,.76f,.68f,4.2f,.17f,.12f);
             for(int i=-1;i<=1;i+=2) {
-                part.box(i*2.85f,.36f,0,.22f,2.68f,.23f);
+                part.box(i*3.16f,.12f,0,.22f,3.3f,.23f);
                 part.setColor(1,.58f,.12f,1);
-                part.box(i*2.85f,1.46f,0,.24f,.19f,.25f);
+                part.box(i*3.16f,1.46f,0,.24f,.19f,.25f);
                 part.setColor(.29f,.18f,.12f,1);
             }
             part.box(-.8f,1,0,.2f,2.9f,.2f);
@@ -271,7 +297,8 @@ final class MeadowView3D {
             var c=wreck.chest();
             if(Math.hypot(w.x-c.x(),w.z-c.z())>w.mobRange) continue;
             var hull=shapes.computeIfAbsent(-208,this::build);
-            hull.transform.setToTranslation(c.x()+.5f,wreck.bankY(),c.z()+.5f+3*wreck.side());
+            hull.transform.setToTranslation(c.x()+.5f,wreck.bankY()+.32f,c.z()+.5f+3*wreck.side())
+                .rotate(com.badlogic.gdx.math.Vector3.Y,wreck.side()>0?0:180);
             batch.render(hull);
             var chest=shapes.computeIfAbsent(wreck.empty(w)?-210:-209,this::build);
             chest.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
@@ -303,9 +330,13 @@ final class MeadowView3D {
             rail.transform.setToTranslation(c.x()+.5f,c.y()+1f,c.z()+.5f).rotate(com.badlogic.gdx.math.Vector3.Y,90*t.axis);
             batch.render(rail);
             if (t.plate) {
-                var signal=shapes.computeIfAbsent(t.cart==null?-203:-204,this::build);
+                var signal=shapes.computeIfAbsent(t.cart==null && !t.lit(w.meadow.ticks)?-203:-204,this::build);
                 signal.transform.set(rail.transform);
                 batch.render(signal);
+                if(t.bell) {
+                    var bell=shapes.computeIfAbsent(-213,this::build);
+                    bell.transform.set(rail.transform); batch.render(bell);
+                }
             }
             if (t.route>=0) {
                 var arrow=shapes.computeIfAbsent(-205,this::build);

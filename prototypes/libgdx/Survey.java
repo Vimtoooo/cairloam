@@ -4,7 +4,7 @@ import java.util.*;
 /** Each seat owns its own survey. A share copies one pin, never the visited cells. */
 final class Survey {
     static final int CELL=4, LIMIT=32;
-    static final int ADD=1, RENAME=2, COLOR=3, TRACK=4, DELETE=5, SHARE=6;
+    static final int ADD=1, RENAME=2, COLOR=3, TRACK=4, DELETE=5, SHARE=6, FERRY=7;
     record Pin(int id,int x,int z,String name,int color,boolean track) {}
     record Command(int op,int id,int x,int z,String name) {
         void write(DataOutput out) throws IOException {
@@ -43,6 +43,7 @@ final class Survey {
     }
     void apply(TripWorld w,Command cmd,Survey peer) {
         notice="";
+        if(cmd.op==FERRY) { Ferry.pair(w,cmd.id,cmd.x,cmd.z); return; }
         if (cmd.op==ADD) {
             if (!known(w,cmd.x,cmd.z)) notice="Explore here first";
             else if (pins.size()>=LIMIT) notice="Waypoint limit reached";

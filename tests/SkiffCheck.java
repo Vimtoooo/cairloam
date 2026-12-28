@@ -133,10 +133,16 @@ public class SkiffCheck {
         for(var e:w.edits.entrySet()) edits.add(new SharedEdit(e.getKey(),e.getValue()));
         try(var save=new SharedSave(file,n->{})) { save.commit(new TripWorld[]{w,b},new int[2],edits); }
         var entry=new WorldLibrary.Entry(file,"Boats",41027,true,0);
-        for(int attempt=0;attempt<2;attempt++) try(var host=new MenuHost(entry,0)) {
+        for(int attempt=0;attempt<3;attempt++) try(var host=new MenuHost(entry,0)) {
             var first=new SharedDesktop(host.port(),1);
             var second=new SharedDesktop(host.port(),2);
             try {
+                if(attempt==2) {
+                    first.prepare(); second.prepare();
+                    check(Skiff.aboard(first.world).pilot==1 && Skiff.aboard(second.world).passenger==2,
+                        "reverse reconnect helm");
+                    continue;
+                }
                 second.prepare(); first.prepare();
                 if(attempt==0) { claim(first,0,-.69); claim(second,Math.PI,-.69); }
                 check(Skiff.aboard(first.world)!=null && Skiff.aboard(second.world)==null &&

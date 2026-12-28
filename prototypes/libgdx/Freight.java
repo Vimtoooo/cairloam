@@ -10,7 +10,10 @@ final class Freight {
     static class Track {
         Cart cart;
         int axis, route=-1;
-        boolean plate;
+        boolean plate,bell;
+        TripWorld.Cell partner;
+        long arrival=-1;
+        boolean lit(long now) { return arrival>=0 && now-arrival<120; }
     }
     final Map<TripWorld.Cell,Track> rails=new LinkedHashMap<>();
     int revision;
@@ -31,6 +34,8 @@ final class Freight {
         Track t=rails.get(c);
         if (t==null) return "Lay rail";
         if (t.route>=0) return "Exit "+new String[]{"east","south","west","north"}[t.route]+" / torch resets";
+        if(t.bell) return "Ferry bell / crouch empty to take";
+        if(t.partner!=null) return "Ferry station / use a brass bell";
         if (t.plate) return t.cart==null?"Station ready":"Cart arrived";
         if (t.cart==null) return "Box for cart / crouch empty to lift rail";
         return "Cargo "+(t.cart.cargo&255)+" / ore to load / empty to push / crouch empty to collect";
@@ -55,13 +60,20 @@ final class Freight {
             if (rails.size()>=512) return;
             w.bag.take(k,1,w.hand);
             t=new Track(); t.axis=facing(yaw)&1; rails.put(c,t);
+        } else if(k==TripWorld.BELL && !t.bell && t.plate && pier(w,c)) {
+            w.bag.take(k,1,w.hand); t.bell=true;
+        } else if(t.bell && k==0 && w.crouched) {
+            if(w.bag.add(TripWorld.BELL,1)!=1) return;
+            t.bell=false;
         } else if (k==TripWorld.TORCH) {
             t.route=t.route==facing(yaw)?-1:facing(yaw);
         } else if (k==TripWorld.PLANKS) {
+            if(t.bell) { w.stage.notice="Take down the bell first"; return; }
+            if(t.plate) Ferry.unlink(w,c);
             t.plate=!t.plate;
         } else if (t.cart==null) {
             if (k==TripWorld.BOX) { w.bag.take(k,1,w.hand); t.cart=new Cart(); }
-            else if (k==0 && w.crouched && w.bag.add(TripWorld.CU_BAR,1)==1) rails.remove(c);
+            else if (k==0 && w.crouched && w.bag.add(TripWorld.CU_BAR,1)==1) { Ferry.unlink(w,c); rails.remove(c); }
             else return;
         } else {
             Cart cart=t.cart;
@@ -129,7 +141,8 @@ final class Freight {
         for (var entry:rails.entrySet()) {
             Runoff.put(out,entry.getKey());
             Track t=entry.getValue();
-            out.writeByte(t.axis | (t.route+1)<<1 | (t.plate?16:0));
+            out.writeByte(t.axis | (t.route+1)<<1 | (t.plate?16:0) | (t.bell?32:0) | (t.partner!=null?64:0));
+            if(t.partner!=null) { Runoff.put(out,t.partner); out.writeLong(t.arrival); }
             out.writeBoolean(t.cart!=null);
             if (t.cart!=null) { out.writeShort(t.cart.cargo); out.writeByte(t.cart.direction); }
         }
@@ -142,13 +155,20 @@ final class Freight {
             var c=Runoff.get(in,w);
             Track t=new Track(); int flags=in.readUnsignedByte();
             t.axis=flags&1; t.route=((flags>>1)&7)-1; t.plate=(flags&16)!=0;
-            if (flags>31 || t.route>3 || rails.put(c,t)!=null) throw new IOException("Invalid rail");
+            t.bell=(flags&32)!=0;
+            if((flags&64)!=0) { t.partner=Runoff.get(in,w); t.arrival=in.readLong(); }
+            if (flags>127 || !t.plate && (t.bell || t.partner!=null) || t.arrival< -1 || t.route>3 || rails.put(c,t)!=null) throw new IOException("Invalid rail");
             if (in.readBoolean()) {
                 Cart a=t.cart=new Cart();
                 a.cargo=in.readUnsignedShort(); a.direction=in.readByte();
                 if (a.direction< -1 || a.direction>3 || a.cargo!=0 && (!ore(a.cargo>>>8) ||
                     (a.cargo&255)<1 || (a.cargo&255)>FieldBag.LIMIT)) throw new IOException("Invalid cart");
             }
+        }
+        for(var e:rails.entrySet()) {
+            var end=e.getValue().partner;
+            if(end!=null && (end.equals(e.getKey()) || !rails.containsKey(end) || !e.getKey().equals(rails.get(end).partner)))
+                throw new IOException("Broken ferry pair");
         }
     }
 }
