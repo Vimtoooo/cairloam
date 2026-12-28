@@ -1,8 +1,12 @@
 # Cairloam development roadmap
 
-## Water and rivers · in review
+## World variety and sticks in review
 
-The owner approved the [water overhaul](specs/35-water.md) on 2026-12-28. It precedes boating because current strength, channel depth and safe landings determine which routes are playable. The [water decision record](adr/0017-water.md) separates permanent sources from river supply.
+On 2026-12-28 the owner requested more varied terrain and wildlife and a stick crafting step. [V-AC1 through V-AC3](specs/36-variety.md) cover starting locations, habitats and crafting. Review these before surveying new boating routes.
+
+## Water and rivers merged
+
+[PR #147](https://github.com/Vimtoooo/cairloam/pull/147) merged at `38a8c97` on 2026-12-28. The [water overhaul](specs/35-water.md) precedes boating because current strength, channel depth and safe landings determine which routes are playable. The [water decision record](adr/0017-water.md) separates permanent sources from river supply.
 
 1. **Collect and build.** Craft a bucket, pour at height, renew a source and check the eight-step slope. W-AC1–3 and W-AC8–9 cover upgrades and competing pickups.
 2. **Shape a river.** Follow a seeded river to a lake. Divert it with a dam, check the hollow and restore a long canal. Use W-AC4–7.

@@ -53,6 +53,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game = new TripDesktop(new String[0],folder.resolve("trip.save"));
         game.exploration = !firstTrip;
         game.create();
+        // This scripted inventory route starts beside the original marker.
+        game.world.x=-16.5; game.world.y=7; game.world.z=.5;
         game.pitch = -1;
         if (flint) { game.prefs.keys.classic=true; return; }
         game.world.bag.add(TripWorld.SOIL,firstTrip ? 3 : 4);
@@ -302,8 +304,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 51,53 -> output();
             case 50 -> pattern(TripWorld.Recipe.LIGHT); // Torch, no soil or amber.
             case 52 -> {
-                w.bag.add(TripWorld.PLANKS,33);
-                w.bag.swap(w.bag.first(TripWorld.PLANKS),10);
+                w.bag.add(TripWorld.STICK,33);
+                w.bag.swap(w.bag.first(TripWorld.STICK),10);
                 w.bag.add(TripWorld.AMBER,1);
             }
             case 54 -> { click(252,218); button=Input.Buttons.RIGHT; }
@@ -421,7 +423,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 capture("torch-ready.png");
             }
             case 53 -> {
-                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.PLANKS)==32,"Torch result");
+                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.STICK)==32,"Torch result");
                 SupplyPreview.check(false,true);
                 capture("torch-made.png");
             }

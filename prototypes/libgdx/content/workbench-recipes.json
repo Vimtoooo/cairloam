@@ -135,5 +135,16 @@
         "Glazed tile"
       ]
     ]
+  },
+  {
+    "title": "Sticks",
+    "output": "Stick",
+    "amount": 4,
+    "purpose": "Stack two planks vertically for four sticks.",
+    "hand": true,
+    "pattern": [
+      ["Planks"],
+      ["Planks"]
+    ]
   }
 ]

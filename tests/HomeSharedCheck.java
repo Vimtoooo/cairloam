@@ -50,7 +50,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             case 0 -> { if (!seen("unavailable")) return; hostNew(); }
             case 1 -> {
                 if (shared == null) return;
-                TripReplay.check(shared.player==1,"Wrong host seat");
+                TripReplay.check(shared.player==1 && Math.abs(shared.world.z)>8,"Host seat or meadow");
                 prefs.volume(PlayerSettings.Option.AMBIENCE,0);
                 signal("hosted");
             }
@@ -62,8 +62,8 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             case 3 -> { if (!seen("mined")) return; choose("Rejoin"); choose("Player A"); }
             case 4 -> {
                 if (shared==null) return;
-                TripReplay.check(shared.player==1 && shared.revision==1 && shared.peerAmber==1
-                    && shared.world.bag.count(TripWorld.AMBER)==0,"Live rejoin mismatch");
+                TripReplay.check(shared.player==1 && shared.revision==1 && shared.peerAmber==0 && shared.world.edits.containsValue(0)
+                    && shared.world.bag.count(TripWorld.SOIL)==0,"Live rejoin mismatch");
                 pauseShared(); choose("Leave session"); choose("Stop hosting"); choose("Save and stop hosting");
             }
             case 5 -> {
@@ -85,7 +85,7 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             }
             case 6 -> {
                 if (shared==null) return;
-                TripReplay.check(shared.player==2 && shared.revision==1 && shared.world.bag.count(TripWorld.AMBER)==1,
+                TripReplay.check(shared.player==2 && shared.revision==1 && shared.world.bag.count(TripWorld.SOIL)==1,
                     "B-first reopen mismatch");
                 TripReplay.check(draws==(randomWorld ? 1 : 0),"Host redrew seed");
                 signal("reopened");
@@ -134,19 +134,21 @@ public class HomeSharedCheck extends HomeDesktopCheck {
             }
             case 6 -> {
                 if (!seen("away") || shared.peerPresent) return;
+                // The guest can dig the soil beneath their own feet on any fresh meadow.
+                shared.pitch=-1.5;
                 do {
                     shared.exchange(0,SharedDesktop.Interaction.MINE);
                     java.util.concurrent.locks.LockSupport.parkNanos(35_000_000);
                 } while (shared.dig.progress>0);
-                TripReplay.check(shared.revision==1 && shared.world.bag.count(TripWorld.AMBER)==1,"Guest mine failed");
+                TripReplay.check(shared.revision==1 && shared.world.bag.count(TripWorld.SOIL)==1,"Guest mine failed");
                 signal("mined");
             }
             case 7 -> { if (!page.equals("title")) return; signal("disconnected"); }
             case 8 -> { if (!seen("reopened")) return; join("A"); }
             case 9 -> {
                 if (shared==null) return;
-                TripReplay.check(shared.player==1 && shared.revision==1 && shared.peerAmber==1
-                    && shared.world.bag.count(TripWorld.AMBER)==0,"Restored A mismatch");
+                TripReplay.check(shared.player==1 && shared.revision==1 && shared.peerAmber==0 && shared.world.edits.containsValue(0)
+                    && shared.world.bag.count(TripWorld.SOIL)==0,"Restored A mismatch");
                 signal("complete"); Gdx.app.exit();
             }
         }

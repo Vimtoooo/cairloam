@@ -15,7 +15,7 @@ final class MenuHost implements AutoCloseable {
         try {
             var save = new SharedSave(world.save(),count -> {});
             try {
-                session = new SharedMining(save,world.seed());
+                session = new SharedMining(save,world.seed(),true);
                 finished = new FutureTask<>(() -> {
                     try (save; listener) { session.host(listener); }
                     return null;

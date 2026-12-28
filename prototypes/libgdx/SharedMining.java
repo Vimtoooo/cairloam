@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=30, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=31, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -251,7 +251,9 @@ final class SharedMining {
 
     SharedMining(SharedSave save) throws IOException { this(save,null); }
 
-    SharedMining(SharedSave save, Integer seed) throws IOException {
+    SharedMining(SharedSave save, Integer seed) throws IOException { this(save,seed,false); }
+
+    SharedMining(SharedSave save,Integer seed,boolean expedition) throws IOException {
         this.save = save;
         var settings = save == null ? new SharedSave.Settings(seed == null ? 41027 : seed,TripWorld.CURRENT)
             : save.settings(seed);
@@ -265,6 +267,7 @@ final class SharedMining {
                 w.x = i == 0 ? -1.5 : .5;
                 w.z = -.5;
                 w.y = w.standingY(TripWorld.floor(w.x), TripWorld.floor(w.z));
+                if(expedition) w.startExpedition(i);
                 players[i] = w;
             }
         }

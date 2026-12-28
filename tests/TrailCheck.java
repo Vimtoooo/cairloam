@@ -113,8 +113,10 @@ public class TrailCheck {
         hungry.hungerTick();
         check(hungry.health==2 && hungry.shield==8,"Guard stopped hunger");
         var storm=world(); craft(storm,TripWorld.Recipe.SHIELD);
-        storm.x=22.5; storm.z=12.5; storm.y=storm.standingY(22,12);
-        storm.raiseGuard(0); storm.storm.strike(storm,22,12,storm);
+        storm.startExpedition(0);
+        check(!storm.sheltered(),"Lightning needs open sky");
+        storm.raiseGuard(0);
+        storm.storm.strike(storm,TripWorld.floor(storm.x),TripWorld.floor(storm.z),storm);
         check(storm.health==2 && storm.shield==8,"Guard stopped lightning");
     }
     static void restoration() throws Exception {

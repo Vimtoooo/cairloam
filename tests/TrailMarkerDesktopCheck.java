@@ -104,6 +104,9 @@ public class TrailMarkerDesktopCheck extends HomeDesktopCheck {
         ((TextField)fields.next()).setText("41027");
         choose("Create and play");
         var w=solo.world;
+        TripReplay.check(w.seed==41027 && Math.abs(w.z)>8,"Expected seeded exploration start");
+        // Move to the teaching route for this scripted camera and marker journey.
+        w.x=-16.5; w.z=.5; w.y=7;
         for (int x=-18;x<=-14;x++) edit(new TripWorld.Cell(x,6,-1),false);
         w.bag.add(TripWorld.WOOD,2);
         solo.pack.toggleInventory();

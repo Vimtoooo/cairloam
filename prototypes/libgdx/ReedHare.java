@@ -46,7 +46,27 @@ final class ReedHare {
 
     ReedHare(int id) { this.id=id; }
 
+    // Reuse only wild, unobserved adults. Pets, offspring and drops keep their positions.
+    boolean settle(TripWorld w,TripWorld p,TripWorld other) {
+        if(p==null || tame || dropped || adultAt>w.meadow.ticks) return false;
+        var rng=new java.util.SplittableRandom(31L*w.seed+id*34517L+w.meadow.ticks
+            +TripWorld.floor(p.x)*65537L+TripWorld.floor(p.z));
+        for(int i=0;i<96;i++) {
+            int bx=TripWorld.floor(p.x)+rng.nextInt(-23,24);
+            int bz=TripWorld.floor(p.z)+rng.nextInt(-23,24);
+            if(Math.hypot(p.x-bx-.5,p.z-bz-.5)<10 ||
+                    other!=null && Math.hypot(other.x-bx-.5,other.z-bz-.5)<10) continue;
+            int by=w.height(bx,bz)+1;
+            var cell=new TripWorld.Cell(bx,by,bz);
+            if(!dry(w,bx,by,bz) || !StageE.clear(w,cell) || w.edits.containsKey(Runoff.shift(cell,0,-1,0))) continue;
+            x=bx; y=by; z=bz; steps=0; period=30; heading=rng.nextInt(4); fleeing=false;
+            return true;
+        }
+        return false;
+    }
+
     void spawn(TripWorld w) {
+        if(w.version>=TripWorld.VARIETY && settle(w,w,null)) return;
         x=(id%2==0?-1:1)*(6+id);
         z=id<2?-3:4;
         y=w.standingY(x,z);
@@ -85,6 +105,11 @@ final class ReedHare {
             if (time>=returnsAt) { spawn(w); returnsAt=0; }
             return;
         }
+        if(w.version>=TripWorld.VARIETY && !tame && time%180==id*7%180 &&
+                (a==null || Math.hypot(x-a.x,z-a.z)>55) && (b==null || Math.hypot(x-b.x,z-b.z)>55)) {
+            boolean second=b!=null && (a==null || id%2==1);
+            settle(w,second?b:a,second?a:b);
+        }
         if (!dry(w,x,y,z)) { spawn(w); return; }
         if (steps==0) {
             var near=distance(a,x,z)<distance(b,x,z)?a:b;
@@ -96,7 +121,7 @@ final class ReedHare {
             double best=-1;
             for (int i=0;i<4;i++) {
                 int dir=(first+i)%4,nx=x+DX[dir],nz=z+DZ[dir];
-                if (Math.abs(nx)>22 || Math.abs(nz)>16 || !dry(w,nx,y,nz)
+                if (w.version<TripWorld.VARIETY && (Math.abs(nx)>22 || Math.abs(nz)>16) || !dry(w,nx,y,nz)
                         || w.meadow.occupied(new TripWorld.Cell(nx,y,nz))) continue;
                 double score=follow?distance(near,x,z)-distance(near,nx,nz):fleeing?distance(near,nx,nz):4-i;
                 if (follow && score<=0) continue;
