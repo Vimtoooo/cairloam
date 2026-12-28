@@ -36,6 +36,8 @@ final class PlayActions {
         var aim=aim(w,yaw,pitch);
         if (aim.id()<0) {
             if (Bucket.held(w)) return Bucket.prompt(w,yaw,pitch,keys.useName());
+            var boat=Skiff.prompt(w,yaw,pitch,keys.useName(),keys.name(Bind.CROUCH));
+            if(!boat.isEmpty()) return boat;
             var track=rail(w,yaw,pitch);
             if (track!=null) return keys.useName()+"  "+w.meadow.freight.hint(track);
             String prompt=w.meadow.prompt(w,yaw,pitch,keys.useName());

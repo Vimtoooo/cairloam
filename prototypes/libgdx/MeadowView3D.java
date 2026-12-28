@@ -14,7 +14,21 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if (kind==-203 || kind==-204) {
+        if(kind==-206) {
+            part.setColor(.36f,.17f,.08f,1);
+            part.box(0,-.05f,0,1.38f,.19f,.82f);
+            for(int s:new int[]{-1,1}) {
+                part.setColor(.68f,.33f,.13f,1);
+                part.box(0,.16f,s*.44f,1.47f,.34f,.1f);
+                part.box(s*.72f,.19f,0,.13f,.4f,.78f);
+                part.setColor(.09f,.46f,.44f,1);
+                part.box(0,.2f,s*.495f,1.47f,.075f,.02f);
+                part.setColor(.98f,.66f,.29f,1);
+                part.box(0,.35f,s*.44f,1.55f,.065f,.13f);
+                part.box(s*.32f,.21f,0,.24f,.07f,.81f);
+                part.box(s*.72f,.4f,0,.18f,.05f,.86f);
+            }
+        } else if (kind==-203 || kind==-204) {
             part.setColor(.35f,.25f,.19f,1);
             part.box(.42f,.42f,.42f,.09f,.84f,.09f);
             if (kind==-204) part.setColor(1,.87f,.19f,1);
@@ -222,6 +236,13 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for(var h:w.meadow.skiffs) {
+            if(Math.hypot(h.x-w.x,h.z-w.z)>w.mobRange) continue;
+            var boat=shapes.computeIfAbsent(-206,this::build);
+            boat.transform.setToTranslation((float)h.x,(float)h.y,(float)h.z)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(h.yaw));
+            batch.render(boat);
+        }
         for (var entry:w.meadow.freight.rails.entrySet()) {
             var c=entry.getKey();
             if (Math.hypot(c.x()-w.x,c.z()-w.z)>w.mobRange) continue;

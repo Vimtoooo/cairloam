@@ -12,12 +12,13 @@ public class PackDesktopCheck extends ApplicationAdapter {
     private TripDesktop game;
     private int frame, key, button, mouseX, mouseY, beforePhase;
     private boolean captured;
-    private final boolean firstTrip, flint;
+    private final boolean firstTrip, flint, skiff;
 
     PackDesktopCheck(Path folder, String mode) {
         this.folder = folder;
         firstTrip = mode.equals("first-trip");
         flint = mode.equals("flint");
+        skiff = mode.equals("skiff");
     }
 
     public static void main(String[] args) throws Exception {
@@ -53,6 +54,15 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game = new TripDesktop(new String[0],folder.resolve("trip.save"));
         game.exploration = !firstTrip;
         game.create();
+        if(skiff) {
+            var w=game.world;
+            w.x=13.5; w.y=7; w.z=-31.5;
+            w.setTile(new TripWorld.Cell(13,6,-32),TripWorld.STONE);
+            w.bag.add(TripWorld.SKIFF,1); w.equip(TripWorld.SKIFF);
+            game.yaw=0; game.pitch=-.69;
+            do { game.terrain.stream(); } while(!game.terrain.incoming.isEmpty());
+            return;
+        }
         // This scripted inventory route starts beside the original marker.
         game.world.x=-16.5; game.world.y=7; game.world.z=.5;
         game.pitch = -1;
@@ -144,6 +154,20 @@ public class PackDesktopCheck extends ApplicationAdapter {
     public void render() {
         var w=game.world;
         key=button=-1;
+        if(skiff) {
+            if(frame==1 || frame==3) button=Input.Buttons.RIGHT;
+            renderAction();
+            if(frame==2) {
+                check(w.meadow.skiffs.size()==1 && w.bag.count(TripWorld.SKIFF)==0,"Desktop launch");
+                capture("skiff.png");
+            }
+            if(frame==4) {
+                check(Skiff.aboard(w)!=null,"Desktop boarding");
+                Gdx.app.exit();
+            }
+            frame++;
+            return;
+        }
         if (flint) { flintRoute(); return; }
         if (firstTrip) {
             switch (frame) {
