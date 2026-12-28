@@ -1,17 +1,14 @@
 # Current state
 
-**Next decision · 2026-12-27.** The owner requested a brainstorm and handoff. [River expeditions](roadmap.md#river-expeditions-proposal) is the recommended next wave. F79–F84 are proposals. No implementation or version change has been approved. Recommend starting with F79 alone so steering and safe exits can be tested before adding passengers or cargo.
+**Water and rivers · 2026-12-28.** The owner approved the [water overhaul](specs/35-water.md) ahead of [river expeditions](roadmap.md#river-expeditions-proposal). Branch `feature/water-overhaul` is ready for review against `main` at `8b66f23`. New worlds use generator 22. Use desktop protocol 30 on both seats. Existing worlds keep their terrain generator. The old version numbers below describe earlier builds.
 
-**Verified baseline.** [PR #145](https://github.com/Vimtoooo/cairloam/pull/145) merged into main at `913f7a4`. The documentation matched reviewed commit `aae5a5c` and all 68 Markdown files passed the link check. Game code is unchanged from [the verified mining fix](specs/33-play-controls.md#held-mining-follow-up) at `0f83c8f`. Use generator 21 and desktop protocol 29 for baseline tests. The earlier version numbers below describe historical checks.
+**Next step.** Review the [river routes](specs/35-water.md#generator-22-route-samples), [simulation checks](specs/35-water.md#simulation-verification) and [rendered checks](specs/35-water.md#rendering-and-performance). Confirm swimmer control at a drop and inspect the downstream hollow with two people. Check a pre-upgrade irrigation channel and add a source if the shorter reach leaves a plot dry. Use disposable worlds. Wait for explicit owner approval before merging.
 
-## Next agent handoff
-
-1. Check for the latest owner decision. If scope is still open, present [the proposed groups and alternatives](roadmap.md#river-expeditions-proposal) before starting implementation. Record the approved scope and date.
-2. For F79, read [waterways and headroom](specs/16-waterways.md#surface-control), [held input](specs/33-play-controls.md#held-mining-follow-up) and [the quarry playtest](specs/34-quarry.md#combined-playtest). Run the [route survey](roadmap.md#first-playable-test) in disposable worlds. Record a launch site, a blocked shore and a safe exit for each seed.
-3. After approval, write the skiff criteria under `docs/specs/` before coding. Decide how the host records hull position, rider ownership and recovery on disconnect. Start with [TripWorld](../prototypes/libgdx/TripWorld.java) for water and collision, [PlayActions](../prototypes/libgdx/PlayActions.java) for input, and [SharedMining](../prototypes/libgdx/SharedMining.java) and [SharedSave](../prototypes/libgdx/SharedSave.java) for authority and persistence.
-4. Use [MaterialAudioCheck](../tests/MaterialAudioCheck.java) for shore regressions and [MiningCheck](../tests/MiningCheck.java) for two-seat restart examples. Prove F79-AC1, including rejected launches and duplicate pickups, then run the [full verification suite](specs/34-quarry.md#verification-on-main). Record manual steering feedback separately. Prepare scoped PRs and wait for explicit merge approval.
+**Following wave.** F79–F84 remain proposals. After water review, survey both seeds for launch clearance, rapids and safe exits. Bring F79 alone to the owner before implementing skiffs. Keep the passenger, fishing, salvage and freight dependencies in the [roadmap](roadmap.md#river-expeditions-proposal).
 
 ## Recent deliveries
+
+**River proposals.** [PR #146](https://github.com/Vimtoooo/cairloam/pull/146) merged at `8b66f23`. [PR #145](https://github.com/Vimtoooo/cairloam/pull/145) recorded the earlier handoff at `913f7a4`. The pre-water game baseline was generator 21 and desktop protocol 29.
 
 **Held mining merged.** [PR #144](https://github.com/Vimtoooo/cairloam/pull/144) passed [post-merge verification](specs/33-play-controls.md#held-mining-follow-up) on main at `0f83c8f`. For the next hands-on check, hold primary through a gap between blocks in a disposable world, then release while looking at the sky. Verify that aiming at another block after releasing leaves it intact.
 

@@ -1,12 +1,20 @@
 # Cairloam development roadmap
 
+## Water and rivers · in review
+
+The owner approved the [water overhaul](specs/35-water.md) on 2026-12-28. It precedes boating because current strength, channel depth and safe landings determine which routes are playable. The [water decision record](adr/0017-water.md) separates permanent sources from river supply.
+
+1. **Collect and build.** Craft a bucket, pour at height, renew a source and check the eight-step slope. W-AC1–3 and W-AC8–9 cover upgrades and competing pickups.
+2. **Shape a river.** Follow a seeded river to a lake. Divert it with a dam, check the hollow and restore a long canal. Use W-AC4–7.
+3. **Read the current.** Compare animation and actual drift at a bend, a pool and a waterfall. See W-AC10 and the [rendered measurements](specs/35-water.md#rendering-and-performance).
+
 ## River expeditions proposal
 
 **Decision pending.** On 2026-12-27 the owner requested ideas and a handoff. F79–F84 are provisional. Start with F79 and decide whether boating feels good before committing to the rest. Each row is a candidate for a separate PR.
 
 **The trip.** Launch a wooden skiff, follow the current to a stranded barge and bring a recovered bell back to shore. Hang it at a landing you built. When a friend arrives by boat, hear the bell from your workshop. A solo player can complete the trip without combat or a second seat.
 
-The [waterways](specs/16-waterways.md) already have eastward drift and banks. [Frontier wildlife](specs/32-frontier.md) offers fish at an otter pool. [Quarry expeditions](specs/34-quarry.md) added carts and a village loading deck. The deck sits in a village lane and may be far from water. Let players pick the shoreline and connect it to the village themselves.
+[Waterways](specs/16-waterways.md) introduced eastward drift. [Terrain-driven rivers](specs/35-water.md) now follow bends and drops. [Frontier wildlife](specs/32-frontier.md) offers fish at an otter pool. [Quarry expeditions](specs/34-quarry.md) added carts and a village loading deck. The deck sits in a village lane and may be far from water. Let players pick the shoreline and connect it to the village themselves.
 
 ### A. Travel together
 
@@ -31,7 +39,7 @@ The [waterways](specs/16-waterways.md) already have eastward drift and banks. [F
 
 ### First playable test
 
-1. Use disposable worlds with seeds 41027 and 7. Check the lake near X 16, Z -32 and the river near Z 29 separately. Verify water depth, turns, bridge clearance and safe banks before choosing a route. Do not assume a connected lake and river.
+1. Use disposable worlds with seeds 41027 and 7. Check the lake near X 16, Z -32 and [generator 22 lower reaches](specs/35-water.md#generator-22-route-samples) separately. Use the former Z 29 river only in older worlds. Verify water depth, turns, bridge clearance and safe banks before choosing a route. Do not assume a connected lake and river.
 2. In F79, place a skiff under a low roof, against a bank and on clear water. Verify that the two blocked attempts preserve the selected item. Before boarding, build a low wall around the landing so there is no safe spot to disembark. A failed exit keeps the rider aboard and explains why. Mine a gap from the boat or have a second player clear one and try again.
 3. Break and rebuild a short section of bank. Save afloat, reopen and reach land. Recover the skiff once. Test a second pickup request against the same hull. In shared play, have both players try to board the single seat. The host must accept only one. F80 adds passenger travel.
 4. Compare the same short journey on foot, swimming and paddling. Record travel time, collisions, stuck exits and whether a new player could launch and return without instructions. Fix steering and recovery before adding cargo.
