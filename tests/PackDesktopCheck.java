@@ -304,8 +304,8 @@ public class PackDesktopCheck extends ApplicationAdapter {
             case 51,53 -> output();
             case 50 -> pattern(TripWorld.Recipe.LIGHT); // Torch, no soil or amber.
             case 52 -> {
-                w.bag.add(TripWorld.PLANKS,33);
-                w.bag.swap(w.bag.first(TripWorld.PLANKS),10);
+                w.bag.add(TripWorld.STICK,33);
+                w.bag.swap(w.bag.first(TripWorld.STICK),10);
                 w.bag.add(TripWorld.AMBER,1);
             }
             case 54 -> { click(252,218); button=Input.Buttons.RIGHT; }
@@ -423,7 +423,7 @@ public class PackDesktopCheck extends ApplicationAdapter {
                 capture("torch-ready.png");
             }
             case 53 -> {
-                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.PLANKS)==32,"Torch result");
+                check(w.bag.count(TripWorld.TORCH)==1 && w.bag.count(TripWorld.STICK)==32,"Torch result");
                 SupplyPreview.check(false,true);
                 capture("torch-made.png");
             }

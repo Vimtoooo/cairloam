@@ -350,7 +350,7 @@ def check_held_restart(stack, command, save):
         return box_id, chest[0], bag, pointer
 
     expected_locks = {1: 0, 2: 0}
-    a, _ = connect(stack, port, 1, protocol=30)
+    a, _ = connect(stack, port, 1, protocol=31)
     cid, _, bag, _ = frame(a, 1)
     assert bag[0] == 263
     assert frame(a, 1, cid, 1, 0, 263)[3] == 263
@@ -358,19 +358,19 @@ def check_held_restart(stack, command, save):
         _, stored, bag, pointer = frame(a, 1, cid, n+2, 36, 256+n if n else 0, 263-n, True)
         assert stored == 257+n and pointer == 262-n and not any(bag)
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=30)
+    a, seq = connect(stack, port, 1, protocol=31)
     assert seq == 4
     expected = (cid, 259, (260,)+(0,)*35, 0)
     assert frame(a, 1, cid, 4, 36, 259) == expected
     expected_locks[2] = 1 << 35
-    other, _ = connect(stack, port, 2, protocol=30)
+    other, _ = connect(stack, port, 2, protocol=31)
     frame(other, 2, cid, 1, 35, shortcut=-3)
     frame(other, 2, cid, 1, 35, shortcut=-3)
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
-    b, _ = connect(stack, port, 2, protocol=30)
-    a, _ = connect(stack, port, 1, protocol=30)
+    b, _ = connect(stack, port, 2, protocol=31)
+    a, _ = connect(stack, port, 1, protocol=31)
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     assert frame(a, 1) == expected
     print("Held seven, stored three, recovered four through disconnect, retry and B-first restart.")
@@ -392,7 +392,7 @@ def check_held_restart(stack, command, save):
     slots, cursor, cells = stage(a, 7, 64, 260, 0, True)
     assert cursor == 258 and cells == [258] + [0]*8
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=30)
+    a, seq = connect(stack, port, 1, protocol=31)
     assert seq == 7 and frame(a, 1) == expected
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     print("Disconnect with two items on the pointer and two in the grid recovered four once.")
@@ -502,7 +502,15 @@ def check_crafting(stack, command, save, fixture):
     stale = craft(a, craft_request(1, 14, [17,17,0,17,17,0,0,0,0], bench), False)
     assert stale[1] == placed[1] and stale[2][-1] == (*bench, 0)
     assert craft(a, craft_request(1, 15, [17]*4), True)[1][0] == (8, 1)
-    print("Personal crafting, bench access, stale bench, lost reply, swap and restart passed.")
+    sticks = save.with_name("sticks.save")
+    subprocess.run([*fixture, sticks, "41027", "0"], check=True)
+    _, port = start_host(stack, command, sticks)
+    player, _ = connect(stack, port, 1)
+    horizontal = craft(player, craft_request(1, 1, [17,17,0,0]), False)
+    assert horizontal[1][0] == (17, 4)
+    vertical = craft(player, craft_request(1, 2, [17,0,17,0]), True)
+    assert (17, 2) in vertical[1] and (84, 4) in vertical[1]
+    print("Personal crafting, stick orientation, bench access, stale bench, lost reply, swap and restart passed.")
 
 
 def check_placement(stack, command, save):

@@ -29,7 +29,7 @@ final class TripWorld {
     static final int ROOT=44;
     static final int POT=45;
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
-    static final int BUCKET=82, WATER_BUCKET=83;
+    static final int BUCKET=82, WATER_BUCKET=83, STICK=84;
     static final int SPEAR=61, BOW=62, SWORD=63, PUMP=64;
     static final int SHEARS=65, WOOL=66, PANNIERS=67, FLOWER=68, HONEY=69, FISH=70, RUG=71, BANNER=72;
     static final int CHAIR=46;
@@ -43,7 +43,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -978,10 +978,11 @@ final class TripWorld {
         static final Recipe SHARPEN = new Recipe("Sharpen pick",0,true,"Restore all pick uses.",new int[][]{{SHALE,SHALE}});
         static final Recipe REPAIR = new Recipe("Chisel repair", 0, true, "4");
         static final Recipe LEGACY_LIGHT = new Recipe("Torch", TORCH, false, "2","1");
-        static final Recipe LIGHT = new Recipe("Torch",TORCH,false,"Amber on a wooden handle.",
-            new int[][]{{AMBER},{PLANKS}});
+        static final Recipe LIGHT = new Recipe("Torch",TORCH,false,"Place amber above a stick.",
+            new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output==STICK) return w.version>=GROVES;
             if (output==BUCKET) return this==EARLY_BUCKET ? w.version>=WATERWAYS && w.version<CAMP : w.version>=CAMP;
             if (this==LEGACY_TABLE || this==LEGACY_CRATE || this==LEGACY_LIGHT) return w.version<GROVES;
             return w.version>=GROVES || this!=TABLE && this!=CRATE && this!=LIGHT;
@@ -990,12 +991,12 @@ final class TripWorld {
         static final Recipe SHIELD=new Recipe("Alder shield",0,true,"Guard just before impact to shove a rushing creature.",
             new int[][]{{PLANKS,CU_BAR,PLANKS},{0,PLANKS,0}});
         static final Recipe LADDER=new Recipe("Rope ladder",ROPE,true,"Anchor to stone. Use a rung to extend. Jump up, crouch down.",
-            new int[][]{{LEAVES,PLANKS,LEAVES},{LEAVES,PLANKS,LEAVES}},3);
+            new int[][]{{LEAVES,STICK,LEAVES},{LEAVES,STICK,LEAVES}},3);
         static final Recipe DIAL=new Recipe("Homeward compass",COMPASS,true,"Select a target in Pause > Compass.",
             new int[][]{{0,CU_BAR,0},{CU_BAR,GLASS,CU_BAR},{0,CU_BAR,0}});
-        static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{PLANKS,0}});
-        static final Recipe AXE=new Recipe("Wood axe",0,true,"Equip in hotbar.",new int[][]{{CU_BAR,CU_BAR},{PLANKS,0}});
-        static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{PLANKS}});
+        static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{STICK,0}});
+        static final Recipe AXE=new Recipe("Wood axe",0,true,"Equip in hotbar.",new int[][]{{CU_BAR,CU_BAR},{STICK,0}});
+        static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{STICK}});
         static final Recipe MEND=new Recipe("Mend gear",0,true,"Broken armor first, then axe or spade.",new int[][]{{CU_BAR}});
         static final Recipe CAP=new Recipe("Copper cap",0,true,"Guard the head.",new int[][]{{CU_BAR,CU_BAR,CU_BAR}});
         static final Recipe VEST=new Recipe("Copper vest",0,true,"Guard the torso.",new int[][]{{CU_BAR,0,CU_BAR},{CU_BAR,CU_BAR,CU_BAR}});
@@ -1090,9 +1091,9 @@ final class TripWorld {
                 new int[][]{{0,PLANKS,0},{PLANKS,CU_BAR,PLANKS},{0,PLANKS,0}}));
             recipes.add(new Recipe("Stone mill",MILL,true,"Wind beside. Stone above, sand below.",
                 new int[][]{{STONE,STONE,STONE},{CO_BAR,0,CO_BAR},{0,PLANKS,0}}));
-            recipes.add(new Recipe("Copper spear",SPEAR,true,"Hunt at five blocks.",new int[][]{{CU_BAR},{PLANKS},{PLANKS}}));
-            recipes.add(new Recipe("Shortbow",BOW,true,"Hunt at 14 blocks. Costs one flint.",new int[][]{{0,WOOD,0},{PLANKS,0,ROPE},{0,WOOD,0}}));
-            recipes.add(new Recipe("Cobalt sword",SWORD,true,"Hunt within three blocks.",new int[][]{{CO_BAR},{CO_BAR},{PLANKS}}));
+            recipes.add(new Recipe("Copper spear",SPEAR,true,"Hunt at five blocks.",new int[][]{{CU_BAR},{STICK},{STICK}}));
+            recipes.add(new Recipe("Shortbow",BOW,true,"Hunt at 14 blocks. Costs one flint.",new int[][]{{0,WOOD,0},{STICK,0,ROPE},{0,WOOD,0}}));
+            recipes.add(new Recipe("Cobalt sword",SWORD,true,"Hunt within three blocks.",new int[][]{{CO_BAR},{CO_BAR},{STICK}}));
             recipes.add(new Recipe("Shears",SHEARS,true,"Use on a moss ram.",new int[][]{{CU_BAR,0},{0,CU_BAR}}));
             recipes.add(new Recipe("Panniers",PANNIERS,true,"Fit to a hill yak.",new int[][]{{PLANKS,ROPE,PLANKS},{WOOL,0,WOOL}}));
             recipes.add(new Recipe("Orchard flower",FLOWER,true,"Place near squash for bees.",new int[][]{{SEED,BERRIES}}));
@@ -1170,7 +1171,7 @@ final class TripWorld {
 
         String blockedReason(TripWorld w,boolean staged) {
             if (!supportedMaterials(w)) return "Unavailable in this world";
-            if (output!=BUCKET && output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
+            if (output!=BUCKET && output!=STICK && output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
             if (output==BANNER && !w.meadow.frontier.vaults.get(0).repaired) return "Repair the village dye works";
             if (Workshop.machine(output) && w.version<SETTLEMENT) return "Needs a settlement world";
             if (this==BOWL && w.version<GARDENS) return "Needs a new garden world";
@@ -1181,8 +1182,8 @@ final class TripWorld {
             if (!w.beltTools && (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0)) return "Already equipped";
             if (this==MEND && w.stage.repairPart()<0 && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
-            if (output!=BUCKET && output>=BED && w.version<CAMP) return "New expeditions only";
-            if (output!=BUCKET && output>=SAND && w.version<EXPANSION) return "New expeditions only";
+            if (output!=BUCKET && output!=STICK && output>=BED && w.version<CAMP) return "New expeditions only";
+            if (output!=BUCKET && output!=STICK && output>=SAND && w.version<EXPANSION) return "New expeditions only";
             if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
@@ -1655,7 +1656,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=WATERWAYS?WATER_BUCKET:materialLimit(); }
+    int storageLimit() { return version>=GROVES?STICK:materialLimit(); }
     int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {

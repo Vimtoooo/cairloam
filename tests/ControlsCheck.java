@@ -207,7 +207,18 @@ final class ControlsCheck {
             b.count(TripWorld.PLANKS)==0 && !w.applyRecipe(null,TripWorld.Recipe.TABLE),"first bench");
         check(TripWorld.Recipe.shared.stream().filter(r->r.matches(new int[]{17,17,17,17},2)).count()==1,"ambiguous bench");
         b.add(TripWorld.AMBER,1); b.add(TripWorld.PLANKS,1);
-        check(w.applyRecipe(null,TripWorld.Recipe.LIGHT) && b.count(TripWorld.SOIL)==4,"torch cost");
+        check(!w.applyRecipe(null,TripWorld.Recipe.LIGHT) && b.count(TripWorld.PLANKS)==1 &&
+            b.count(TripWorld.AMBER)==1,"plank torch consumed ingredients");
+        var sticks=TripWorld.Recipe.shared.stream().filter(r->r.output==TripWorld.STICK).findFirst().orElseThrow();
+        b.add(TripWorld.PLANKS,1);
+        for(var r:java.util.List.of(TripWorld.Recipe.DEEP,TripWorld.Recipe.AXE,TripWorld.Recipe.SPADE,
+            TripWorld.Recipe.LADDER,TripWorld.Recipe.LIGHT))
+            check(r.cost[TripWorld.STICK]>0 && r.cost[TripWorld.PLANKS]==0,r.title+" handle");
+        check(sticks.supportedMaterials(StageCCheck.world(TripWorld.GROVES)) &&
+            !sticks.supportedMaterials(StageCCheck.world(TripWorld.ORES)),"stick availability");
+        check(w.applyRecipe(null,sticks) && b.count(TripWorld.STICK)==4 && b.count(TripWorld.PLANKS)==0,"hand sticks");
+        check(w.applyRecipe(null,TripWorld.Recipe.LIGHT) && b.count(TripWorld.SOIL)==4 &&
+            b.count(TripWorld.STICK)==3,"torch cost");
     }
     static void tools() throws Exception {
         var old=SettlementCheck.world();

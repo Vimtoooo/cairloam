@@ -62,7 +62,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
-        if(kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) return true;
+        if(kind==TripWorld.STICK || kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) return true;
         if (FieldBag.gear(kind)) return true;
         if (kind>=TripWorld.SPEAR && kind<=TripWorld.FISH) return true;
         if (kind>=TripWorld.SQUASH_SEED && kind<=TripWorld.SQUASH_MEAL) return true;
@@ -80,6 +80,13 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
+        if(kind==TripWorld.STICK) {
+            int edge=x+y-15;
+            if(Math.abs(edge)>2 || x-y>12 || y-x>12) return 0;
+            if(Math.abs(edge)==2 || Math.abs(x-y)>=11) return 0x542e21ff;
+            if(x-y>=9) return 0xffdb92ff;
+            return edge<0?0xefae59ff:edge==0 && x!=6?0xba7039ff:0x864224ff;
+        }
         if(kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) {
             int d=Math.abs(2*x-15);
             if(y<5) return (y==1 && d<=5 || y>=2 && d==2*y+1)?0xffcc91ff:0;
