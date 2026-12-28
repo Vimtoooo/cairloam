@@ -2,6 +2,12 @@
 final class WildTerrain {
     private final long seed;
     private final boolean regions, waterways, districts;
+    RiverMap rivers;
+    void rivers() { rivers=new RiverMap(this); java.util.Arrays.fill(cache,null); }
+    int waterLevel(int x,int z) {
+        var r=rivers==null?null:rivers.at(x,z);
+        return r==null?6:r.level();
+    }
     // Direct-mapped column cache. A collision only costs another sample.
     private final Column[] cache = new Column[256*256];
     record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling,String region) {}
@@ -76,7 +82,7 @@ final class WildTerrain {
     Column at(int x,int z) {
         int slot=(x&255) | ((z&255)<<8);
         var c=cache[slot];
-        if (c==null || c.x!=x || c.z!=z) cache[slot]=c=generate(x,z);
+        if (c==null || c.x!=x || c.z!=z) cache[slot]=c=rivers==null?generate(x,z):rivers.carve(generate(x,z));
         return c;
     }
 
@@ -129,7 +135,7 @@ final class WildTerrain {
             kind=TripWorld.SHALE;
         }
         if (waterways && Math.abs(z)>=12) {
-            double river=Math.abs(z-29-12*(noise(x,0,40,24)-.5));
+            double river=rivers!=null?Double.POSITIVE_INFINITY:Math.abs(z-29-12*(noise(x,0,40,24)-.5));
             double lake=Math.hypot((x-16)*.72,z+32)+2*(noise(x,z,6,25)-.5);
             double shore=Math.min(river-3.5,lake-10);
             if (shore<6) {

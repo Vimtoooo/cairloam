@@ -12,7 +12,7 @@ public class StageCCheck {
         var path=Files.createTempFile("meadow-", ".save");
         try {
             w.save(path,()->{});
-            var restored=world(w.version);
+            var restored=new TripWorld(new JsonReader().parse(StageCCheck.class.getResourceAsStream("/m1-trip.json")),w.seed,w.version);
             restored.load(path);
             return restored;
         } finally { Files.deleteIfExists(path); }
@@ -38,21 +38,21 @@ public class StageCCheck {
         // Four steps from the last lake source to the corner, then twelve east.
         var level=reopen(w);
         for (int i=0;i<120;i++) level.advanceClock();
-        check(level.water(27,6,z) && !level.water(28,6,z),"sixteen horizontal steps");
-        for (int y=5;y>=-9;y--) w.setTile(new TripWorld.Cell(23,y,z),0);
+        check(level.water(19,6,z) && !level.water(20,6,z),"eight horizontal steps");
+        for (int y=5;y>=-9;y--) w.setTile(new TripWorld.Cell(19,y,z),0);
         for (int i=0;i<6;i++) w.advanceClock();
-        check(!w.water(23,6,z),"no instant fill");
+        check(!w.water(19,6,z),"no instant fill");
         for (int i=0;i<200;i++) w.advanceClock();
-        check(w.water(23,-9,z) && !w.water(32,6,z),"fall and range");
+        check(w.water(19,-9,z) && !w.water(32,6,z),"fall and range");
         var dam=new TripWorld.Cell(15,6,z);
         w.setTile(dam,TripWorld.STONE);
         w=reopen(w);
-        check(w.water(23,-9,z),"persist transient water");
+        check(w.water(19,-9,z),"persist transient water");
         for (int i=0;i<400;i++) w.advanceClock();
-        check(!w.water(23,-9,z),"drain");
+        check(!w.water(19,-9,z),"drain");
         w.setTile(dam,0);
         for (int i=0;i<200;i++) w.advanceClock();
-        check(w.water(23,-9,z),"reopen across boundary");
+        check(w.water(19,-9,z),"reopen across boundary");
     }
 
     static void weather() throws Exception {

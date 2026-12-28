@@ -57,7 +57,7 @@ final class SharedSave implements AutoCloseable {
                 out.writeByte(w.pickWear);
             }
             out.writeInt(players[0].timeOfDay);
-            if (players[0].version>=TripWorld.ORES) out.writeByte(players[0].materialLimit());
+            if (players[0].version>=TripWorld.ORES) out.writeByte(players[0].storageLimit());
             out.writeInt(changes.size());
             for (var edit : changes) edit.write(out,true);
             players[0].writeStacks(out,players[0].boxes);
@@ -74,6 +74,7 @@ final class SharedSave implements AutoCloseable {
                     players[0].stage.writeRestored(out,false);
                 }
             }
+            if(players[0].version>=TripWorld.WATERWAYS && players[0].version<TripWorld.EXPANSION) players[0].runoff.write(out);
             out.flush();
             file.getFD().sync();
         }
@@ -152,6 +153,7 @@ final class SharedSave implements AutoCloseable {
                 if (guard) for (var seat:players) { seat.readGuard(in); if (seat.beltTools) seat.selectSlot(seat.hand); }
                 if (restored) world.stage.readRestored(in,world);
             }
+            if(world.version>=TripWorld.WATERWAYS && world.version<TripWorld.EXPANSION && in.available()>0) world.runoff.read(in,world);
             if (in.read() != -1) throw new IOException("Trailing shared session data");
             for (var seat:players) seat.recoverBedPosition();
         }

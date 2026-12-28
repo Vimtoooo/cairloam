@@ -29,6 +29,7 @@ final class TripWorld {
     static final int ROOT=44;
     static final int POT=45;
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
+    static final int BUCKET=82, WATER_BUCKET=83;
     static final int SPEAR=61, BOW=62, SWORD=63, PUMP=64;
     static final int SHEARS=65, WOOL=66, PANNIERS=67, FLOWER=68, HONEY=69, FISH=70, RUG=71, BANNER=72;
     static final int CHAIR=46;
@@ -42,7 +43,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -294,8 +295,8 @@ final class TripWorld {
     void advanceClock(TripWorld first,TripWorld second) {
         if (version>=CAMP) stage.tick(this,first,second);
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
+        runoff.tick(this);
         if (version>=EXPANSION) {
-            runoff.tick(this);
             storm.tick(this,first,second);
             if (first!=null) first.survey.explore(first);
             if (second!=null) second.survey.explore(second);
@@ -334,7 +335,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, CURRENT = GALLERIES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, CURRENT = RIVERS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -354,6 +355,7 @@ final class TripWorld {
         this.version = version;
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
+        if (version>=RIVERS) landscape.rivers();
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
         mobRange = edge * bounds.getInt("visible_radius_chunks");
@@ -462,12 +464,13 @@ final class TripWorld {
         if (meadow.frontier.pasture!=null) meadow.frontier.pasture.edit(c,kind);
         if (version>=EXPANSION) {
             pieces.state.remove(c);
-            runoff.edit(c,kind);
             storm.fires.remove(c);
         }
+        if(version>=WATERWAYS) runoff.edit(c,kind);
         if (kind!=SOIL) meadow.patches.remove(c);
         if (kind == generatedTile(c) && (version<EXPANSION || kind==0)) edits.remove(c);
         else edits.put(c, kind);
+        if(version>=WATERWAYS && version<EXPANSION) runoff.legacyEdit(this);
     }
     record RayHit(Cell cell, Cell previous) {}
 
@@ -508,50 +511,60 @@ final class TripWorld {
     Step stepSound = new Step(0,0,0,0,0,false);
     double stride;
 
-    // Full sources refill naturally. An opened channel carries water up to six cells
-    // from a source. Search upstream only through excavations, never through a dam.
     boolean water(int bx,int by,int bz) {
+        if (by<minY || by>maxY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
         var pasture=meadow.frontier.pasture;
         if (pasture!=null && by==pasture.pool.y() && pasture.pond(bx,bz))
             return tile(new Cell(bx,by,bz))==0;
-        if (version<WATERWAYS || (version<EXPANSION && Math.abs(bz)<6) || by>6 || by<minY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
         if (version>=VAULTS && by==Vault.FLOOR+1 && meadow.frontier.flooded(bx,bz))
             return tile(new Cell(bx,by,bz))==0;
-        if (edits.isEmpty() && by<=height(bx,bz)) return false;
-        var pos=new Cell(bx,by,bz);
-        if (source(pos)) return true;
-        if (version>=EXPANSION) return runoff.wet.contains(pos);
-        if (!Objects.equals(edits.get(pos),0)) return false;
-        var seen=new HashSet<Cell>();
-        var queue=new ArrayDeque<Cell>();
-        queue.add(pos);
-        seen.add(pos);
-        for (int hop=1;hop<=6 && !queue.isEmpty();hop++) {
-            for (int count=queue.size();count>0;count--) {
-                var c=queue.remove();
-                for (var d:UPSTREAM) {
-                    var n=new Cell(c.x+d[0],c.y+d[1],c.z+d[2]);
-                    if (n.y>6 || !inside(n) || !seen.add(n)) continue;
-                    if (source(n)) return true;
-                    if (Objects.equals(edits.get(n),0)) queue.add(n);
-                }
-            }
-        }
-        return false;
+        var c=new Cell(bx,by,bz);
+        if (runoff.placed.contains(c) || runoff.wet.contains(c)) return true;
+        return !runoff.dry.contains(c) && source(c);
     }
 
-    private static final int[][] UPSTREAM={{0,1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
     boolean source(Cell c) {
+        if (runoff.placed.contains(c)) return true;
+        if (version<WATERWAYS || !inside(c) || c.y<1 || c.y>RiverMap.MAX_LEVEL || Math.abs(c.z)<6 ||
+                c.y>landscape.waterLevel(c.x,c.z)) return false;
         if (version>=VAULTS && Math.abs(c.z)>40 && Math.abs(c.z)<77)
             for (var vault:meadow.frontier.vaults) if (vault.stair(c.x,c.z)) return false;
-        if (Math.abs(c.z)<6 || c.y>6) return false;
         var col=landscape.at(c.x,c.z);
         return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake") || col.region().equals("Reedfen")) && tile(c)==0;
     }
 
-    boolean submerged() { return water(floor(x),floor(y+(crouched?.78:1.6)),floor(z)); }
+    double depth(Cell c) {
+        if (!water(c.x,c.y,c.z)) return 0;
+        if (water(c.x,c.y+1,c.z)) return 1;
+        return (9-runoff.distance(c))*.1;
+    }
 
-    boolean swimming() { return water(floor(x),floor(y+.08),floor(z)); }
+    float waterCorner(int y,int vx,int vz) {
+        double total=0;
+        int count=0;
+        boolean full=false;
+        for(int i=vx-1;i<=vx;i++) for(int j=vz-1;j<=vz;j++) {
+            double h=depth(new Cell(i,y,j));
+            if(h==1) return 1;
+            if(h>0) { total+=h; count++; full|=h>=.9; }
+        }
+        return full?.9f:count==0?0:(float)(total/count);
+    }
+
+    boolean immersed(double px,double py,double pz) {
+        int base=floor(py);
+        int bx=floor(px), bz=floor(pz);
+        if(!water(bx,base,bz)) return false;
+        double u=px-bx,v=1-(pz-bz);
+        // Match the top quad's two triangles (southwest to northeast diagonal).
+        double a=waterCorner(base,bx,bz+1), c=waterCorner(base,bx+1,bz);
+        double h=u>v ? (1-u)*a+(u-v)*waterCorner(base,bx+1,bz+1)+v*c
+                     : (1-v)*a+(v-u)*waterCorner(base,bx,bz)+u*c;
+        return py-base<h;
+    }
+    boolean submerged() { return immersed(x,y+(crouched?.78:1.6),z); }
+    boolean swimming() { return immersed(x,y+.08,z); }
+
 
     int support() {
         int by = floor(y-.001);
@@ -638,7 +651,10 @@ final class TripWorld {
                 wet=false;
                 jump=false;
             }
-            if (wet && landscape.at(floor(x),floor(z)).region().equals("River")) dx+=.012;
+            if (wet) {
+                var flow=runoff.current(this,new Cell(floor(x),floor(y+.08),floor(z)));
+                dx+=flow.x(); dz+=flow.z();
+            }
         }
         if (version>=EXPANSION && !wet && !jump && verticalSpeed==0 && blocked(x,y-.001,z)
                 && blocked(x+dx,y,z+dz) && !blocked(x,y+.5,z) && !blocked(x+dx,y+.5,z+dz)
@@ -652,13 +668,14 @@ final class TripWorld {
                 verticalSpeed=Math.max(0,(Math.ceil(y)-y)*60);
         } else if (wet) {
             // Stop just below the surface, including in a single flooded cell.
-            if (jump) verticalSpeed=water(floor(x),floor(y+.45),floor(z))?3:0;
+            if (jump) verticalSpeed=immersed(x,y+.35,z)?3:0;
             else if (crouched) verticalSpeed=-2;
-            else verticalSpeed=water(floor(x),floor(y+1.2),floor(z))?2:0;
+            else verticalSpeed=immersed(x,y+1.1,z)?2:0;
         } else {
             if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
             verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
         }
+        if(wet && runoff.current(this,new Cell(floor(x),floor(y+.08),floor(z))).fall()) verticalSpeed=-4;
         double nextY = y + verticalSpeed / 60;
         if (blocked(x, nextY, z)) {
             double scale=version>=EXPANSION?2:1;
@@ -942,6 +959,7 @@ final class TripWorld {
             new int[][]{{AMBER},{PLANKS}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output==BUCKET) return this==EARLY_BUCKET ? w.version>=WATERWAYS && w.version<CAMP : w.version>=CAMP;
             if (this==LEGACY_TABLE || this==LEGACY_CRATE || this==LEGACY_LIGHT) return w.version<GROVES;
             return w.version>=GROVES || this!=TABLE && this!=CRATE && this!=LIGHT;
         }
@@ -964,6 +982,8 @@ final class TripWorld {
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
+        static final Recipe EARLY_BUCKET=new Recipe("Field bucket",BUCKET,true,"Use to carry water.",
+            new int[][]{{COPPER,0,COPPER},{0,COPPER,0}});
         static final Recipe CHUTE=new Recipe("Copper hopper",HOPPER,true,"Move one item down per second. Use the first page.",
             new int[][]{{CU_BAR,0,CU_BAR},{0,PLANKS,0}});
         static final Recipe BOWL=new Recipe("Squash bowl",SQUASH_MEAL,true,"Restores five food.",new int[][]{{SQUASH,BEAN}});
@@ -1055,6 +1075,9 @@ final class TripWorld {
             recipes.add(new Recipe("Orchard flower",FLOWER,true,"Place near squash for bees.",new int[][]{{SEED,BERRIES}}));
             recipes.add(new Recipe("Wool rug",RUG,true,"Woven floor covering.",new int[][]{{WOOL,WOOL}}));
             recipes.add(new Recipe("Dye banner",BANNER,true,"Restore the dye works first.",new int[][]{{PLANKS,PLANKS},{WOOL,WOOL},{TILE,TILE}}));
+            recipes.add(EARLY_BUCKET);
+            recipes.add(new Recipe("Copper bucket",BUCKET,true,"Use to collect water. Use again to pour.",
+                new int[][]{{CU_BAR,0,CU_BAR},{0,CU_BAR,0}}));
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
@@ -1124,7 +1147,7 @@ final class TripWorld {
 
         String blockedReason(TripWorld w,boolean staged) {
             if (!supportedMaterials(w)) return "Unavailable in this world";
-            if (output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
+            if (output!=BUCKET && output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
             if (output==BANNER && !w.meadow.frontier.vaults.get(0).repaired) return "Repair the village dye works";
             if (Workshop.machine(output) && w.version<SETTLEMENT) return "Needs a settlement world";
             if (this==BOWL && w.version<GARDENS) return "Needs a new garden world";
@@ -1135,8 +1158,8 @@ final class TripWorld {
             if (!w.beltTools && (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0)) return "Already equipped";
             if (this==MEND && w.stage.repairPart()<0 && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
-            if (output>=BED && w.version<CAMP) return "New expeditions only";
-            if (output>=SAND && w.version<EXPANSION) return "New expeditions only";
+            if (output!=BUCKET && output>=BED && w.version<CAMP) return "New expeditions only";
+            if (output!=BUCKET && output>=SAND && w.version<EXPANSION) return "New expeditions only";
             if ((this==FIRE || cooking()) && w.version<HOMESTEAD) return "New expeditions only";
             if (woodcraft() && w.version<GROVES) return "Needs alder groves";
             if (this==UPGRADE && (w.version<ORES || !w.pick)) return "Need flint pick";
@@ -1609,6 +1632,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
+    int storageLimit() { return version>=WATERWAYS?WATER_BUCKET:materialLimit(); }
     int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
@@ -1622,7 +1646,7 @@ final class TripWorld {
         for (var entry : locations.entrySet()) {
             var c = entry.getKey();
             out.writeInt(c.x); out.writeInt(c.y); out.writeInt(c.z);
-            for (int i=1; i<=materialLimit(); i++) out.writeInt(entry.getValue()[i]);
+            for (int i=1; i<=storageLimit(); i++) out.writeInt(entry.getValue()[i]);
         }
     }
 
@@ -1653,7 +1677,7 @@ final class TripWorld {
         try (var file = new FileOutputStream(staged.toFile()); var out = new DataOutputStream(file)) {
             out.writeInt(version<WATERWAYS ? (hasRules()?19:18) : (hasRules()?23:20)); out.writeInt(seed); out.writeInt(version);
             if (hasRules()) rules().write(out);
-            if (version>=ORES) out.writeByte(materialLimit());
+            if (version>=ORES) out.writeByte(storageLimit());
             out.writeDouble(x); out.writeDouble(y); out.writeDouble(z);
             for (int n : inventory()) out.writeInt(n);
             out.writeInt(lastIntent);
@@ -1676,7 +1700,7 @@ final class TripWorld {
             out.writeInt(bag.count(TORCH));
             if (version>=ORES) {
                 out.writeBoolean(copperPick);
-                for (int k=COPPER;k<=materialLimit();k++) out.writeInt(bag.count(k));
+                for (int k=COPPER;k<=storageLimit();k++) out.writeInt(bag.count(k));
             }
             writeChests(out); out.writeLong(bag.locks); bag.writeGrid(out); bag.writePointer(out); out.writeByte(hand); bag.write(out);
             out.writeInt(timeOfDay);
@@ -1686,6 +1710,7 @@ final class TripWorld {
             if (version>=HOMESTEAD) meadow.write(out);
             if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
             if (hasRules()) { stage.land.write(out); stage.write(out); if (version>=WATERWAYS) { writeGuard(out); stage.writeRestored(out,false); } }
+            if(version>=WATERWAYS && version<EXPANSION && runoff.hasChanges()) runoff.write(out);
             file.getFD().sync();
         }
         beforeCommit.run();
@@ -1722,6 +1747,7 @@ final class TripWorld {
             stacks[AMBER] = in.readInt(); stacks[MASONRY] = in.readInt(); milestone = in.readInt();
             lastIntent = in.readInt();
             edits.clear();
+            runoff=new Runoff();
             meadow.workshop.machines.clear();
             if (meadow.frontier.pasture!=null) {
                 meadow.frontier.pasture.flowers.clear();
@@ -1809,6 +1835,7 @@ final class TripWorld {
             if (withRules) { stage.land.read(in,this); stage.read(in,this); }
             if (guard) readGuard(in); else shield=guardTicks=cooldown=0;
             if (restored) stage.readRestored(in,this); else stage.land.restored.clear();
+            if(version>=WATERWAYS && version<EXPANSION && in.available()>0) runoff.read(in,this);
             loaded.closeGrid();
             bag.copyFrom(loaded);
             if (beltTools) selectSlot(hand);
