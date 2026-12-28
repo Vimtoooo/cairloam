@@ -66,6 +66,7 @@ class SharedDesktop extends ApplicationAdapter {
             player = SharedMining.connect(in, out, seat | SharedMining.AUDIO | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT | SharedMining.ORES);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
+            world.seat=player;
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));
@@ -351,6 +352,8 @@ class SharedDesktop extends ApplicationAdapter {
             else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
             else if (captured && rightClick && Bucket.held(world))
                 pack.move=new SharedMining.Move(Bucket.targetKey(world,yaw,pitch),world.bag.token(world.hand),0,false,SharedMining.BUCKET);
+            else if (captured && rightClick && Skiff.key(world,yaw,pitch)!=0)
+                fieldAction=new SharedMining.Move(Skiff.key(world,yaw,pitch),world.bag.token(world.hand),0,world.crouched,SharedMining.SKIFF);
             else if (captured && rightClick && PlayActions.rail(world,yaw,pitch)!=null) {
                 var c=PlayActions.rail(world,yaw,pitch);
                 pack.move=new SharedMining.Move(Freight.location(c),world.meadow.freight.revision&65535,world.bag.token(world.hand),world.crouched,SharedMining.RAIL);
