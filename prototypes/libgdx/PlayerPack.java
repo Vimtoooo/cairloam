@@ -353,7 +353,7 @@ final class PlayerPack {
 
     private boolean supported(TripWorld w,TripWorld.Recipe r) {
         if (!r.supportedMaterials(w)) return false;
-        if (r.output==TripWorld.BUCKET || r.output==TripWorld.STICK) return true;
+        if (r.output==TripWorld.BUCKET || r.output==TripWorld.STICK || r.output==TripWorld.SKIFF) return true;
         if (r.output>=TripWorld.SPEAR && r.output>w.materialLimit()) return false;
         if (Workshop.machine(r.output) && w.version<TripWorld.SETTLEMENT) return false;
         if (r==TripWorld.Recipe.BOWL && w.version<TripWorld.GARDENS) return false;

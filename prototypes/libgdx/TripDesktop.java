@@ -299,6 +299,7 @@ public final class TripDesktop extends ApplicationAdapter {
             } else if (use && !held) {
                 if (aim.id()>=0) aim.use(world);
                 else if (Bucket.held(world)) Bucket.use(world,yaw,pitch);
+                else if (Skiff.key(world,yaw,pitch)!=0) Skiff.use(world,yaw,pitch);
                 else if (PlayActions.rail(world,yaw,pitch)!=null) world.meadow.freight.use(world,PlayActions.rail(world,yaw,pitch),yaw);
                 else if (PlayActions.restore(world)) world.stage.restore(world);
                 else if (PlayActions.food(world,yaw,pitch)) world.eat();
