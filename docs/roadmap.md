@@ -1,8 +1,12 @@
 # Cairloam development roadmap
 
-## World variety and sticks in review
+## F79 shallow-water skiff in review
 
-On 2026-12-28 the owner requested more varied terrain and wildlife and a stick crafting step. [V-AC1 through V-AC3](specs/36-variety.md) cover starting locations, habitats and crafting. Review these before surveying new boating routes.
+On 2026-12-28 the owner requested the next implementation after merging world variety. Start with [F79 and its generator 23 route survey](specs/37-skiff.md). Evaluate the single seat before opening passenger travel.
+
+## World variety and sticks merged
+
+On 2026-12-28 the owner requested more varied terrain and wildlife and a stick crafting step. [V-AC1 through V-AC3](specs/36-variety.md) cover starting locations, habitats and crafting. [PR #148](https://github.com/Vimtoooo/cairloam/pull/148) merged at `6f2410d` and passed verification.
 
 ## Water and rivers merged
 
@@ -14,7 +18,7 @@ On 2026-12-28 the owner requested more varied terrain and wildlife and a stick c
 
 ## River expeditions proposal
 
-**Decision pending.** On 2026-12-27 the owner requested ideas and a handoff. F79–F84 are provisional. Start with F79 and decide whether boating feels good before committing to the rest. Each row is a candidate for a separate PR.
+**Decision pending.** On 2026-12-27 the owner requested ideas and a handoff. F79 is in review. F80 through F84 remain proposals pending the boating playtest. Each row is a candidate for a separate PR.
 
 **The trip.** Launch a wooden skiff, follow the current to a stranded barge and bring a recovered bell back to shore. Hang it at a landing you built. When a friend arrives by boat, hear the bell from your workshop. A solo player can complete the trip without combat or a second seat.
 

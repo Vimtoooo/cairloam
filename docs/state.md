@@ -1,12 +1,12 @@
 # Current state
 
-**World variety and sticks on 2026-12-28.** Review [the new world and crafting checks](specs/36-variety.md) on `feature/world-variety-sticks`. Fresh exploration worlds use generator 23. Existing saves keep their generator and position. Both desktop seats need protocol 31. Earlier version numbers below describe past builds.
+**F79 shallow-water skiff on 2026-12-28.** The next implementation is on `feature/shallow-water-skiff`. Review [the single-seat checks and route survey](specs/37-skiff.md) and [proposed hull persistence](adr/0018-skiffs.md). Use generator 23 for new worlds and desktop protocol 32 for both players.
 
-**Next step.** Compare two blank-seed starts, then try the same explicit seed in solo and hosted play. Explore away from the starting area, make sticks by hand and check the torch and ladder recipes. Use disposable worlds. Wait for owner approval before merging this feature.
-
-**Following wave.** F79 through F84 remain proposals. Survey generator 23 routes for launch clearance, rapids and safe exits before asking the owner about F79. Keep [generator 22 route samples](specs/35-water.md#generator-22-route-samples) for earlier saves. See the [dependencies](roadmap.md#river-expeditions-proposal).
+**Next step.** Use a disposable world on seed 41027 or 7. Try launching at the lake near X 15, Z -32 and recovering the hull after a short trip. Check steering and exits on the sampled rivers separately. Wait for owner approval before merging. [F80 through F84](roadmap.md#river-expeditions-proposal) remain proposals.
 
 ## Recent deliveries
+
+**World variety and sticks merged.** The owner approved [PR #148](https://github.com/Vimtoooo/cairloam/pull/148) on 2026-12-28. Main at `6f2410d` matched the reviewed tree at `57d29ae`. Documentation links passed. An initial workspace replay failed during launch. An isolated archive of the merge passed offline packaging, rendered shared and replay suites, home and playtest checks. [The variety checks](specs/36-variety.md) cover generator 23, wildlife and sticks.
 
 **Water and rivers merged.** The owner approved [PR #147](https://github.com/Vimtoooo/cairloam/pull/147) on 2026-12-28. Main at `38a8c97` has the same tree as reviewed head `61e79d2`. The docs check, offline package, rendered shared and replay suites, home and playtest checks passed on the merge. The Windows graphics checks used locally extracted native libraries after a loading failure. [Water verification](specs/35-water.md#simulation-verification) includes the earlier checks. Human assessment of swimmer control and pre-upgrade irrigation remains useful.
 
