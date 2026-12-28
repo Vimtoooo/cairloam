@@ -9,7 +9,7 @@ public class VarietyCheck {
     }
     static void check(boolean ok,String reason) { if(!ok) throw new AssertionError(reason); }
     public static void main(String[] args) throws Exception {
-        Set<String> starts=new HashSet<>(), slopes=new HashSet<>(), rivers=new HashSet<>();
+        Set<String> woods=new HashSet<>(), starts=new HashSet<>(), slopes=new HashSet<>(), rivers=new HashSet<>();
         for(int seed:new int[]{Integer.MIN_VALUE,-91,-1,0,1,2,3,4,5,7,41027,Integer.MAX_VALUE}) {
             var w=start(seed,0);
             var b=start(seed,1);
@@ -22,10 +22,14 @@ public class VarietyCheck {
                 check(w.landscape.at(x,z).equals(b.landscape.at(x,z)),"seed mismatch");
                 relief.append(w.height(x,z)).append(',');
             }
+            StringBuilder trunks=new StringBuilder();
+            for(int x=-36;x<=36;x++) for(int z=-36;z<=36;z++)
+                if(w.landscape.tree(x,w.height(x,z)+1,z)==TripWorld.WOOD) trunks.append(x).append('/').append(z).append(',');
+            woods.add(trunks.toString());
             slopes.add(relief.toString());
         }
-        System.out.println("Distinct camps, landscapes and rivers across 12 seeds: "+starts.size()+", "+slopes.size()+", "+rivers.size());
-        check(starts.size()>=10 && slopes.size()==12 && rivers.size()>=10,"repeating worlds");
+        System.out.println("Distinct groves, camps, landscapes and rivers across 12 seeds: "+woods.size()+", "+starts.size()+", "+slopes.size()+", "+rivers.size());
+        check(woods.size()==12 && starts.size()>=10 && slopes.size()==12 && rivers.size()>=10,"repeating worlds");
         var old=StageCCheck.world(22);
         double original=old.x;
         old.startExpedition(0);
@@ -36,6 +40,12 @@ public class VarietyCheck {
         b.x=320; b.z=265;
         var fauna=a.stage.land.wildlife;
         var pet=a.meadow.hares[0];
+        pet.adultAt=7200;
+        check(!pet.settle(a,b,null),"moved a young hare");
+        pet.adultAt=0;
+        pet.dropped=true;
+        check(!pet.settle(a,b,null),"moved loot");
+        pet.dropped=false;
         pet.tame=true;
         check(!pet.settle(a,b,null),"moved a pet");
         for(int i=1;i<=10;i++) {

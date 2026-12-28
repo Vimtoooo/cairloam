@@ -100,11 +100,17 @@ public class ExpeditionCheck {
     static void trees(JsonValue fixture,Path root) throws Exception {
         var w=new TripWorld(fixture,-17,TripWorld.CURRENT);
         var old=new TripWorld(fixture,w.seed,TripWorld.ORES);
-        var trunk=new TripWorld.Cell(-14,w.height(-14,5)+1,5);
-        check(w.tile(trunk)==TripWorld.WOOD && old.tile(trunk)==0,"Starter tree generation");
+        var previous=new TripWorld(fixture,w.seed,TripWorld.RIVERS);
+        check(previous.tile(new TripWorld.Cell(-14,previous.height(-14,5)+1,5))==TripWorld.WOOD,"Legacy tree moved");
+        TripWorld.Cell trunk=null;
+        for(int x=-18;x<-9;x++) for(int z=0;z<9;z++) {
+            var cell=new TripWorld.Cell(x,w.height(x,z)+1,z);
+            if(w.tile(cell)==TripWorld.WOOD) trunk=cell;
+        }
+        check(trunk!=null && old.tile(trunk)==0,"Starter tree generation");
         int crowns=0;
         for (int y=trunk.y();y<trunk.y()+9;y++) {
-            if (w.tile(new TripWorld.Cell(-16,y,5))==TripWorld.LEAVES) crowns++;
+            if (w.tile(new TripWorld.Cell(trunk.x()-2,y,trunk.z()))==TripWorld.LEAVES) crowns++;
         }
         check(crowns>0,"Missing crown");
         w.mine(trunk);

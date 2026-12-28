@@ -398,7 +398,7 @@ final class TripWorld {
                 int h=height(bx+dx,bz+dz)+1;
                 if(Math.abs(h-by)>1 || !StageE.clear(this,new Cell(bx+dx,h,bz+dz))) { safe=false; break; }
             }
-            if(!safe) continue;
+            if(!safe || tile(new Cell(bx+1,height(bx+1,bz),bz))!=SOIL) continue;
             x=bx+.5; z=bz+.5;
             for(var hare:meadow.hares) if(hare!=null) hare.settle(this,this,null);
             x+=seat; y=height(bx+seat,bz)+1;
