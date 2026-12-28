@@ -29,7 +29,8 @@ final class TripWorld {
     static final int ROOT=44;
     static final int POT=45;
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
-    static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85, ROD=86;
+    static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85, ROD=86, BELL=87;
+    final List<Barge> barges;
     final Fishing fishing=new Fishing();
     int seat=1;
     boolean sharedCrew;
@@ -46,7 +47,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff","Fishing rod"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff","Fishing rod","Brass bell"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -341,7 +342,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, CURRENT = VARIETY;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, CURRENT = BARGES;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -389,6 +390,7 @@ final class TripWorld {
         if (version>=SITES) stage.generate(this);
         meadow.populate(this);
         if (version>=VILLAGES) meadow.frontier.generate(this);
+        barges=Barge.sites(this);
     }
 
     // Pick one pair for the world, independent of who connects first.
@@ -1679,7 +1681,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=PASTURES?ROD:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
+    int storageLimit() { return version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
     int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {

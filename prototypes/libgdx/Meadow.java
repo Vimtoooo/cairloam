@@ -7,7 +7,7 @@ final class Meadow {
     final Map<TripWorld.Cell,Patch> patches=new LinkedHashMap<>();
     long ticks;
     final List<Skiff> skiffs=new ArrayList<>();
-    int nextHull=1;
+    int nextHull=1, salvaged;
     final Freight freight=new Freight();
     final Combat combat=new Combat();
     private final Map<TripWorld.Cell,Boolean> waterAccess=new HashMap<>();
@@ -273,7 +273,7 @@ final class Meadow {
         boolean health=!combat.wounds.isEmpty() || !combat.loot.isEmpty();
         out.writeByte((skiffs.isEmpty()?0:16) | (freight.rails.isEmpty()?0:32) | (frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:frontier.projects()?10:9));
         out.writeLong(ticks);
-        out.writeShort(patches.size());
+        out.writeShort(patches.size() | salvaged<<9);
         for (var entry:patches.entrySet()) {
             var c=entry.getKey();
             out.writeInt(c.x()); out.writeInt(c.y()); out.writeInt(c.z());
@@ -301,6 +301,8 @@ final class Meadow {
         if (format<1 || format>10 || (format>=8)!=(w.version>=TripWorld.VILLAGES) || (format>=5)!=settlement) throw new IOException("Unsupported meadow state");
         ticks=in.readLong();
         int count=in.readUnsignedShort();
+        salvaged=count>>>9; count&=511;
+        if(salvaged>=(1<<w.barges.size())) throw new IOException("Unknown wreck");
         if (ticks<0 || count>LIMIT) throw new IOException("Invalid meadow");
         patches.clear();
         invalidateIrrigation();
