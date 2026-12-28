@@ -196,7 +196,7 @@ class SharedDesktop extends ApplicationAdapter {
                 pack.identity=in.readLong(); pack.chestPage=in.readInt(); pack.pages=in.readInt();
                 for (int i=0;i<27;i++) pack.contents[i]=in.readUnsignedShort();
                 int[] contents = world.boxes.computeIfAbsent(pack.container, cell -> new int[TripWorld.BLOCK_NAMES.length]);
-                for (int k=1; k<=world.materialLimit(); k++) contents[k] = in.readInt();
+                for (int k=1; k<=world.storageLimit(); k++) contents[k] = in.readInt();
             } else {
                 pack.move=null;
                 leaveContainer();
@@ -244,6 +244,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
         if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
             world.survey.read(in,world); world.survey.notice=in.readUTF(); }
+        if(world.version>=TripWorld.WATERWAYS && world.version<TripWorld.EXPANSION) world.runoff.read(in,world);
         world.readHit(in,live);
         world.managedRules=in.readBoolean();
         if (world.managedRules) {
@@ -348,6 +349,8 @@ class SharedDesktop extends ApplicationAdapter {
             else if (captured && click && aim.living()) action=Interaction.ATTACK;
             else if (mine) action = Interaction.MINE;
             else if (captured && rightClick && aim.id()>=0) action=Interaction.USE;
+            else if (captured && rightClick && Bucket.held(world))
+                pack.move=new SharedMining.Move(Bucket.targetKey(world,yaw,pitch),world.bag.token(world.hand),0,false,SharedMining.BUCKET);
             else if (captured && rightClick && PlayActions.rail(world,yaw,pitch)!=null) {
                 var c=PlayActions.rail(world,yaw,pitch);
                 pack.move=new SharedMining.Move(Freight.location(c),world.meadow.freight.revision&65535,world.bag.token(world.hand),world.crouched,SharedMining.RAIL);

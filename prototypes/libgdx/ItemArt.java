@@ -62,6 +62,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
+        if(kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) return true;
         if (FieldBag.gear(kind)) return true;
         if (kind>=TripWorld.SPEAR && kind<=TripWorld.FISH) return true;
         if (kind>=TripWorld.SQUASH_SEED && kind<=TripWorld.SQUASH_MEAL) return true;
@@ -79,6 +80,14 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
+        if(kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) {
+            int d=Math.abs(2*x-15);
+            if(y<5) return (y==1 && d<=5 || y>=2 && d==2*y+1)?0xffcc91ff:0;
+            if(y>14 || d>=(y>10?10:12)) return 0;
+            if(y==5 || y==14) return 0xffb779ff;
+            if(y<=8 && d<9) return kind==TripWorld.BUCKET?0x573029ff:y==6?0x97f4edff:0x309bccff;
+            return x<5?0xffcd98ff:x<10?0xc36842ff:0x884337ff;
+        }
         if (kind==FieldBag.BRACED || kind==FieldBag.SWIFT) {
             int pixel=toolPixel(COPPER_PICK,x,y);
             if (pixel==0xe2703bff || pixel==0xffc17fff) return kind==FieldBag.BRACED?0x9f92eaff:0x59e8e2ff;

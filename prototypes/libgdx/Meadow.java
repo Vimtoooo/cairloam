@@ -138,7 +138,7 @@ final class Meadow {
     static boolean crop(int k) { return k==TripWorld.BEAN || k==TripWorld.ROOT || k==TripWorld.SQUASH; }
     static boolean seed(int k) { return k==TripWorld.SEED || k==TripWorld.BEAN_SEED || k==TripWorld.ROOT_SEED || k==TripWorld.SQUASH_SEED; }
     static boolean irrigated(TripWorld w,TripWorld.Cell c) {
-        if (c.y()>6) return false;
+        if (c.y()>w.maxY) return false;
         var seen=new HashSet<TripWorld.Cell>();
         var queue=new ArrayDeque<TripWorld.Cell>();
         seen.add(c); queue.add(c);

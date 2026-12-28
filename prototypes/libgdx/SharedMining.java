@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=29, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=30, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -61,7 +61,7 @@ final class SharedMining {
         }
     }
 
-    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14, GUARD=-15, RESTORE=-16, OFFHAND=-17, SECONDARY=-18, ENABLE=-19, DROP=-20, RAIL=-21;
+    static final int LOCK=-3, SORT=-4, COLLECT=-5, DISTRIBUTE=-6, DEPOSIT=-7, FURNACE=-8, POUR=-9, TOOL=-10, ARMOR=-11, RECOVER=-12, RENAME=-13, ROWS=-14, GUARD=-15, RESTORE=-16, OFFHAND=-17, SECONDARY=-18, ENABLE=-19, DROP=-20, RAIL=-21, BUCKET=-22;
     record Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets,String label) {
         Move(int slot,int observed,int pointer,boolean right,int shortcut,Map<Integer,Integer> targets) {
             this(slot,observed,pointer,right,shortcut,targets,"");
@@ -450,6 +450,10 @@ final class SharedMining {
                 if (move!=null && (move.shortcut==FURNACE || move.shortcut==POUR)) {
                     if (ray!=null) move.furnace(w,ray.cell());
                 } else if (move!=null && move.shortcut==GUARD) w.raiseGuard(yaw);
+                else if (move!=null && move.shortcut==BUCKET) {
+                    if(move.observed==w.bag.token(w.hand) && move.slot==Bucket.targetKey(w,yaw,pitch))
+                        Bucket.use(w,yaw,pitch);
+                }
                 else if (move!=null && move.shortcut==RAIL) {
                     if (ray!=null && Freight.location(ray.cell())==move.slot && w.crouched==move.right &&
                         (w.meadow.freight.revision&65535)==move.observed && w.bag.token(w.hand)==move.pointer &&
@@ -508,7 +512,7 @@ final class SharedMining {
                 snapshot.writeLong(chest.id); snapshot.writeInt(index); snapshot.writeInt(chest.pages());
                 for (int j=0;j<27;j++) snapshot.writeShort(chest.get(index*27L+j));
             }
-            int last = (capabilities & ORES)!=0 ? w.materialLimit() : (capabilities & LIGHT) != 0 ? TripWorld.TORCH : w.lastMaterial();
+            int last = (capabilities & ORES)!=0 ? w.storageLimit() : (capabilities & LIGHT) != 0 ? TripWorld.TORCH : w.lastMaterial();
             if (box != null) for (int k=1; k<=last; k++) snapshot.writeInt(box[k]);
         }
         if (action == CRAFT_FRAME) snapshot.writeBoolean(crafted);
@@ -549,6 +553,7 @@ final class SharedMining {
         if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.pieces.write(snapshot); w.runoff.write(snapshot); w.storm.write(snapshot);
             w.survey.write(snapshot); snapshot.writeUTF(w.survey.notice); }
         if ((capabilities & WEAR)!=0) {
+            if(w.version>=TripWorld.WATERWAYS && w.version<TripWorld.EXPANSION) w.runoff.write(snapshot);
             if (w.hitUntil!=0 && System.nanoTime()<w.hitUntil) w.hit.write(snapshot);
             else snapshot.writeInt(0);
             snapshot.writeBoolean(w.hasRules());
