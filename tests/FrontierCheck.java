@@ -14,8 +14,13 @@ final class FrontierCheck {
         check(f(StageGCheck.world(16)).villages.isEmpty(),"Old terrain");
         var v=f(w).villages.get(0);
         var baseline=StageGCheck.world(TripWorld.SETTLEMENT);
-        for (int z=-39;z<=-22;z++) for (int x=14;x<=16;x++)
-            if (baseline.water(x,6,z)) check(w.water(x,6,z),"Bridge filled lake at "+x+","+z);
+        var previous=StageGCheck.world(TripWorld.RIVERS);
+        for (int z=-39;z<=-22;z++) for (int x=14;x<=16;x++) {
+            if (baseline.water(x,6,z)) check(previous.water(x,6,z),"Legacy bridge filled lake at "+x+","+z);
+            var col=w.landscape.at(x,z);
+            if(col.region().equals("Lake") && col.height()<6)
+                check(w.water(x,6,z),"Bridge filled generated lake at "+x+","+z);
+        }
         try (var input=FrontierCheck.class.getResourceAsStream("/m1-trip.json")) {
             var other=new TripWorld(new com.badlogic.gdx.utils.JsonReader().parse(input),7,TripWorld.CURRENT);
             check(!v.center.equals(f(other).villages.get(0).center),"Seed variation");
