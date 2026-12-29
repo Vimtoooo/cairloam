@@ -57,7 +57,51 @@ public class DeepCheck extends VarietyCheck {
         check(light.sample(11,40,16)%BlockLight.RADIX==0,"light beyond range");
     }
 
+    static void minerals() throws Exception {
+        var w=start(7,0);
+        var bench=new TripWorld.Cell(30,40,0);
+        w.setTile(bench,TripWorld.BENCH);
+        w.enableTools();
+        for(int k=TripWorld.COAL;k<=TripWorld.STARSTEEL;k++) {
+            TripWorld.Cell at=null;
+            search: for(int y=-1;y>=-61;y--) for(int x=0;x<80;x++) {
+                var c=new TripWorld.Cell(x,y,24);
+                if(w.tile(c)==k) { at=c; break search; }
+            }
+            check(at!=null,"no "+k);
+            int pick=switch(k) {
+                case TripWorld.COAL -> FieldBag.PICK;
+                case TripWorld.IRON -> FieldBag.COPPER;
+                case TripWorld.GOLD -> TripWorld.IRON_PICK;
+                case TripWorld.RUBY -> FieldBag.COBALT;
+                default -> TripWorld.RUBY_PICK;
+            };
+            int before=w.bag.count(k),wear=w.pickWear;
+            w.mine(at);
+            check(w.tile(at)==k && w.pickWear==wear && w.bag.count(k)==before,"early harvest "+k);
+            w.giveGear(pick,FieldBag.limit(pick)); w.equip(pick);
+            w.mine(at);
+            check(w.tile(at)==0 && w.bag.count(k)==before+1 && w.pickWear==1,"harvest "+k);
+            w=StageCCheck.reopen(w);
+        }
+        for(var r:TripWorld.Recipe.catalog) if(r.output>=TripWorld.IRON_PICK && r.output<=TripWorld.LANTERN) {
+            for(int i=1;i<r.cost.length;i++) if(r.cost[i]>0) w.bag.add(i,r.cost[i]);
+            check(w.applyRecipe(bench,r),"craft "+r.title+" "+r.blockedReason(w));
+            w.equip(r.output);
+            var bag=w.bag;
+            if(FieldBag.gear(r.output)) check(w.pick && java.util.stream.IntStream.range(0,FieldBag.SIZE).anyMatch(i->bag.kind[i]==r.output && bag.quantity[i]==r.units()),"broken pick");
+            if(r.output==TripWorld.STAR_BLADE) check(Combat.damage(w)==7,"blade");
+            w=StageCCheck.reopen(w);
+        }
+        var f=new StageE.Furnace();
+        f.slots[0]=TripWorld.STARSTEEL*256+1;
+        f.slots[1]=TripWorld.COAL*256+1;
+        for(int i=0;i<600;i++) f.tick();
+        check(f.heat==5 && f.slots[2]==TripWorld.STAR_BAR*256+1,"coal smelting");
+    }
+
     public static void main(String[] args) throws Exception {
+        minerals();
         torches();
         descent(41027);
         descent(7);

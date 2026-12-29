@@ -52,6 +52,21 @@ final class DeepCaves {
         return y>=-61 && y<=w.maxY && Math.abs(z)>6 && region(x,z).open(x,y,z);
     }
 
+    // Two-block clusters, staggered by depth. Keep the legacy copper and cobalt seams.
+    int ore(int x,int y,int z) {
+        if(y==-4 || y==-11) return 0;
+        int h=(int)w.seed ^ (x>>1)*73856093 ^ (y>>1)*19349663 ^ (z>>1)*83492791;
+        h=(h^(h>>>16))*0x45d9f3b;
+        int roll=(h^(h>>>16))&255;
+        if(y>=-18 && roll<14) return TripWorld.COAL;
+        if(y<=-7 && y>=-30 && roll>=14 && roll<26) return TripWorld.IRON;
+        if(y<=-16 && y>=-38 && roll>=26 && roll<34) return TripWorld.COBALT;
+        if(y<=-18 && y>=-42 && roll>=34 && roll<42) return TripWorld.GOLD;
+        if(y<=-29 && y>=-52 && roll>=42 && roll<48) return TripWorld.RUBY;
+        if(y<=-49 && roll>=48 && roll<52) return TripWorld.STARSTEEL;
+        return 0;
+    }
+
     private Region generate(int ox,int oz) {
         var r=new Region();
         var rand=new Random(w.seed*1000003L+ox*739391L+oz*193939L);

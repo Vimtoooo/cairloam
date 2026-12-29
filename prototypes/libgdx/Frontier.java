@@ -210,7 +210,7 @@ final class Frontier {
     static int reach(TripWorld w) {
         return switch (w.bag.kind[w.hand]) {
             case TripWorld.SPEAR -> 5;
-            case TripWorld.SWORD -> 3;
+            case TripWorld.SWORD, TripWorld.MACE, TripWorld.RUBY_BLADE, TripWorld.STAR_BLADE -> 3;
             case TripWorld.BOW -> 14;
             default -> 0;
         };

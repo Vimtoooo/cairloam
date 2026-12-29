@@ -104,6 +104,9 @@ final class StageE {
         final int[] slots=new int[3];
         static int output(int k) {
             return switch(k) {
+                case TripWorld.IRON -> TripWorld.IRON_BAR;
+                case TripWorld.GOLD -> TripWorld.GOLD_BAR;
+                case TripWorld.STARSTEEL -> TripWorld.STAR_BAR;
                 case TripWorld.COPPER -> TripWorld.CU_BAR;
                 case TripWorld.COBALT -> TripWorld.CO_BAR;
                 case TripWorld.SAND -> TripWorld.GLASS;
@@ -111,7 +114,7 @@ final class StageE {
                 default -> 0;
             };
         }
-        static int fuel(int k) { return k==TripWorld.WOOD ? 2 : k==TripWorld.PLANKS ? 1 : 0; }
+        static int fuel(int k) { return k==TripWorld.COAL ? 6 : k==TripWorld.WOOD ? 2 : k==TripWorld.PLANKS ? 1 : 0; }
         boolean accepts(int i,int k) { return i==0 ? output(k)!=0 : i==1 && fuel(k)!=0; }
         boolean empty() { return ticks==0 && slots[0]==0 && slots[1]==0 && slots[2]==0; }
         void spend(int i) { slots[i]=(slots[i]&255)==1 ? 0 : slots[i]-1; }
@@ -134,7 +137,7 @@ final class StageE {
         }
         void read(DataInput in) throws IOException {
             id=in.readInt(); heat=in.readUnsignedByte(); ticks=in.readUnsignedShort(); product=in.readUnsignedByte();
-            if (ticks>600 || heat>1 || (ticks==0)!=(product==0) || product>=TripWorld.BLOCK_NAMES.length)
+            if (ticks>600 || heat>5 || (ticks==0)!=(product==0) || product>=TripWorld.BLOCK_NAMES.length)
                 throw new IOException("Invalid furnace batch");
             for (int i=0;i<3;i++) {
                 int t=slots[i]=in.readUnsignedShort();

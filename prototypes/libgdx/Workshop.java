@@ -130,7 +130,7 @@ final class Workshop {
 
     static boolean accepts(int machine,int item) {
         return switch (machine) {
-            case TripWorld.ORE_FILTER -> item==TripWorld.COPPER || item==TripWorld.COBALT;
+            case TripWorld.ORE_FILTER -> item>=TripWorld.COAL && item<=TripWorld.STARSTEEL || item==TripWorld.COPPER || item==TripWorld.COBALT;
             case TripWorld.HARVEST_FILTER -> Meadow.crop(item) || item==TripWorld.GRAIN;
             default -> machine==TripWorld.HOPPER;
         };

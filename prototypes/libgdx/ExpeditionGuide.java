@@ -29,6 +29,8 @@ final class ExpeditionGuide {
                 || w.bag.count(TripWorld.TRAIL_MARKER)>0) return null;
         if (!w.copperPick && w.bag.count(TripWorld.COPPER)>0)
             return "Bench upgrade: 2 copper + 1 stone. Copper at X 24-26, Z 2.";
+        if(w.caves!=null && w.copperPick && !w.stage.cobalt && w.selected!=TripWorld.IRON_PICK)
+            return "Seek iron below Y -6. Smelt three bars for an iron pick.";
         if (w.copperPick && w.bag.count(TripWorld.COBALT)==0 && w.tile(new TripWorld.Cell(36,w.height(36,2),2))==TripWorld.COBALT)
             return "Mine blue cobalt at X 36, Z 2. Ridgeglass lies east at X 102.";
         return null;
@@ -37,7 +39,7 @@ final class ExpeditionGuide {
     static String flint(TripWorld world,boolean shared) { return flint(world,shared,"U","F"); }
     static String flint(TripWorld world,boolean shared,String pick,String collect) {
         if (world.beltTools) {
-            for (int k:new int[]{FieldBag.PICK,FieldBag.COPPER,FieldBag.COBALT,FieldBag.BRACED,FieldBag.SWIFT})
+            for (int k:new int[]{FieldBag.PICK,FieldBag.COPPER,FieldBag.COBALT,FieldBag.BRACED,FieldBag.SWIFT,TripWorld.IRON_PICK,TripWorld.RUBY_PICK,TripWorld.STAR_PICK})
                 if (world.bag.first(k)>=0) return "Select a pick in the hotbar to mine stone.";
             if (world.bag.count(TripWorld.FLINT)>0) return "Open "+pick+" to craft a flint pick and put it in the hotbar.";
         }

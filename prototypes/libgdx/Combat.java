@@ -18,6 +18,9 @@ final class Combat {
     int hp(int id,int kind) { return wounds.containsKey(id)?wounds.get(id).hp:maximum(kind); }
     static int damage(TripWorld w) {
         return switch(w.bag.kind[w.hand]) {
+            case TripWorld.MACE -> 4;
+            case TripWorld.RUBY_BLADE -> 5;
+            case TripWorld.STAR_BLADE -> 7;
             case TripWorld.SWORD -> 4;
             case TripWorld.SPEAR,TripWorld.BOW -> 3;
             default -> 1;

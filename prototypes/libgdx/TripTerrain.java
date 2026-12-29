@@ -343,7 +343,9 @@ final class TripTerrain {
         if (tile==PixelAtlas.Tile.STONE && alt) tile=PixelAtlas.Tile.STONE_B;
         if (tile==PixelAtlas.Tile.GRASS && alt) tile=PixelAtlas.Tile.GRASS_B;
         if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
-        atlas().use(part,tile);
+        if(PixelAtlas.ore(tile) && y>0 && y>=world.height(x,z)-2)
+            atlas().surfaceOre(part,tile,y==world.height(x,z)?PixelAtlas.face(TripWorld.SOIL,n[1]):PixelAtlas.Tile.LOAM);
+        else atlas().use(part,tile);
         int color=switch (kind) {
             case TripWorld.SAND -> 0xffdd98ff;
             case 0 -> alt?0x95e8ffff:0xb7f3ffff;

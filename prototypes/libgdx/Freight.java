@@ -17,7 +17,7 @@ final class Freight {
     }
     final Map<TripWorld.Cell,Track> rails=new LinkedHashMap<>();
     int revision;
-    static boolean ore(int k) { return k==TripWorld.COPPER || k==TripWorld.COBALT || k==TripWorld.STONE; }
+    static boolean ore(int k) { return k>=TripWorld.COAL && k<=TripWorld.STARSTEEL || k==TripWorld.COPPER || k==TripWorld.COBALT || k==TripWorld.STONE; }
     static int location(TripWorld.Cell c) { return (c.x()&2047)<<21 | (c.z()&2047)<<10 | (c.y()&1023); }
     static int facing(double yaw) { return (int)Math.round(yaw*2/Math.PI)&3; }
     boolean handles(TripWorld w,TripWorld.Cell c) {
