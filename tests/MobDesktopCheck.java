@@ -30,6 +30,74 @@ public class MobDesktopCheck extends ApplicationAdapter {
         return hash;
     }
 
+    private static void orbit(Map<MobSkin,MobRig> rigs) {
+        var fixture=new com.badlogic.gdx.utils.JsonReader().parse(MobDesktopCheck.class.getResourceAsStream("/m1-trip.json"));
+        var world=new TripWorld(fixture,41027,TripWorld.CURRENT);
+        world.x=world.z=5.5;
+        for(int x=3;x<=7;x++) for(int z=3;z<=7;z++)
+            world.setTile(new TripWorld.Cell(x,31,z),TripWorld.STONE);
+        for(int y=-10;y<=-8;y++) world.setTile(new TripWorld.Cell(5,y,5),0);
+        var terrain=new TripTerrain(world,0);
+        terrain.stream();
+        var sky=new ExpeditionSky();
+        var batch=sky.models(terrain);
+        var goat=rigs.get(MobSkin.GOAT);
+        int width=Gdx.graphics.getBackBufferWidth(), height=Gdx.graphics.getBackBufferHeight();
+        Gdx.gl.glClearColor(.35f,.55f,.75f,1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
+        for(int row=0;row<2;row++) {
+            goat.pose(row==0?26:77,0,0,false);
+            goat.model.transform.setToTranslation(5.5f,32,5.5f);
+            for(int i=0;i<4;i++) {
+                double angle=i*Math.PI*.5;
+                var camera=new OrthographicCamera(2.1f,4.2f*height/width);
+                camera.position.set(5.5f+(float)Math.sin(angle)*4,33,5.5f+(float)Math.cos(angle)*4);
+                camera.lookAt(5.5f,32.6f,5.5f);
+                camera.update();
+                Gdx.gl.glViewport(i*width/4,(1-row)*height/2,width/4,height/2);
+                batch.begin(camera);
+                batch.render(goat.model);
+                batch.end();
+            }
+        }
+        Gdx.gl.glViewport(0,0,width,height);
+        var image=Pixmap.createFromFrameBuffer(0,0,width,height);
+        PixmapIO.writePNG(new FileHandle(folder+"/orbit.png"),image,-1,true);
+        // Sample the two broad flanks away from the head and legs.
+        for(int x:new int[]{width/8,5*width/8}) {
+            int high=image.getPixel(x,3*height/4)>>>24;
+            int low=image.getPixel(x,height/4)>>>24;
+            if(high<80 || low<80) throw new AssertionError("Dark goat flank "+high+"/"+low);
+        }
+        image.dispose();
+        batch.dispose();
+        sky.dispose();
+
+        var parts=new com.badlogic.gdx.utils.Array<Renderable>();
+        var pool=new com.badlogic.gdx.utils.Pool<Renderable>() {
+            protected Renderable newObject() { return new Renderable(); }
+        };
+        for(var entry:rigs.entrySet()) for(int frame:new int[]{26,77}) {
+            var rig=entry.getValue();
+            rig.pose(frame,1,0,true);
+            // Queue the same rig twice before reading either set of parts.
+            rig.model.transform.setToTranslation(5.5f,32,5.5f);
+            rig.model.getRenderables(parts,pool);
+            int split=parts.size;
+            rig.model.transform.setToTranslation(5.5f,-10,5.5f);
+            rig.model.getRenderables(parts,pool);
+            for(int i=0;i<parts.size;i++) {
+                var part=parts.get(i);
+                int light=terrain.modelLight(part);
+                if(i<split?light!=0:light!=BlockLight.RANGE*BlockLight.RADIX)
+                    throw new AssertionError(entry.getKey()+" "+frame+" "+part.meshPart.id+" light "+light);
+            }
+            pool.freeAll(parts);
+            parts.clear();
+        }
+        terrain.dispose();
+    }
+
     public void create() {
         var rigs=new EnumMap<MobSkin,MobRig>(MobSkin.class);
         var hashes=new HashSet<Integer>();
@@ -46,6 +114,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
             rig.pose(1,0,0,false);
             if(start!=state(rig)) throw new AssertionError("Pose leak "+skin);
         }
+        orbit(rigs);
         var yak=rigs.get(MobSkin.YAK);
         var pack=yak.model.getNode("pack").parts.first();
         for(boolean fitted:new boolean[]{false,true,false}) {

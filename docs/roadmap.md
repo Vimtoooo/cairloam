@@ -1,8 +1,14 @@
 # Cairloam development roadmap
 
+## Mob lighting and deeper caves
+
+**In review on 2026-12-29.** [M-AC4](specs/40-living-mobs.md#lighting-during-animation) keeps each animal lit consistently through the breathing cycle. Check the same goat at four angles in direct light and verify that a second animal can remain in shade.
+
+**Planning on 2026-12-29.** The owner chose Y = −64 for the foundation in new worlds. Existing terrain stays on its saved generator. The cave proposal covers connected tunnels of varying widths, a rock buffer above the foundation, two cave creatures, five ores, tools, weapons, ore textures, passable floor and wall torches, broader lighting, lava and six hearts.
+
 ## River habitats
 
-**In review on 2026-12-29.** The owner requested all five registered features. F85 through F89 are implemented on `feature/river-habitats`. See the [play route, regression checks and measurements](specs/41-river-habitats.md). Merge approval is pending.
+**Merged on 2026-12-29.** [PR #158](https://github.com/Vimtoooo/cairloam/pull/158) delivered F85 through F89 at `edfec83`. See the [play route, regression checks and measurements](specs/41-river-habitats.md).
 
 **Player goal.** Follow ducks along a river, spot fish in a quiet bend, then build a sheltered inlet near home and see wildlife use it. Come back after a restart and find the inlet still useful. The trip should work solo, with threats disabled and without a village nearby.
 
