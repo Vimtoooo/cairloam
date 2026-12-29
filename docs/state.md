@@ -1,8 +1,10 @@
 # Current state
 
-**2026-12-29 · Underground Expansion in review.** [PR #160](https://github.com/Vimtoooo/cairloam/pull/160) merged into main at `2bb2f74` with the same tree as the reviewed `d03239c`. The owner then approved all seven [Underground Expansion stories](roadmap.md#underground-expansion).
+**2026-12-29 · Living Wilderness planned.** The owner asked to queue [LW1 through LW10](roadmap.md#living-wilderness) for the next agent. The plan covers five biomes, regional resources, weather, wildlife, abandoned structures, maps, environmental survival, a forest guardian, seasons and atmosphere. The [six later expansions](roadmap.md#later-expansions) are proposals. This handoff changes documentation only.
 
-**Next step.** Review `feature/underground-expansion` using the [acceptance checks](specs/43-underground-expansion.md) and obtain owner approval before merging. Start a new world with seed 7. The first side passage has rails and crystals. The second leads to the seals and Kilnheart. Existing saves retain their terrain. New worlds use generator 26 and both desktop peers need protocol 40.
+**Next step · LW1.** Read [seed and spawn checks](specs/36-variety.md) and the [underground route](specs/43-underground-expansion.md#play-route). Record generator 26 controls for seeds 7 and 41027 before changing terrain. Specify LW1-AC1 under `docs/specs/` and document the generation boundary under `docs/adr/`. Compare fresh solo and hosted worlds for reproducible biome boundaries and dry starts. Reopen the controls and verify unchanged terrain, player edits and cave access.
+
+**Merged baseline.** [PR #160](https://github.com/Vimtoooo/cairloam/pull/160) delivered deep caves at `2bb2f74` with the reviewed tree of `d03239c`. [PR #161](https://github.com/Vimtoooo/cairloam/pull/161) delivered [U1 through U7](roadmap.md#underground-expansion) at `8b720ee` with the reviewed tree of `f7aeb80`. New worlds use generator 26 and both desktop peers need protocol 40. On seed 7 the first side passage has rails and crystals. The second leads to the seals and Kilnheart.
 
 **Previous deliveries.** The owner approved [river habitats #158](https://github.com/Vimtoooo/cairloam/pull/158) and [mob lighting #159](https://github.com/Vimtoooo/cairloam/pull/159). Main advanced through `edfec83` to `53eb1d1`. [The lighting check](specs/40-living-mobs.md#lighting-during-animation) reproduced the black patches when a breathing torso sampled the floor. Each animal now uses one stable lighting sample.
 
