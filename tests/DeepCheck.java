@@ -1,6 +1,24 @@
 import java.util.*;
 
 public class DeepCheck extends VarietyCheck {
+    static void walk(int seed) {
+        var w=start(seed,0);
+        var path=w.caves.region(-12,70).path;
+        var start=path.get(0);
+        w.x=start.x()+.5; w.y=start.y(); w.z=start.z()+.5;
+        w.stage.land.rules=WorldRules.defaults(0,0);
+        for(int step=1;step<2*path.size()-1;step++) {
+            var next=path.get(step<path.size()?step:2*path.size()-2-step);
+            for(int tick=0;tick<100;tick++) {
+                double dx=next.x()+.5-w.x,dz=next.z()+.5-w.z;
+                if(Math.hypot(dx,dz)<.01 && Math.abs(w.y-next.y())<.01 && w.verticalSpeed==0) break;
+                w.move(Math.clamp(dx,-.06,.06),Math.clamp(dz,-.06,.06),next.y()>w.y+.5);
+            }
+            check(Math.hypot(next.x()+.5-w.x,next.z()+.5-w.z)<.01 && Math.abs(w.y-next.y())<.01,
+                "blocked on step "+step+" to "+next+" from "+w.x+" "+w.y+" "+w.z);
+        }
+    }
+
     static void descent(int seed) {
         var w=start(seed,0);
         check(w.minY==-64 && StageCCheck.world(24).minY==-16,"versioned floor");
@@ -27,6 +45,12 @@ public class DeepCheck extends VarietyCheck {
             check(narrow<=4 && wide>=12 && prev.y()<=-59,"varying cross-section");
             for(var mask:r.cuts) if(mask!=null) check(mask.nextSetBit(0)>=3*256,"cut protection");
         }
+        var reverse=start(seed,0);
+        for(int x=384;x>=-512;x-=128) for(int z=384;z>=-512;z-=128) {
+            var a=w.caves.region(x,z);
+            var b=reverse.caves.region(x,z);
+            check(a.basins.equals(b.basins) && Arrays.equals(a.cuts,b.cuts) && Arrays.equals(a.floors,b.floors),"generation order");
+        }
         check(walkable>=32,"obstructed ramps "+walkable);
         check(routes>=32,"scarce entrances "+routes);
         for(int x=-512;x<512;x+=7) for(int z=-512;z<512;z+=7) {
@@ -52,6 +76,11 @@ public class DeepCheck extends VarietyCheck {
             if(i>0) w.setTile(base,0);
         }
         check(w.place(at,TripWorld.TORCH),"floor torch");
+        w.setTile(Runoff.shift(at,-1,-1,0),TripWorld.STONE);
+        w.setTile(Runoff.shift(at,1,-1,0),TripWorld.STONE);
+        w.x=-1.5; w.y=40; w.z=16.5;
+        for(int i=0;i<40;i++) w.move(.05,0,false);
+        check(w.x>.45 && w.y==40,"walk through floor flame");
         var light=new BlockLight(w,0,16,16,16).interior(0,16,16);
         check(light.sample(8,40,16)%BlockLight.RADIX==3,"cross-border light");
         check(light.sample(11,40,16)%BlockLight.RADIX==0,"light beyond range");
@@ -121,15 +150,106 @@ public class DeepCheck extends VarietyCheck {
         check(w.tile(edge)==TripWorld.STONE,"cooling");
         w.health=1; w.damage();
         check(w.health==6,"respawn");
+        int small=0,isolated=0;
         for(int x=-512;x<512;x+=128) for(int z=-512;z<512;z+=128)
             for(var s:w.caves.region(x,z).basins) if(s.y()>-48) {
-                check(w.lava(s.x(),s.y(),s.z()) && !w.lava(s.x()+1,s.y(),s.z()),"single spring");
-                return;
+                check(w.lava(s.x(),s.y(),s.z()),"missing spring");
+                if(w.lava(s.x()+1,s.y(),s.z())) small++; else isolated++;
             }
-        throw new AssertionError("no spring");
+        check(small>0 && isolated>small,"upper lava distribution "+small+"/"+isolated);
+    }
+
+    static void creatures() throws Exception {
+        var w=start(7,0);
+        w.stage.land.rules=WorldRules.defaults(2,0);
+        var life=w.stage.land.wildlife;
+        life.caveSpawn(w,w,null,Wildlife.CRAB);
+        check(life.actors.isEmpty(),"surface crab");
+        var c=w.caves.region(-500,-500).path.get(62);
+        w.x=c.x()+.5; w.y=c.y(); w.z=c.z()+.5;
+        life.caveSpawn(w,w,null,Wildlife.CRAB);
+        life.caveSpawn(w,w,null,Wildlife.CAVE_MOTH);
+        check(life.actors.size()==2,"cave spawns");
+        w=StageCCheck.reopen(w);
+        life=w.stage.land.wildlife;
+        var crab=life.actors.get(0);
+        var moth=life.actors.get(1);
+        w.x=crab.x+.7; w.y=crab.y; w.z=crab.z;
+        w.meadow.ticks=1;
+        life.tick(w,w,null);
+        check(crab.charge>30 && w.health==6,"missing warning");
+        w.x=crab.x+6;
+        for(int i=0;i<72;i++) life.tick(w,w,null);
+        check(w.health==6,"retreat");
+        crab.charge=0;
+        w.x=crab.x+.3; w.y=crab.y; w.z=crab.z;
+        for(int i=0;i<43;i++) life.tick(w,w,null);
+        check(w.health==5 && w.hit.source().equals("Rock crab"),"crab attack");
+        w.bag.add(TripWorld.STAR_BLADE,1); w.equip(TripWorld.STAR_BLADE);
+        var target=new Frontier.Target(Frontier.enemyId(crab),Frontier.ENEMY,crab.x,crab.y,crab.z,"Rock crab");
+        w.meadow.combat.hit(w,target,null);
+        w.meadow.ticks+=15;
+        w.meadow.combat.hit(w,target,null);
+        check(!life.actors.contains(crab),"defeat");
+        w.stage.land.rules=WorldRules.defaults(0,0);
+        w.x=moth.x; w.y=moth.y; w.z=moth.z; w.graceTicks=0;
+        life.caveSpawn(w,w,null,Wildlife.CRAB);
+        for(int i=0;i<100;i++) life.tick(w,w,null);
+        check(life.actors.equals(List.of(moth)) && w.health==5 && moth.charge==0,"peaceful");
+    }
+
+    static void reconnect() throws Exception {
+        var w=start(7,0);
+        var guest=start(7,1);
+        var region=w.caves.region(-500,-500);
+        var home=region.path.get(62);
+        var source=region.basins.get(region.basins.size()-1);
+        var cool=Runoff.shift(source,1,0,0);
+        w.x=home.x()+.5; w.y=home.y(); w.z=home.z()+.5;
+        w.stage.land.rules=WorldRules.defaults(2,0);
+        w.stage.land.wildlife.caveSpawn(w,w,null,Wildlife.CRAB);
+        w.stage.land.wildlife.caveSpawn(w,w,null,Wildlife.CAVE_MOTH);
+        w.enableTools(); w.giveGear(TripWorld.STAR_PICK,151); w.equip(TripWorld.STAR_PICK);
+        w.health=4;
+        w.runoff.placed.add(Pieces.above(cool));
+        var torch=new TripWorld.Cell(-481,40,-472);
+        var wall=TripWorld.torchBase(torch,1);
+        w.setTile(wall,TripWorld.STONE); w.bag.add(TripWorld.TORCH,1);
+        check(w.place(torch,TripWorld.TORCH,0,false,wall),"shared mount");
+        var dir=java.nio.file.Files.createTempDirectory("deep-");
+        var file=dir.resolve("cave.shared");
+        try(var save=new SharedSave(file,n->{})) {
+            save.commit(new TripWorld[]{w,guest},new int[2],List.of(
+                new SharedEdit(wall,TripWorld.STONE),new SharedEdit(torch,TripWorld.TORCH)));
+        }
+        var entry=new WorldLibrary.Entry(file,"Cave",7,true,0);
+        for(int pass=0;pass<2;pass++) try(var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            var b=new SharedDesktop(host.port(),2);
+            try {
+                a.prepare(); b.prepare();
+                for(int i=0;i<60 && b.world.tile(cool)!=TripWorld.STONE;i++) {
+                    Thread.sleep(20); b.exchange(0,SharedDesktop.Interaction.LOOK);
+                }
+                a.exchange(0,SharedDesktop.Interaction.LOOK);
+                check(a.world.health==4 && a.world.pickRemaining()==151,"shared loadout "+a.world.health+" "+a.world.selected+" "+a.world.pickRemaining());
+                for(var p:List.of(a.world,b.world)) {
+                    check(p.tile(torch)==TripWorld.TORCH && p.pieces.at(torch)==1,"shared wall torch");
+                    check(p.tile(cool)==TripWorld.STONE,"shared cooling");
+                    for(int kind:new int[]{Wildlife.CRAB,Wildlife.CAVE_MOTH})
+                        check(p.stage.land.wildlife.actors.stream().anyMatch(m->m.kind==kind),"shared creature "+kind);
+                }
+            } finally { a.closeSocket(); b.closeSocket(); }
+        }
+        java.nio.file.Files.deleteIfExists(file);
+        java.nio.file.Files.deleteIfExists(dir.resolve("cave.shared.lock"));
+        java.nio.file.Files.delete(dir);
     }
 
     public static void main(String[] args) throws Exception {
+        walk(41027); walk(7);
+        reconnect();
+        creatures();
         magma();
         minerals();
         torches();

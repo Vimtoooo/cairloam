@@ -30,7 +30,8 @@ final class MobRig {
         joint("body",0,0,0);
         switch(skin) {
             case GROWER,SMITH -> resident();
-            case MOTH,GLOW,BEE,BEETLE -> insect();
+            case CRAB -> crab();
+            case CAVE_MOTH,MOTH,GLOW,BEE,BEETLE -> insect();
             case DUCK,FINCH,WING -> bird();
             case THORN -> flower();
             case SENTINEL -> guardian();
@@ -179,6 +180,24 @@ final class MobRig {
             box(TRIM,.04,.012,s*span*.82,width*.61,.06,span*.47);
             box(accent,.06,.047,s*span*.82,width*.24,.018,span*.18);
             box(dark,-.12,-.015,s*span*.54,width*.89,.055,span*.21);
+        }
+    }
+
+    private void crab() {
+        box(COAT,0,.31,0,.68,.3,.8);
+        box(TRIM,-.04,.5,0,.48,.12,.58);
+        eyes(.31,.51,.19,.12,true);
+        for(int s:SIDES) {
+            for(int i=-1;i<=1;i++) {
+                joint((i==0?"back":"step")+i+"_"+s,.21*i,.25,s*.34);
+                box(dark,0,-.025,s*.12,.09,.09,.32);
+                box(light,0,-.135,s*.24,.085,.22,.09);
+            }
+            joint("arm"+s,.25,.32,s*.32);
+            box(dark,.13,0,s*.09,.35,.12,.13);
+            box(TRIM,.32,.04,s*.11,.26,.23,.25);
+            box(accent,.48,.12,s*.12,.16,.075,.12);
+            box(IVORY,.48,-.035,s*.12,.18,.06,.1);
         }
     }
 
