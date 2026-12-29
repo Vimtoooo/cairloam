@@ -76,6 +76,7 @@ final class MeadowView {
         elapsed += Math.min(.1f,Gdx.graphics.getDeltaTime());
         models.render(cedars,light);
         float x = 3 + 2 * (float)Math.sin(elapsed * .16);
+        grazer.walk(elapsed*60);
         grazer.model.transform.setToTranslation(x,world.standingY(TripWorld.floor(x),1),1.5f);
         if (Math.cos(elapsed * .16) < 0) grazer.model.transform.rotate(Vector3.Y,180);
         models.render(grazer.model);

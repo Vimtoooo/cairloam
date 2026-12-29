@@ -1,12 +1,12 @@
 # Current state
 
-**River expeditions on 2026-12-28.** The owner approved F80 through F84 for implementation. The [play guide](specs/38-river-expeditions.md) and [shared state proposal](adr/0019-river-expeditions.md) describe the stack. New exploration worlds use generator 24. Earlier saves keep their terrain. Both players need desktop protocol 37 at the top of the stack.
+**Natural water and living mobs on 2026-12-28.** Review [natural outlets](specs/39-natural-flow.md) in [PR #155](https://github.com/Vimtoooo/cairloam/pull/155), then [mob skins and motion](specs/40-living-mobs.md) on `feature/living-mobs`. Both changes preserve generator 24, earlier terrain and desktop protocol 37. Wait for owner approval to merge. Retarget the second review to main after the water fix lands and verify both results.
 
-**Review order.** Start with [F80 passengers](https://github.com/Vimtoooo/cairloam/pull/150), [F81 fishing](https://github.com/Vimtoooo/cairloam/pull/151), [F82 wrecks](https://github.com/Vimtoooo/cairloam/pull/152) and [F83 freight](https://github.com/Vimtoooo/cairloam/pull/153). Finish with `feature/f84-ferries`. Each branch targets the preceding branch. Wait for explicit owner approval before merging. Retarget each dependent review to main after its predecessor merges and verify the resulting tree.
-
-**Next playtest.** Use disposable worlds and two matching clients. Launch together, change pilots midstream, search for a submerged bell and run a manual return trip between linked piers. Judge whether the float dip and bell are easy to hear and whether the broken posts lead players to the chest.
+**Next playtest.** Visit seed 41027 at (378, 6, -408) in a disposable world, close the outlet and reopen it. Compare the gallery with a duck on the water and a sentinel winding up in a vault. Check legibility and frame pacing in a crowded village.
 
 ## Recent deliveries
+
+**F80 through F84 merged.** The owner approved [passengers](https://github.com/Vimtoooo/cairloam/pull/150), [fishing](https://github.com/Vimtoooo/cairloam/pull/151), [wrecks](https://github.com/Vimtoooo/cairloam/pull/152), [freight](https://github.com/Vimtoooo/cairloam/pull/153) and [ferries](https://github.com/Vimtoooo/cairloam/pull/154). Main reached `41add1a`. The [play guide](specs/38-river-expeditions.md) covers both seats.
 
 **F79 merged.** The owner approved [PR #149](https://github.com/Vimtoooo/cairloam/pull/149) on 2026-12-28. Main at `ea38e74` has the same tree as reviewed head `174a119`. The docs check, offline package, rendered shared and replay suites, home and playtest checks passed on an isolated archive of the merge. The [original skiff checks](specs/37-skiff.md) describe single-seat behavior before invitations.
 
