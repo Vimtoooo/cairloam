@@ -1,8 +1,40 @@
 # Cairloam development roadmap
 
+## Living Wilderness
+
+**Planned on 2026-12-29.** The owner requested this ten-story handoff after the Underground Expansion. Give players reasons to leave camp, recognize unfamiliar terrain and bring something useful home. The checks below are proposed starting points for the next agent. No LW story has shipped.
+
+| Story | Player outcome | First acceptance check |
+|---|---|---|
+| LW1 · Biomes | Explore snowy mountains, dense pine forests, deserts, swamps and flowering meadows. | LW1-AC1. Locate all five across fixed seeds. Repeat each seed solo and hosted. Compare boundaries and dry starts, then reopen a generator 26 control and verify its terrain and edits. |
+| LW2 · Regional resources | Gather local wood varieties and plants for distinctive building materials and crafting ingredients. | LW2-AC1. Bring a regional resource home, craft with it and reload the result. Check that a starter tool remains obtainable in each starting biome. |
+| LW3 · Dynamic weather | Encounter snowfall, thunderstorms and fog that vary by biome. | LW3-AC1. Cross a biome boundary during a storm. Compare both clients at the same location and time. Verify shelter and protection for player builds. |
+| LW4 · Wildlife | Recognize bears, wolves, deer, foxes, frogs and mountain eagles by habitat and behavior. | LW4-AC1. Record a distinct behavior for each species. Split players between habitats and reunite without doubling populations or moving pets. |
+| LW5 · Abandoned structures | Search watchtowers, cabins, buried temples and overgrown settlements for treasure. | LW5-AC1. Reach one of each on recorded seeds. Race two players to the same chest, reload and verify each reward was collected once. |
+| LW6 · Exploration map | Reveal terrain and biome names, set custom waypoints and switch to underground layers. | LW6-AC1. Mark a cave entrance and a chamber below it. Rejoin and switch layers. Check that private discoveries stay private and existing pins survive. |
+| LW7 · Environmental survival | Prepare for cold and extreme heat with protective clothing, campfires and shelter. | LW7-AC1. Compare exposed and protected trips in both extremes. Show the danger before damage and verify recovery after returning to safety. |
+| LW8 · Forest guardian | Face an original ancient guardian on the surface to recover a rare crafting resource. | LW8-AC1. Read and evade a warned attack. Interrupt the fight, return, win and craft with the reward. Verify a restart cannot duplicate it and respect disabled threats. |
+| LW9 · Seasons | Watch vegetation, weather, crop growth and animal behavior change gradually through the year. | LW9-AC1. Save before a seasonal transition and compare resumed play with uninterrupted play. Check snowfall, crops, wildlife and player-built structures. |
+| LW10 · Atmosphere | Notice falling leaves, fireflies, environmental particles and biome-specific ambient sounds. | LW10-AC1. Cross a habitat boundary at dusk. Check the visual and sound transition, then repeat muted with reduced motion and verify danger cues remain readable. |
+
+**Suggested sequence.** Begin with [seeded terrain and wildlife](specs/36-variety.md) and the [cave routes](specs/43-underground-expansion.md#play-route). Establish LW1 before distributing resources, animals or structures. Extend [existing storms and fog](specs/22-world-expansion.md#f6-weather) for LW3. Build LW6 on existing map pins. Test LW7 and LW9 against the same weather clock. Reuse the [guardian recovery checks](specs/43-underground-expansion.md#verification) for LW8.
+
+For each increment, record the seed, route and failure case. Compare solo and two-player behavior through save and rejoin. Use the [populated camp benchmark](benchmarks/stage-f-expedition.md) to track performance as wildlife and effects accumulate. Separate local results from physical network tests.
+
+## Later expansions
+
+These are proposals in recommended order after Living Wilderness. Confirm scope with the owner before starting each phase.
+
+1. **Builder's Expansion** adds stairs, slabs, fences, furniture, decorative blocks and advanced construction options.
+2. **Agriculture & Husbandry** expands farming, livestock, breeding, cooking and irrigation.
+3. **Engineering & Automation** connects elevators, mechanical power and automated processing to advanced freight routes.
+4. **Ocean Expansion** opens seas and islands to exploration with diving equipment, underwater ruins and marine creatures.
+5. **Kingdoms & Settlements** develops dynamic villages, professions, quests, reputation and growing local economies.
+6. **Ancient Mysteries** adds rare dungeons, legendary equipment, further bosses and endgame progression.
+
 ## Underground Expansion
 
-**In review on 2026-12-29.** The owner approved U1 through U7. The [play route and acceptance checks](specs/43-underground-expansion.md) cover the work on `feature/underground-expansion`. Review the branch and obtain explicit approval before merging.
+**Merged on 2026-12-29.** [PR #161](https://github.com/Vimtoooo/cairloam/pull/161) delivered U1 through U7 at `8b720ee`. The merged tree matched the reviewed `f7aeb80`. Keep the [play route and acceptance checks](specs/43-underground-expansion.md) as regression coverage for surface changes.
 
 | Story | Playable outcome |
 |---|---|
