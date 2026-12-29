@@ -208,7 +208,10 @@ public final class TripDesktop extends ApplicationAdapter {
         while (accumulator >= 1.0/60) {
             if (exploration) {
                 world.advanceClock();
-                if(world.caves!=null) for(var c:world.caves.cooled) terrain.refresh(c);
+                if(world.caves!=null) {
+                    for(var c:world.caves.cooled) terrain.refresh(c);
+                    world.caves.cooled.clear();
+                }
                 for (var c:world.storm.burned) terrain.refresh(c);
                 world.storm.burned.clear();
             }

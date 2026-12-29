@@ -52,7 +52,8 @@ public class HabitatCheck extends VarietyCheck {
     }
 
     static void settle(TripWorld w) {
-        for(int i=0;i<420;i++) w.advanceClock();
+        // The inlet also feeds a winding cave. Allow time for that flood front to settle.
+        for(int i=0;i<420 || i<1800 && !w.runoff.settled;i++) w.advanceClock();
         check(w.runoff.settled,"water still moving");
     }
 

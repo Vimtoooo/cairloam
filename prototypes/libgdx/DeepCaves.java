@@ -68,7 +68,9 @@ final class DeepCaves {
     private void fill(Set<TripWorld.Cell> flow,TripWorld.Cell spring) {
         record Front(TripWorld.Cell cell,int left) {}
         var queue=new ArrayDeque<Front>();
-        queue.add(new Front(spring,spring.y()<=-48?6:0));
+        // One in eight upper springs has enough pressure for a small pool.
+        int radius=spring.y()<=-48?6:Math.floorMod(spring.hashCode()^w.seed,8)==0?2:0;
+        queue.add(new Front(spring,radius));
         while(!queue.isEmpty()) {
             var f=queue.remove();
             var c=f.cell();

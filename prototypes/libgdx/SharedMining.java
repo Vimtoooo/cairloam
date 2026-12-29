@@ -323,6 +323,7 @@ final class SharedMining {
             changes.add(new SharedEdit(c,TripWorld.STONE));
             lastPlacementRevision=changes.size();
         }
+        if(players[0].caves!=null) players[0].caves.cooled.clear();
         for (var c:players[0].storm.burned) changes.add(new SharedEdit(c,0));
         // Use one patrol clock even if a seat was offline. Only active miners take damage.
         int phase = players[0].grazerPhase;

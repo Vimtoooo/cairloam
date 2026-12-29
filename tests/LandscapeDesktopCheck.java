@@ -290,6 +290,12 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
             checkShaft(game);
             checkLighting(game);
             checkPatrols(game);
+            var cave=w.caves.region(-500,-500);
+            var source=cave.basins.get(cave.basins.size()-1);
+            w.x=source.x()+.5; w.y=source.y()+4; w.z=source.z()+.5;
+            do { game.terrain.stream(); } while(!game.terrain.incoming.isEmpty());
+            int glow=floorRed(game,"lava",0,(float)w.x,(float)w.y,(float)w.z);
+            TripReplay.check(glow>145,"Dark lava "+glow);
         }
         game.release();
         if (index==0) reference=pixels;
