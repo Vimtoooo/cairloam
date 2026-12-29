@@ -23,6 +23,36 @@ public class RiverCheck {
         w.fishing.tick(w);
         check(w.fishing.floatAt==null && !w.fishing.use(w,0,-.69),"moving skiff");
     }
+    static void sharedFishing() throws Exception {
+        var w=SkiffCheck.launch();
+        w.bag.add(TripWorld.ROD,1); w.equip(TripWorld.ROD);
+        var dir=java.nio.file.Files.createTempDirectory("fishing-");
+        var file=dir.resolve("game.shared");
+        var edits=new ArrayList<SharedEdit>();
+        for(var e:w.edits.entrySet()) edits.add(new SharedEdit(e.getKey(),e.getValue()));
+        try(var save=new SharedSave(file,n->{})) {
+            save.commit(new TripWorld[]{w,StageCCheck.world()},new int[2],edits);
+        }
+        var entry=new WorldLibrary.Entry(file,"Fishing",41027,true,0);
+        try(var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            try {
+                a.prepare(); a.yaw=0; a.pitch=-.5;
+                a.fieldAction=new SharedMining.Move(Skiff.key(a.world,0,-.5),a.world.bag.token(a.world.hand),0,false,SharedMining.SKIFF);
+                a.exchange(0,SharedDesktop.Interaction.LOOK);
+                check(a.world.fishing.floatAt!=null,"shared cast");
+            } finally { a.closeSocket(); }
+            Thread.sleep(120);
+            var back=new SharedDesktop(host.port(),1);
+            try {
+                back.prepare();
+                check(back.world.fishing.floatAt==null && back.world.bag.count(TripWorld.FISH)==0,"line after reconnect");
+            } finally { back.closeSocket(); }
+        }
+        java.nio.file.Files.deleteIfExists(file);
+        java.nio.file.Files.deleteIfExists(dir.resolve("game.shared.lock"));
+        java.nio.file.Files.delete(dir);
+    }
     static void salvage() throws Exception {
         check(StageCCheck.world(23).barges.isEmpty(),"legacy wreck");
         for(int seed:new int[]{41027,7}) {
@@ -114,8 +144,50 @@ public class RiverCheck {
         check(Skiff.aboard(w).cargo==0 && w.bag.count(TripWorld.COPPER)==0 &&
             w.meadow.freight.rails.get(pier).cart.cargo==(TripWorld.COPPER<<8|19),"cargo conservation");
     }
+    static void ferry() throws Exception {
+        var old=StageCCheck.world(21);
+        var bench=new TripWorld.Cell(12,42,0);
+        old.setTile(bench,TripWorld.BENCH);
+        var recipe=TripWorld.Recipe.shared.stream().filter(r->r.output==TripWorld.BELL).findFirst().orElseThrow();
+        old.bag.add(TripWorld.CU_BAR,3); old.bag.add(TripWorld.STICK,1); old.bag.add(TripWorld.AMBER,1);
+        check(old.applyRecipe(bench,recipe),"legacy bell recipe");
+        var w=SkiffCheck.launch();
+        var a=new TripWorld.Cell(13,6,-32); var b=new TripWorld.Cell(21,6,-32);
+        var f=w.meadow.freight;
+        for(var c:List.of(a,b)) {
+            w.x=c.x()+.5; w.survey.explore(w);
+            w.setTile(c,TripWorld.PLANKS);
+            w.bag.add(TripWorld.CU_BAR,1); w.equip(TripWorld.CU_BAR);
+            w.crouched=true; f.use(w,c,0); w.crouched=false;
+            w.bag.add(TripWorld.PLANKS,1); w.equip(TripWorld.PLANKS); f.use(w,c,0);
+            w.bag.add(TripWorld.BELL,1); w.equip(TripWorld.BELL); f.use(w,c,0);
+            check(f.rails.get(c).bell,"bell fitting");
+        }
+        w.x=13.5;
+        w.survey.apply(w,new Survey.Command(Survey.FERRY,Freight.location(a),21,-32,""),null);
+        check(Skiff.use(w,0,-.69) && b.equals(Ferry.destination(w)),"route");
+        int[] rings={0};
+        var audio=new MaterialAudio();
+        audio.sink=(key,gain)->{if(key.equals("pier-bell")) rings[0]++;};
+        audio.arrivals(w);
+        for(int i=0;i<50;i++) {
+            w.playerStep(1,0,0,false,false,false); w.advanceClock(); audio.arrivals(w);
+        }
+        check(rings[0]==1 && a.equals(Ferry.destination(w)) && f.rails.get(b).lit(w.meadow.ticks),"arrival");
+        w=StageCCheck.reopen(w);
+        f=w.meadow.freight;
+        for(int i=0;i<15;i++) { w.advanceClock(); audio.arrivals(w); }
+        check(rings[0]==1,"duplicate on reload");
+        for(int i=0;i<50;i++) {
+            w.playerStep(-1,0,0,false,false,false); w.advanceClock(); audio.arrivals(w);
+        }
+        check(rings[0]==2 && b.equals(Ferry.destination(w)),"return");
+        w.crouched=true;
+        f.use(w,b,0); w.selectSlot(8); f.use(w,b,0);
+        check(Ferry.destination(w)==null && !f.rails.containsKey(b) && w.tile(b)==TripWorld.PLANKS,"remove landing");
+    }
     public static void main(String[] args) throws Exception {
-        fishing(); salvage(); claims(); freight();
+        fishing(); sharedFishing(); salvage(); claims(); freight(); ferry();
         System.out.println("River expedition checks passed");
     }
 }

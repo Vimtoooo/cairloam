@@ -1,8 +1,12 @@
 # Cairloam development roadmap
 
-## F79 shallow-water skiff in review
+## F80 through F84 in review
 
-On 2026-12-28 the owner requested the next implementation after merging world variety. Start with [F79 and its generator 23 route survey](specs/37-skiff.md). Evaluate the single seat before opening passenger travel.
+On 2026-12-28 the owner requested all five remaining [river expedition features](specs/38-river-expeditions.md). Review them in dependency order, from passenger travel through fishing, wrecks, freight and ferries. See [shared state](adr/0019-river-expeditions.md) for compatibility and reconnect rules.
+
+## F79 shallow-water skiff merged
+
+[PR #149](https://github.com/Vimtoooo/cairloam/pull/149) merged at `ea38e74` and passed verification. Keep the [generator 23 route survey](specs/37-skiff.md) as the original baseline.
 
 ## World variety and sticks merged
 
@@ -18,7 +22,7 @@ On 2026-12-28 the owner requested more varied terrain and wildlife and a stick c
 
 ## River expeditions proposal
 
-**Decision pending.** On 2026-12-27 the owner requested ideas and a handoff. F79 is in review. F80 through F84 remain proposals pending the boating playtest. Each row is a candidate for a separate PR.
+**Implementation approved.** The 2026-12-27 proposal became the F79 skiff and the F80 through F84 review stack. The following rows preserve the original scope and acceptance goals. See the [play guide and checks](specs/38-river-expeditions.md) for the implemented controls.
 
 **The trip.** Launch a wooden skiff, follow the current to a stranded barge and bring a recovered bell back to shore. Hang it at a landing you built. When a friend arrives by boat, hear the bell from your workshop. A solo player can complete the trip without combat or a second seat.
 

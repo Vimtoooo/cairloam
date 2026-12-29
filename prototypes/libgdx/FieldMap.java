@@ -11,6 +11,7 @@ final class FieldMap {
     boolean open;
     private int x,z,scale=8,id;
     private String editing;
+    private TripWorld.Cell departure;
     Survey.Command pending;
 
     private boolean key(int code) { return Gdx.input.isKeyJustPressed(code); }
@@ -61,6 +62,19 @@ final class FieldMap {
         if (keys.tap(Bind.NORTH)) z=Math.max(w.minZ,z-step);
         if (keys.tap(Bind.SOUTH)) z=Math.min(w.maxZ,z+step);
         var pins=w.survey.pins;
+        if(keys.tap(Bind.FERRY)) {
+            var station=Ferry.station(w,x,z);
+            if(station==null) w.survey.notice="Aim the map center at an explored pier station";
+            else if(departure==null) {
+                departure=station;
+                w.survey.notice="Select a second pier and press "+keys.name(Bind.FERRY);
+            } else {
+                var cmd=new Survey.Command(Survey.FERRY,Freight.location(departure),x,z,"");
+                if(shared) pending=cmd; else w.survey.apply(w,cmd,null);
+                departure=null;
+            }
+            return true;
+        }
         if (keys.tap(Bind.PIN)) {
             if (w.survey.known(w,x,z) && pins.size()<Survey.LIMIT) id=w.survey.sequence+1;
             issue(w,shared,Survey.ADD,"");
@@ -98,6 +112,13 @@ final class FieldMap {
         f.setColor(Color.WHITE);
         if (!open) {
             int line=0;
+            var destination=Ferry.destination(w);
+            if(destination!=null) {
+                double dx=destination.x()+.5-w.x,dz=destination.z()+.5-w.z;
+                f.draw(b,"Ferry "+ExpeditionGuide.bearing(Math.atan2(dz,dx))+"  "+Math.round(Math.hypot(dx,dz))+
+                    " blocks   "+destination.x()+", "+destination.z(),width-290,height-144);
+                line++;
+            }
             for (var p:w.survey.pins.values()) if (p.track()) {
                 if (line>=Math.max(1,(height-240)/20)) break;
                 f.setColor(new Color(COLORS[p.color()]));
@@ -175,6 +196,22 @@ final class FieldMap {
                 f.draw(b,p.name(),a+14,d+6);
             }
         }
+        for(var e:w.meadow.freight.rails.entrySet()) {
+            var c=e.getKey();
+            if(!e.getValue().plate || !w.survey.known(w,c.x(),c.z()) || !Freight.pier(w,c)) continue;
+            int u=cx+(c.x()-x)*scale,v=cy-(c.z()-z)*scale;
+            var peer=e.getValue().partner;
+            if(peer!=null && Freight.location(c)<Freight.location(peer) && w.survey.known(w,peer.x(),peer.z())) {
+                int dx=(peer.x()-c.x())*scale,dz=(peer.z()-c.z())*scale;
+                int dots=Math.max(1,Math.max(Math.abs(dx),Math.abs(dz))/9);
+                for(int i=1;i<dots;i++) {
+                    int dotX=u+dx*i/dots,dotZ=v-dz*i/dots;
+                    if(dotX>0 && dotX<width && dotZ>0 && dotZ<height) rect(b,dot,0xffeea5ff,dotX-1,dotZ-1,3,3);
+                }
+            }
+            rect(b,dot,c.equals(departure)?0xffffffff:e.getValue().partner==null?0xffbc42ff:0x48ffccff,u-6,v-6,13,13);
+            rect(b,dot,0x142a3aff,u-3,v-3,7,7);
+        }
         rect(b,dot,0xffe2a5ff,cx-9,cy,19,1);
         rect(b,dot,0xffe2a5ff,cx,cy-9,1,19);
         rect(b,dot,0x20363bff,0,height-62,width,62);
@@ -191,10 +228,14 @@ final class FieldMap {
         else if (pin!=null) {
             f.setColor(new Color(COLORS[pin.color()]));
             f.draw(b,route(w,pin)+(pin.track()?"    Tracking":"")+"     "+pins.size()+"/32",18,73);
-        } else f.draw(b,"No waypoints yet. Press "+keys.name(Bind.PIN)+" over explored terrain.",18,73);
+        } else if(Ferry.station(w,x,z)!=null) f.draw(b,"Pier station   /   "+x+", "+z,18,73);
+        else f.draw(b,"No waypoints yet. Press "+keys.name(Bind.PIN)+" over explored terrain.",18,73);
         f.setColor(Color.WHITE);
         f.draw(b,keys.name(Bind.NEXT)+" Next pin   "+keys.name(Bind.LABEL)+" Rename   "+keys.name(Bind.COLOR)+" Color   "+keys.name(Bind.TRACK)+" Track   "+keys.name(Bind.DELETE)+" Remove"+(shared?"   "+keys.name(Bind.SHARE)+" Share copy":""),18,48);
-        f.draw(b,w.survey.notice,18,23);
+        var station=Ferry.station(w,x,z);
+        var end=station==null?null:w.meadow.freight.rails.get(station).partner;
+        String ferry=end!=null?"Ferry to "+end.x()+", "+end.z():keys.name(Bind.FERRY)+" Pair piers";
+        f.draw(b,ferry+"    "+w.survey.notice,18,23);
         b.end();
     }
 }

@@ -16,6 +16,7 @@ final class MaterialAudio {
     void load() {
         if (Gdx.audio==null) return;
         try {
+            samples.put("pier-bell",new Sound[]{Gdx.audio.newSound(Gdx.files.classpath("sounds/pier-bell.wav"))});
             for (String material : List.of("soil","stone","wood"))
                 for (String action : List.of("step","break","place")) {
                     String key=material+"-"+action;
@@ -42,13 +43,25 @@ final class MaterialAudio {
         var variants=samples.get(key);
         if (variants==null) return;
         var rng=ThreadLocalRandom.current();
-        variants[variation(key)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
+        variants[variants.length==1?0:variation(key)].play(volume*rng.nextFloat(.93f,1f),rng.nextFloat(.96f,1.04f),0);
     }
 
     private boolean charging;
     private long nextCall;
-    private long heardBite=-1;
+    private long heardBite=-1,heardThrough=-1;
+    void arrivals(TripWorld w) {
+        long now=w.meadow.ticks;
+        if(heardThrough>=0 && now>heardThrough) for(var e:w.meadow.freight.rails.entrySet()) {
+            var t=e.getValue();
+            if(!t.bell || t.arrival<=heardThrough || t.arrival>now) continue;
+            var c=e.getKey();
+            float volume=(float)Math.max(0,1-Math.hypot(w.x-c.x()-.5,w.z-c.z()-.5)/48);
+            if(volume>0 && prefs.effectsGain()>0) sink.play("pier-bell",volume*prefs.effectsGain());
+        }
+        heardThrough=now;
+    }
     void warning(TripWorld world) {
+        arrivals(world);
         if(world.fishing.dipping(world) && heardBite!=world.fishing.bite) {
             heardBite=world.fishing.bite;
             if(samples.containsKey("wood-place") && prefs.effectsGain()>0)

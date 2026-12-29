@@ -21,7 +21,7 @@ enum Bind {
     WEST("Pan left",Keys.LEFT,4), EAST("Pan right",Keys.RIGHT,4), NORTH("Pan up",Keys.UP,4), SOUTH("Pan down",Keys.DOWN,4),
     PIN("New pin",Keys.P,4), NEXT("Next pin",Keys.TAB,4), LABEL("Rename pin",Keys.R,4),
     COLOR("Pin color",Keys.C,4), TRACK("Track pin",Keys.T,4), DELETE("Delete pin",Keys.FORWARD_DEL,4),
-    SHARE("Share pin",Keys.S,4);
+    SHARE("Share pin",Keys.S,4), FERRY("Link ferry",Keys.F,4);
 
     final String label;
     final int initial,contexts;

@@ -303,6 +303,7 @@ final class TripWorld {
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
         for(var hull:meadow.skiffs) hull.settle(this);
+        if(!meadow.freight.rails.isEmpty()) Ferry.tick(this);
         if (version>=EXPANSION) {
             storm.tick(this,first,second);
             if (first!=null) first.survey.explore(first);
@@ -998,6 +999,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output==BELL) return w.version>=GALLERIES;
             if (output==ROD) return w.version>=PASTURES;
             if (output==SKIFF) return w.version>=HOMESTEAD;
             if (output==STICK) return w.version>=GROVES;
@@ -1117,6 +1119,8 @@ final class TripWorld {
             recipes.add(new Recipe("Orchard flower",FLOWER,true,"Place near squash for bees.",new int[][]{{SEED,BERRIES}}));
             recipes.add(new Recipe("Wool rug",RUG,true,"Woven floor covering.",new int[][]{{WOOL,WOOL}}));
             recipes.add(new Recipe("Dye banner",BANNER,true,"Restore the dye works first.",new int[][]{{PLANKS,PLANKS},{WOOL,WOOL},{TILE,TILE}}));
+            recipes.add(new Recipe("Brass bell",BELL,true,"Hang on a plank pier station.",
+                new int[][]{{0,CU_BAR,0},{CU_BAR,AMBER,CU_BAR},{0,STICK,0}}));
             recipes.add(new Recipe("Fishing rod",ROD,true,"Cast in deep water. Reel when the float dips.",
                 new int[][]{{0,0,STICK},{0,STICK,LEAVES},{STICK,0,LEAVES}}));
             recipes.add(new Recipe("Alder skiff",SKIFF,true,"Launch on open water. Use to board. Crouch to land.",

@@ -12,13 +12,14 @@ public class PackDesktopCheck extends ApplicationAdapter {
     private TripDesktop game;
     private int frame, key, button, mouseX, mouseY, beforePhase;
     private boolean captured;
-    private final boolean firstTrip, flint, skiff;
+    private final boolean firstTrip, flint, skiff, river;
 
     PackDesktopCheck(Path folder, String mode) {
         this.folder = folder;
         firstTrip = mode.equals("first-trip");
         flint = mode.equals("flint");
         skiff = mode.equals("skiff");
+        river = mode.equals("river");
     }
 
     public static void main(String[] args) throws Exception {
@@ -54,6 +55,20 @@ public class PackDesktopCheck extends ApplicationAdapter {
         game = new TripDesktop(new String[0],folder.resolve("trip.save"));
         game.exploration = !firstTrip;
         game.create();
+        if(river) {
+            var w=game.world;
+            for(int x:new int[]{13,21}) {
+                var c=new TripWorld.Cell(x,6,-32);
+                w.x=x+.5; w.z=-31.5; w.y=7; w.survey.explore(w);
+                w.setTile(c,TripWorld.PLANKS);
+                var t=new Freight.Track(); t.plate=true; t.bell=true;
+                w.meadow.freight.rails.put(c,t);
+            }
+            w.x=13.5; game.yaw=0; game.pitch=-.55;
+            w.bag.add(TripWorld.ROD,1); w.equip(TripWorld.ROD);
+            do { game.terrain.stream(); } while(!game.terrain.incoming.isEmpty());
+            return;
+        }
         if(skiff) {
             var w=game.world;
             w.x=13.5; w.y=7; w.z=-31.5;
@@ -154,6 +169,28 @@ public class PackDesktopCheck extends ApplicationAdapter {
     public void render() {
         var w=game.world;
         key=button=-1;
+        if(river) {
+            if(frame==1) button=Input.Buttons.RIGHT;
+            if(frame==3 || frame==15) key=Input.Keys.M;
+            if(frame==4 || frame==13) key=Input.Keys.F;
+            if(frame>=5 && frame<=12) key=Input.Keys.RIGHT;
+            if(frame==16) {
+                var b=w.barges.get(0); var c=b.chest();
+                w.x=c.x()+.5; w.y=c.y()+3; w.z=c.z()+.5-b.side()*4;
+                w.setTile(new TripWorld.Cell(c.x(),c.y()+2,c.z()-b.side()*4),TripWorld.PLANKS);
+                game.yaw=b.side()*Math.PI/2; game.pitch=-.37;
+                do { game.terrain.stream(); } while(!game.terrain.incoming.isEmpty());
+            }
+            renderAction();
+            if(frame==2) { check(w.fishing.floatAt!=null,"Desktop cast"); capture("float.png"); }
+            if(frame==14) {
+                check(w.meadow.freight.rails.get(new TripWorld.Cell(13,6,-32)).partner!=null,"Desktop ferry link");
+                capture("ferry.png");
+            }
+            if(frame==19) { capture("barge.png"); Gdx.app.exit(); }
+            frame++;
+            return;
+        }
         if(skiff) {
             if(frame==1 || frame==3) button=Input.Buttons.RIGHT;
             renderAction();

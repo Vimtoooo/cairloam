@@ -1,10 +1,14 @@
 # Current state
 
-**F79 shallow-water skiff on 2026-12-28.** The next implementation is on `feature/shallow-water-skiff`. Review [the single-seat checks and route survey](specs/37-skiff.md) and [proposed hull persistence](adr/0018-skiffs.md). Use generator 23 for new worlds and desktop protocol 32 for both players.
+**River expeditions on 2026-12-28.** The owner approved F80 through F84 for implementation. The [play guide](specs/38-river-expeditions.md) and [shared state proposal](adr/0019-river-expeditions.md) describe the stack. New exploration worlds use generator 24. Earlier saves keep their terrain. Both players need desktop protocol 37 at the top of the stack.
 
-**Next step.** Use a disposable world on seed 41027 or 7. Try launching at the lake near X 15, Z -32 and recovering the hull after a short trip. Check steering and exits on the sampled rivers separately. Wait for owner approval before merging. [F80 through F84](roadmap.md#river-expeditions-proposal) remain proposals.
+**Review order.** Start with [F80 passengers](https://github.com/Vimtoooo/cairloam/pull/150), [F81 fishing](https://github.com/Vimtoooo/cairloam/pull/151), [F82 wrecks](https://github.com/Vimtoooo/cairloam/pull/152) and [F83 freight](https://github.com/Vimtoooo/cairloam/pull/153). Finish with `feature/f84-ferries`. Each branch targets the preceding branch. Wait for explicit owner approval before merging. Retarget each dependent review to main after its predecessor merges and verify the resulting tree.
+
+**Next playtest.** Use disposable worlds and two matching clients. Launch together, change pilots midstream, search for a submerged bell and run a manual return trip between linked piers. Judge whether the float dip and bell are easy to hear and whether the broken posts lead players to the chest.
 
 ## Recent deliveries
+
+**F79 merged.** The owner approved [PR #149](https://github.com/Vimtoooo/cairloam/pull/149) on 2026-12-28. Main at `ea38e74` has the same tree as reviewed head `174a119`. The docs check, offline package, rendered shared and replay suites, home and playtest checks passed on an isolated archive of the merge. The [original skiff checks](specs/37-skiff.md) describe single-seat behavior before invitations.
 
 **World variety and sticks merged.** The owner approved [PR #148](https://github.com/Vimtoooo/cairloam/pull/148) on 2026-12-28. Main at `6f2410d` matched the reviewed tree at `57d29ae`. Documentation links passed. An initial workspace replay failed during launch. An isolated archive of the merge passed offline packaging, rendered shared and replay suites, home and playtest checks. [The variety checks](specs/36-variety.md) cover generator 23, wildlife and sticks.
 
