@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=32, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=33, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -272,6 +272,7 @@ final class SharedMining {
             }
         }
         players[1].seat=2;
+        for(var w:players) w.sharedCrew=true;
         players[1].stage.land=players[0].stage.land;
         players[1].chests=players[0].chests;
         players[1].pieces=players[0].pieces;
@@ -332,6 +333,10 @@ final class SharedMining {
             int right = ((keys >> 2) & 1) - ((keys >> 3) & 1);
             players[i].playerStep(forward, right, heading[i], (keys & 16) != 0,
                 (keys & 32) != 0, (keys & 64) != 0);
+        }
+        for(var w:players) {
+            var hull=Skiff.aboard(w);
+            if(hull!=null) hull.seat(w);
         }
         if (++ticks == 60) {
             ticks = 0;
@@ -676,7 +681,10 @@ final class SharedMining {
         } catch (IOException ex) {
             System.err.println("Player " + (player + 1) + " disconnected: " + ex.getMessage());
         } finally {
-            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); players[0].stage.land.ready.clear(); present[player] = false; movement[player] = 0; checkpointQuietly(); }
+            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); players[0].stage.land.ready.clear(); present[player] = false; movement[player] = 0;
+                var hull=Skiff.aboard(players[player]);
+                if(hull!=null && present[1-player]) hull.handover(player+1);
+                checkpointQuietly(); }
         }
     }
 

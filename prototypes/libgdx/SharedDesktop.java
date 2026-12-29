@@ -66,7 +66,7 @@ class SharedDesktop extends ApplicationAdapter {
             player = SharedMining.connect(in, out, seat | SharedMining.AUDIO | SharedMining.EXPLORER | SharedMining.CHARACTERS | SharedMining.CLOCK | SharedMining.LIGHT | SharedMining.ORES);
             lastIntent = in.readInt();
             world = new TripWorld(fixture,in.readInt(),in.readInt());
-            world.seat=player;
+            world.seat=player; world.sharedCrew=true;
             terrain = new TripTerrain(world, fixture.require("benchmark_world").getInt("visible_radius_chunks"));
             yaw = Math.atan2(2, player == 1 ? 1 : -1);
             pitch = Math.atan2(-1.61, Math.sqrt(5));

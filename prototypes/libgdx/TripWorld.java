@@ -31,6 +31,7 @@ final class TripWorld {
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
     static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85;
     int seat=1;
+    boolean sharedCrew;
     static final int SPEAR=61, BOW=62, SWORD=63, PUMP=64;
     static final int SHEARS=65, WOOL=66, PANNIERS=67, FLOWER=68, HONEY=69, FISH=70, RUG=71, BANNER=72;
     static final int CHAIR=46;
@@ -893,7 +894,7 @@ final class TripWorld {
         graceTicks = 90;
         if (--health == 0) {
             var skiff=Skiff.aboard(this);
-            if(skiff!=null) skiff.pilot=0;
+            if(skiff!=null) skiff.leave(seat);
             if (hasRules() && !rules().keep()) stage.drop(this); else bag.closeGrid();
             food=FULL;
             hungerTicks=0;
