@@ -10,6 +10,7 @@ final class DeepCaves {
     static final class Region {
         final BitSet[] cuts=new BitSet[64], floors=new BitSet[64];
         final List<TripWorld.Cell> path=new ArrayList<>();
+        Underground site;
         Set<TripWorld.Cell> flow;
         final List<TripWorld.Cell> basins=new ArrayList<>();
         static int part(int x,int z) { return ((x&127)>>4)*8+((z&127)>>4); }
@@ -155,6 +156,7 @@ final class DeepCaves {
                 r.basins.add(new TripWorld.Cell(bx,y,bz+sign*9));
             }
         }
+        if(w.version>=TripWorld.UNDERGROUND) r.site=new Underground(r,oz);
         // Keep a walkable spine where a wider chamber intersects a later step.
         lastZ=z;
         for(var c:r.path) {

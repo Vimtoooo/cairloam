@@ -17,6 +17,8 @@ final class Freight {
     }
     final Map<TripWorld.Cell,Track> rails=new LinkedHashMap<>();
     int revision;
+    long discovered;
+    boolean hasState() { return discovered!=0 || !rails.isEmpty(); }
     static boolean ore(int k) { return k>=TripWorld.COAL && k<=TripWorld.STARSTEEL || k==TripWorld.COPPER || k==TripWorld.COBALT || k==TripWorld.STONE; }
     static int location(TripWorld.Cell c) { return (c.x()&2047)<<21 | (c.z()&2047)<<10 | (c.y()&1023); }
     static int facing(double yaw) { return (int)Math.round(yaw*2/Math.PI)&3; }
@@ -137,7 +139,8 @@ final class Freight {
         }
     }
     void write(DataOutput out) throws IOException {
-        out.writeShort(revision); out.writeShort(rails.size());
+        out.writeShort(revision); out.writeShort(rails.size() | (discovered==0?0:32768));
+        if(discovered!=0) out.writeLong(discovered);
         for (var entry:rails.entrySet()) {
             Runoff.put(out,entry.getKey());
             Track t=entry.getValue();
@@ -150,6 +153,10 @@ final class Freight {
     void read(DataInput in,TripWorld w) throws IOException {
         revision=in.readUnsignedShort();
         int count=in.readUnsignedShort();
+        if(w.version>=TripWorld.UNDERGROUND && (count&32768)!=0) {
+            discovered=in.readLong();
+            count&=32767;
+        }
         if (count>512) throw new IOException("Too many rails");
         for (int i=0;i<count;i++) {
             var c=Runoff.get(in,w);

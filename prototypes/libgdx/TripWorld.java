@@ -33,6 +33,8 @@ final class TripWorld {
     static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85, ROD=86, BELL=87;
     static final int COAL=88, IRON=89, GOLD=90, RUBY=91, STARSTEEL=92, IRON_BAR=93, GOLD_BAR=94,
         IRON_PICK=95, RUBY_PICK=96, STAR_PICK=97, MACE=98, RUBY_BLADE=99, STAR_BLADE=100, LANTERN=101, STAR_BAR=102;
+    static final int CRYSTAL=103, BASALT=104, FISSURE=105, SUPPLIES=106, SEAL_ONE=107, SEAL_TWO=108,
+        SEAL_THREE=109, RELIQUARY=110, CORE=111, CINDER_BLADE=112, CHALK=113;
     final List<Barge> barges;
     final Fishing fishing=new Fishing();
     int seat=1;
@@ -52,7 +54,9 @@ final class TripWorld {
     Meadow meadow=new Meadow();
     static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff","Fishing rod","Brass bell",
         "Coal","Iron","Gold","Ruby","Starsteel","Iron bar","Gold bar","Iron pick","Ruby pick","Starsteel pick",
-        "Iron mace","Ruby blade","Starsteel blade","Gold lantern","Starsteel bar"};
+        "Iron mace","Ruby blade","Starsteel blade","Gold lantern","Starsteel bar",
+        "Frost crystal","Basalt","Emberstone","Miner supplies","First seal","Second seal","Third seal",
+        "Sealed reliquary","Heartcoal","Cinder blade","Chalk arrow"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -308,6 +312,10 @@ final class TripWorld {
             runoff.explore(this,first);
             runoff.explore(this,second);
         }
+        if(version>=UNDERGROUND) {
+            Underground.discover(this,first);
+            Underground.discover(this,second);
+        }
         runoff.tick(this);
         if(caves!=null && timeOfDay%6==0) caves.cool(first,second);
         if(version>=CAMP) stage.land.habitat.tick(this,first,second);
@@ -354,7 +362,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, CURRENT = DEPTHS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, CURRENT = UNDERGROUND;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -435,6 +443,12 @@ final class TripWorld {
     }
     String regionLabel() {
         if (version<REGIONS) return "";
+        if(version>=UNDERGROUND && y<0) {
+            var site=caves.region(floor(x),floor(z)).site;
+            if(site!=null && site.near(this,site.pool,14)) return "   |   Cinder Basin";
+            if(site!=null && site.near(this,site.mine,9)) return "   |   Frostlight Cavern";
+            if(site!=null && site.near(this,site.ruin,10)) return "   |   Hall of Three Seals";
+        }
         var region=landscape.at(floor(x),floor(z)).region();
         return region.isEmpty() ? "" : "   |   "+region;
     }
@@ -474,6 +488,10 @@ final class TripWorld {
         }
         if(caves!=null && c.y>=-61 && Math.abs(c.z)>6) {
             var region=caves.region(c.x,c.z);
+            if(region.site!=null && c.y<=3) {
+                Integer built=region.site.blocks.get(c);
+                if(built!=null) return built;
+            }
             if(region.open(c.x,c.y,c.z)) return 0;
             if(c.y<0) {
                 int vein=caves.ore(c.x,c.y,c.z);
@@ -962,7 +980,7 @@ final class TripWorld {
     // Legacy terrain has no stone. Keep its network box width for returning clients.
     int lastMaterial() { return version >= STRATA ? STONE : TRAIL_MARKER; }
 
-    boolean needsPick(int kind) { return kind>=COAL && kind<=STARSTEEL || kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
+    boolean needsPick(int kind) { return kind>=CRYSTAL && kind<=FISSURE || kind>=COAL && kind<=STARSTEEL || kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
     enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL, AXE, SPADE, COBALT_PICK }
 
@@ -1034,6 +1052,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output>=CRYSTAL) return w.version>=UNDERGROUND;
             if (output>=COAL) return w.version>=DEPTHS;
             if (output==BELL) return w.version>=GALLERIES;
             if (output==ROD) return w.version>=PASTURES;
@@ -1632,6 +1651,10 @@ final class TripWorld {
             stage.notice="Finish the mill batch first"; return;
         }
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
+        if(kind>=SUPPLIES && kind<=RELIQUARY) {
+            if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
+            return;
+        }
         if (kind==FURNACE) {
             var f=stage.land.furnaces.get(cell);
             if (f!=null && (!f.empty() || f.heat!=0)) { stage.notice="Empty the furnace and vent heat first"; return; }
@@ -1730,7 +1753,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=DEPTHS && material==LANTERN) && !(version>=PASTURES && (material==RUG || material==BANNER || material==FLOWER)) && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=UNDERGROUND && material>=CRYSTAL && material<=FISSURE) && !(version>=DEPTHS && material==LANTERN) && !(version>=PASTURES && (material==RUG || material==BANNER || material==FLOWER)) && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1770,8 +1793,8 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
-    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int storageLimit() { return version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
+    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();

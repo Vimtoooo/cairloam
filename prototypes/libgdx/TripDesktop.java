@@ -197,6 +197,7 @@ public final class TripDesktop extends ApplicationAdapter {
             terrain.refresh(target);
             if (partner!=null && (before==TripWorld.BED || world.tile(target)==TripWorld.BED)) terrain.refresh(partner);
         } else if (!place && !world.miningHint(before).isEmpty()) message=world.miningHint(before,prefs.keys.name(Bind.TOOL));
+        else if (!place && before>=TripWorld.SUPPLIES && before<=TripWorld.RELIQUARY) message=world.stage.notice;
         else if (!place) message = "Pack full. Free a slot to harvest.";
         else if (place) message = world.bag.count(world.selected) == 0 ? "Selected stack is empty." : "No room to place here.";
         return target;

@@ -1,0 +1,115 @@
+import java.util.*;
+
+/** One pair of galleries per descent. All offsets are local to the signed branch. */
+final class Underground {
+    final Map<TripWorld.Cell,Integer> blocks=new HashMap<>();
+    final TripWorld.Cell mine,ruin,pool,supplies,vault;
+    final TripWorld.Cell[] seals=new TripWorld.Cell[3];
+    final List<TripWorld.Cell> sleepers=new ArrayList<>();
+    final int id;
+
+    static TripWorld.Cell at(TripWorld.Cell c,int x,int y,int z) {
+        return Runoff.shift(c,x,y,z);
+    }
+    static boolean near(TripWorld w,TripWorld.Cell c,int range) {
+        return w!=null && Math.abs(c.y()-w.y)<range && Math.hypot(c.x()+.5-w.x,c.z()+.5-w.z)<range;
+    }
+    private TripWorld.Cell branch(TripWorld.Cell start,int oz) {
+        return at(start,-2,0,start.z()<oz+64?25:-25);
+    }
+    Underground(DeepCaves.Region r,int oz) {
+        var fork=r.path.get(44);
+        mine=branch(fork,oz);
+        ruin=branch(r.path.get(75),oz);
+        pool=r.basins.get(r.basins.size()-1);
+        id=((mine.x()+512)>>7)*8+((mine.z()+512)>>7);
+        int sign=Integer.signum(mine.z()-fork.z());
+        // Open the drift underneath three timber arches. Leave both shoulders walkable.
+        for(int j=5;j<=19;j++) {
+            var c=at(fork,0,0,j*sign);
+            for(int dx=-2;dx<=2;dx++) {
+                blocks.put(at(c,dx,-1,0),TripWorld.PLANKS);
+                for(int h=0;h<=3;h++)
+                    blocks.put(at(c,dx,h,0),j%6==0 && (Math.abs(dx)==2 || h==3)?TripWorld.WOOD:0);
+            }
+            if(j>=7 && j<=12) sleepers.add(at(c,0,-1,0));
+        }
+        supplies=at(fork,1,0,10*sign);
+        blocks.put(supplies,TripWorld.SUPPLIES);
+        for(int side:new int[]{-1,1}) for(int j=-3;j<=3;j+=3) {
+            var c=at(mine,4*side,0,j);
+            for(int h=0;h<=Math.floorMod(c.hashCode(),3)+1;h++)
+                blocks.put(at(c,0,h,0),TripWorld.CRYSTAL);
+            blocks.put(at(c,-side,0,0),TripWorld.CRYSTAL);
+        }
+        for(int x=-4;x<=4;x++) for(int z=-4;z<=4;z++) {
+            blocks.put(at(ruin,x,-1,z),(x+z)%2==0?TripWorld.MASONRY:TripWorld.SLATE);
+            if(Math.abs(x)==4 && z%4==0) for(int h=0;h<3+(x+z&1);h++)
+                blocks.put(at(ruin,x,h,z),h==2?TripWorld.CRYSTAL:TripWorld.MASONRY);
+        }
+        int back=Integer.signum(ruin.z()-r.path.get(75).z());
+        int[] order={0,3,-3};
+        for(int i=0;i<3;i++) {
+            seals[i]=at(ruin,order[i],1,back*3);
+            blocks.put(at(seals[i],0,-1,0),TripWorld.MASONRY);
+            blocks.put(seals[i],TripWorld.SEAL_ONE+i);
+        }
+        vault=at(ruin,0,0,back*4);
+        blocks.put(vault,TripWorld.RELIQUARY);
+        // Preserve the ramp, openings and source levels. Replace only the chamber lining.
+        var center=r.path.get(96);
+        for(int x=-10;x<=10;x++) for(int z=-10;z<=10;z++) {
+            var c=at(pool,x,-1,z);
+            if(Math.abs(c.z()-center.z())<4 || x*x+z*z>96 || r.open(c.x(),c.y(),c.z())) continue;
+            blocks.put(c,Math.floorMod(c.hashCode(),11)==0?TripWorld.FISSURE:TripWorld.BASALT);
+            if(x*x+z*z>50 && Math.floorMod(c.hashCode(),7)==0)
+                for(int h=1;h<=2+Math.floorMod(x,3);h++) blocks.put(at(c,0,h,0),TripWorld.BASALT);
+        }
+    }
+
+    static void discover(TripWorld w,TripWorld p) {
+        if(p==null || p.y>=0) return;
+        var site=w.caves.region(TripWorld.floor(p.x),TripWorld.floor(p.z)).site;
+        if(site==null || !near(p,site.supplies,14)) return;
+        var f=w.meadow.freight;
+        long bit=1L<<site.id;
+        if((f.discovered&bit)!=0) return;
+        f.discovered|=bit;
+        for(var c:site.sleepers) if(f.rails.size()<512 && w.tile(c)==TripWorld.PLANKS &&
+                w.tile(Pieces.above(c))==0 && !w.edits.containsKey(c)) {
+            var t=new Freight.Track(); t.axis=1;
+            f.rails.putIfAbsent(c,t);
+        }
+        f.revision++;
+        p.stage.notice="Old timber drift / salvage the striped supply crate";
+    }
+
+    int next(TripWorld w) {
+        for(int i=0;i<3;i++) if(w.tile(seals[i])==TripWorld.SEAL_ONE+i) return i;
+        return 3;
+    }
+    boolean claim(TripWorld w,TripWorld.Cell c,int kind) {
+        var trial=new FieldBag();
+        trial.copyFrom(w.bag);
+        boolean fits;
+        if(kind==TripWorld.SUPPLIES)
+            fits=trial.add(TripWorld.TORCH,4)==4 && trial.add(TripWorld.COAL,2)==2 && trial.add(TripWorld.STICK,3)==3;
+        else if(kind==TripWorld.RELIQUARY) {
+            if(next(w)<3) { w.stage.notice="Break the three seals in order"; return false; }
+            fits=trial.add(TripWorld.RUBY,2)==2 && trial.add(TripWorld.GOLD_BAR,3)==3;
+        } else {
+            int i=next(w);
+            if(i==3 || !seals[i].equals(c)) {
+                w.stage.notice="Dart trap! Read the bars / next "+(i+1);
+                if(w.rules().local()!=0 && w.graceTicks==0) w.creatureHit("Dart trap",ruin.x()+.5,ruin.z()+.5);
+                return false;
+            }
+            w.stage.notice=i==2?"The vault stirs":"Seal broken / next "+(i+2);
+            return true;
+        }
+        if(!fits) { w.stage.notice="Make room for the whole cache"; return false; }
+        w.bag.copyFrom(trial);
+        w.stage.notice=kind==TripWorld.SUPPLIES?"Recovered torches, coal and sticks":"Recovered rubies and gold";
+        return true;
+    }
+}

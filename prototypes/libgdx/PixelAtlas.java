@@ -11,7 +11,7 @@ final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL, LANTERN, FLOOR,
         BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT,
-        BRACKET, LAVA, POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
+        BRACKET, CRYSTAL, BASALT, FISSURE, SUPPLIES, SEAL_ONE, SEAL_TWO, SEAL_THREE, RELIQUARY, LAVA, POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
         FAST_E, FAST_W, FAST_S, FAST_N, FAST_SE, FAST_SW, FAST_NE, FAST_NW
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
@@ -174,6 +174,14 @@ final class PixelAtlas {
             case TripWorld.RUBY -> Tile.RUBY;
             case TripWorld.STARSTEEL -> Tile.STARSTEEL;
             case TripWorld.LANTERN -> Tile.LANTERN;
+            case TripWorld.CRYSTAL -> Tile.CRYSTAL;
+            case TripWorld.BASALT -> Tile.BASALT;
+            case TripWorld.FISSURE -> Tile.FISSURE;
+            case TripWorld.SUPPLIES -> Tile.SUPPLIES;
+            case TripWorld.SEAL_ONE -> Tile.SEAL_ONE;
+            case TripWorld.SEAL_TWO -> Tile.SEAL_TWO;
+            case TripWorld.SEAL_THREE -> Tile.SEAL_THREE;
+            case TripWorld.RELIQUARY -> Tile.RELIQUARY;
             case TripWorld.COPPER -> Tile.COPPER;
             case TripWorld.COBALT -> Tile.COBALT;
             case TripWorld.VEINSTONE -> Tile.VEIN;
@@ -301,6 +309,25 @@ final class PixelAtlas {
             case WICK, CAP -> gray(patch<50 ? 192 : n<80 ? 230 : 255);
             case AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL -> mineral(tile,x,y,Tile.STONE);
             case LAVA -> lava(x,y,0);
+            case CRYSTAL -> {
+                int facet=(x+Math.abs(y-7)/2)%8;
+                yield facet==0?0xe7ffffff:facet<3?0x8af9ffff:facet<6?0x56b6e5ff:0x7063baff;
+            }
+            case BASALT,FISSURE -> {
+                boolean split=(x+y/5)%7==0 || (y+x/4)%11==0;
+                yield split?(tile==Tile.FISSURE?n<128?0xff7b24ff:0xffd247ff:0x211d32ff)
+                    :patch<75?0x48445bff:patch<155?0x363249ff:0x30293eff;
+            }
+            case SUPPLIES -> x<2 || x>13 || y<2 || y>13?0x603421ff:
+                y==6 || y==7?((x+y)/3%2==0?0xffcc50ff:0x322532ff):pixel(Tile.PLANKS,x,y);
+            case SEAL_ONE,SEAL_TWO,SEAL_THREE -> {
+                int bars=1+tile.ordinal()-Tile.SEAL_ONE.ordinal();
+                int dx=x-(9-2*bars);
+                yield dx>=0 && dx<bars*4 && dx%4<2 && y>=4 && y<=11?0xffefabff:
+                    x==1 || x==14 || y==1 || y==14?0xc67f38ff:patch<100?0x374053ff:0x27344aff;
+            }
+            case RELIQUARY -> Math.abs(x-8)+Math.abs(y-8)<4?0xff3271ff:
+                y%7<2 || x%12<2?0xefad44ff:0x51304aff;
             case LANTERN -> x<2 || x>13 || y<2 || y>13?0x955120ff:
                 x==2 || x==13 || y==2 || y==13?0xffbd32ff:Math.abs(x-7)+Math.abs(y-7)<6?0xfffee2ff:0xffda64ff;
             case FLOOR -> {
