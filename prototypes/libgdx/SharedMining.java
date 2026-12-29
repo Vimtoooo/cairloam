@@ -478,7 +478,7 @@ final class SharedMining {
                     if (move.observed==w.offhand && move.slot==w.bag.token(w.hand) &&
                             PlayActions.aim(w,yaw,pitch).id()<0 && PlayActions.secondary(w,yaw,pitch) &&
                             (w.offhand>>>8!=TripWorld.TORCH || cell!=null && !players[1-player].overlaps(cell)) &&
-                            w.useOffhand(yaw,cell) && move.observed>>>8==TripWorld.TORCH) {
+                            w.useOffhand(yaw,cell,ray==null?null:ray.cell()) && move.observed>>>8==TripWorld.TORCH) {
                         changes.add(new SharedEdit(cell,TripWorld.TORCH));
                         lastPlacementRevision=changes.size();
                     }
@@ -503,7 +503,7 @@ final class SharedMining {
                 } else if (valid && (placement.material()!=TripWorld.BED || !players[1-player].overlaps(StageE.end(cell,yaw)))
                         && (placement.material()!=TripWorld.DOOR || !players[1-player].overlaps(Pieces.above(cell)))
                         && w.bag.kind[w.hand]==placement.material() && !players[1-player].overlaps(cell)
-                        && w.place(cell,placement.material(),yaw,cell.y()<expected.y())) {
+                        && w.place(cell,placement.material(),yaw,cell.y()<expected.y(),expected)) {
                     changes.add(new SharedEdit(cell,placement.material()));
                     if (placement.material()==TripWorld.BED) changes.add(new SharedEdit(StageE.end(cell,yaw),TripWorld.BED));
                     if (placement.material()==TripWorld.DOOR) changes.add(new SharedEdit(Pieces.above(cell),TripWorld.DOOR));

@@ -208,17 +208,38 @@ final class TripTerrain {
                         continue;
                     }
                     if (kind == TripWorld.TRAIL_MARKER || kind == TripWorld.TORCH) {
-                        if (faces + 18 > 8192) {
+                        if (faces + 48 > 8192) {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                             faces = 0;
                         }
                         atlas().use(part,PixelAtlas.face(kind,0));
                         float level=light==null ? 1 : light.encoded(x,y,z);
                         if (kind == TripWorld.TORCH) {
-                            paint(part,0x985032ff,level); part.box(x+.5f,y+.31f,z+.5f,.14f,.62f,.14f);
-                            paint(part,0xff892aff,level); part.box(x+.5f,y+.65f,z+.5f,.28f,.2f,.28f);
-                            paint(part,0xffed87ff,level); part.box(x+.5f,y+.81f,z+.5f,.16f,.18f,.16f);
-                            faces += 18;
+                            var cell=new TripWorld.Cell(x,y,z);
+                            int mount=world.pieces.at(cell);
+                            float tx=x+.5f,tz=z+.5f;
+                            if(mount==0) {
+                                paint(part,0x985032ff,level);
+                                part.box(tx,y+.31f,tz,.14f,.62f,.14f);
+                                faces+=6;
+                            } else {
+                                var wall=TripWorld.torchBase(cell,mount);
+                                int dx=wall.x()-x,dz=wall.z()-z;
+                                atlas().use(part,PixelAtlas.Tile.BRACKET);
+                                paint(part,0x545162ff,level);
+                                part.box(tx+.44f*dx,y+.29f,tz+.44f*dz,dx==0?.26f:.12f,.32f,dz==0?.26f:.12f);
+                                paint(part,0xb87743ff,level);
+                                for(int j=0;j<5;j++) {
+                                    float offset=.37f-.065f*j;
+                                    part.box(tx+offset*dx,y+.25f+.085f*j,tz+offset*dz,.14f,.13f,.14f);
+                                }
+                                tx+=.1f*dx; tz+=.1f*dz;
+                                faces+=36;
+                                atlas().use(part,PixelAtlas.Tile.WICK);
+                            }
+                            paint(part,0xff892aff,level); part.box(tx,y+.65f,tz,.28f,.2f,.28f);
+                            paint(part,0xffed87ff,level); part.box(tx,y+.81f,tz,.16f,.18f,.16f);
+                            faces+=12;
                             continue;
                         }
                         // Three offset courses fit inside the occupied cell.

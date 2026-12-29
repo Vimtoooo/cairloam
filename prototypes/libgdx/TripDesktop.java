@@ -187,7 +187,7 @@ public final class TripDesktop extends ApplicationAdapter {
         int before = world.tile(target);
         if (place && intent>world.lastIntent) {
             world.lastIntent=intent;
-            world.place(target,world.selected,yaw,target.y()<hit.y());
+            world.place(target,world.selected,yaw,target.y()<hit.y(),hit);
         } else if (!place) world.act(intent,"mine",target);
         if (world.tile(target) != before) {
             message = "";
@@ -306,7 +306,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 else if (PlayActions.secondary(world,yaw,pitch)) {
                     var p=camera.position; var d=camera.direction;
                     var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
-                    if (world.useOffhand(yaw,ray==null?null:ray.previous()) && ray!=null) terrain.refresh(ray.previous());
+                    if (world.useOffhand(yaw,ray==null?null:ray.previous(),ray==null?null:ray.cell()) && ray!=null) terrain.refresh(ray.previous());
                 }
                 else edit(true,world.lastIntent+1);
             }

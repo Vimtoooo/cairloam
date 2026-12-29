@@ -11,7 +11,7 @@ final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
         BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT,
-        POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
+        BRACKET, POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
         FAST_E, FAST_W, FAST_S, FAST_N, FAST_SE, FAST_SW, FAST_NE, FAST_NW
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
@@ -218,6 +218,7 @@ final class PixelAtlas {
             }
             case WATER,POOL,DEEP,CASCADE,FOAM,EAST,WEST,SOUTH,NORTH,SE,SW,NE,NW,
                 FAST_E,FAST_W,FAST_S,FAST_N,FAST_SE,FAST_SW,FAST_NE,FAST_NW -> WaterArt.pixel(tile,x,y,0);
+            case BRACKET -> gray(y==2 || y==13 ? 94 : x%5==1 ? 175 : 225+fleck(x,y)%30);
             case WHITE -> 0xffffffff;
             case BARK -> {
                 int grain=(x+fleck(x/4,y/5)%2)&3;

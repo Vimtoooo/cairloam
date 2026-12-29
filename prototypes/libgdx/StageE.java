@@ -387,8 +387,8 @@ final class StageE {
     }
     static boolean clear(TripWorld w,TripWorld.Cell c) {
         int k=w.tile(offset(c,0,-1,0));
-        return w.inside(c) && w.inside(Pieces.above(c)) && k!=0 && !Pieces.shaped(k)
-            && w.tile(c)==0 && w.tile(Pieces.above(c))==0 && !w.water(c.x(),c.y(),c.z())
+        return w.inside(c) && w.inside(Pieces.above(c)) && k!=0 && k!=TripWorld.TORCH && !Pieces.shaped(k)
+            && w.passable(c) && w.passable(Pieces.above(c)) && !w.water(c.x(),c.y(),c.z())
             && !w.meadow.occupied(c) && !w.piles.containsKey(c);
     }
     TripWorld.Cell partner(TripWorld.Cell c) {

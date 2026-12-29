@@ -83,7 +83,7 @@ final class ReedHare {
 
     static boolean dry(TripWorld w,int x,int y,int z) {
         return w.tile(new TripWorld.Cell(x,y-1,z))==TripWorld.SOIL &&
-            w.tile(new TripWorld.Cell(x,y,z))==0 && !w.water(x,y,z);
+            w.passable(new TripWorld.Cell(x,y,z)) && !w.water(x,y,z);
     }
 
     double px() { return x+.5+DX[heading]*steps/(double)period; }

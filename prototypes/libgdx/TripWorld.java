@@ -742,10 +742,12 @@ final class TripWorld {
     double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
     static final double GRAZER_Z = 2.5;
 
+    boolean passable(Cell c) { int k=tile(c); return k==0 || k==TORCH; }
+
     int standingY(int bx, int bz) {
         int top = height(bx, bz);
-        while (top >= minY && tile(new Cell(bx, top, bz)) == 0) top--;
-        while (top < maxY && tile(new Cell(bx, top + 1, bz)) != 0) top++;
+        while (top >= minY && passable(new Cell(bx, top, bz))) top--;
+        while (top < maxY && !passable(new Cell(bx, top + 1, bz))) top++;
         return top + 1;
     }
 
@@ -1444,7 +1446,8 @@ final class TripWorld {
         guardTicks=0;
         shield=(offhand>>>8)==FieldBag.SHIELD?offhand&255:0;
     }
-    boolean useOffhand(double yaw,Cell cell) {
+    boolean useOffhand(double yaw,Cell cell) { return useOffhand(yaw,cell,null); }
+    boolean useOffhand(double yaw,Cell cell,Cell support) {
         int k=offhand>>>8;
         if (k==FieldBag.SHIELD) {
             if (guardTicks>0) { guardTicks=18; cooldown=72; guardYaw=yaw; }
@@ -1455,7 +1458,7 @@ final class TripWorld {
         int old=bag.token(hand);
         bag.kind[hand]=k; bag.quantity[hand]=offhand&255;
         try {
-            boolean ok=k==TORCH?place(cell,TORCH):nutrition(k)>0 && eat();
+            boolean ok=k==TORCH?place(cell,TORCH,yaw,false,support):nutrition(k)>0 && eat();
             offhand=bag.token(hand);
             return ok;
         } finally {
@@ -1554,6 +1557,13 @@ final class TripWorld {
     }
 
     void mine(Cell cell) {
+        if(version>=EXPANSION) for(int i=0;i<=4;i++) {
+            Cell candidate=i==0?Pieces.above(cell):torchBase(cell,i);
+            if(tile(candidate)==TORCH && torchBase(candidate,pieces.at(candidate)).equals(cell)) {
+                stage.notice="Remove the torch first";
+                return;
+            }
+        }
         if (meadow.freight.rails.containsKey(cell)) { stage.notice="Lift rail first"; return; }
         if (version>=CAMP) {
             if (tile(cell)==ROPE && (usingRung(cell) || tile(StageE.offset(cell,0,-1,0))==ROPE)) {
@@ -1643,6 +1653,27 @@ final class TripWorld {
     boolean place(Cell cell,int material) { return place(cell,material,0,false); }
 
     boolean place(Cell cell,int material,double yaw,boolean upper) {
+        return place(cell,material,yaw,upper,null);
+    }
+
+    static Cell torchBase(Cell cell,int mount) {
+        return mount==0?Runoff.shift(cell,0,-1,0):StageE.end(cell,(mount-1)*Math.PI/2);
+    }
+
+    int mount(Cell cell,Cell support) {
+        for(int i=0;i<=4;i++) {
+            Cell base=torchBase(cell,i);
+            if(support!=null && !support.equals(base)) continue;
+            int k=tile(base);
+            if(k!=0 && k!=TORCH && !Pieces.shaped(k)) return i;
+        }
+        return -1;
+    }
+
+    boolean place(Cell cell,int material,double yaw,boolean upper,Cell supportCell) {
+        if(cell==null) return false;
+        int mount=material==TORCH && version>=EXPANSION?mount(cell,supportCell):0;
+        if(mount<0) { stage.notice="Attach to a floor or wall"; return false; }
         if(cell!=null) for(var h:meadow.skiffs)
             if(Math.abs(cell.x()+.5-h.x)<1.28 && Math.abs(cell.z()+.5-h.z)<1.28 &&
                     cell.y()+1>h.y-.16 && cell.y()<h.y+.44) return false;
@@ -1664,6 +1695,7 @@ final class TripWorld {
         if (patch!=null && meadow.stage(patch)!=0) return false;
         meadow.patches.remove(below);
         setTile(cell,material);
+        if(material==TORCH && mount!=0) pieces.state.put(cell,mount);
         if (Pieces.shaped(material)) {
             int s=material==ROPE?ropeDirection(cell):material==SLAB?(upper?Pieces.OPEN:0):Math.floorMod((int)Math.round(yaw*2/Math.PI),4);
             pieces.state.put(cell,s);

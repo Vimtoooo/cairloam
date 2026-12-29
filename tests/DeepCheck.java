@@ -34,7 +34,31 @@ public class DeepCheck extends VarietyCheck {
             for(int y=-63;y<=-62;y++) check(w.tile(new TripWorld.Cell(x,y,z))==TripWorld.STONE,"buffer");
         }
     }
+    static void torches() throws Exception {
+        var w=start(7,0);
+        var at=new TripWorld.Cell(-1,40,16);
+        w.bag.add(TripWorld.TORCH,6);
+        w.setTile(TripWorld.torchBase(at,0),TripWorld.STONE);
+        for(int i=0;i<=4;i++) {
+            var base=TripWorld.torchBase(at,i);
+            w.setTile(base,TripWorld.STONE);
+            check(w.place(at,TripWorld.TORCH,0,false,base) && w.pieces.at(at)==i,"mount "+i);
+            check(!w.blocked(-.5,40,16.5) && StageE.clear(w,at),"pass through");
+            w=StageCCheck.reopen(w);
+            check(w.tile(at)==TripWorld.TORCH && w.pieces.at(at)==i,"reload torch");
+            w.mine(base);
+            check(w.tile(base)==TripWorld.STONE,"orphaned torch");
+            w.mine(at);
+            if(i>0) w.setTile(base,0);
+        }
+        check(w.place(at,TripWorld.TORCH),"floor torch");
+        var light=new BlockLight(w,0,16,16,16).interior(0,16,16);
+        check(light.sample(8,40,16)%BlockLight.RADIX==3,"cross-border light");
+        check(light.sample(11,40,16)%BlockLight.RADIX==0,"light beyond range");
+    }
+
     public static void main(String[] args) throws Exception {
+        torches();
         descent(41027);
         descent(7);
     }
