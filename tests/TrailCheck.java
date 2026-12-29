@@ -94,30 +94,30 @@ public class TrailCheck {
         while (beast.charge>30) wild.tick(w,w,null);
         w.raiseGuard(0);
         wild.tick(w,w,null);
-        check(w.shield==7 && w.health==3 && beast.charge< -120 && w.guardTicks==0,"Deflection");
+        check(w.shield==7 && w.health==TripWorld.MAX_HEALTH && beast.charge< -120 && w.guardTicks==0,"Deflection");
         w.raiseGuard(0);
         check(w.shield==7 && w.guardTicks==0,"Cooldown");
         var file=Files.createTempFile("shield",".save");
         w.save(file,()->{});
         var loaded=world(); loaded.load(file); Files.delete(file);
         check(loaded.shield==7 && loaded.cooldown==72,"Guard persistence");
-        check(!w.deflect("Stoneback",w.x+1,w.z) && w.health==2 && w.shield==7,"Late guard");
+        check(!w.deflect("Stoneback",w.x+1,w.z) && w.health==TripWorld.MAX_HEALTH-1 && w.shield==7,"Late guard");
         var early=world(); craft(early,TripWorld.Recipe.SHIELD);
         early.raiseGuard(0);
         for (int i=0;i<18;i++) early.move(0,0,false);
         check(!early.deflect("Stoneback",early.x+1,early.z) && early.shield==8,"Expired guard");
         var rear=world(); craft(rear,TripWorld.Recipe.SHIELD); rear.raiseGuard(0);
-        check(!rear.deflect("Stoneback",rear.x-1,rear.z) && rear.health==2,"Rear guard");
+        check(!rear.deflect("Stoneback",rear.x-1,rear.z) && rear.health==TripWorld.MAX_HEALTH-1,"Rear guard");
         var hungry=world(); craft(hungry,TripWorld.Recipe.SHIELD);
         hungry.raiseGuard(0); hungry.food=0; hungry.hungerTicks=TripWorld.STARVE_TICKS-1;
         hungry.hungerTick();
-        check(hungry.health==2 && hungry.shield==8,"Guard stopped hunger");
+        check(hungry.health==TripWorld.MAX_HEALTH-1 && hungry.shield==8,"Guard stopped hunger");
         var storm=world(); craft(storm,TripWorld.Recipe.SHIELD);
         storm.startExpedition(0);
         check(!storm.sheltered(),"Lightning needs open sky");
         storm.raiseGuard(0);
         storm.storm.strike(storm,TripWorld.floor(storm.x),TripWorld.floor(storm.z),storm);
-        check(storm.health==2 && storm.shield==8,"Guard stopped lightning");
+        check(storm.health==TripWorld.MAX_HEALTH-1 && storm.shield==8,"Guard stopped lightning");
     }
     static void restoration() throws Exception {
         var a=world(); var b=world();

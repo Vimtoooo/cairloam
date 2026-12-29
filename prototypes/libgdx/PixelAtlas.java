@@ -11,7 +11,7 @@ final class PixelAtlas {
     enum Tile {
         WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL, LANTERN, FLOOR,
         BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT,
-        BRACKET, POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
+        BRACKET, LAVA, POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
         FAST_E, FAST_W, FAST_S, FAST_N, FAST_SE, FAST_SW, FAST_NE, FAST_NW
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
@@ -32,11 +32,11 @@ final class PixelAtlas {
             waterStrip=new Pixmap(edge,edge,Pixmap.Format.RGBA8888);
             waterStrip.setBlending(Pixmap.Blending.None);
         }
-        for(var tile:Tile.values()) if(tile.ordinal()>=Tile.POOL.ordinal()) {
+        for(var tile:Tile.values()) if(tile.ordinal()>=Tile.LAVA.ordinal()) {
             for(int y=0;y<edge;y++) for(int x=0;x<edge;x++) {
                 int u=Math.clamp(x-size/2,0,size-1)*16/size;
                 int v=Math.clamp(y-size/2,0,size-1)*16/size;
-                waterStrip.drawPixel(x,y,WaterArt.pixel(tile,u,v,phase));
+                waterStrip.drawPixel(x,y,tile==Tile.LAVA?lava(u,v,phase):WaterArt.pixel(tile,u,v,phase));
             }
             texture.draw(waterStrip,tile.ordinal()%GRID*edge,tile.ordinal()/GRID*edge);
         }
@@ -207,6 +207,11 @@ final class PixelAtlas {
         };
     }
 
+    private static int lava(int x,int y,int phase) {
+        double wave=Math.sin((x+phase*.5)*Math.PI/4)+Math.cos((y-phase*.5)*Math.PI/4)
+            +.4*Math.sin((x+y)*Math.PI/2);
+        return wave>1.5?0xffed66ff:wave>.3?0xffab24ff:wave>-.8?0xf65913ff:0xb72c19ff;
+    }
     static int pixel(Tile tile,int x,int y) {
         int n=fleck(x,y), patch=fleck(x/2,y/2);
         return switch (tile) {
@@ -295,6 +300,7 @@ final class PixelAtlas {
             }
             case WICK, CAP -> gray(patch<50 ? 192 : n<80 ? 230 : 255);
             case AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL -> mineral(tile,x,y,Tile.STONE);
+            case LAVA -> lava(x,y,0);
             case LANTERN -> x<2 || x>13 || y<2 || y>13?0x955120ff:
                 x==2 || x==13 || y==2 || y==13?0xffbd32ff:Math.abs(x-7)+Math.abs(y-7)<6?0xfffee2ff:0xffda64ff;
             case FLOOR -> {

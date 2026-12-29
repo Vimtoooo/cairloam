@@ -10,6 +10,7 @@ final class DeepCaves {
     static final class Region {
         final BitSet[] cuts=new BitSet[64], floors=new BitSet[64];
         final List<TripWorld.Cell> path=new ArrayList<>();
+        Set<TripWorld.Cell> flow;
         final List<TripWorld.Cell> basins=new ArrayList<>();
         static int part(int x,int z) { return ((x&127)>>4)*8+((z&127)>>4); }
         static int bit(int x,int y,int z) { return (y+64)*256+(x&15)*16+(z&15); }
@@ -50,6 +51,50 @@ final class DeepCaves {
     }
     boolean open(int x,int y,int z) {
         return y>=-61 && y<=w.maxY && Math.abs(z)>6 && region(x,z).open(x,y,z);
+    }
+
+    final List<TripWorld.Cell> cooled=new ArrayList<>();
+    boolean hot(int x,int y,int z) {
+        Region r=region(x,z);
+        if(r.basins.isEmpty()) return false;
+        if(r.flow==null) {
+            r.flow=new HashSet<>();
+            for(var spring:r.basins) fill(r.flow,spring);
+        }
+        return r.flow.contains(new TripWorld.Cell(x,y,z));
+    }
+
+    // Rebuild only after a terrain edit. A blocked spring stops feeding its entire pool.
+    private void fill(Set<TripWorld.Cell> flow,TripWorld.Cell spring) {
+        record Front(TripWorld.Cell cell,int left) {}
+        var queue=new ArrayDeque<Front>();
+        queue.add(new Front(spring,spring.y()<=-48?6:0));
+        while(!queue.isEmpty()) {
+            var f=queue.remove();
+            var c=f.cell();
+            if(c.y()< -61 || w.tile(c)!=0 || !flow.add(c)) continue;
+            var down=Runoff.shift(c,0,-1,0);
+            if(w.tile(down)==0) queue.add(new Front(down,f.left()));
+            else if(f.left()>0) for(var side:Runoff.sides)
+                queue.add(new Front(Runoff.shift(c,side[0],0,side[1]),f.left()-1));
+        }
+    }
+
+    void cool(TripWorld a,TripWorld b) {
+        cooled.clear();
+        if(w.runoff.wet.isEmpty() && w.runoff.placed.isEmpty()) return;
+        var contact=new HashSet<TripWorld.Cell>();
+        for(var set:List.of(w.runoff.wet,w.runoff.placed)) for(var c:set) if(c.y()<=0) {
+            contact.add(c);
+            contact.add(Runoff.shift(c,0,-1,0));
+            for(var d:Runoff.sides) contact.add(Runoff.shift(c,d[0],0,d[1]));
+        }
+        for(var c:contact) if(w.lava(c.x(),c.y(),c.z()) && !occupies(a,c) && !occupies(b,c)) cooled.add(c);
+        for(var c:cooled) w.setTile(c,TripWorld.STONE);
+    }
+    private static boolean occupies(TripWorld p,TripWorld.Cell c) {
+        return p!=null && Math.abs(p.x-c.x()-.5)<.8 && Math.abs(p.z-c.z()-.5)<.8 &&
+            p.y<c.y()+1 && p.y+p.bodyHeight()>c.y();
     }
 
     // Two-block clusters, staggered by depth. Keep the legacy copper and cobalt seams.

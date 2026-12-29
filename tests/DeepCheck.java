@@ -100,7 +100,37 @@ public class DeepCheck extends VarietyCheck {
         check(f.heat==5 && f.slots[2]==TripWorld.STAR_BAR*256+1,"coal smelting");
     }
 
+    static void magma() throws Exception {
+        var w=start(7,0);
+        check(w.health==6 && w.health==TripWorld.FULL,"six hearts");
+        var basin=w.caves.region(-500,-500);
+        var c=basin.basins.get(basin.basins.size()-1);
+        var edge=Runoff.shift(c,1,0,0);
+        check(w.lava(c.x(),c.y(),c.z()) && basin.flow.size()>40 && basin.flow.contains(edge),"deep pool");
+        w.setTile(c,TripWorld.STONE);
+        check(!w.lava(edge.x(),edge.y(),edge.z()),"blocked lava");
+        w.setTile(c,0);
+        check(w.lava(edge.x(),edge.y(),edge.z()),"reopened");
+        w.x=c.x()+.5; w.y=c.y(); w.z=c.z()+.5;
+        w.playerStep(0,0,0,false,false,false);
+        check(w.health==5 && w.hit.source().equals("Lava"),"contact");
+        w=StageCCheck.reopen(w);
+        check(w.health==5 && w.lava(c.x(),c.y(),c.z()),"hot reload");
+        w.runoff.placed.add(Pieces.above(edge));
+        w.caves.cool(w,null);
+        check(w.tile(edge)==TripWorld.STONE,"cooling");
+        w.health=1; w.damage();
+        check(w.health==6,"respawn");
+        for(int x=-512;x<512;x+=128) for(int z=-512;z<512;z+=128)
+            for(var s:w.caves.region(x,z).basins) if(s.y()>-48) {
+                check(w.lava(s.x(),s.y(),s.z()) && !w.lava(s.x()+1,s.y(),s.z()),"single spring");
+                return;
+            }
+        throw new AssertionError("no spring");
+    }
+
     public static void main(String[] args) throws Exception {
+        magma();
         minerals();
         torches();
         descent(41027);

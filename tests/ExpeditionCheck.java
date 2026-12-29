@@ -47,7 +47,7 @@ public class ExpeditionCheck {
         w.bag.add(TripWorld.LAMP,2);
         w.health=1;
         w.playerStep(0,0,0,false,false,false);
-        check(w.x<0 && w.health==3 && w.bag.count(TripWorld.LAMP)==0 && w.stage.graves.size()==1,"Standard night respawn");
+        check(w.x<0 && w.health==TripWorld.MAX_HEALTH && w.bag.count(TripWorld.LAMP)==0 && w.stage.graves.size()==1,"Standard night respawn");
         double campX=w.x,campY=w.y,campZ=w.z;
         var grave=w.stage.graves.keySet().iterator().next();
         w.x=grave.x()+.5; w.y=grave.y(); w.z=grave.z()+.5;

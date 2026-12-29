@@ -5,7 +5,7 @@ import java.util.*;
 
 final class TripWorld {
     record Cell(int x, int y, int z) {}
-    final DeepCaves caves;
+    DeepCaves caves;
     final int seed, version, edge, mobRange, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
@@ -309,6 +309,7 @@ final class TripWorld {
             runoff.explore(this,second);
         }
         runoff.tick(this);
+        if(caves!=null) caves.cool(first,second);
         if(version>=CAMP) stage.land.habitat.tick(this,first,second);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
@@ -335,7 +336,7 @@ final class TripWorld {
     }
     int selected = MASONRY;
     int milestone, lastIntent;
-    static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
+    static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 6;
     int health = MAX_HEALTH, graceTicks, grazerPhase;
     boolean pick, copperPick;
     int pickWear; // Successful pick harvests since crafting or sharpening.
@@ -510,7 +511,12 @@ final class TripWorld {
         return version >= 2 && surface >= 11 ? 4 : 1;
     }
 
+    boolean lava(int x,int y,int z) {
+        return caves!=null && y<0 && y>=-61 && x>=minX && x<=maxX && z>=minZ && z<=maxZ && caves.hot(x,y,z);
+    }
+
     void setTile(Cell c, int kind) {
+        if(caves!=null && c.y<0 && inside(c)) caves.region(c.x,c.z).flow=null;
         meadow.invalidateIrrigation();
         if (version>=SETTLEMENT) meadow.workshop.edit(c,kind);
         if (meadow.frontier.pasture!=null) meadow.frontier.pasture.edit(c,kind);
@@ -837,6 +843,11 @@ final class TripWorld {
     private void tickEncounters() {
         grazerPhase = (grazerPhase + 1) % 480;
         if (graceTicks > 0) graceTicks--;
+        if(graceTicks==0 && lava(floor(x),floor(y+.05),floor(z))) {
+            recordHit("Lava",Float.NaN,false);
+            damage();
+            return;
+        }
         if (graceTicks > 0 || hasRules() && rules().local()==0) return;
         if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
         else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);

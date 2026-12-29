@@ -103,7 +103,7 @@ final class TripTerrain {
         if (world.version==1) {
             for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
         } else {
-            int r=BlockLight.RANGE;
+            int r=BlockLight.RANGE+(world.caves!=null && cell.y()<0?12:0);
             var low=column(cell.x()-r,cell.z()-r);
             var high=column(cell.x()+r,cell.z()+r);
             for (int x=low.x; x<=high.x; x++) for (int z=low.z; z<=high.z; z++)
@@ -150,7 +150,16 @@ final class TripTerrain {
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = tile(light,x,y,z);
                     if (kind == 0) {
-                        if (world.water(x,y,z)) {
+                        if(world.lava(x,y,z)) {
+                            if(faces+6>8192) {
+                                part=builder.part("lava-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                                faces=0;
+                            }
+                            atlas().use(part,PixelAtlas.Tile.LAVA);
+                            paint(part,0xffffffff,light.encoded(x,y,z));
+                            part.box(x+.5f,y+.45f,z+.5f,1,.9f,1);
+                            faces+=6;
+                        } else if (world.water(x,y,z)) {
                             if (world.version>=TripWorld.EXPANSION) {
                                 water.add(new TripWorld.Cell(x,y,z));
                                 continue;

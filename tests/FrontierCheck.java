@@ -253,7 +253,7 @@ final class FrontierCheck {
             e.observe(w);
             check((w.stage.sightings&(1<<Encounters.page(k)))!=0,"Observed "+k);
             e.attack(m,w,null);
-            check(m.timer==60 && w.health==3 && !w.stage.notice.isEmpty(),"Warning "+k);
+            check(m.timer==60 && w.health==TripWorld.MAX_HEALTH && !w.stage.notice.isEmpty(),"Warning "+k);
             if (k==Encounters.SENTINEL) {
                 w.bag.add(TripWorld.BOW,1); w.equip(TripWorld.BOW); w.bag.add(TripWorld.FLINT,1);
                 check(!e.strike(w,m.id) && w.bag.count(TripWorld.FLINT)==1,"Armored");
@@ -262,7 +262,7 @@ final class FrontierCheck {
             e=f(w).encounters; m=e.mobs.get(0);
             check(m.timer==60 && w.stage.sightings!=0,"Mid-warning restart");
             for (int i=0;i<59;i++) e.attack(m,w,null);
-            check(w.health==3,"Early attack");
+            check(w.health==TripWorld.MAX_HEALTH,"Early attack");
             if (counter) switch (k) {
                 case Encounters.BURROW -> w.setTile(new TripWorld.Cell(200,34,200),TripWorld.STONE);
                 case Encounters.THORN -> { w.shield=4; w.raiseGuard(0); }
@@ -271,7 +271,7 @@ final class FrontierCheck {
                 case Encounters.WING -> w.setTile(new TripWorld.Cell(200,37,200),TripWorld.WOOD);
             }
             e.attack(m,w,null);
-            check(w.health==(counter?3:2) && m.timer==-120,"Response "+k+" "+counter);
+            check(w.health==(counter?TripWorld.MAX_HEALTH:TripWorld.MAX_HEALTH-1) && m.timer==-120,"Response "+k+" "+counter);
             if (counter && k==Encounters.THORN) check(w.shield==3,"Guard debit");
             if (k==Encounters.SENTINEL) check(e.strike(w,m.id) && !e.strike(w,m.id),"Strike during recovery");
         }

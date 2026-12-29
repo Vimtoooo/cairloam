@@ -61,7 +61,7 @@ public class StageCCheck {
         int x=TripWorld.floor(w.x),z=TripWorld.floor(w.z);
         b.setTile(new TripWorld.Cell(x,(int)b.y+3,z),TripWorld.PLANKS);
         w.storm.strike(w,x,z,w,b);
-        check(w.health==2 && b.health==3,"roof protection");
+        check(w.health==TripWorld.MAX_HEALTH-1 && b.health==TripWorld.MAX_HEALTH,"roof protection");
         TripWorld.Cell wood=null;
         for (int i=-40;i<=40 && wood==null;i++) for (int k=4;k<45;k++) {
             var c=new TripWorld.Cell(i,w.height(i,k)+1,k);

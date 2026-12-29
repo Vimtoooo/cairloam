@@ -33,7 +33,7 @@ public class SurvivalCheck {
         var world = new TripWorld(fixture, -81, 2);
         legacySave(save, world);
         world.load(save);
-        check(world.health == 3 && world.bag.count(TripWorld.AMBER) == 1 && world.tile(world.resources.get(0)) == 0
+        check(world.health == TripWorld.MAX_HEALTH && world.bag.count(TripWorld.AMBER) == 1 && world.tile(world.resources.get(0)) == 0
             && !world.pick && world.bag.count(TripWorld.RIDGEGLASS) == 0, "Old exploration save lost progress");
         world.act(2, "upgrade", null);
         check(!world.pick && world.bag.count(TripWorld.AMBER) == 1, "Unearned upgrade");
@@ -44,21 +44,22 @@ public class SurvivalCheck {
         world.act(6, "mine", world.glassCell);
         check(world.pick && world.bag.count(TripWorld.FLINT) == 0 && world.bag.count(TripWorld.RIDGEGLASS) == 1, "Duplicate tool or mineral");
         contact(world);
-        check(world.health == 2 && world.graceTicks == 90, "Initial contact missed");
+        check(world.health == TripWorld.MAX_HEALTH-1 && world.graceTicks == 90, "Initial contact missed");
         world.save(save, () -> {});
         var reopened = new TripWorld(fixture, -81, 2);
         reopened.load(save);
-        check(reopened.health == 2 && reopened.graceTicks == 90 && reopened.grazerPhase == world.grazerPhase,
+        check(reopened.health == TripWorld.MAX_HEALTH-1 && reopened.graceTicks == 90 && reopened.grazerPhase == world.grazerPhase,
             "Reopen reset the encounter");
         for (int i = 0; i < 89; i++) contact(reopened);
-        check(reopened.health == 2, "Repeated damage during grace");
+        check(reopened.health == TripWorld.MAX_HEALTH-1, "Repeated damage during grace");
         reopened.z = -4.5;
         for (int i = 0; i < 120; i++) reopened.move(0, 0, false);
-        check(reopened.health == 2, "Retreat failed");
+        check(reopened.health == TripWorld.MAX_HEALTH-1, "Retreat failed");
         contact(reopened);
-        check(reopened.health == 1, "Contact after retreat missed");
+        check(reopened.health == TripWorld.MAX_HEALTH-2, "Contact after retreat missed");
+        reopened.health = 1;
         for (int i = 0; i < 120 && reopened.health == 1; i++) contact(reopened);
-        check(reopened.health == 3 && reopened.x == -16.5 && reopened.z == .5
+        check(reopened.health == TripWorld.MAX_HEALTH && reopened.x == -16.5 && reopened.z == .5
             && reopened.blocked(reopened.x, reopened.y - .001, reopened.z)
             && reopened.bag.count(TripWorld.RIDGEGLASS) == 1 && reopened.pick, "Respawn lost progress or safe footing");
         System.out.println("M3 legacy save, upgrade, repeated mine, encounter, retreat and respawn passed.");

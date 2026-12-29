@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=38, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=39, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -278,6 +278,7 @@ final class SharedMining {
         players[1].pieces=players[0].pieces;
         players[1].storm=players[0].storm;
         players[1].runoff=players[0].runoff;
+        players[1].caves=players[0].caves;
         players[1].meadow=players[0].meadow;
         if (save != null) save.open(players, lastIntent, changes);
         for (int i=0; i<changes.size(); i++)
@@ -318,6 +319,10 @@ final class SharedMining {
         if (failed || (!present[0] && !present[1])) return;
         // One world tick regardless of seat count or client frame rate.
         players[0].advanceClock(present[0]?players[0]:null,present[1]?players[1]:null);
+        if(players[0].caves!=null) for(var c:players[0].caves.cooled) {
+            changes.add(new SharedEdit(c,TripWorld.STONE));
+            lastPlacementRevision=changes.size();
+        }
         for (var c:players[0].storm.burned) changes.add(new SharedEdit(c,0));
         // Use one patrol clock even if a seat was offline. Only active miners take damage.
         int phase = players[0].grazerPhase;
