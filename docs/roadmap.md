@@ -1,8 +1,39 @@
 # Cairloam development roadmap
 
-## Natural outlets and living mobs in review
+## River habitats
 
-The owner requested [universal water behavior](specs/39-natural-flow.md) first on 2026-12-28, followed by [new skins and animation](specs/40-living-mobs.md) for the whole roster. Review the untouched pond regression and the rendered mob gallery in that order.
+**Proposed on 2026-12-28.** F85 through F89 await owner approval. Start with F85 and play it before increasing the number of animals. The [current baseline](state.md#verification-and-open-checks) records the checks that passed on main and the measurements still needed.
+
+**Player goal.** Follow ducks along a river, spot fish in a quiet bend, then build a sheltered inlet near home and see wildlife use it. Come back after a restart and find the inlet still useful. The trip should work solo, with threats disabled and without a village nearby.
+
+### Why this comes next
+
+[Wildlife](../prototypes/libgdx/Wildlife.java) already searches around both explorers and checks the next movement step. A duck can turn away from a dry cell, but that check alone gives it no route around a new obstacle. [Pasture](../prototypes/libgdx/Pasture.java) anchors the otter pool to the first village and moves several animals on repeating paths. [Fishing](../prototypes/libgdx/Fishing.java) accepts deep water elsewhere, but only that pool earns the faster bite.
+
+**Recommendation.** Build on the [new water behavior](specs/39-natural-flow.md) and [animated models](specs/40-living-mobs.md). Start with existing animals so a player can see the effect of a dam before new species, rewards or saved data complicate testing. Keep the village animals reliable for trade and teaching. Add wild encounters separately.
+
+### Proposed delivery order
+
+| Story | Player experience and dependency | First acceptance check |
+|---|---|---|
+| F85 · Ducks respond to changing water | Use nearby connected water to steer around a blocked bank and avoid a waterfall lip. Recheck after flow settles. Reuse existing ducks and population limits. | **F85-AC1.** In a forked pond, close one arm and leave a wet exit. A duck reaches the open arm without crossing stone or swimming in air. Close both exits and it stays in the remaining pool. Reopen one and verify recovery from both seats. |
+| F86 · Wild otters beyond the village | Reuse F85 movement for occasional otters at sheltered bends and lake margins. Keep the pasture otter, trade and cooldown separate. | **F86-AC1.** On seeds 41027 and 7, visit two suitable shores outside village range and a dry control. Within five active minutes per seed, find an otter at a suitable shore and none at the dry control. Replay the same route to check repeatability. Two players meeting at a bend see one population. Wild otters cannot redeem the village trade. |
+| F87 · Visible schools of fen fish | Use F86 habitat checks to show fish and surface ripples where bites come sooner. Preserve ordinary deep-water fishing, the village bonus and the existing catch item. | **F87-AC1.** Cast from shore and a stopped skiff at a school and at ordinary deep water. Compare bite times. Drain the school before reeling and verify cancellation. A full pack, duplicate reel or reconnect cannot create an extra fish. Keep a visible cue with sound off. |
+| F88 · Player-built refuges | Let players dig a sheltered inlet with a deep pocket, a shallow margin and a connection to occupied water. Reuse F87 eligibility after the water settles. | **F88-AC1.** Build an inlet and an isolated bucket pool. Only the connected inlet attracts a school. Block its entrance, reopen it and reload. Repeated edits must never multiply schools or rewards. Preserve player blocks and irrigation. |
+| F89 · Field journal and return visits | Record a wild otter, a feeding school and an occupied player-built refuge. Offer a personal map pin for a place worth revisiting. Depends on F86 through F88. | **F89-AC1.** Observe a refuge, leave, reconnect and follow the saved pin back. Keep the observation if the water dries, but show current conditions on arrival. Sharing a pin gives the second player directions. Only seeing the refuge grants that player journal credit. |
+
+### How to test the proposal
+
+1. **Establish a baseline.** Record the same routes, settings, actor counts, frame times and shared snapshot sizes before and after F85. Include the [untouched outlet](specs/39-natural-flow.md), a sealed pond and a busy village at night. Investigate any reproducible stalls before raising population limits.
+2. **Play the first slice.** Use a bounded search around affected ducks when water changes. Compare a direct route, a detour and a trapped duck. Keep movement on the host and use the existing pose renderer on both clients. Reject paths through dry cells and solids. A fully drained pond needs a safe outcome too. Test that an animal can rest on exposed ground until water returns.
+3. **Check discovery and ownership.** For F86 and F87, let the host decide habitat, sightings and bite timing. Render a small school as a group to limit actor cost. Keep fish inventory changes in the existing reel action. Independent per-fish saves would add tracking cost without helping the proposed trip.
+4. **Prove persistence.** For F88 and F89, rebuild habitat from water and terrain where possible. Decide how to identify a player-built inlet before awarding journal credit. Reopen an earlier disposable world, reconnect in reverse order and verify edits, catches, pins and village services. Document any required save or protocol change before implementation.
+
+**Review point.** After F85, judge path quality and frame pacing before approving wider populations. Keep full breeding simulation, permanent identities for every fish and a terrain generator change outside this proposal. The next player test should ask whether a newcomer can find a productive bend and explain why the inlet works without being given coordinates.
+
+## Natural outlets and living mobs merged
+
+On 2026-12-28 [#155](https://github.com/Vimtoooo/cairloam/pull/155) brought [natural outlets](specs/39-natural-flow.md) to main at `40dd1eb`. [#156](https://github.com/Vimtoooo/cairloam/pull/156) followed with [animated mobs](specs/40-living-mobs.md) at `b1cd3f6`. The combined desktop and shared checks passed. The earlier proposals below retain their original acceptance criteria.
 
 ## F80 through F84 merged
 
@@ -26,7 +57,7 @@ On 2026-12-28 the owner requested more varied terrain and wildlife and a stick c
 
 ## River expeditions proposal
 
-**Implementation approved.** The 2026-12-27 proposal became the F79 skiff and the F80 through F84 review stack. The following rows preserve the original scope and acceptance goals. See the [play guide and checks](specs/38-river-expeditions.md) for the implemented controls.
+**Merged through #154.** The 2026-12-27 proposal became the F79 skiff and F80 through F84. The following rows preserve the original scope and acceptance goals. See the [play guide and checks](specs/38-river-expeditions.md) for the implemented controls.
 
 **The trip.** Launch a wooden skiff, follow the current to a stranded barge and bring a recovered bell back to shore. Hang it at a landing you built. When a friend arrives by boat, hear the bell from your workshop. A solo player can complete the trip without combat or a second seat.
 
