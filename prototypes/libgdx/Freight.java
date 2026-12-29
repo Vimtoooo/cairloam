@@ -21,6 +21,12 @@ final class Freight {
         return c!=null && w.version>=TripWorld.GALLERIES && (rails.containsKey(c) ||
             w.crouched && w.bag.kind[w.hand]==TripWorld.CU_BAR && StageE.clear(w,Pieces.above(c)));
     }
+    static boolean pier(TripWorld w,TripWorld.Cell c) {
+        if(w.tile(c)!=TripWorld.PLANKS) return false;
+        for(var d:STEP) for(int y=-1;y<=1;y++)
+            if(w.water(c.x()+d[0],c.y()+y,c.z()+d[1])) return true;
+        return false;
+    }
     String hint(TripWorld.Cell c) {
         Track t=rails.get(c);
         if (t==null) return "Lay rail";
@@ -33,6 +39,18 @@ final class Freight {
         if (!handles(w,c)) return;
         Track t=rails.get(c);
         int k=w.bag.kind[w.hand];
+        var boat=Skiff.aboard(w);
+        if(boat!=null && boat.pilot==w.seat && boat.cargo!=0 && k==0) {
+            if(t==null || t.cart==null || t.cart.cargo!=0 || t.cart.direction!=-1 ||
+                w.meadow.ticks<boat.movingUntil || !pier(w,c) ||
+                Math.hypot(boat.x-c.x()-.5,boat.z-c.z()-.5)>3.5 || Math.abs(boat.y-c.y()-1)>1.4) {
+                w.stage.notice="Stop at an empty pier cart"; return;
+            }
+            t.cart.cargo=boat.cargo;
+            boat.cargo=0;
+            revision++;
+            return;
+        }
         if (t==null) {
             if (rails.size()>=512) return;
             w.bag.take(k,1,w.hand);

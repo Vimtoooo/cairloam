@@ -5,7 +5,33 @@ final class Skiff {
     final int id;
     int pilot,passenger;
     long movingUntil;
-    boolean invited;
+    boolean invited,box;
+    int cargo;
+    boolean loading(TripWorld w) {
+        int k=w.bag.kind[w.hand];
+        return w.version>=TripWorld.GALLERIES && (k==TripWorld.BOX || box && Freight.ore(k));
+    }
+    boolean load(TripWorld w) {
+        if(passenger!=0 || invited || pilot!=0 && pilot!=w.seat) return false;
+        int k=w.bag.kind[w.hand];
+        if(k==TripWorld.BOX && !box) {
+            w.bag.take(k,1,w.hand); box=true;
+        } else if(box && cargo==0 && Freight.ore(k)) {
+            cargo=w.bag.token(w.hand);
+            w.bag.take(k,cargo&255,w.hand);
+        } else return false;
+        w.selectSlot(w.hand);
+        return true;
+    }
+    boolean unload(TripWorld w) {
+        int k=cargo==0?TripWorld.BOX:cargo>>>8,count=cargo==0?1:cargo&255;
+        var trial=new FieldBag(); trial.copyFrom(w.bag);
+        if(trial.add(k,count)!=count) return false;
+        w.bag.copyFrom(trial);
+        if(cargo==0) box=false;
+        cargo=0;
+        return true;
+    }
     void leave(int seat) {
         if(pilot==seat) pilot=passenger;
         passenger=0; invited=false;
@@ -14,7 +40,7 @@ final class Skiff {
         if(pilot==seat && passenger!=0) { pilot=passenger; passenger=seat; }
     }
     boolean carries(int seat) { return seat!=0 && (seat==pilot || seat==passenger); }
-    boolean invite(TripWorld w) { return w.sharedCrew && pilot==w.seat && passenger==0; }
+    boolean invite(TripWorld w) { return !box && w.sharedCrew && pilot==w.seat && passenger==0; }
     double x,y,z,yaw;
     Skiff(int id,double x,double y,double z,double yaw) {
         this.id=id; this.x=x; this.y=y; this.z=z; this.yaw=yaw;
@@ -40,7 +66,7 @@ final class Skiff {
         if(wreck!=null) return Integer.MIN_VALUE+1+wreck.id();
         if(Fishing.held(w)) return w.fishing.key(w,yaw,pitch);
         var riding=aboard(w);
-        if(riding!=null) return riding.invite(w) && target(w,yaw,pitch)==riding ? -riding.id : 0;
+        if(riding!=null) return (riding.invite(w) || riding.loading(w)) && target(w,yaw,pitch)==riding ? -riding.id : 0;
         var h=target(w,yaw,pitch);
         if(h!=null) return -h.id;
         if(w.bag.kind[w.hand]!=TripWorld.SKIFF) return 0;
@@ -53,10 +79,14 @@ final class Skiff {
         var riding=aboard(w);
         if(riding!=null) {
             if(riding.passenger==w.seat) return "Passenger   "+crouch+" to land";
+            if(riding.cargo!=0) return "Use empty hand on a pier cart to transfer "+(riding.cargo&255)+" "+TripWorld.BLOCK_NAMES[riding.cargo>>>8];
+            if(riding.box) return "Aim down with stone or ore to load   "+crouch+" to land";
             String join=riding.invite(w)?"   Aim down + "+use+(riding.invited?" to cancel invite":" to invite"):"";
             return "Move to paddle   "+crouch+" to land"+join;
         }
         var h=target(w,yaw,pitch);
+        if(h!=null && h.box) return use+"  Board / load ore   "+crouch+" + "+use+(h.cargo==0?"  Remove box":"  Take cargo");
+        if(h!=null && w.bag.kind[w.hand]==TripWorld.BOX) return use+"  Fit freight box";
         if(h!=null && h.invited) return use+"  Join as passenger";
         if(h!=null) return h.pilot!=0?"Skiff occupied":use+"  Board skiff   "+crouch+" + "+use+"  Recover";
         if(w.bag.kind[w.hand]!=TripWorld.SKIFF) return "";
@@ -68,19 +98,23 @@ final class Skiff {
         if(Fishing.held(w)) return w.fishing.use(w,yaw,pitch);
         var riding=aboard(w);
         if(riding!=null) {
-            if(!riding.invite(w) || target(w,yaw,pitch)!=riding) return false;
+            if(target(w,yaw,pitch)!=riding) return false;
+            if(riding.loading(w)) return riding.load(w);
+            if(!riding.invite(w)) return false;
             riding.invited=!riding.invited;
             return true;
         }
         var boats=w.meadow.skiffs;
         var h=target(w,yaw,pitch);
         if(h!=null) {
+            if(h.loading(w) && !w.crouched) return h.load(w);
             if(h.pilot!=0) {
                 if(!h.invited || w.crouched || !h.clear(w,h.x,h.y,h.z)) return false;
                 h.passenger=w.seat; h.invited=false; h.seat(w);
                 return true;
             }
             if(w.crouched) {
+                if(h.box) return h.unload(w);
                 if(w.bag.add(TripWorld.SKIFF,1)!=1) { w.stage.notice="Free a slot for the skiff"; return false; }
                 boats.remove(h);
             } else {
@@ -117,7 +151,7 @@ final class Skiff {
         return true;
     }
     void seat(TripWorld w) {
-        double shift=passenger==0?0:pilot==w.seat?.32:-.32;
+        double shift=passenger==0 && !box?0:pilot==w.seat?.32:-.32;
         w.x=x+shift*Math.cos(yaw); w.y=y+.12; w.z=z+shift*Math.sin(yaw); w.verticalSpeed=0; w.crouched=false;
     }
     boolean move(TripWorld w,double px,double pz) {
@@ -185,7 +219,8 @@ final class Skiff {
     static void write(DataOutput out,Meadow m) throws IOException {
         out.writeInt(m.nextHull); out.writeByte(m.skiffs.size());
         for(var h:m.skiffs) {
-            out.writeInt(h.id); out.writeByte(h.pilot | h.passenger<<2 | (h.invited?16:0));
+            out.writeInt(h.id); out.writeByte(h.pilot | h.passenger<<2 | (h.invited?16:0) | (h.box?32:0));
+            if(h.box) out.writeShort(h.cargo);
             out.writeDouble(h.x); out.writeDouble(h.y); out.writeDouble(h.z); out.writeDouble(h.yaw);
         }
     }
@@ -195,12 +230,17 @@ final class Skiff {
         if(n>64 || m.nextHull<1) throw new IOException("Invalid skiff count");
         for(int i=0;i<n;i++) {
             int id=in.readInt(),flags=in.readUnsignedByte(),pilot=flags&3,passenger=(flags>>2)&3;
+            boolean box=(flags&32)!=0;
+            int cargo=box?in.readUnsignedShort():0;
+            if(box && ((flags&~3)!=32 || cargo!=0 && (!Freight.ore(cargo>>>8) || (cargo&255)<1 || (cargo&255)>FieldBag.LIMIT)))
+                throw new IOException("Invalid skiff freight");
+            flags&=~32;
             var h=new Skiff(id,in.readDouble(),in.readDouble(),in.readDouble(),in.readDouble());
             if(id<1 || id>=m.nextHull || pilot>2 || flags>18 || passenger>2 || passenger!=0 && (pilot==0 || pilot==passenger) || flags==16 || !Double.isFinite(h.x+h.y+h.z+h.yaw) ||
                 !w.inside(new TripWorld.Cell(TripWorld.floor(h.x),TripWorld.floor(h.y),TripWorld.floor(h.z))) ||
                 m.skiffs.stream().anyMatch(a->a.id==id || a.carries(pilot) || a.carries(passenger)))
                 throw new IOException("Invalid skiff");
-            h.pilot=pilot; h.passenger=passenger; h.invited=(flags&16)!=0; m.skiffs.add(h);
+            h.box=box; h.cargo=cargo; h.pilot=pilot; h.passenger=passenger; h.invited=(flags&16)!=0; m.skiffs.add(h);
         }
     }
 }
