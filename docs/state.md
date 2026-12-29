@@ -1,8 +1,10 @@
 # Current state
 
-**2026-12-29 · LW2 and LW3 in review.** The owner requested regional resources and weather together. Start a generator 28 world with protocol 42 on both desktops. Try the [crafting route](specs/44-living-wilderness.md#regional-crafting-route) and the [snow line](specs/44-living-wilderness.md#weather-route). Existing saves keep their generator. The [harvest decision](adr/0023-regional-resources.md) remains proposed.
+**2026-12-29 · Playtest issues recorded.** The owner requested [PT1 through PT7](specs/45-playtest-issues.md) be documented only. The reports cover swimming, lava, cave and structure variety, ore abundance, roaming, ground movement and hit response. No issue has been reproduced or fixed in this pass.
 
-**Next step · LW4.** After review, specify the [wildlife behaviors](roadmap.md#living-wilderness) against the [existing roster](specs/40-living-mobs.md) and [habitat rules](specs/41-river-habitats.md). Record separate and reunited player populations and protect tame animals. LW5 through LW10 remain queued.
+**Next step.** Await owner direction before starting fixes. The [playtest backlog](roadmap.md#playtest-reports) includes proposed checks. [LW4](roadmap.md#living-wilderness) remains the next planned expansion story. Review PT5 through PT7 alongside the [existing roster](specs/40-living-mobs.md) and [habitat rules](specs/41-river-habitats.md) when planning wildlife.
+
+**LW2 and LW3 merged.** The owner approved [PR #164](https://github.com/Vimtoooo/cairloam/pull/164). Main at `7824459` matched the reviewed tree of `29852c1`. Use generator 28 and protocol 42 for the [crafting route](specs/44-living-wilderness.md#regional-crafting-route) and [snow line](specs/44-living-wilderness.md#weather-route). Existing saves keep their generator. The [harvest decision](adr/0023-regional-resources.md) remains proposed.
 
 **LW1 merged.** The owner approved [PR #163](https://github.com/Vimtoooo/cairloam/pull/163). Main at `11a4477` matched the reviewed tree of `1a0f571`. Generator 27 and protocol 41 introduced the five biomes. The [generation decision](adr/0022-wilderness.md) remains proposed.
 
