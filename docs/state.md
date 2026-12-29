@@ -1,8 +1,32 @@
 # Current state
 
-**Natural water and living mobs on 2026-12-28.** Review [natural outlets](specs/39-natural-flow.md) in [PR #155](https://github.com/Vimtoooo/cairloam/pull/155), then [mob skins and motion](specs/40-living-mobs.md) on `feature/living-mobs`. Both changes preserve generator 24, earlier terrain and desktop protocol 37. Wait for owner approval to merge. Retarget the second review to main after the water fix lands and verify both results.
+**Verified on 2026-12-28.** The owner approved [natural outlets #155](https://github.com/Vimtoooo/cairloam/pull/155) followed by [living mobs #156](https://github.com/Vimtoooo/cairloam/pull/156). Main reached `40dd1eb` and then `b1cd3f6`. Each merge matched its reviewed tree. Exploration still uses generator 24 and desktop protocol 37. These merges kept the existing terrain and save formats.
 
-**Next playtest.** Visit seed 41027 at (378, 6, -408) in a disposable world, close the outlet and reopen it. Compare the gallery with a duck on the water and a sentinel winding up in a vault. Check legibility and frame pacing in a crowded village.
+**Next decision.** Review [F85 through F89 · River habitats](roadmap.md#river-habitats). Start with F85 if approved. The five features are proposals. The first playable result is a duck finding safe water after the player changes a bank.
+
+## What players can do today
+
+- **Explore and build.** Blank seeds vary the starting landscape. An explicit seed and generator reproduce it. Players can mine, craft tools with sticks, grow crops, build workshops, trade and restore village facilities. See [world variety](specs/36-variety.md) and [settlements](specs/32-frontier.md).
+- **Change the water.** A natural outlet now spills without a block edit. A barrier can stop it and removing the barrier restores flow. Ordinary spread tapers over eight blocks. Connected river supply can sustain longer channels. See [water rules](specs/35-water.md) and [outlet recovery](specs/39-natural-flow.md).
+- **Travel alone or together.** Players can pilot a skiff, switch seats, fish, salvage wrecks, move freight and link ferry landings. The [expedition guide](specs/38-river-expeditions.md) covers the controls and recovery checks.
+- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) includes 21 mob types and 22 skins counting the tame hare coat. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
+
+## Verification and open checks
+
+On merged main, `python scripts/check_docs.py` checked 77 documents. From `prototypes/libgdx` the following commands passed in order using disposable worlds. Run them sequentially because the replay rebuilds the package used by the shared checks.
+
+| Command | Evidence |
+|---|---|
+| `python check_replay.py --rendered` | Desktop and headless checkpoints matched. All 24 gallery panels changed pose across two frames. |
+| `python check_shared.py --rendered` | Natural spill, closure, reopening, remote discovery, reload, skiff and expedition checks passed. Live rejoin and reverse restart restored both miners and four edits. |
+| `python check_home.py` | Two-window hosting recovered with the second player joining first for explicit and random seeds. |
+| `python check_playtest.py` | The disposable playtest setup and reuse protection passed. A first-time player session is still pending. |
+
+**Before adding more actors**, record frame times and actor counts near a busy village and along a river, both solo and with players apart. Reuse the [populated camp procedure](benchmarks/stage-f-expedition.md) for comparison. Check night attack cues with audio muted and reduced motion enabled. Keep the [first-time trip](specs/03-ridge-survival.md#first-time-session) separate from automated checks.
+
+**Reproduction route.** On seed 41027 approach (378, 6, -408) without editing the shore. Close and reopen the outlet at (378, 6, -407). Compare the falling water with an enclosed pool, then return after a reload. Use this route for F85 with a disposable duck fixture.
+
+The sections below preserve delivery history. Earlier version numbers and review instructions describe their original milestones.
 
 ## Recent deliveries
 
