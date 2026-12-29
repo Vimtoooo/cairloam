@@ -41,8 +41,49 @@ public class HabitatCheck extends VarietyCheck {
         check(Habitat.cell(duck).equals(here) && duck.step==null,"dry rest");
     }
 
+    static void settle(TripWorld w) {
+        for(int i=0;i<420;i++) w.advanceClock();
+        check(w.runoff.settled,"water still moving");
+    }
+
+    static void inlet() throws Exception {
+        var w=start(41027,0);
+        var source=new TripWorld.Cell(-208,5,-200);
+        int[] side=java.util.Arrays.stream(Runoff.sides).filter(d->{
+            var n=Runoff.side(source,d);
+            return w.tile(Runoff.shift(n,0,-1,0))!=0;
+        }).findFirst().orElseThrow();
+        var gate=Runoff.side(source,side);
+        var pocket=Runoff.side(gate,side);
+        var bottom=Runoff.shift(pocket,0,-1,0);
+        w.x=pocket.x()+.5; w.y=6; w.z=pocket.z()+.5;
+        for(var c:java.util.List.of(gate,pocket)) {
+            for(var d:Runoff.sides) {
+                var n=Runoff.side(c,d);
+                if(!n.equals(source) && !n.equals(gate) && !n.equals(pocket)) w.setTile(n,TripWorld.STONE);
+            }
+            w.setTile(c,0); w.setTile(Pieces.above(c),0);
+        }
+        w.setTile(bottom,0);
+        check(w.edits.containsKey(bottom),"excavated floor "+pocket);
+        for(int i=0;i<2;i++) {
+            w.setTile(gate,TripWorld.STONE);
+            w.runoff.placed.add(bottom); w.runoff.placed.add(pocket);
+            settle(w);
+            check(w.stage.land.habitat.refuges.isEmpty(),"isolated bucket pool");
+            w.runoff.placed.remove(bottom); w.runoff.placed.remove(pocket);
+            w.setTile(gate,0);
+            settle(w);
+            check(w.stage.land.habitat.refuges.equals(java.util.Set.of(pocket)),"connected inlet "+pocket+" "+w.stage.land.habitat.schools);
+        }
+        var copy=StageCCheck.reopen(w);
+        settle(copy);
+        check(copy.stage.land.habitat.refuges.contains(pocket),"reload");
+    }
+
     public static void main(String[] args) throws Exception {
         fork();
+        inlet();
         for(boolean boat:new boolean[]{false,true}) {
             var w=SkiffCheck.launch();
             if(boat) check(Skiff.use(w,0,-.69),"board");

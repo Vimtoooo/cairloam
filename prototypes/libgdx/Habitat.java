@@ -26,8 +26,10 @@ final class Habitat {
 
     final Set<TripWorld.Cell> schools=new LinkedHashSet<>();
 
+    final Set<TripWorld.Cell> refuges=new LinkedHashSet<>();
+
     boolean feeding(TripWorld.Cell c) {
-        return schools.contains(c);
+        return schools.contains(c) || refuges.contains(c);
     }
 
     void school(TripWorld.Cell c) {
@@ -58,17 +60,70 @@ final class Habitat {
         }
     }
 
+    // Rebuild from excavation evidence and a bounded wet route, never from bucket count.
+    static boolean pocket(TripWorld w,TripWorld.Cell c) {
+        // A short spill into a supported basin can feed fish below the lip.
+        return w.depth(c)>=.4 && w.tile(c)==0 && w.tile(Pieces.above(c))==0 &&
+            !w.water(c.x(),c.y()+1,c.z()) && w.water(c.x(),c.y()-1,c.z()) &&
+            w.tile(Runoff.shift(c,0,-2,0))!=0;
+    }
+
+    boolean connected(TripWorld w,TripWorld.Cell c) {
+        var under=Runoff.shift(c,0,-1,0);
+        if(!Integer.valueOf(0).equals(w.edits.get(under)) || !pocket(w,c) ||
+           w.source(c) && !w.runoff.placed.contains(c)) return false;
+        boolean shallow=false,bank=false;
+        for(var d:Runoff.sides) {
+            var n=Runoff.side(c,d);
+            if(w.tile(n)!=0) bank=true;
+            if(safe(w,n) && w.tile(Runoff.shift(n,0,-1,0))!=0) shallow=true;
+        }
+        if(!shallow || !bank) return false;
+        var seen=new HashSet<TripWorld.Cell>();
+        seen.add(c);
+        var queue=new ArrayDeque<TripWorld.Cell>();
+        queue.add(c);
+        for(int distance=1;distance<=12 && !queue.isEmpty();distance++) {
+            for(int i=queue.size();i>0;i--) {
+                var current=queue.remove();
+                for(var d:Runoff.sides) {
+                    var n=Runoff.side(current,d);
+                    if(!seen.add(n) || !safe(w,n)) continue;
+                    if(schools.contains(n)) return true;
+                    queue.add(n);
+                }
+            }
+        }
+        return false;
+    }
+
+    void refresh(TripWorld w,TripWorld first,TripWorld second) {
+        refuges.clear();
+        if(schools.isEmpty()) return;
+        for(var e:w.edits.entrySet()) {
+            if(e.getValue()!=0 || e.getKey().y()<0 || e.getKey().y()>=RiverMap.MAX_LEVEL) continue;
+            var c=Pieces.above(e.getKey());
+            if(!nearby(first,c) && !nearby(second,c) || !connected(w,c)) continue;
+            if(refuges.stream().noneMatch(r->Math.hypot(r.x()-c.x(),r.z()-c.z())<5)) refuges.add(c);
+            if(refuges.size()==4) break;
+        }
+    }
+
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         schools.removeIf(c->!nearby(first,c) && !nearby(second,c) || !sheltered(w,c));
+        refuges.removeIf(c->w.depth(c)<.4 || !w.water(c.x(),c.y()-1,c.z()));
         otters.removeIf(a->Math.min(a.range(first),a.range(second))>40);
         if(w.runoff.settled && !w.runoff.rebuild) {
             discover(w,first);
             discover(w,second);
+            if(w.meadow.ticks%30==0) refresh(w,first,second);
         }
         for(var a:otters) swim(w,a,null);
     }
 
     void write(DataOutput out) throws IOException {
+        out.writeByte(refuges.size());
+        for(var c:refuges) Runoff.put(out,c);
         out.writeByte(schools.size());
         for(var c:schools) Runoff.put(out,c);
         out.writeByte(otters.size());
@@ -79,6 +134,10 @@ final class Habitat {
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
+        refuges.clear();
+        int inlets=in.readUnsignedByte();
+        if(inlets>4) throw new IOException("Refuge limit");
+        while(inlets-->0) refuges.add(Runoff.get(in,w));
         schools.clear();
         int sites=in.readUnsignedByte();
         if(sites>8) throw new IOException("School limit");

@@ -210,7 +210,7 @@ final class MeadowView3D {
             chest.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
             batch.render(chest);
         }
-        for(var c:w.stage.land.habitat.schools) {
+        for(var group:List.of(w.stage.land.habitat.schools,w.stage.land.habitat.refuges)) for(var c:group) {
             if(StageE.distance(w,c)>w.mobRange*w.mobRange || w.depth(c)==0) continue;
             var fish=shapes.computeIfAbsent(-214,this::build);
             double phase=w.meadow.ticks*.055+c.x();

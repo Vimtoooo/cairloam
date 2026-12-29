@@ -13,7 +13,7 @@ final class Fishing {
         return p!=null && p.pond(c.x(),c.z()) && c.y()==p.pool.y();
     }
     boolean deep(TripWorld w,TripWorld.Cell c) {
-        return c!=null && w.depth(c)>=.75 && !w.water(c.x(),c.y()+1,c.z()) &&
+        return c!=null && (w.depth(c)>=.75 || w.stage.land.habitat.refuges.contains(c) && w.depth(c)>=.4) && !w.water(c.x(),c.y()+1,c.z()) &&
             (good(w,c) || w.source(c) || w.water(c.x(),c.y()-1,c.z()));
     }
     void tick(TripWorld w) {
