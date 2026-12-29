@@ -32,6 +32,7 @@ final class Underground {
                 for(int h=0;h<=3;h++)
                     blocks.put(at(c,dx,h,0),j%6==0 && (Math.abs(dx)==2 || h==3)?TripWorld.WOOD:0);
             }
+            if(j==6 || j==18) blocks.put(at(c,0,3,0),TripWorld.LANTERN);
             if(j>=7 && j<=12) sleepers.add(at(c,0,-1,0));
         }
         supplies=at(fork,1,0,10*sign);
@@ -48,6 +49,11 @@ final class Underground {
                 blocks.put(at(ruin,x,h,z),h==2?TripWorld.CRYSTAL:TripWorld.MASONRY);
         }
         int back=Integer.signum(ruin.z()-r.path.get(75).z());
+        for(int step:new int[]{44,75}) {
+            var start=r.path.get(step);
+            int toward=step==44?sign:back;
+            blocks.put(at(start,1,2,3*toward),TripWorld.CRYSTAL);
+        }
         int[] order={0,3,-3};
         for(int i=0;i<3;i++) {
             seals[i]=at(ruin,order[i],1,back*3);
@@ -84,6 +90,49 @@ final class Underground {
         p.stage.notice="Old timber drift / salvage the striped supply crate";
     }
 
+    static final int FIRST_BOSS=9_000_000;
+    static boolean boss(int id) { return id>=FIRST_BOSS && id<FIRST_BOSS+64; }
+    int guardianId() { return FIRST_BOSS+id; }
+
+    static void awaken(TripWorld w,TripWorld p,List<Wildlife.Actor> actors) {
+        if(p==null || p.y>=0 || w.rules().local()==0) return;
+        var site=w.caves.region(TripWorld.floor(p.x),TripWorld.floor(p.z)).site;
+        if(site==null || !near(p,site.ruin,9) || Math.abs(p.y-site.ruin.y())>3 ||
+            site.next(w)!=3 || w.tile(site.vault)!=TripWorld.RELIQUARY ||
+            w.meadow.combat.dead(site.guardianId()) || actors.size()>=128 ||
+            actors.stream().anyMatch(a->a.kind==Wildlife.KILN && a.home.equals(site.ruin))) return;
+        actors.add(new Wildlife.Actor(Wildlife.KILN,site.ruin));
+    }
+
+    // The guardian commits to a direction before firing. Step across the line or use cover.
+    static void attack(TripWorld w,Wildlife.Actor a,TripWorld first,TripWorld second) {
+        var target=a.range(first)<a.range(second)?first:second;
+        if(a.charge<0) { a.charge++; return; }
+        if(a.charge==0) {
+            if(a.range(target)>9 || Math.abs(target.y-a.y)>2) return;
+            a.angle=Math.atan2(target.z-a.z,target.x-a.x);
+            a.charge=w.meadow.combat.hp(Frontier.enemyId(a),Frontier.ENEMY)<=12?42:70;
+            for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10)
+                p.stage.notice="Kilnheart / sidestep the blast, then strike!";
+            return;
+        }
+        if(--a.charge>0) return;
+        for(var p:new TripWorld[]{first,second}) {
+            if(a.range(p)>10 || Math.abs(p.y-a.y)>2 || p.graceTicks!=0) continue;
+            double dx=p.x-a.x,dz=p.z-a.z,along=dx*Math.cos(a.angle)+dz*Math.sin(a.angle);
+            if(along<0 || Math.abs(dz*Math.cos(a.angle)-dx*Math.sin(a.angle))>1.3) continue;
+            boolean clear=true;
+            for(double t=.25;t<along;t+=.25) {
+                var c=new TripWorld.Cell(TripWorld.floor(a.x+t*Math.cos(a.angle)),(int)a.y+1,
+                    TripWorld.floor(a.z+t*Math.sin(a.angle)));
+                if(!w.passable(c)) { clear=false; break; }
+            }
+            if(clear) p.deflect("Kilnheart",a.x,a.z);
+        }
+        a.charge=-110;
+        for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10) p.stage.notice="Kilnheart exposed / attack now";
+    }
+
     int next(TripWorld w) {
         for(int i=0;i<3;i++) if(w.tile(seals[i])==TripWorld.SEAL_ONE+i) return i;
         return 3;
@@ -96,7 +145,11 @@ final class Underground {
             fits=trial.add(TripWorld.TORCH,4)==4 && trial.add(TripWorld.COAL,2)==2 && trial.add(TripWorld.STICK,3)==3;
         else if(kind==TripWorld.RELIQUARY) {
             if(next(w)<3) { w.stage.notice="Break the three seals in order"; return false; }
-            fits=trial.add(TripWorld.RUBY,2)==2 && trial.add(TripWorld.GOLD_BAR,3)==3;
+            if(w.rules().local()!=0 && !w.meadow.combat.dead(guardianId())) {
+                w.stage.notice="Defeat Kilnheart to unlock the cache";
+                return false;
+            }
+            fits=trial.add(TripWorld.RUBY,2)==2 && trial.add(TripWorld.GOLD_BAR,3)==3 && trial.add(TripWorld.CORE,1)==1;
         } else {
             int i=next(w);
             if(i==3 || !seals[i].equals(c)) {
@@ -109,7 +162,7 @@ final class Underground {
         }
         if(!fits) { w.stage.notice="Make room for the whole cache"; return false; }
         w.bag.copyFrom(trial);
-        w.stage.notice=kind==TripWorld.SUPPLIES?"Recovered torches, coal and sticks":"Recovered rubies and gold";
+        w.stage.notice=kind==TripWorld.SUPPLIES?"Recovered torches, coal and sticks":"Recovered Heartcoal, rubies and gold";
         return true;
     }
 }

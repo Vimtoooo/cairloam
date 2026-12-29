@@ -35,6 +35,60 @@ public class UnderCheck extends VarietyCheck {
         for(var seal:s.seals) w.mine(seal);
         check(s.next(w)==3,"sequence");
     }
+    static Wildlife.Actor boss(TripWorld w) {
+        return w.stage.land.wildlife.actors.stream().filter(m->m.kind==Wildlife.KILN).findFirst().orElse(null);
+    }
+    static void guardian() throws Exception {
+        var w=start(7,0);
+        var s=w.caves.region(-12,70).site;
+        w.stage.land.rules=WorldRules.defaults(2,0);
+        w.enableTools();
+        w.x=s.ruin.x()+2.5; w.y=s.ruin.y(); w.z=s.ruin.z()+.5;
+        w.meadow.ticks=1;
+        for(var c:s.seals) w.mine(c);
+        w.mine(s.vault);
+        check(w.tile(s.vault)==TripWorld.RELIQUARY,"claimed before fight");
+        w.advanceClock();
+        check(boss(w)!=null && boss(w).charge==70,"wind-up");
+        w.bag.add(TripWorld.STAR_BLADE,1); w.equip(TripWorld.STAR_BLADE);
+        double pitch=Math.atan2(-.75,2);
+        var aim=PlayActions.aim(w,Math.PI,pitch);
+        check(aim.id()==s.guardianId() && !aim.attack(w),"bypassed armor");
+        w.z+=2;
+        for(int i=0;i<70;i++) w.advanceClock();
+        check(w.health==6 && boss(w).charge<0,"dodge");
+        w.z-=2;
+        check(PlayActions.aim(w,Math.PI,pitch).attack(w),"counter");
+        w=StageCCheck.reopen(w);
+        check(w.meadow.combat.hp(s.guardianId(),Frontier.ENEMY)==23 && boss(w)!=null,"saved damage");
+        for(int i=0;i<181;i++) w.advanceClock();
+        check(w.health==5 && w.hit.source().equals("Kilnheart"),"blast");
+        for(int i=0;i<4;i++) {
+            for(int j=0;j<13;j++) w.advanceClock();
+            check(PlayActions.aim(w,Math.PI,pitch).attack(w),"strike "+i);
+        }
+        check(boss(w)==null && w.meadow.combat.dead(s.guardianId()),"defeat");
+        for(int i=0;i<70;i++) w.advanceClock();
+        w=StageCCheck.reopen(w);
+        w.advanceClock(); check(boss(w)==null,"resurrected");
+        w.mine(s.vault); w.mine(s.vault);
+        check(w.bag.count(TripWorld.CORE)==1,"core count");
+        var bench=Underground.at(s.ruin,2,0,2);
+        w.setTile(bench,TripWorld.BENCH);
+        w.bag.add(TripWorld.STICK,1); w.bag.add(TripWorld.STAR_BAR,1);
+        var recipe=TripWorld.Recipe.shared.stream().filter(r->r.output==TripWorld.CINDER_BLADE).findFirst().orElseThrow();
+        check(w.applyRecipe(bench,recipe) && w.bag.count(TripWorld.CORE)==0,"forge");
+        w.equip(TripWorld.CINDER_BLADE);
+        check(Combat.damage(w)==9 && Frontier.reach(w)==3,"blade");
+        var p=start(7,0);
+        p.stage.land.rules=WorldRules.defaults(0,0);
+        p.x=w.x; p.y=w.y; p.z=w.z;
+        p.mine(s.seals[2]);
+        for(var c:s.seals) p.mine(c);
+        p.advanceClock(); p.mine(s.vault);
+        check(p.health==6 && boss(p)==null && p.bag.count(TripWorld.CORE)==1,"peaceful solution");
+    }
+
     static void equipment() throws Exception {
         var w=start(7,0);
         w.enableTools();
@@ -71,7 +125,49 @@ public class UnderCheck extends VarietyCheck {
             w.mine(mark); check(w.bag.count(TripWorld.CHALK)==6,"lost chalk");
         }
     }
+    static void reconnect() throws Exception {
+        var w=start(7,0);
+        var second=start(7,1);
+        var site=w.caves.region(-12,70).site;
+        w.stage.land.rules=WorldRules.defaults(2,0);
+        w.x=site.ruin.x()+2.5; w.y=site.ruin.y(); w.z=site.ruin.z()+.5;
+        w.stage.tier[1]=4; w.stage.armor[1]=19; w.stage.worn=2;
+        var events=new ArrayList<SharedEdit>();
+        for(var c:site.seals) {
+            w.mine(c); events.add(new SharedEdit(c,0));
+        }
+        var mark=Underground.at(site.ruin,1,0,1);
+        w.bag.add(TripWorld.CHALK,1);
+        check(w.place(mark,TripWorld.CHALK,Math.PI,false),"shared chalk");
+        events.add(new SharedEdit(mark,TripWorld.CHALK));
+        w.advanceClock();
+        w.meadow.combat.wounds.put(site.guardianId(),new Combat.Health(23,0));
+        var dir=java.nio.file.Files.createTempDirectory("kiln-");
+        var file=dir.resolve("hall.shared");
+        try(var save=new SharedSave(file,n->{})) {
+            save.commit(new TripWorld[]{w,second},new int[2],events);
+        }
+        var entry=new WorldLibrary.Entry(file,"Hall",7,true,0);
+        for(int pass=0;pass<2;pass++) try(var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            var b=new SharedDesktop(host.port(),2);
+            try {
+                a.prepare(); b.prepare();
+                a.exchange(0,SharedDesktop.Interaction.LOOK);
+                b.exchange(0,SharedDesktop.Interaction.LOOK);
+                for(var p:List.of(a.world,b.world)) {
+                    check(boss(p)!=null && p.meadow.combat.hp(site.guardianId(),Frontier.ENEMY)==23,"shared guardian");
+                    check(site.next(p)==3 && p.tile(mark)==TripWorld.CHALK && p.pieces.at(mark)==2,"shared marks and seals");
+                }
+                check(a.world.stage.tier[1]==4 && a.world.stage.armor[1]==19 && b.world.stage.armor[1]==-1,"seat gear");
+            } finally { a.closeSocket(); b.closeSocket(); }
+        }
+        java.nio.file.Files.deleteIfExists(file);
+        java.nio.file.Files.deleteIfExists(dir.resolve("hall.shared.lock"));
+        java.nio.file.Files.delete(dir);
+    }
+
     public static void main(String[] args) throws Exception {
-        equipment(); galleries(7); galleries(41027);
+        reconnect(); guardian(); equipment(); galleries(7); galleries(41027);
     }
 }

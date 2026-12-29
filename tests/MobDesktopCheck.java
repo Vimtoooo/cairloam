@@ -12,7 +12,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
     private static final String[] names={"Reed hare","Tame hare","Reed duck","Terrace goat","Glow moth",
         "Stoneback","Dusk prowler","Moss ram","Orchard bee","Fen otter","Hill yak","Lantern finch",
         "Shale burrower","Thorn spitter","Mire lurker","Vault sentinel","Ashwing","Grower","Smith",
-        "Ridge grazer","Rust beetle","Dusk moth","Rock crab","Cave moth","Yak with panniers","Young hare"};
+        "Ridge grazer","Rust beetle","Dusk moth","Rock crab","Cave moth","Kilnheart","Yak with panniers","Young hare"};
     private static String folder;
     public static void main(String[] args) {
         folder=args[0];
@@ -148,20 +148,21 @@ public class MobDesktopCheck extends ApplicationAdapter {
             Gdx.gl.glClearColor(.09f,.15f,.18f,1);
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
             for(int i=0;i<names.length;i++) {
-                var skin=i==24?MobSkin.YAK:i==25?MobSkin.TAME:MobSkin.values()[i];
+                var skin=i==25?MobSkin.YAK:i==26?MobSkin.TAME:MobSkin.values()[i];
                 var rig=rigs.get(skin);
                 boolean attack=switch(skin) {
-                    case BURROW,THORN,MIRE,SENTINEL,WING,STONE,CRAB,PROWLER -> true;
+                    case BURROW,THORN,MIRE,SENTINEL,WING,STONE,CRAB,KILN,PROWLER -> true;
                     default -> false;
                 };
-                rig.pose(frame==0?2:15,1,attack?frame:0,i==24);
+                rig.pose(frame==0?2:15,1,attack?frame:0,i==25);
                 float size=switch(skin) {
+                    case KILN -> 3.5f;
                     case GROWER,SMITH,SENTINEL,WING -> 2.38f;
                     case HARE,TAME,DUCK,BEE -> 1.36f;
                     default -> 1.92f;
                 };
                 float center=switch(skin) {
-                    case GROWER,SMITH,SENTINEL -> .85f;
+                    case KILN,GROWER,SMITH,SENTINEL -> .85f;
                     case CAVE_MOTH,MOTH,GLOW,BEE,BEETLE -> 0;
                     case OTTER,BURROW,MIRE,FINCH,WING,DUCK -> .28f;
                     default -> .5f;
@@ -171,7 +172,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
                 camera.lookAt(0,0,0);
                 camera.update();
                 rig.model.transform.setToTranslation(0,-center,0);
-                if(i==25) rig.model.transform.setToTranslation(0,-.25f,0).scale(.57f,.57f,.57f);
+                if(i==26) rig.model.transform.setToTranslation(0,-.25f,0).scale(.57f,.57f,.57f);
                 if(skin==MobSkin.RAM && frame==1) rig.model.transform.scale(1,.84f,.8f);
                 Gdx.gl.glViewport(i%6*w/6,(4-i/6)*h/5+h/32,w/6,h*8/48);
                 models.begin(camera);

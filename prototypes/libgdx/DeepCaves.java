@@ -148,7 +148,11 @@ final class DeepCaves {
                 for(int j=1;j<=25;j++) r.chamber(bx+(int)(3*Math.sin(j*.2)),y,bz+sign*j,2,2);
                 int cx=bx-2,cz=bz+sign*25;
                 r.chamber(cx,y,cz,6+rand.nextInt(4),6);
-                if(rand.nextInt(4)==0) r.basins.add(new TripWorld.Cell(cx,y,cz));
+                if(rand.nextInt(4)==0) {
+                    // Keep the guardian pedestal clear of upper springs.
+                    int offset=i==75 && w.version>=TripWorld.UNDERGROUND?5:0;
+                    r.basins.add(new TripWorld.Cell(cx+offset,y,cz));
+                }
             }
             if(i==96) {
                 int sign=bz<oz+64?1:-1;

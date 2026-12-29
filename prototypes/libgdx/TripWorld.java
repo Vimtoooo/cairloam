@@ -1206,6 +1206,8 @@ final class TripWorld {
             recipes.add(new Recipe("Gold lantern",LANTERN,true,"A sturdy, luminous block.",
                 new int[][]{{0,GOLD_BAR,0},{GLASS,TORCH,GLASS},{0,GOLD_BAR,0}}));
             recipes.addAll(armor.subList(3,armor.size()));
+            recipes.add(new Recipe("Cinder blade",CINDER_BLADE,true,"Forge Heartcoal with starsteel.",
+                new int[][]{{CORE},{STAR_BAR},{STICK}}));
             recipes.add(new Recipe("Chalk arrows",CHALK,false,"Face your route. Crouch for down on walls.",
                 new int[][]{{SHALE},{CLAY}},6));
             recipes.add(EARLY_BUCKET);
