@@ -35,7 +35,43 @@ public class UnderCheck extends VarietyCheck {
         for(var seal:s.seals) w.mine(seal);
         check(s.next(w)==3,"sequence");
     }
+    static void equipment() throws Exception {
+        var w=start(7,0);
+        w.enableTools();
+        var bench=new TripWorld.Cell(0,40,12);
+        w.setTile(bench,TripWorld.BENCH);
+        for(int tier=1;tier<=4;tier++) {
+            for(int part=0;part<3;part++) {
+                var r=TripWorld.Recipe.armor.get(tier*3+part);
+                check(!r.supportedMaterials(StageCCheck.world(25)) && TripWorld.Recipe.shared.contains(r),"tier compatibility");
+                for(int k=1;k<r.cost.length;k++) if(r.cost[k]>0) w.bag.add(k,r.cost[k]);
+                check(w.takeResult(bench,r,false) && w.stage.tier[part]==tier && w.stage.armor[part]==8+4*tier,r.title);
+            }
+            w.stage.guard=0;
+            check(!w.stage.absorb() && w.stage.absorb(),"guard");
+            w=StageCCheck.reopen(w);
+            check(w.stage.tier[1]==tier && w.stage.armor[1]==7+4*tier,"saved vest");
+        }
+        w.bag.add(TripWorld.CU_BAR,4);
+        check(!w.applyRecipe(bench,TripWorld.Recipe.CAP) && w.bag.count(TripWorld.CU_BAR)==4,"downgrade");
+        w.stage.armor[1]=0;
+        check(w.applyRecipe(bench,TripWorld.Recipe.MEND) && w.stage.armor[1]==24,"mend");
+        w.bag.add(TripWorld.CLAY,1); w.bag.add(TripWorld.SHALE,1);
+        var chalk=TripWorld.Recipe.catalog.stream().filter(r->r.output==TripWorld.CHALK).findFirst().orElseThrow();
+        check(w.applyRecipe(null,chalk),"chalk craft");
+        var mark=new TripWorld.Cell(4,41,10);
+        check(!w.place(mark,TripWorld.CHALK),"floating mark");
+        for(int i=0;i<12;i++) {
+            var base=TripWorld.torchBase(mark,i<4?0:1+i%4);
+            w.setTile(base,TripWorld.STONE); w.crouched=i>=8;
+            check(w.place(mark,TripWorld.CHALK,i*Math.PI/2,false,base),"chalk support");
+            w=StageCCheck.reopen(w);
+            check(w.pieces.at(mark)==i && !w.blocked(4.5,41,10.5),"direction "+i);
+            w.mine(base); check(w.tile(base)==TripWorld.STONE,"orphan mark");
+            w.mine(mark); check(w.bag.count(TripWorld.CHALK)==6,"lost chalk");
+        }
+    }
     public static void main(String[] args) throws Exception {
-        galleries(7); galleries(41027);
+        equipment(); galleries(7); galleries(41027);
     }
 }
