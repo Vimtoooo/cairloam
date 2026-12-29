@@ -784,6 +784,16 @@ final class PlayerPack {
                 text(b,f,(earned?"[+]  ":plan.goal==i?"[>]  ":"[ ]  ")+StageE.GOALS[i],x,y,earned?ENOUGH:CREAM);
             }
         }
+        if(w.version>=TripWorld.CAMP) {
+            box(b,x-14,y-135,258,129,0x111e22f2);
+            y-=24;
+            text(b,f,"River   /   "+s.land.habitat.conditions(w),x,y,GOLD);
+            for(int i=0;i<3;i++) {
+                y-=18;
+                boolean seen=(s.journal&(StageE.OTTER<<i))!=0;
+                text(b,f,(seen?"[+]  ":"[ ]  ")+StageE.RIVER_NOTES[i],x,y,seen?ENOUGH:CREAM);
+            }
+        }
         String footer=w.version>=TripWorld.SETTLEMENT?"Settlement   /   "+w.meadow.workshop.tier():"Pause to track a goal";
         text(b,f,footer,x,y-24,MUTED);
         if (w.meadow.frontier.vaults.size()>=2) {

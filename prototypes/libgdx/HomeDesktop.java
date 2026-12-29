@@ -494,6 +494,15 @@ class HomeDesktop extends ApplicationAdapter {
             }
             menu.button("Back",this::journal);
         });
+        if(w.version>=TripWorld.CAMP) menu.button("River habitats",()->{
+            menu.page("River habitats",this::journal);
+            for(int i=0;i<3;i++) menu.note(((s.journal&(StageE.OTTER<<i))!=0?"[+]  ":"[ ]  ")+StageE.RIVER_NOTES[i]);
+            menu.note(w.stage.land.habitat.conditions(w));
+            menu.note("Look for ripples by a quiet bank.");
+            menu.note("Dig a two-block pocket beside a shallow channel to a school.");
+            menu.note("Open the map near a feeding refuge to pin it.");
+            menu.button("Back",this::journal);
+        });
         menu.note("Toggle journal alerts in Interface settings.");
         menu.button("Back",this::returnToMenu);
     }

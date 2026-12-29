@@ -2,17 +2,15 @@
 
 ## River habitats
 
-**Proposed on 2026-12-28.** F85 through F89 await owner approval. Start with F85 and play it before increasing the number of animals. The [current baseline](state.md#verification-and-open-checks) records the checks that passed on main and the measurements still needed.
+**In review on 2026-12-29.** The owner requested all five registered features. F85 through F89 are implemented on `feature/river-habitats`. See the [play route, regression checks and measurements](specs/41-river-habitats.md). Merge approval is pending.
 
 **Player goal.** Follow ducks along a river, spot fish in a quiet bend, then build a sheltered inlet near home and see wildlife use it. Come back after a restart and find the inlet still useful. The trip should work solo, with threats disabled and without a village nearby.
 
-### Why this comes next
+### What changed
 
-[Wildlife](../prototypes/libgdx/Wildlife.java) already searches around both explorers and checks the next movement step. A duck can turn away from a dry cell, but that check alone gives it no route around a new obstacle. [Pasture](../prototypes/libgdx/Pasture.java) anchors the otter pool to the first village and moves several animals on repeating paths. [Fishing](../prototypes/libgdx/Fishing.java) accepts deep water elsewhere, but only that pool earns the faster bite.
+[Wildlife](../prototypes/libgdx/Wildlife.java) uses [connected water](../prototypes/libgdx/Habitat.java) for ducks and wild otters. [Fishing](../prototypes/libgdx/Fishing.java) rewards a cast at a visible school. The [pasture](../prototypes/libgdx/Pasture.java) retains its village otter and trade. The work builds on [natural outlets](specs/39-natural-flow.md) and [animated models](specs/40-living-mobs.md).
 
-**Recommendation.** Build on the [new water behavior](specs/39-natural-flow.md) and [animated models](specs/40-living-mobs.md). Start with existing animals so a player can see the effect of a dam before new species, rewards or saved data complicate testing. Keep the village animals reliable for trade and teaching. Add wild encounters separately.
-
-### Proposed delivery order
+### Delivery order and acceptance
 
 | Story | Player experience and dependency | First acceptance check |
 |---|---|---|
@@ -22,14 +20,14 @@
 | F88 · Player-built refuges | Let players dig a sheltered inlet with a deep pocket, a shallow margin and a connection to occupied water. Reuse F87 eligibility after the water settles. | **F88-AC1.** Build an inlet and an isolated bucket pool. Only the connected inlet attracts a school. Block its entrance, reopen it and reload. Repeated edits must never multiply schools or rewards. Preserve player blocks and irrigation. |
 | F89 · Field journal and return visits | Record a wild otter, a feeding school and an occupied player-built refuge. Offer a personal map pin for a place worth revisiting. Depends on F86 through F88. | **F89-AC1.** Observe a refuge, leave, reconnect and follow the saved pin back. Keep the observation if the water dries, but show current conditions on arrival. Sharing a pin gives the second player directions. Only seeing the refuge grants that player journal credit. |
 
-### How to test the proposal
+### Review procedure
 
 1. **Establish a baseline.** Record the same routes, settings, actor counts, frame times and shared snapshot sizes before and after F85. Include the [untouched outlet](specs/39-natural-flow.md), a sealed pond and a busy village at night. Investigate any reproducible stalls before raising population limits.
 2. **Play the first slice.** Use a bounded search around affected ducks when water changes. Compare a direct route, a detour and a trapped duck. Keep movement on the host and use the existing pose renderer on both clients. Reject paths through dry cells and solids. A fully drained pond needs a safe outcome too. Test that an animal can rest on exposed ground until water returns.
 3. **Check discovery and ownership.** For F86 and F87, let the host decide habitat, sightings and bite timing. Render a small school as a group to limit actor cost. Keep fish inventory changes in the existing reel action. Independent per-fish saves would add tracking cost without helping the proposed trip.
 4. **Prove persistence.** For F88 and F89, rebuild habitat from water and terrain where possible. Decide how to identify a player-built inlet before awarding journal credit. Reopen an earlier disposable world, reconnect in reverse order and verify edits, catches, pins and village services. Document any required save or protocol change before implementation.
 
-**Review point.** After F85, judge path quality and frame pacing before approving wider populations. Keep full breeding simulation, permanent identities for every fish and a terrain generator change outside this proposal. The next player test should ask whether a newcomer can find a productive bend and explain why the inlet works without being given coordinates.
+**Review point.** Check frame pacing on a second machine before raising population limits. Breeding, permanent fish identities and terrain generation changes remain outside this delivery. The next player test should ask whether a newcomer can find a productive bend and explain why the inlet works without being given coordinates.
 
 ## Natural outlets and living mobs merged
 

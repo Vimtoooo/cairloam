@@ -14,7 +14,23 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==TripWorld.BERRIES?1:2);
-        if(kind==-213) {
+        if(kind==-214) {
+            for(int i=-1;i<=1;i++) {
+                float z=.21f*i,x=i==0?.12f:-.07f;
+                part.setColor(.16f,.64f,.59f,1);
+                part.box(x,0,z,.29f,.095f,.10f);
+                part.setColor(1,.68f,.23f,1);
+                part.box(x-.17f,.01f,z,.07f,.14f,.045f);
+                part.setColor(.08f,.14f,.18f,1);
+                part.box(x+.095f,.044f,z,.04f,.03f,.11f);
+            }
+            part.setColor(.79f,.99f,.97f,1);
+            for(int sign:new int[]{-1,1}) {
+                part.box(0,.014f,.36f*sign,.41f,.02f,.025f);
+                part.box(.36f*sign,.014f,0,.025f,.02f,.42f);
+                for(int k:new int[]{-1,1}) part.box(.27f*k,.014f,.29f*sign,.12f,.02f,.03f);
+            }
+        } else if(kind==-213) {
             part.setColor(.47f,.26f,.1f,1);
             part.box(.42f,1.36f,.42f,.08f,.74f,.08f);
             part.box(.14f,1.68f,.42f,.64f,.08f,.08f);
@@ -194,6 +210,14 @@ final class MeadowView3D {
             chest.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
             batch.render(chest);
         }
+        for(var group:List.of(w.stage.land.habitat.schools,w.stage.land.habitat.refuges)) for(var c:group) {
+            if(StageE.distance(w,c)>w.mobRange*w.mobRange || w.depth(c)==0) continue;
+            var fish=shapes.computeIfAbsent(-214,this::build);
+            double phase=w.meadow.ticks*.055+c.x();
+            fish.transform.setToTranslation(c.x()+.5f,(float)(c.y()+w.depth(c)+.025+.018*Math.sin(phase)),c.z()+.5f)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,(float)(18*Math.sin(phase*.5)));
+            batch.render(fish);
+        }
         var bob=w.fishing.floatAt;
         if(bob!=null) {
             var model=shapes.computeIfAbsent(-207,this::build);
@@ -280,6 +304,14 @@ final class MeadowView3D {
             marker.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
             batch.render(marker);
         }
+        for(var a:w.stage.land.habitat.otters) {
+            if(a.range(w)>w.mobRange) continue;
+            var rig=rigs.computeIfAbsent(MobSkin.OTTER,MobRig::new);
+            rig.pose(w.meadow.ticks,a.step==null?0:.65,0,false);
+            rig.model.transform.setToTranslation((float)a.x,(float)(a.y+Math.max(0,w.depth(Habitat.cell(a))-.21)),(float)a.z)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
+            batch.render(rig.model);
+        }
         for (var a:w.stage.land.wildlife.actors) {
             if (a.range(w)>w.mobRange) continue;
             var skin=switch(a.kind) {
@@ -294,7 +326,7 @@ final class MeadowView3D {
             double time=w.meadow.ticks+Math.floorMod(a.home.hashCode(),251);
             rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30?1:0,false);
             var model=rig.model;
-            float lift=a.kind==0?.72f:a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
+            float lift=a.kind==Wildlife.DUCK?(float)Math.max(0,w.depth(Habitat.cell(a))-.18):a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
             if (a.charge>30) model.transform.scale(1.18f,.72f,1.25f);

@@ -304,6 +304,7 @@ final class TripWorld {
             runoff.explore(this,second);
         }
         runoff.tick(this);
+        if(version>=CAMP) stage.land.habitat.tick(this,first,second);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
         for(var hull:meadow.skiffs) hull.settle(this);

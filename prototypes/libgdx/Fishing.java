@@ -4,6 +4,7 @@ import java.io.*;
 final class Fishing {
     TripWorld.Cell floatAt;
     long bite;
+    boolean atSchool;
     double x,z;
     static boolean held(TripWorld w) { return w.bag.kind[w.hand]==TripWorld.ROD; }
     boolean dipping(TripWorld w) { return floatAt!=null && w.meadow.ticks>=bite && w.meadow.ticks<bite+75; }
@@ -12,11 +13,12 @@ final class Fishing {
         return p!=null && p.pond(c.x(),c.z()) && c.y()==p.pool.y();
     }
     boolean deep(TripWorld w,TripWorld.Cell c) {
-        return c!=null && w.depth(c)>=.75 && !w.water(c.x(),c.y()+1,c.z()) &&
+        return c!=null && (w.depth(c)>=.75 || w.stage.land.habitat.refuges.contains(c) && w.depth(c)>=.4) && !w.water(c.x(),c.y()+1,c.z()) &&
             (good(w,c) || w.source(c) || w.water(c.x(),c.y()-1,c.z()));
     }
     void tick(TripWorld w) {
-        if(floatAt!=null && (!held(w) || !deep(w,floatAt) || Math.hypot(w.x-x,w.z-z)>.4 ||
+        if(floatAt!=null && (!held(w) || !deep(w,floatAt) ||
+                atSchool && !w.stage.land.habitat.feeding(floatAt) || Math.hypot(w.x-x,w.z-z)>.4 ||
                 Math.abs(w.y-floatAt.y())>6 || w.meadow.ticks>=bite+75)) floatAt=null;
     }
     int key(TripWorld w,double yaw,double pitch) {
@@ -42,7 +44,8 @@ final class Fishing {
         if(!deep(w,c) || (h==null?w.swimming() || !w.blocked(w.x,w.y-.05,w.z):
             w.meadow.ticks<h.movingUntil || Math.hypot(c.x()+.5-h.x,c.z()+.5-h.z)<1.1)) return false;
         x=w.x; z=w.z; floatAt=c;
-        bite=w.meadow.ticks+(good(w,c)?60:150+Math.floorMod(w.seed+31*c.x()+c.z(),91));
+        atSchool=w.stage.land.habitat.feeding(c);
+        bite=w.meadow.ticks+(good(w,c) || atSchool?60:150+Math.floorMod(w.seed+31*c.x()+c.z(),91));
         return true;
     }
     void write(DataOutput out) throws IOException {
