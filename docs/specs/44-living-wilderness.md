@@ -20,6 +20,20 @@ Use generator 28 and matching protocol 42 builds. Dig beneath the flowers and cu
 
 Cross from wet lowland to a snowy peak during the same storm. Compare two clients together, apart and after reconnect. Verify morning fog, desert conditions, reduced motion, shelter and lightning safety for player construction. A dry or snowy host must not disable strikes at an exposed wet guest.
 
+### Weather route
+
+Create a generator 28 expedition on seed 7. Around midnight compare the snowy surface at X 91, Z 230 with the next column east at X 92. Snow drifts slowly across the first view. Rain slows sprinting and thunder is possible in the next. Check the HUD and use a roof for cover. Turning off weather particles or enabling reduced motion removes moving flakes. Snow has no accumulation or cold damage.
+
+The shared clock keeps the [existing storm schedule](22-world-expansion.md#f6-weather). During the wet period, flowering meadows receive lighter rain without local strikes. Pine forests and swamps can have thunderstorms with mist. Swamp mist is denser. Mountain peaks receive snow. Deserts stay dry and clear. Compare the swamp and desert again around dawn. Nearby lightning can be seen or heard across a boundary.
+
+[WeatherCheck](../../tests/WeatherCheck.java) compares the two sides, an exposed strike and a panel roof, replaced wood, rain at a remote fire, a desert host with an active guest in the swamp and generator 27 weather. Two loopback clients start apart and reconnect B first. The test then aligns their local clocks and viewpoints to compare exactly the same sample. [LandscapeDesktopCheck](../../tests/LandscapeDesktopCheck.java) counts visible flakes at the seed 41027 summit and checks reduced motion, disabled particles and indoor cover.
+
+### Combined verification
+
+On 2026-12-29 the offline package and the rendered replay and shared suites passed on JDK 25 using the [commands below](#verification). The home and playtest checks passed with `python check_home.py` and `python check_playtest.py`. All 85 documents passed link checks. The shared suite includes RegionalCheck and WeatherCheck. Both seeds produced the two panels and recovered them after placement and reload. Two clients received one pine log in total after restart. The final standalone WeatherCheck also checked remote fire extinction and the two client views at an aligned tick.
+
+The extended landscape fixture ran separately after replay. At 800 by 450 the outdoor snow overlay had 957 bright pixels. Reduced motion, disabled particles and a roof each gave zero. The existing LWJGL JNI and Unsafe warnings remain. Tests used local connections and direct fixture positioning. A walk from camp, perceived fog density and latency between physical machines still need player observation.
+
 ## Play route
 
 Start a new expedition with generator 27. Use desktop protocol 41 on both peers. Coordinates below are surface blocks (X, Y, Z). Approach the pine from the side and the swamp from dry ground.

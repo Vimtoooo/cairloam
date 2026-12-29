@@ -202,15 +202,13 @@ final class TripWorld {
     String foodLabel(boolean hints,boolean reminders,String eatKey) {
         if (version<WATERWAYS) return "";
         String label="Food "+food+"/"+FULL;
-        if (hungerOff()) return label+"   Hunger off";
+        if (hungerOff()) return label+"   Hunger off"+weatherLabel();
         if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
         if (food<FULL && hints && nutrition(bag.kind[hand])>0)
             label+=(reminders?"   "+eatKey+" eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
         else if (food<FULL && hints) label+=bag.count(LEAVES)>=2
             ? (reminders?"   "+eatKey+" eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
-        if (Storm.fog(this)>.1f) label+="   Fog";
-        if (Storm.heavy(this)) label+="   Thunderstorm";
-        if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        label+=weatherLabel();
         if (version>=HOMESTEAD && hints && reminders) label+=bag.kind[hand]==SEED
             ? "   Right-click clear soil to plant" : "   Right-click soil under plants to gather";
         return label;
@@ -290,7 +288,18 @@ final class TripWorld {
             throw new IOException("Invalid food or hunger clock");
     }
 
-    float rain() {
+    String weatherLabel() {
+        String label=Storm.fog(this)>.1f?"   Fog":"";
+        if (Storm.heavy(this)) label+="   Thunderstorm";
+        if (snow()>0) label+=sheltered()?"   Snowfall (sheltered)":"   Snowfall";
+        else if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        return label;
+    }
+
+    float rain() { return Storm.rainAt(this,floor(x),floor(z)); }
+    float snow() { return Storm.snowAt(this,floor(x),floor(z)); }
+
+    float front() {
         if (version<WATERWAYS) return 0;
         int start=11*HOUR+Math.floorMod(seed,3*HOUR);
         int elapsed=Math.floorMod(timeOfDay-start,DAY/2);

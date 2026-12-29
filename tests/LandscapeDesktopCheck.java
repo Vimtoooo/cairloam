@@ -255,6 +255,40 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         }
     }
 
+    private int flakes(TripDesktop game,ExpeditionSky sky) {
+        Gdx.gl.glClearColor(0,0,0,1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
+        game.hud.setProjectionMatrix(game.hudProjection);
+        sky.precipitation(game.hud,game.world,game.prefs);
+        var frame=Pixmap.createFromFrameBuffer(0,0,800,450);
+        int bright=0;
+        for(int x=0;x<800;x++) for(int y=0;y<450;y++)
+            if((frame.getPixel(x,y)>>>24)>150) bright++;
+        frame.dispose();
+        return bright;
+    }
+
+    private void checkSnow(TripDesktop game) {
+        var w=game.world;
+        w.x=-29.5; w.y=46; w.z=186.5;
+        w.timeOfDay=12*TripWorld.HOUR+Math.floorMod(w.seed,3*TripWorld.HOUR);
+        var sky=new ExpeditionSky();
+        try {
+            TripReplay.check(w.snow()==1 && !w.sheltered(),"Snow route");
+            int visible=flakes(game,sky);
+            TripReplay.check(visible>200,"Missing snowflakes");
+            game.prefs.adjust(PlayerSettings.Option.REDUCED,1);
+            TripReplay.check(flakes(game,sky)==0 && w.snow()==1,"Reduced motion snow");
+            game.prefs.adjust(PlayerSettings.Option.REDUCED,1);
+            game.prefs.adjust(PlayerSettings.Option.PARTICLES,1);
+            TripReplay.check(flakes(game,sky)==0,"Disabled particles");
+            game.prefs.adjust(PlayerSettings.Option.PARTICLES,1);
+            w.setTile(new TripWorld.Cell(-30,49,186),TripWorld.RUSH_PANEL);
+            TripReplay.check(w.sheltered() && flakes(game,sky)==0,"Indoor snow");
+            System.out.println("Snow pixels "+visible+", reduced motion, particles off and roof passed.");
+        } finally { sky.dispose(); }
+    }
+
     public void render() {
         var game=new TripDesktop(new String[0],folder.resolve(index+".save"));
         game.seed=seeds[index];
@@ -296,6 +330,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
             do { game.terrain.stream(); } while(!game.terrain.incoming.isEmpty());
             int glow=floorRed(game,"lava",0,(float)w.x,(float)w.y,(float)w.z);
             TripReplay.check(glow>145,"Dark lava "+glow);
+            checkSnow(game);
         }
         game.release();
         if (index==0) reference=pixels;
