@@ -1,6 +1,75 @@
 import java.util.*;
+import java.io.*;
 
 final class Habitat {
+    // Transient wildlife never enters the target list used by the pasture trade.
+    final List<Wildlife.Actor> otters=new ArrayList<>();
+
+    static boolean sheltered(TripWorld w,TripWorld.Cell c) {
+        if(c.y()<1 || !w.source(c) || w.runoff.placed.contains(c) || !safe(w,c) ||
+           !w.water(c.x(),c.y()-1,c.z())) return false;
+        for(var v:w.meadow.frontier.villages)
+            if(Math.hypot(v.center.x()-c.x(),v.center.z()-c.z())<32) return false;
+        var flow=w.runoff.current(w,c);
+        if(Math.hypot(flow.x(),flow.z())>.03) return false;
+        int wet=0;
+        boolean margin=false;
+        for(var d:Runoff.sides) {
+            var n=Runoff.side(c,d);
+            if(safe(w,n)) {
+                wet++;
+                if(w.tile(Runoff.shift(n,0,-1,0))!=0) margin=true;
+            } else if(w.tile(n)!=0) margin=true;
+        }
+        return margin && wet>=2;
+    }
+
+    void discover(TripWorld w,TripWorld p) {
+        if(p==null) return;
+        int x=TripWorld.floor(p.x)+(int)(w.meadow.ticks%33)-16;
+        if(x<w.minX || x>w.maxX) return;
+        for(int z=TripWorld.floor(p.z)-16;z<=TripWorld.floor(p.z)+16;z++) {
+            if(z<w.minZ || z>w.maxZ) continue;
+            int y=w.landscape.waterLevel(x,z);
+            if(y<1 || y<=w.height(x,z)+1) continue;
+            var c=new TripWorld.Cell(x,y,z);
+            if(!sheltered(w,c)) continue;
+            if(otters.size()>=2 || w.stage.land.wildlife.actors.size()+otters.size()>=120 ||
+               otters.stream().anyMatch(a->a.range(p)<32 || Math.hypot(a.x-x,a.z-c.z())<32)) return;
+            otters.add(new Wildlife.Actor(-1,c));
+            return;
+        }
+    }
+
+    void tick(TripWorld w,TripWorld first,TripWorld second) {
+        otters.removeIf(a->Math.min(a.range(first),a.range(second))>40);
+        if(w.runoff.settled && !w.runoff.rebuild) {
+            discover(w,first);
+            discover(w,second);
+        }
+        for(var a:otters) swim(w,a,null);
+    }
+
+    void write(DataOutput out) throws IOException {
+        out.writeByte(otters.size());
+        for(var a:otters) {
+            Runoff.put(out,a.home);
+            out.writeDouble(a.x); out.writeDouble(a.y); out.writeDouble(a.z); out.writeDouble(a.angle);
+        }
+    }
+
+    void read(DataInput in,TripWorld w) throws IOException {
+        otters.clear();
+        int count=in.readUnsignedByte();
+        if(count>2) throw new IOException("Otter limit");
+        while(count-->0) {
+            var a=new Wildlife.Actor(-1,Runoff.get(in,w));
+            a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble(); a.angle=in.readDouble();
+            if(!Double.isFinite(a.x+a.y+a.z+a.angle) || !w.inside(cell(a))) throw new IOException("Otter position");
+            otters.add(a);
+        }
+    }
+
     static TripWorld.Cell cell(Wildlife.Actor a) {
         return new TripWorld.Cell(TripWorld.floor(a.x),(int)a.y,TripWorld.floor(a.z));
     }

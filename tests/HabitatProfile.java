@@ -70,7 +70,7 @@ public class HabitatProfile extends ApplicationAdapter {
         if(frame%SAMPLES==SAMPLES-1) {
             try {
                 var out=new DataOutputStream(new ByteArrayOutputStream());
-                w.stage.land.write(out); w.meadow.write(out); w.fishing.write(out);
+                w.stage.land.write(out); w.meadow.write(out); w.fishing.write(out); w.stage.land.habitat.write(out);
                 System.out.println(scenes[n]+" wildlife="+w.stage.land.wildlife.actors.size()+" bytes="+out.size());
             } catch(IOException e) { throw new UncheckedIOException(e); }
         }

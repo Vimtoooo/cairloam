@@ -43,5 +43,23 @@ public class HabitatCheck extends VarietyCheck {
 
     public static void main(String[] args) throws Exception {
         fork();
+        for(int seed:new int[]{41027,7}) {
+            var w=start(seed,0);
+            var h=w.stage.land.habitat;
+            w.runoff.settled=true; w.runoff.rebuild=false;
+            for(int i=0;i<33;i++) { w.meadow.ticks=i; h.tick(w,w,w); }
+            check(h.otters.isEmpty(),"dry camp");
+            for(int x=-192;x<=192 && h.otters.isEmpty();x+=32)
+                for(int z=-192;z<=192 && h.otters.isEmpty();z+=32) {
+                    w.x=x; w.z=z;
+                    for(int i=0;i<33;i++) { w.meadow.ticks=i; h.tick(w,w,w); }
+                }
+            check(h.otters.size()==1,"one shared otter "+seed);
+            var home=h.otters.get(0).home;
+            System.out.println(seed+" "+home);
+            h.otters.clear();
+            for(int i=0;i<33;i++) { w.meadow.ticks=i; h.tick(w,w,null); }
+            check(h.otters.get(0).home.equals(home),"repeatable shore");
+        }
     }
 }

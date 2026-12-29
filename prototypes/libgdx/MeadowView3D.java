@@ -280,6 +280,14 @@ final class MeadowView3D {
             marker.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
             batch.render(marker);
         }
+        for(var a:w.stage.land.habitat.otters) {
+            if(a.range(w)>w.mobRange) continue;
+            var rig=rigs.computeIfAbsent(MobSkin.OTTER,MobRig::new);
+            rig.pose(w.meadow.ticks,a.step==null?0:.65,0,false);
+            rig.model.transform.setToTranslation((float)a.x,(float)(a.y+Math.max(0,w.depth(Habitat.cell(a))-.21)),(float)a.z)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
+            batch.render(rig.model);
+        }
         for (var a:w.stage.land.wildlife.actors) {
             if (a.range(w)>w.mobRange) continue;
             var skin=switch(a.kind) {

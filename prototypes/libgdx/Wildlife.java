@@ -47,7 +47,7 @@ final class Wildlife {
     }
 
     void spawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
-        if(p==null || actors.size()>=120) return;
+        if(p==null || actors.size()+w.stage.land.habitat.otters.size()>=120) return;
         boolean passive=kind==GOAT || kind==DUCK;
         int cap=passive?3:1;
         if(actors.stream().filter(a->a.kind==kind && a.range(p)<34).count()>=cap) return;

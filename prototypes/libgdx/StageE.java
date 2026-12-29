@@ -181,6 +181,7 @@ final class StageE {
         final Set<TripWorld.Cell> restored=new LinkedHashSet<>();
         final Map<TripWorld.Cell,String> labels=new HashMap<>();
         final Wildlife wildlife=new Wildlife();
+        final Habitat habitat=new Habitat();
         WorldRules rules=WorldRules.defaults(2,0);
         final Map<TripWorld.Cell,Furnace> furnaces=new HashMap<>();
         final Map<TripWorld.Cell,Long> beds=new HashMap<>();
