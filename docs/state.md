@@ -1,8 +1,10 @@
 # Current state
 
-**2026-12-29 · LW1 in review.** The owner requested implementation of [Living Wilderness](roadmap.md#living-wilderness). Generator 27 adds five biomes. Use matching protocol 41 desktops. [LW1-AC1](specs/44-living-wilderness.md) records the two seed routes and compatibility checks. The [generation decision](adr/0022-wilderness.md) is proposed. Older saves keep their generator.
+**2026-12-29 · LW2 and LW3 in review.** The owner requested regional resources and weather together. Start a generator 28 world with protocol 42 on both desktops. Try the [crafting route](specs/44-living-wilderness.md#regional-crafting-route) and the [snow line](specs/44-living-wilderness.md#weather-route). Existing saves keep their generator. The [harvest decision](adr/0023-regional-resources.md) remains proposed.
 
-**Next step · LW2.** After LW1 review, specify regional harvests, building materials and a crafting use. Start with the [pine and meadow routes](specs/44-living-wilderness.md#play-route). Verify that a starter tool remains obtainable, a crafted result survives reload and two players cannot collect the same harvest twice. LW3 through LW10 remain queued. The [six later expansions](roadmap.md#later-expansions) remain proposals.
+**Next step · LW4.** After review, specify the [wildlife behaviors](roadmap.md#living-wilderness) against the [existing roster](specs/40-living-mobs.md) and [habitat rules](specs/41-river-habitats.md). Record separate and reunited player populations and protect tame animals. LW5 through LW10 remain queued.
+
+**LW1 merged.** The owner approved [PR #163](https://github.com/Vimtoooo/cairloam/pull/163). Main at `11a4477` matched the reviewed tree of `1a0f571`. Generator 27 and protocol 41 introduced the five biomes. The [generation decision](adr/0022-wilderness.md) remains proposed.
 
 **Merged baseline.** [PR #160](https://github.com/Vimtoooo/cairloam/pull/160) delivered deep caves at `2bb2f74` with the reviewed tree of `d03239c`. [PR #161](https://github.com/Vimtoooo/cairloam/pull/161) delivered [U1 through U7](roadmap.md#underground-expansion) at `8b720ee` with the reviewed tree of `f7aeb80`. That baseline used generator 26 and desktop protocol 40. On seed 7 the first side passage has rails and crystals. The second leads to the seals and Kilnheart.
 

@@ -34,7 +34,8 @@ final class TripWorld {
     static final int COAL=88, IRON=89, GOLD=90, RUBY=91, STARSTEEL=92, IRON_BAR=93, GOLD_BAR=94,
         IRON_PICK=95, RUBY_PICK=96, STAR_PICK=97, MACE=98, RUBY_BLADE=99, STAR_BLADE=100, LANTERN=101, STAR_BAR=102;
     static final int CRYSTAL=103, BASALT=104, FISSURE=105, SUPPLIES=106, SEAL_ONE=107, SEAL_TWO=108,
-        SEAL_THREE=109, RELIQUARY=110, CORE=111, CINDER_BLADE=112, CHALK=113;
+        SEAL_THREE=109, RELIQUARY=110, CORE=111, CINDER_BLADE=112, CHALK=113,
+        PINE=114, WILLOW=115, BLOSSOM=116, RUSH=117, ROSE_PANEL=118, RUSH_PANEL=119;
     final List<Barge> barges;
     final Fishing fishing=new Fishing();
     int seat=1;
@@ -56,7 +57,8 @@ final class TripWorld {
         "Coal","Iron","Gold","Ruby","Starsteel","Iron bar","Gold bar","Iron pick","Ruby pick","Starsteel pick",
         "Iron mace","Ruby blade","Starsteel blade","Gold lantern","Starsteel bar",
         "Frost crystal","Basalt","Emberstone","Miner supplies","First seal","Second seal","Third seal",
-        "Sealed reliquary","Heartcoal","Cinder blade","Chalk arrow"};
+        "Sealed reliquary","Heartcoal","Cinder blade","Chalk arrow",
+        "Pine wood","Willow wood","Meadow blossom","Marsh rush","Rose pine panel","Woven willow panel"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -200,15 +202,13 @@ final class TripWorld {
     String foodLabel(boolean hints,boolean reminders,String eatKey) {
         if (version<WATERWAYS) return "";
         String label="Food "+food+"/"+FULL;
-        if (hungerOff()) return label+"   Hunger off";
+        if (hungerOff()) return label+"   Hunger off"+weatherLabel();
         if (food==0) label+="   Starving ("+((STARVE_TICKS-hungerTicks+59)/60)+"s)";
         if (food<FULL && hints && nutrition(bag.kind[hand])>0)
             label+=(reminders?"   "+eatKey+" eat ":"   Ready: ")+BLOCK_NAMES[bag.kind[hand]];
         else if (food<FULL && hints) label+=bag.count(LEAVES)>=2
             ? (reminders?"   "+eatKey+" eat greens (2 leaves)":"   Greens available") : "   Gather 2 alder leaves";
-        if (Storm.fog(this)>.1f) label+="   Fog";
-        if (Storm.heavy(this)) label+="   Thunderstorm";
-        if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        label+=weatherLabel();
         if (version>=HOMESTEAD && hints && reminders) label+=bag.kind[hand]==SEED
             ? "   Right-click clear soil to plant" : "   Right-click soil under plants to gather";
         return label;
@@ -288,7 +288,18 @@ final class TripWorld {
             throw new IOException("Invalid food or hunger clock");
     }
 
-    float rain() {
+    String weatherLabel() {
+        String label=Storm.fog(this)>.1f?"   Fog":"";
+        if (Storm.heavy(this)) label+="   Thunderstorm";
+        if (snow()>0) label+=sheltered()?"   Snowfall (sheltered)":"   Snowfall";
+        else if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
+        return label;
+    }
+
+    float rain() { return Storm.rainAt(this,floor(x),floor(z)); }
+    float snow() { return Storm.snowAt(this,floor(x),floor(z)); }
+
+    float front() {
         if (version<WATERWAYS) return 0;
         int start=11*HOUR+Math.floorMod(seed,3*HOUR);
         int elapsed=Math.floorMod(timeOfDay-start,DAY/2);
@@ -362,7 +373,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, CURRENT = WILDERNESS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, CURRENT = REGIONAL;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -1054,6 +1065,7 @@ final class TripWorld {
 
         boolean supportedMaterials(TripWorld w) {
             if (armor.indexOf(this)>=3) return w.version>=UNDERGROUND;
+            if (output>=PINE || cost[PINE]>0 || cost[WILLOW]>0) return w.version>=REGIONAL;
             if (output>=CRYSTAL) return w.version>=UNDERGROUND;
             if (output>=COAL) return w.version>=DEPTHS;
             if (output==BELL) return w.version>=GALLERIES;
@@ -1118,7 +1130,7 @@ final class TripWorld {
             for (var recipe : catalog) if (recipe.output == TRAIL_MARKER) patterns.add(recipe);
             patterns.add(LIGHT);
             patterns.add(UPGRADE);
-            for (var recipe : catalog) if (!gear.contains(recipe) && (recipe.woodcraft() || recipe.output>=BED || recipe.smelting())) patterns.add(recipe);
+            for (var recipe : catalog) if (!gear.contains(recipe) && (recipe.output==PLANKS || recipe.woodcraft() || recipe.output>=BED || recipe.smelting())) patterns.add(recipe);
             patterns.add(SHARPEN);
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
             patterns.addAll(gear);
@@ -1640,6 +1652,37 @@ final class TripWorld {
         return material==ROPE && tile(hit)==ROPE ? StageE.offset(hit,0,-1,0) : previous;
     }
 
+    // Decorative plants belong to the original surface. Player replacements never regrow them.
+    int plantAt(Cell c) {
+        if(version<WILDERNESS || c.y!=height(c.x,c.z) || tile(Pieces.above(c))!=0 ||
+            version>=REGIONAL && edits.containsKey(c)) return 0;
+        if(landscape.flower(c.x,c.z) && tile(c)==SOIL) return BLOSSOM;
+        return landscape.at(c.x,c.z).region().equals("Swamp") && (c.x*37+c.z*13+seed&7)==0
+            && (version<REGIONAL || tile(c)==SOIL || tile(c)==CLAY) ? RUSH : 0;
+    }
+
+    private boolean collectSurface(Cell c,int kind) {
+        if(version<REGIONAL || edits.containsKey(c)) return bag.add(kind,1)>0;
+        if(kind==WOOD) {
+            int log=switch(landscape.at(c.x,c.z).region()) {
+                case "Pine Forest" -> PINE;
+                case "Swamp" -> WILLOW;
+                default -> WOOD;
+            };
+            return bag.add(log,1)>0;
+        }
+        int plant=plantAt(c);
+        if(plant==0) return bag.add(kind,1)>0;
+        var trial=new FieldBag();
+        trial.copyFrom(bag);
+        if(trial.add(kind,1)==0 || trial.add(plant,1)==0) {
+            stage.notice="Make room for block and plant";
+            return false;
+        }
+        bag.copyFrom(trial);
+        return true;
+    }
+
     void mine(Cell cell) {
         if(version>=EXPANSION) for(int i=0;i<=4;i++) {
             Cell candidate=i==0?Pieces.above(cell):torchBase(cell,i);
@@ -1694,7 +1737,7 @@ final class TripWorld {
             trial.copyFrom(bag);
             if (trial.add(kind,2)!=2) return;
             bag.copyFrom(trial);
-        } else if (bag.add(kind,1)==0) return;
+        } else if (!collectSurface(cell,kind)) return;
         if (kind==BED) {
             var end=stage.partner(cell);
             stage.land.ready.remove(stage.land.beds.remove(cell));
@@ -1783,7 +1826,7 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=UNDERGROUND && (material>=CRYSTAL && material<=FISSURE || material==CHALK)) && !(version>=DEPTHS && material==LANTERN) && !(version>=PASTURES && (material==RUG || material==BANNER || material==FLOWER)) && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=REGIONAL && (material==ROSE_PANEL || material==RUSH_PANEL)) && !(version>=UNDERGROUND && (material>=CRYSTAL && material<=FISSURE || material==CHALK)) && !(version>=DEPTHS && material==LANTERN) && !(version>=PASTURES && (material==RUG || material==BANNER || material==FLOWER)) && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
@@ -1828,8 +1871,8 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
-    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int storageLimit() { return version>=REGIONAL?RUSH_PANEL:version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
+    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=REGIONAL?RUSH_PANEL:version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();

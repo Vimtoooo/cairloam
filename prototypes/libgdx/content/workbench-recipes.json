@@ -146,5 +146,25 @@
       ["Planks"],
       ["Planks"]
     ]
+  },
+  {
+    "title": "Pine planks", "output": "Planks", "amount": 2, "hand": true,
+    "purpose": "Split a pine log for ordinary building and tools.",
+    "pattern": [["Pine wood"]]
+  },
+  {
+    "title": "Willow planks", "output": "Planks", "amount": 2, "hand": true,
+    "purpose": "Split a swamp willow log for building and tools.",
+    "pattern": [["Willow wood"]]
+  },
+  {
+    "title": "Rose pine panel", "output": "Rose pine panel", "amount": 2, "hand": true,
+    "purpose": "Dig flowering meadow soil for blossoms.",
+    "pattern": [["Meadow blossom"], ["Pine wood"]]
+  },
+  {
+    "title": "Woven willow panel", "output": "Woven willow panel", "amount": 2, "hand": true,
+    "purpose": "Dig beneath swamp reeds for rushes.",
+    "pattern": [["Marsh rush"], ["Willow wood"]]
   }
 ]

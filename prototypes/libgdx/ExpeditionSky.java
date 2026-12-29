@@ -43,14 +43,16 @@ final class ExpeditionSky {
     void precipitation(SpriteBatch batch,TripWorld w,PlayerSettings prefs) {
         boolean reduced=prefs.enabled(PlayerSettings.Option.REDUCED);
         long age=w.meadow.ticks-w.storm.struck;
-        if (!reduced && w.storm.impact!=null && age>=0 && age<9) {
+        if (!reduced && w.storm.impact!=null && age>=0 && age<9 &&
+                (w.version<TripWorld.REGIONAL || Math.hypot(w.x-w.storm.impact.x(),w.z-w.storm.impact.z())<48)) {
             batch.begin();
             batch.setColor(.85f,.92f,1,(9-age)/900f*(float)prefs.value(PlayerSettings.Option.FLASH));
             batch.draw(pixel,0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
             batch.setColor(Color.WHITE);
             batch.end();
         }
-        float intensity=w.rain();
+        boolean snowy=w.snow()>0;
+        float intensity=snowy?w.snow():w.rain();
         boolean submerged=w.submerged();
         if (!submerged && (intensity==0 || w.sheltered())) return;
         int width=Gdx.graphics.getWidth(),height=Gdx.graphics.getHeight();
@@ -59,11 +61,21 @@ final class ExpeditionSky {
             batch.setColor(.07f,.38f,.55f,.36f);
             batch.draw(pixel,0,0,width,height);
         } else {
-            batch.setColor(.19f,.26f,.38f,.15f*intensity);
+            if(snowy) batch.setColor(.78f,.88f,1,.18f*intensity);
+            else batch.setColor(.19f,.26f,.38f,.15f*intensity);
             batch.draw(pixel,0,0,width,height);
-            batch.setColor(.75f,.87f,1,.44f*intensity);
+            if(snowy) batch.setColor(.95f,.98f,1,.86f*intensity);
+            else batch.setColor(.75f,.87f,1,.44f*intensity);
             if (!reduced && prefs.enabled(PlayerSettings.Option.PARTICLES)) for (int i=0;i<width*height/3600;i++) {
                 int t=w.timeOfDay;
+                if(snowy) {
+                    int size=2+i%3;
+                    int drift=(int)(10*Math.sin(t*.025+i));
+                    int x=Math.floorMod(i*7919+t/3+drift,width);
+                    int y=Math.floorMod(i*3137-t*size/2,height);
+                    batch.draw(pixel,x,y,size,size);
+                    continue;
+                }
                 int x=Math.floorMod(i*7919+t*2,width);
                 int y=Math.floorMod(i*3137-t*(10+i%5),height);
                 batch.draw(pixel,x,y,1,6+i%8);

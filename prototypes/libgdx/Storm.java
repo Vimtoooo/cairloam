@@ -12,13 +12,41 @@ final class Storm {
     static int phase(TripWorld w) {
         return Math.floorMod(w.timeOfDay-11*TripWorld.HOUR-Math.floorMod(w.seed,3*TripWorld.HOUR),TripWorld.DAY);
     }
+    // The host can be in another region or offline. Resolve each event at the affected column.
+    static String region(TripWorld w,int x,int z) {
+        return w.version>=TripWorld.REGIONAL ? w.landscape.at(x,z).region() : "";
+    }
+    static float rainAt(TripWorld w,int x,int z) {
+        float front=w.front();
+        if(front==0) return 0;
+        return switch(region(w,x,z)) {
+            case "Desert","Snowy Mountains" -> 0;
+            case "Flowering Meadow" -> front*.75f;
+            default -> front;
+        };
+    }
+    static float snowAt(TripWorld w,int x,int z) {
+        return w.front()>0 && region(w,x,z).equals("Snowy Mountains") ? w.front() : 0;
+    }
     static float fog(TripWorld w) {
         if (w.version<TripWorld.EXPANSION) return 0;
         int t=phase(w)-17*TripWorld.HOUR;
-        return Math.clamp(Math.min(t,2*TripWorld.HOUR-t)/600f,0,1);
+        float morning=Math.clamp(Math.min(t,2*TripWorld.HOUR-t)/600f,0,1);
+        return switch(region(w,TripWorld.floor(w.x),TripWorld.floor(w.z))) {
+            case "Desert" -> 0;
+            case "Swamp" -> Math.max(morning,.72f*w.front());
+            case "Pine Forest" -> Math.max(.85f*morning,.32f*w.front());
+            case "Snowy Mountains" -> Math.max(.45f*morning,.55f*w.front());
+            case "Flowering Meadow" -> .4f*morning;
+            default -> morning;
+        };
     }
     static boolean heavy(TripWorld w) {
-        return w.version>=TripWorld.EXPANSION && phase(w)>=TripWorld.DAY/2 && w.rain()>0;
+        return thunderAt(w,TripWorld.floor(w.x),TripWorld.floor(w.z));
+    }
+    static boolean thunderAt(TripWorld w,int x,int z) {
+        return w.version>=TripWorld.EXPANSION && phase(w)>=TripWorld.DAY/2 && rainAt(w,x,z)>0
+            && !region(w,x,z).equals("Flowering Meadow");
     }
 
     static boolean fuel(TripWorld w,TripWorld.Cell c) {
@@ -48,14 +76,14 @@ final class Storm {
     static final int[][] offsets={{0,1,0},{0,-1,0},{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         burned.clear();
-        if (heavy(w) && w.rain()>.9f && phase(w)%420==0) {
+        if (phase(w)%420==0 && phase(w)>=TripWorld.DAY/2 && w.front()>.9f) {
             var rng=new Random(w.seed*7919L+w.meadow.ticks);
             var p=first==null || second!=null && rng.nextBoolean()?second:first;
             if (p!=null) {
                 int range=rng.nextInt(5)==0?1:14;
                 int x=TripWorld.floor(p.x)+rng.nextInt(-range,range+1);
                 int z=TripWorld.floor(p.z)+rng.nextInt(-range,range+1);
-                if (w.inside(new TripWorld.Cell(x,6,z))) strike(w,x,z,first,second);
+                if (w.inside(new TripWorld.Cell(x,6,z)) && thunderAt(w,x,z)) strike(w,x,z,first,second);
             }
         }
         if (w.hasRules() && !w.rules().fires()) fires.clear();
@@ -63,7 +91,8 @@ final class Storm {
         for (var c:List.copyOf(fires.keySet())) {
             var e=fires.remove(c);
             if (!fuel(w,c)) continue;
-            boolean soaked=w.rain()>.4f && e.age>=45 && (!heavy(w) || Math.floorMod(c.hashCode()+struck,4)!=0);
+            boolean soaked=e.age>=45 && (rainAt(w,c.x(),c.z())>.4f || snowAt(w,c.x(),c.z())>.4f)
+                && (!thunderAt(w,c.x(),c.z()) || Math.floorMod(c.hashCode()+struck,4)!=0);
             for (var d:offsets) soaked|=w.water(c.x()+d[0],c.y()+d[1],c.z()+d[2]);
             if (soaked) continue;
             if (e.age==24 && fires.size()<18) for (var d:offsets)
