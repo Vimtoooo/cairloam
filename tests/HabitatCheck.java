@@ -43,6 +43,20 @@ public class HabitatCheck extends VarietyCheck {
 
     public static void main(String[] args) throws Exception {
         fork();
+        for(boolean boat:new boolean[]{false,true}) {
+            var w=SkiffCheck.launch();
+            if(boat) check(Skiff.use(w,0,-.69),"board");
+            w.bag.add(TripWorld.ROD,1); w.equip(TripWorld.ROD);
+            var f=w.fishing;
+            check(f.use(w,0,-.69) && f.bite-w.meadow.ticks>=150,"ordinary cast");
+            var c=f.floatAt;
+            check(!f.use(w,0,-.69),"early reel");
+            w.stage.land.habitat.school(c);
+            check(f.use(w,0,-.69) && f.bite-w.meadow.ticks==60,"feeding cast");
+            w.meadow.ticks=f.bite;
+            w.setTile(c,TripWorld.STONE);
+            check(!f.use(w,0,-.69) && w.bag.count(TripWorld.FISH)==0,"drained cast");
+        }
         for(int seed:new int[]{41027,7}) {
             var w=start(seed,0);
             var h=w.stage.land.habitat;
@@ -56,6 +70,7 @@ public class HabitatCheck extends VarietyCheck {
                 }
             check(h.otters.size()==1,"one shared otter "+seed);
             var home=h.otters.get(0).home;
+            check(h.feeding(home),"school missing");
             System.out.println(seed+" "+home);
             h.otters.clear();
             for(int i=0;i<33;i++) { w.meadow.ticks=i; h.tick(w,w,null); }

@@ -24,6 +24,22 @@ final class Habitat {
         return margin && wet>=2;
     }
 
+    final Set<TripWorld.Cell> schools=new LinkedHashSet<>();
+
+    boolean feeding(TripWorld.Cell c) {
+        return schools.contains(c);
+    }
+
+    void school(TripWorld.Cell c) {
+        if(schools.size()>=8) return;
+        for(var s:schools) if(Math.hypot(c.x()-s.x(),c.z()-s.z())<9) return;
+        schools.add(c);
+    }
+
+    static boolean nearby(TripWorld p,TripWorld.Cell c) {
+        return p!=null && Math.hypot(p.x-c.x(),p.z-c.z())<=32;
+    }
+
     void discover(TripWorld w,TripWorld p) {
         if(p==null) return;
         int x=TripWorld.floor(p.x)+(int)(w.meadow.ticks%33)-16;
@@ -34,6 +50,7 @@ final class Habitat {
             if(y<1 || y<=w.height(x,z)+1) continue;
             var c=new TripWorld.Cell(x,y,z);
             if(!sheltered(w,c)) continue;
+            school(c);
             if(otters.size()>=2 || w.stage.land.wildlife.actors.size()+otters.size()>=120 ||
                otters.stream().anyMatch(a->a.range(p)<32 || Math.hypot(a.x-x,a.z-c.z())<32)) return;
             otters.add(new Wildlife.Actor(-1,c));
@@ -42,6 +59,7 @@ final class Habitat {
     }
 
     void tick(TripWorld w,TripWorld first,TripWorld second) {
+        schools.removeIf(c->!nearby(first,c) && !nearby(second,c) || !sheltered(w,c));
         otters.removeIf(a->Math.min(a.range(first),a.range(second))>40);
         if(w.runoff.settled && !w.runoff.rebuild) {
             discover(w,first);
@@ -51,6 +69,8 @@ final class Habitat {
     }
 
     void write(DataOutput out) throws IOException {
+        out.writeByte(schools.size());
+        for(var c:schools) Runoff.put(out,c);
         out.writeByte(otters.size());
         for(var a:otters) {
             Runoff.put(out,a.home);
@@ -59,6 +79,10 @@ final class Habitat {
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
+        schools.clear();
+        int sites=in.readUnsignedByte();
+        if(sites>8) throw new IOException("School limit");
+        while(sites-->0) schools.add(Runoff.get(in,w));
         otters.clear();
         int count=in.readUnsignedByte();
         if(count>2) throw new IOException("Otter limit");
