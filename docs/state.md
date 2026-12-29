@@ -1,21 +1,24 @@
 # Current state
 
-**2026-12-29 · Deep caves in review.** The owner approved [river habitats #158](https://github.com/Vimtoooo/cairloam/pull/158) and [mob lighting #159](https://github.com/Vimtoooo/cairloam/pull/159). Main advanced through `edfec83` to `53eb1d1`. [The lighting check](specs/40-living-mobs.md#lighting-during-animation) reproduced the black patches when a breathing torso sampled the floor. Each animal now uses one stable lighting sample.
+**2026-12-29 · Underground Expansion in review.** [PR #160](https://github.com/Vimtoooo/cairloam/pull/160) merged into main at `2bb2f74` with the same tree as the reviewed `d03239c`. The owner then approved all seven [Underground Expansion stories](roadmap.md#underground-expansion).
 
-**Next step.** Review [D1 through D5](specs/42-deep-caves.md) on `feature/deep-caves` and obtain owner approval before merging. The owner chose Y = −64. Generator 25 applies to new worlds. Earlier saves retain their terrain. Both desktop peers need protocol 39. See [the proposed implementation decision](adr/0020-deep-caves.md).
+**Next step.** Review `feature/underground-expansion` using the [acceptance checks](specs/43-underground-expansion.md) and obtain owner approval before merging. Start a new world with seed 7. The first side passage has rails and crystals. The second leads to the seals and Kilnheart. Existing saves retain their terrain. New worlds use generator 26 and both desktop peers need protocol 40.
+
+**Previous deliveries.** The owner approved [river habitats #158](https://github.com/Vimtoooo/cairloam/pull/158) and [mob lighting #159](https://github.com/Vimtoooo/cairloam/pull/159). Main advanced through `edfec83` to `53eb1d1`. [The lighting check](specs/40-living-mobs.md#lighting-during-animation) reproduced the black patches when a breathing torso sampled the floor. Each animal now uses one stable lighting sample.
 
 ## What players can do today
 
+- **Raid the ruins.** Follow the [Underground Expansion route](specs/43-underground-expansion.md#play-route) to salvage supplies, mark the way back and recover Heartcoal.
 - **Descend into caves.** Follow the [seed 7 route](specs/42-deep-caves.md#play-route) to a lava pool. Make an iron pick before harvesting cobalt. Watch for the crab’s raised claws.
 - **Follow the river.** Ducks steer around banks. Wild otters and rippling schools mark feeding water. Excavate a connected pocket, open the map to pin it and check the journal on returning. Sharing a pin leaves sightings personal.
 - **Explore and build.** Blank seeds vary the starting landscape. An explicit seed and generator reproduce it. Players can mine, craft tools with sticks, grow crops, build workshops, trade and restore village facilities. See [world variety](specs/36-variety.md) and [settlements](specs/32-frontier.md).
 - **Change the water.** A natural outlet now spills without a block edit. A barrier can stop it and removing the barrier restores flow. Ordinary spread tapers over eight blocks. Connected river supply can sustain longer channels. See [water rules](specs/35-water.md) and [outlet recovery](specs/39-natural-flow.md).
 - **Travel alone or together.** Players can pilot a skiff, switch seats, fish, salvage wrecks, move freight and link ferry landings. The [expedition guide](specs/38-river-expeditions.md) covers the controls and recovery checks.
-- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) now has 23 mob types and 24 skins counting the tame hare coat. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
+- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) now has 24 mob types and 25 skins counting the tame hare coat. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
 
 ## Verification and open checks
 
-See [cave verification](specs/42-deep-caves.md#verification) for commands, measurements and limits. Earlier results remain in [habitat verification](specs/41-river-habitats.md#verification). Run desktop suites sequentially because the replay rebuilds the package used by the shared checks.
+See [expansion verification](specs/43-underground-expansion.md#verification) and [cave verification](specs/42-deep-caves.md#verification) for commands, measurements and limits. Earlier results remain in [habitat verification](specs/41-river-habitats.md#verification). Run desktop suites sequentially because the replay rebuilds the package used by the shared checks.
 
 **Follow-up.** Compare the recorded single-process measurements with two physical clients and full network traffic. Reuse the [populated camp procedure](benchmarks/stage-f-expedition.md) for comparison. Check night attack cues with audio muted and reduced motion enabled. Keep the [first-time trip](specs/03-ridge-survival.md#first-time-session) separate from automated checks.
 

@@ -1,10 +1,24 @@
 # Cairloam development roadmap
 
+## Underground Expansion
+
+**In review on 2026-12-29.** The owner approved U1 through U7. The [play route and acceptance checks](specs/43-underground-expansion.md) cover the work on `feature/underground-expansion`. Review the branch and obtain explicit approval before merging.
+
+| Story | Playable outcome |
+|---|---|
+| U1 · Abandoned mines | Salvage a timbered drift, lift rails or fit a cart and recover supplies. |
+| U2 · Crystal caverns | Find light underground and carry a frost crystal home. |
+| U3 · Ruins | Read the three seals, avoid the dart trap and unlock treasure. |
+| U4 · Volcanic biome | Recognize the Cinder Basin by basalt pillars, emberstone and lava. |
+| U5 · Armor | Upgrade caps, vests and boots through iron, cobalt, ruby and starsteel. |
+| U6 · Guardian | Dodge Kilnheart, counterattack and use Heartcoal to forge a Cinder blade. |
+| U7 · Navigation | Leave chalk arrows on the floor or walls and recover them on the return trip. |
+
 ## Mob lighting and deeper caves
 
 **Merged on 2026-12-29.** [PR #159](https://github.com/Vimtoooo/cairloam/pull/159) reached main at `53eb1d1`. [M-AC4](specs/40-living-mobs.md#lighting-during-animation) keeps each animal lit consistently through the breathing cycle. Check the same goat at four angles in direct light and verify that a second animal can remain in shade.
 
-**In review on 2026-12-29.** [D1 through D5](specs/42-deep-caves.md) are implemented on `feature/deep-caves`. The owner chose Y = −64 for the foundation in new worlds. Existing terrain stays on its saved generator. The update covers connected tunnels of varying widths, a rock buffer above the foundation, two cave creatures, five ores, tools, weapons, ore textures, passable floor and wall torches, broader lighting, lava and six hearts.
+**Merged on 2026-12-29.** [PR #160](https://github.com/Vimtoooo/cairloam/pull/160) delivered [D1 through D5](specs/42-deep-caves.md) at `2bb2f74`. The owner chose Y = −64 for the foundation in new worlds. Existing terrain stays on its saved generator. The update covers connected tunnels of varying widths, a rock buffer above the foundation, two cave creatures, five ores, tools, weapons, ore textures, passable floor and wall torches, broader lighting, lava and six hearts.
 
 ## River habitats
 
