@@ -5,6 +5,7 @@ import java.util.*;
 
 final class TripWorld {
     record Cell(int x, int y, int z) {}
+    final DeepCaves caves;
     final int seed, version, edge, mobRange, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
@@ -348,7 +349,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, CURRENT = BARGES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, CURRENT = DEPTHS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -379,7 +380,8 @@ final class TripWorld {
         minZ = (version >= EXPEDITION ? -32 : min.getInt(1)) * edge;
         maxX = (version >= EXPEDITION ? 32 : max.getInt(0)+1) * edge - 1;
         maxZ = (version >= EXPEDITION ? 32 : max.getInt(1)+1) * edge - 1;
-        minY = version >= STRATA ? -16 : bounds.getInt("min_y");
+        caves=version>=DEPTHS?new DeepCaves(this):null;
+        minY = caves!=null ? -64 : version >= STRATA ? -16 : bounds.getInt("min_y");
         maxY = bounds.getInt("max_y_inclusive");
         var setup = fixture.require("setup");
         for (var column : setup.require("surface_resource_columns_xz"))
@@ -464,6 +466,11 @@ final class TripWorld {
         if (version>=SITES && !stage.terrain.isEmpty()) {
             Integer built=stage.terrain.get(c);
             if (built!=null) return built;
+        }
+        if(caves!=null && c.y>=-61 && Math.abs(c.z)>6) {
+            var region=caves.region(c.x,c.z);
+            if(region.open(c.x,c.y,c.z)) return 0;
+            if(c.y>=0 && region.floor(c.x,c.y,c.z)) return STONE;
         }
         if (version >= ORES && c.y < 0 && c.y > minY && Math.abs(c.z)>3) {
             int ore=landscape.ore(c.x,c.y,c.z);
