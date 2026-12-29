@@ -91,9 +91,12 @@ def main():
             print("Desktop and headless coordinates, inventory checkpoints and position agree.")
             runtime = os.pathsep.join(map(str, [HERE / "build/desktop/classes", HERE / "build/desktop/dependency/*", temp]))
             subprocess.run([javac, "--release", "21", "-cp", runtime, "-d", temp,
-                            ROOT / "tests/SupplyPreview.java", ROOT / "tests/PackDesktopCheck.java", ROOT / "tests/LandscapeDesktopCheck.java"], check=True)
+                            ROOT / "tests/SupplyPreview.java", ROOT / "tests/MobDesktopCheck.java",
+                            ROOT / "tests/PackDesktopCheck.java", ROOT / "tests/LandscapeDesktopCheck.java"], check=True)
             subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,
                             "LandscapeDesktopCheck", temp], check=True, timeout=90)
+            subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,
+                            "MobDesktopCheck", temp], check=True, timeout=90)
             subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,
                             "PackDesktopCheck", temp], check=True, timeout=90)
             subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", runtime,

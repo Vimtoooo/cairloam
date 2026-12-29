@@ -13,7 +13,7 @@ final class MeadowView3D {
         var builder=new ModelBuilder();
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
-        sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
+        sheet.use(part,kind==TripWorld.BERRIES?1:2);
         if(kind==-213) {
             part.setColor(.47f,.26f,.1f,1);
             part.box(.42f,1.36f,.42f,.08f,.74f,.08f);
@@ -115,57 +115,6 @@ final class MeadowView3D {
                 double angle=i*Math.PI/6;
                 part.box(.9f*(float)Math.cos(angle),.06f,.9f*(float)Math.sin(angle),.24f,.08f,.24f);
             }
-        } else if (kind==-120) {
-            part.setColor(.44f,.37f,.43f,1);
-            for (int i=0;i<4;i++) part.box(.22f*i-.3f,.35f,0,.2f,.64f-i*.08f,.66f-i*.08f);
-            part.setColor(.98f,.7f,.28f,1);
-            for (int s:new int[]{-1,1}) part.box(.37f,.37f,s*.2f,.34f,.16f,.12f);
-        } else if (kind==-121) {
-            part.setColor(.16f,.41f,.21f,1); part.box(0,.59f,0,.29f,1.18f,.29f);
-            part.setColor(.83f,.29f,.3f,1);
-            for (int s:new int[]{-1,1}) {
-                part.box(0,1.1f,s*.26f,.4f,.59f,.25f);
-                part.box(s*.26f,1.18f,0,.22f,.52f,.36f);
-            }
-            part.setColor(1,.8f,.4f,1); part.box(0,1.38f,0,.26f,.27f,.27f);
-        } else if (kind==-122) {
-            part.setColor(.17f,.37f,.32f,1); part.box(0,.56f,0,1.18f,.32f,.66f);
-            part.box(.62f,.55f,0,.54f,.2f,.38f);
-            part.setColor(.99f,.86f,.42f,1);
-            for (int s:new int[]{-1,1}) part.box(.31f,.77f,s*.17f,.16f,.13f,.1f);
-        } else if (kind==-123) {
-            part.setColor(.23f,.24f,.36f,1); part.box(0,.76f,0,.72f,1.45f,.88f);
-            part.setColor(.56f,.54f,.66f,1);
-            for (int s:new int[]{-1,1}) part.box(.06f,.97f,s*.58f,.66f,.9f,.31f);
-            part.setColor(.96f,.59f,.2f,1); part.box(.37f,1.22f,0,.06f,.14f,.53f);
-        } else if (kind==-124) {
-            part.setColor(.31f,.24f,.33f,1); part.box(0,.62f,0,.73f,.41f,.33f);
-            for (int s:new int[]{-1,1}) part.box(-.13f,.75f,s*.54f,.57f,.12f,.84f);
-            part.setColor(.96f,.49f,.25f,1); part.box(.4f,.62f,0,.23f,.17f,.22f);
-        } else if (kind==-110 || kind==-113) {
-            boolean yak=kind==-113;
-            part.setColor(.24f,.17f,.13f,1);
-            for (int i:new int[]{-1,1}) for (int j:new int[]{-1,1}) part.box(i*.34f,.24f,j*.22f,.14f,.48f,.15f);
-            part.setColor(yak?.44f:.84f,yak?.24f:.85f,yak?.15f:.61f,1);
-            part.box(0,.67f,0,1.08f,yak?.86f:.64f,.72f);
-            part.setColor(.29f,.18f,.13f,1); part.box(.51f,.82f,0,.47f,.45f,.42f);
-            part.setColor(1,.83f,.54f,1);
-            for (int i:new int[]{-1,1}) {
-                part.box(.54f,1.04f,i*.28f,.16f,.16f,.24f);
-                part.box(.47f,yak?1.17f:.91f,i*.36f,.15f,.23f,.1f);
-            }
-        } else if (kind==-112) {
-            part.setColor(.59f,.33f,.2f,1); part.box(0,.17f,0,.76f,.31f,.33f);
-            part.box(-.46f,.09f,0,.4f,.12f,.18f);
-            part.setColor(.94f,.76f,.53f,1); part.box(.34f,.32f,0,.31f,.31f,.29f);
-            part.setColor(.16f,.1f,.08f,1); part.box(.52f,.33f,0,.08f,.09f,.12f);
-        } else if (kind==-111 || kind==-114) {
-            boolean bee=kind==-111;
-            part.setColor(1,.7f,.15f,1); part.box(0,.2f,0,.39f,.23f,.24f);
-            part.setColor(.18f,.21f,.33f,1); part.box(.04f,.2f,0,.09f,.25f,.26f);
-            if (!bee) part.box(.18f,.32f,0,.23f,.21f,.22f);
-            part.setColor(.8f,.97f,1,1);
-            for (int i:new int[]{-1,1}) part.box(-.07f,.31f,i*.22f,.23f,.05f,bee?.24f:.38f);
         } else if (kind<=-102 && kind>=-105) {
             part.setColor(.24f,.2f,.19f,1); part.box(0,.29f,0,.79f,.58f,.7f);
             part.setColor(.97f,.66f,.24f,1);
@@ -176,19 +125,6 @@ final class MeadowView3D {
                 part.box(0,.63f,0,.87f,.14f,.76f);
                 part.setColor(.18f,.68f,.74f,1); part.box(0,.82f,0,.46f,.32f,.42f);
             }
-        } else if (kind==-100 || kind==-101) {
-            boolean farm=kind==-100;
-            part.setColor(.22f,.17f,.2f,1);
-            for (int s:new int[]{-1,1}) part.box(0,.25f,s*.14f,.24f,.5f,.2f);
-            part.setColor(farm?.28f:.18f,farm?.58f:.36f,farm?.32f:.55f,1);
-            part.box(0,.83f,0,.42f,.72f,.56f);
-            part.setColor(.79f,.51f,.35f,1);
-            part.box(0,1.36f,0,.44f,.44f,.44f);
-            for (int s:new int[]{-1,1}) part.box(.04f,.9f,s*.36f,.2f,.51f,.16f);
-            part.setColor(.14f,.11f,.15f,1);
-            for (int s:new int[]{-1,1}) part.box(.23f,1.38f,s*.105f,.04f,.06f,.06f);
-            part.setColor(farm?.98f:.38f,farm?.74f:.39f,farm?.27f:.45f,1);
-            part.box(0,1.61f,0,farm?.78f:.48f,.13f,farm?.78f:.48f);
         } else if (kind==-17) {
             part.setColor(.35f,.88f,1,1);
             for (int i=0;i<16;i++) {
@@ -212,55 +148,9 @@ final class MeadowView3D {
             }
         } else if (kind==-16) {
             part.setColor(1,.69f,.13f,1); part.box(0,.4f,0,.16f,.8f,.16f); part.box(0,.54f,0,.62f,.14f,.16f);
-        } else if (kind==-12) {
-            part.setColor(1,.92f,.34f,1); part.box(0,0,0,.22f,.13f,.12f);
-            part.setColor(.49f,1,.87f,1);
-            for (int s:new int[]{-1,1}) part.box(0,.07f,s*.16f,.2f,.12f,.23f);
-        } else if (kind<=-10) {
-            boolean duck=kind==-10,goat=kind==-11,rock=kind==-13;
-            float h=duck?.14f:goat?.52f:.35f;
-            part.setColor(duck?.14f:goat?.91f:.23f,duck?.5f:goat?.8f:.26f,rock?.27f:.46f,1);
-            part.box(0,h,0,duck?.53f:.87f,rock?.62f:.38f,rock?.72f:.44f);
-            part.box(duck?.23f:.42f,h+(goat?.28f:.17f),0,.31f,.32f,.32f);
-            for (int s:new int[]{-1,1}) {
-                part.setColor(.21f,.14f,.13f,1);
-                if (!duck) for (int t:new int[]{-1,1}) part.box(.29f*t,h/2,s*.16f,.12f,h,.12f);
-                if (goat) part.box(.34f,h+.5f,s*.1f,.07f,.26f,.075f);
-                if (rock) part.box(0,h+.3f,s*.19f,.6f,.2f,.31f);
-                if (!goat && !duck) part.setColor(1,.41f,.1f,1);
-                part.box(duck?.32f:.54f,h+(goat?.32f:.21f),s*.15f,.076f,.07f,.06f);
-            }
-            if (duck) { part.setColor(1,.6f,.08f,1); part.box(.42f,h+.13f,0,.17f,.07f,.2f); }
         } else if (kind==-4) {
             part.setColor(.8f,.25f,.21f,1); part.box(0,.12f,0,.36f,.19f,.25f);
             part.setColor(1,.75f,.58f,1); part.box(.06f,.205f,0,.17f,.04f,.2f);
-        } else if (kind==-3 || kind==-5) {
-            if (kind==-5) {
-                part.setColor(.16f,.95f,.84f,1);
-                part.box(.15f,.375f,0,.09f,.22f,.39f);
-            }
-            part.setColor(.66f,.34f,.16f,1);
-            part.box(0,.26f,0,.57f,.38f,.36f);
-            part.box(.23f,.46f,0,.32f,.29f,.32f);
-            part.setColor(.98f,.82f,.55f,1);
-            part.box(-.31f,.29f,0,.16f,.16f,.16f);
-            part.box(.36f,.405f,0,.13f,.12f,.18f);
-            sheet.use(part,3);
-            part.setColor(.31f,.12f,.09f,1); part.box(.43f,.43f,0,.032f,.045f,.067f);
-            for (int side:new int[]{-1,1}) {
-                part.setColor(.71f,.42f,.24f,1);
-                part.box(.16f,.71f,side*.09f,.105f,.32f,.076f);
-                part.box(-.14f,.115f,side*.155f,.24f,.21f,.1f);
-                part.setColor(.98f,.82f,.55f,1);
-                part.box(.18f,.055f,side*.11f,.18f,.105f,.09f);
-                part.setColor(.16f,.085f,.06f,1);
-                part.box(.31f,.49f,side*.16f,.063f,.065f,.03f);
-                part.box(.39f,.496f,side*.104f,.028f,.069f,.053f);
-                part.setColor(.95f,.55f,.41f,1);
-                part.box(.216f,.72f,side*.09f,.012f,.21f,.044f);
-                part.setColor(.16f,.085f,.06f,1);
-                part.box(.16f,.88f,side*.09f,.105f,.055f,.076f);
-            }
         } else if (Meadow.seed(kind) || Meadow.crop(kind) || kind==TripWorld.GRAIN || kind<0) {
             float h=kind==-1?.15f:kind==-2?.38f:kind==TripWorld.SEED?.48f:.7f;
             for (int i=-1;i<=1;i++) {
@@ -366,17 +256,14 @@ final class MeadowView3D {
         }
         for (var a:w.meadow.frontier.targets(w)) {
             if (a.kind()==Frontier.ENEMY || Math.hypot(a.x()-w.x,a.z()-w.z)>w.mobRange) continue;
-            var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
-            float facing=90,lift=0;
-            if (a.kind()==Frontier.GROWER || a.kind()==Frontier.SMITH) {
-                var r=w.meadow.frontier.villages.get((a.id()-100)/2).people[a.kind()];
-                facing=r.facing(w);
-                lift=.055f*(float)Math.sin(Math.PI*r.progress/Resident.STEP);
+            var skin=targetSkin(a.kind());
+            if (skin!=null) {
+                drawTarget(batch,w,a,skin);
+                continue;
             }
-            m.transform.setToTranslation((float)a.x(),(float)a.y()+lift,(float)a.z())
-                .rotate(com.badlogic.gdx.math.Vector3.Y,facing);
-            if (a.kind()==Pasture.YAK) m.transform.scale(1.25f,1.25f,1.25f);
-            if (a.kind()==Pasture.RAM && w.meadow.frontier.pasture.woolAt>w.meadow.ticks) m.transform.scale(1,.84f,.8f);
+            var m=shapes.computeIfAbsent(-100-a.kind(),this::build);
+            m.transform.setToTranslation((float)a.x(),(float)a.y(),(float)a.z())
+                .rotate(com.badlogic.gdx.math.Vector3.Y,90);
             if (a.kind()==Vault.PUMP && w.meadow.frontier.vaults.get(0).repaired)
                 m.transform.rotate(com.badlogic.gdx.math.Vector3.Y,w.meadow.ticks%360);
             batch.render(m);
@@ -395,7 +282,18 @@ final class MeadowView3D {
         }
         for (var a:w.stage.land.wildlife.actors) {
             if (a.range(w)>w.mobRange) continue;
-            var model=shapes.computeIfAbsent(-10-a.kind,this::build);
+            var skin=switch(a.kind) {
+                case Wildlife.DUCK -> MobSkin.DUCK;
+                case Wildlife.GOAT -> MobSkin.GOAT;
+                case Wildlife.GLOW -> MobSkin.GLOW;
+                case Wildlife.STONE -> MobSkin.STONE;
+                case Wildlife.PROWLER -> MobSkin.PROWLER;
+                default -> throw new IllegalArgumentException("Wildlife kind");
+            };
+            var rig=rigs.computeIfAbsent(skin,MobRig::new);
+            double time=w.meadow.ticks+Math.floorMod(a.home.hashCode(),251);
+            rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30?1:0,false);
+            var model=rig.model;
             float lift=a.kind==0?.72f:a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
@@ -405,7 +303,13 @@ final class MeadowView3D {
         for (var h:w.meadow.hares) {
             if (h==null || Math.abs(w.x-h.x)>32 || Math.abs(w.z-h.z)>32) continue;
             if (!h.alive() && !h.dropped) continue;
-            var model=shapes.computeIfAbsent(h.dropped?-4:h.tame?-5:-3,this::build);
+            ModelInstance model;
+            if (h.dropped) model=shapes.computeIfAbsent(-4,this::build);
+            else {
+                var rig=rigs.computeIfAbsent(h.tame?MobSkin.TAME:MobSkin.HARE,MobRig::new);
+                rig.pose(w.meadow.ticks+37*h.id,h.hop()*6,h.fedUntil>w.meadow.ticks?1:0,false);
+                model=rig.model;
+            }
             model.transform.setToTranslation((float)h.px(),h.y+(h.dropped?0:h.hop()),(float)h.pz())
                 .rotate(com.badlogic.gdx.math.Vector3.Y,-90*h.heading);
             if (h.adultAt>w.meadow.ticks) model.transform.scale(.57f,.57f,.57f);
@@ -421,7 +325,65 @@ final class MeadowView3D {
         }
     }
 
+    private final Map<MobSkin,MobRig> rigs=new EnumMap<>(MobSkin.class);
+
+    static MobSkin targetSkin(int kind) {
+        return switch(kind) {
+            case Frontier.GROWER -> MobSkin.GROWER;
+            case Frontier.SMITH -> MobSkin.SMITH;
+            case Pasture.RAM -> MobSkin.RAM;
+            case Pasture.YAK -> MobSkin.YAK;
+            case Pasture.OTTER -> MobSkin.OTTER;
+            case Pasture.BEE -> MobSkin.BEE;
+            case Pasture.FINCH -> MobSkin.FINCH;
+            case Encounters.BURROW -> MobSkin.BURROW;
+            case Encounters.THORN -> MobSkin.THORN;
+            case Encounters.MIRE -> MobSkin.MIRE;
+            case Encounters.SENTINEL -> MobSkin.SENTINEL;
+            case Encounters.WING -> MobSkin.WING;
+            default -> null; // Vault machinery and caches
+        };
+    }
+
+    private void drawTarget(ModelBatch batch,TripWorld w,Frontier.Target a,MobSkin skin) {
+        var rig=rigs.computeIfAbsent(skin,MobRig::new);
+        var frontier=w.meadow.frontier;
+        double orbit=w.meadow.ticks*.025, stride=0, action=0;
+        float facing=90,lift=0;
+        switch(skin) {
+            case GROWER,SMITH -> {
+                var r=frontier.villages.get((a.id()-100)/2).people[a.kind()];
+                facing=r.facing(w);
+                stride=r.progress>0?1:0;
+                lift=.055f*(float)Math.sin(Math.PI*r.progress/Resident.STEP);
+            }
+            case RAM,OTTER -> {
+                facing=Math.cos(orbit)<0?180:0;
+                stride=.65;
+            }
+            case FINCH,BEE -> facing=(float)(-90-Math.toDegrees(orbit));
+            case YAK -> stride=frontier.pasture.leading(w)?1:0;
+            default -> {
+                for(var mob:frontier.encounters.mobs) if(mob.id==a.id()) {
+                    if(mob.timer!=0) facing=(float)-Math.toDegrees(Math.atan2(
+                        mob.tz-mob.home.z()-.5,mob.tx-mob.home.x()-.5));
+                    action=mob.timer>0?1:0;
+                    stride=mob.phase();
+                    break;
+                }
+            }
+        }
+        rig.pose(w.meadow.ticks+a.id()*13.0,stride,action,skin==MobSkin.YAK && frontier.pasture.fitted);
+        var transform=rig.model.transform;
+        transform.setToTranslation((float)a.x(),(float)a.y()+lift,(float)a.z())
+            .rotate(com.badlogic.gdx.math.Vector3.Y,facing);
+        if(skin==MobSkin.YAK) transform.scale(1.25f,1.25f,1.25f);
+        if(skin==MobSkin.RAM && frontier.pasture.woolAt>w.meadow.ticks) transform.scale(1,.84f,.8f);
+        batch.render(rig.model);
+    }
+
     void dispose() {
+        for(var rig:rigs.values()) rig.dispose();
         for (var shape:shapes.values()) shape.model.dispose();
         if (sheet!=null) sheet.dispose();
     }
