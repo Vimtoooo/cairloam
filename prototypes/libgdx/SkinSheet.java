@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 
 /** Sixteen-pixel fabric and hide panels, multiplied by each part's base pigment. */
 final class SkinSheet {
-    enum Style { MINER, GRAZER, BEETLE, MOTH, MEADOW }
+    enum Style { MINER, MEADOW }
     private final Texture texture;
     private final int across;
     final Material material;
@@ -48,15 +48,6 @@ final class SkinSheet {
                 case 2 -> seam<2 || y>=13 ? 179 : patch<48 ? 218 : 255;
                 default -> y>=12 ? 204 : 255;
             };
-            case GRAZER -> panel==0 ? (y>10 ? 151 : patch<100 ? 208 : 246)
-                : panel==1 ? (y>11 ? 244 : (x+y/3)%6<2 && y<7 ? 159 : patch<65 ? 192 : 234)
-                : panel==2 ? (y>9 ? 184 : n<40 ? 220 : 250) : (y<4 ? 187 : 255);
-            case BEETLE -> seam==0 || y==15 ? 136 : (x+y/2)%7==0 ? 251 : patch<40 ? 174 : 226;
-            case MOTH -> {
-                int r=(x-8)*(x-8)+(y-8)*(y-8);
-                yield r<6 ? 255 : r<18 ? 102 : r<28 ? 252
-                    : seam<2 || (x+2*y)%9==0 ? 156 : n<60 ? 212 : 240;
-            }
         };
     }
     void dispose() { texture.dispose(); }

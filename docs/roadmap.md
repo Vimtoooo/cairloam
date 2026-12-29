@@ -1,8 +1,12 @@
 # Cairloam development roadmap
 
-## F80 through F84 in review
+## Natural outlets and living mobs in review
 
-On 2026-12-28 the owner requested all five remaining [river expedition features](specs/38-river-expeditions.md). Review them in dependency order, from passenger travel through fishing, wrecks, freight and ferries. See [shared state](adr/0019-river-expeditions.md) for compatibility and reconnect rules.
+The owner requested [universal water behavior](specs/39-natural-flow.md) first on 2026-12-28, followed by [new skins and animation](specs/40-living-mobs.md) for the whole roster. Review the untouched pond regression and the rendered mob gallery in that order.
+
+## F80 through F84 merged
+
+The owner approved the five [river expedition features](specs/38-river-expeditions.md). Passenger travel, fishing, wrecks, freight and ferries landed in order through PR #154. See [shared state](adr/0019-river-expeditions.md) for compatibility and reconnect rules.
 
 ## F79 shallow-water skiff merged
 
