@@ -150,8 +150,9 @@ final class DeepCaves {
                 r.chamber(cx,y,cz,6+rand.nextInt(4),6);
                 if(rand.nextInt(4)==0) {
                     // Keep the guardian pedestal clear of upper springs.
-                    int offset=i==75 && w.version>=TripWorld.UNDERGROUND?5:0;
-                    r.basins.add(new TripWorld.Cell(cx+offset,y,cz));
+                    // The two offsets sum to eight, preserving the spring pressure hash.
+                    boolean ruin=i==75 && w.version>=TripWorld.UNDERGROUND;
+                    r.basins.add(ruin?new TripWorld.Cell(cx-5,y,cz-3):new TripWorld.Cell(cx,y,cz));
                 }
             }
             if(i==96) {

@@ -310,8 +310,11 @@ final class PixelAtlas {
             case AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL -> mineral(tile,x,y,Tile.STONE);
             case LAVA -> lava(x,y,0);
             case CRYSTAL -> {
-                int facet=(x+Math.abs(y-7)/2)%8;
-                yield facet==0?0xe7ffffff:facet<3?0x8af9ffff:facet<6?0x56b6e5ff:0x7063baff;
+                int tip=Math.abs(2*x-15);
+                if(tip<3 && y<4 || x==4 && y==7 || x==12 && y==11) yield 0xffffffff;
+                if(y*2<tip) yield x<8?0x71bcffff:0x4686edff;
+                if(y>11+tip/3) yield x<8?0x3478daff:0x3651aaff;
+                yield x<3?0x63c6ffff:x<7?0xb5faffff:x<9?0x8fe8ffff:x<13?0x388cfaff:0x5762cfff;
             }
             case BASALT,FISSURE -> {
                 boolean split=(x+y/5)%7==0 || (y+x/4)%11==0;

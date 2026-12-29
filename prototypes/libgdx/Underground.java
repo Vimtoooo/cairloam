@@ -45,8 +45,9 @@ final class Underground {
         }
         for(int x=-4;x<=4;x++) for(int z=-4;z<=4;z++) {
             blocks.put(at(ruin,x,-1,z),(x+z)%2==0?TripWorld.MASONRY:TripWorld.SLATE);
-            if(Math.abs(x)==4 && z%4==0) for(int h=0;h<3+(x+z&1);h++)
-                blocks.put(at(ruin,x,h,z),h==2?TripWorld.CRYSTAL:TripWorld.MASONRY);
+            if(Math.abs(x)==3 && Math.abs(z)==3) blocks.put(at(ruin,x,-1,z),TripWorld.FISSURE);
+            if(Math.abs(x)==4 && z%4==0) for(int h=0;h<3+Math.floorMod(x+z,3);h++)
+                blocks.put(at(ruin,x,h,z),h==2+Math.floorMod(x+z,3)?TripWorld.CRYSTAL:TripWorld.MASONRY);
         }
         int back=Integer.signum(ruin.z()-r.path.get(75).z());
         for(int step:new int[]{44,75}) {
@@ -60,7 +61,7 @@ final class Underground {
             blocks.put(at(seals[i],0,-1,0),TripWorld.MASONRY);
             blocks.put(seals[i],TripWorld.SEAL_ONE+i);
         }
-        vault=at(ruin,0,0,back*4);
+        vault=at(ruin,1,0,back*4);
         blocks.put(vault,TripWorld.RELIQUARY);
         // Preserve the ramp, openings and source levels. Replace only the chamber lining.
         var center=r.path.get(96);

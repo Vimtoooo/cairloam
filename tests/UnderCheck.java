@@ -1,11 +1,28 @@
 import java.util.*;
 
 public class UnderCheck extends VarietyCheck {
+    static void approach(TripWorld w,TripWorld.Cell fork,TripWorld.Cell chamber) {
+        var queue=new ArrayDeque<TripWorld.Cell>();
+        var seen=new HashSet<TripWorld.Cell>();
+        queue.add(fork);
+        while(!queue.isEmpty()) {
+            var c=queue.remove();
+            if(!seen.add(c) || Math.abs(c.x()-fork.x())>10 || Math.abs(c.z()-fork.z())>30 ||
+                !StageE.clear(w,c) || w.lava(c.x(),c.y(),c.z())) continue;
+            if(Math.hypot(c.x()-chamber.x(),c.z()-chamber.z())<=2) return;
+            for(var d:Runoff.sides) queue.add(Runoff.side(c,d));
+        }
+        throw new AssertionError("No dry route from "+fork+" to "+chamber);
+    }
+
     static void galleries(int seed) throws Exception {
         var w=start(seed,0);
         var s=w.caves.region(-12,70).site;
         System.out.println(seed+" supplies "+s.supplies+" crystal chamber "+s.mine+" ruin "+s.ruin+" pool "+s.pool);
         check(StageCCheck.world(25).caves.region(-12,70).site==null,"retroactive gallery");
+        var path=w.caves.region(-12,70).path;
+        approach(w,path.get(44),s.mine);
+        approach(w,path.get(75),s.ruin);
         w.x=s.supplies.x()-.5; w.y=s.supplies.y(); w.z=s.supplies.z()+.5;
         w.advanceClock();
         check(w.meadow.freight.rails.size()==6,"mine rail");
@@ -14,6 +31,12 @@ public class UnderCheck extends VarietyCheck {
         w.bag.copyFrom(new FieldBag()); w.selectSlot(0);
         w.meadow.freight.use(w,rail,0);
         check(!w.meadow.freight.rails.containsKey(rail),"salvage rail");
+        var before=new FieldBag();
+        before.copyFrom(w.bag);
+        w.bag.add(TripWorld.STONE,FieldBag.SIZE*FieldBag.LIMIT);
+        w.mine(s.supplies);
+        check(w.tile(s.supplies)==TripWorld.SUPPLIES && w.bag.count(TripWorld.TORCH)==0,"partial cache");
+        w.bag.copyFrom(before);
         w.mine(s.supplies);
         check(w.bag.count(TripWorld.TORCH)==4,"cache");
         w=StageCCheck.reopen(w);
@@ -26,7 +49,11 @@ public class UnderCheck extends VarietyCheck {
         w.enableTools(); w.giveGear(FieldBag.PICK,64); w.equip(FieldBag.PICK);
         w.mine(crystal);
         check(w.tile(crystal)==0 && w.place(crystal,TripWorld.CRYSTAL),"reuse crystal");
-        check(s.blocks.containsValue(TripWorld.BASALT) && s.blocks.containsValue(TripWorld.FISSURE),"basin");
+        for(int k:new int[]{TripWorld.BASALT,TripWorld.FISSURE}) {
+            int found=0;
+            for(var c:s.blocks.keySet()) if(Math.abs(c.y()-s.pool.y())<=3 && w.tile(c)==k) found++;
+            check(found>0,"basin material "+k);
+        }
         w.mine(s.vault); check(w.tile(s.vault)==TripWorld.RELIQUARY,"locked");
         w.stage.land.rules=WorldRules.defaults(2,0);
         w.graceTicks=0;
@@ -167,7 +194,50 @@ public class UnderCheck extends VarietyCheck {
         java.nio.file.Files.delete(dir);
     }
 
+    static void contest() throws Exception {
+        var w=start(7,0);
+        var peer=start(7,1);
+        var site=w.caves.region(-12,70).site;
+        var events=new ArrayList<SharedEdit>();
+        for(var seal:site.seals) {
+            w.mine(seal);
+            events.add(new SharedEdit(seal,0));
+        }
+        w.meadow.combat.wounds.put(site.guardianId(),new Combat.Health(0,Long.MAX_VALUE));
+        w.x=site.vault.x()+.5; peer.x=w.x+1;
+        w.z=peer.z=site.vault.z()+2.5; w.y=peer.y=site.vault.y();
+        var dir=java.nio.file.Files.createTempDirectory("relic-");
+        var file=dir.resolve("loot.shared");
+        try(var save=new SharedSave(file,n->{})) {
+            save.commit(new TripWorld[]{w,peer},new int[2],events);
+        }
+        var entry=new WorldLibrary.Entry(file,"Relic",7,true,0);
+        for(int pass=0;pass<2;pass++) try(var host=new MenuHost(entry,0)) {
+            var a=new SharedDesktop(host.port(),1);
+            var b=new SharedDesktop(host.port(),2);
+            try {
+                a.prepare(); b.prepare();
+                if(pass==0) for(int i=0;i<60 && a.world.tile(site.vault)!=0;i++) {
+                    for(var seat:List.of(a,b)) {
+                        var p=seat.world;
+                        double dx=site.vault.x()+.5-p.x,dz=site.vault.z()+.5-p.z;
+                        seat.yaw=Math.atan2(dz,dx);
+                        seat.pitch=Math.atan2(site.vault.y()+.5-p.y-1.6,Math.hypot(dx,dz));
+                        seat.exchange(0,SharedDesktop.Interaction.MINE);
+                    }
+                    Thread.sleep(30);
+                }
+                a.exchange(0,SharedDesktop.Interaction.LOOK);
+                b.exchange(0,SharedDesktop.Interaction.LOOK);
+                check(a.world.tile(site.vault)==0 && b.world.tile(site.vault)==0,"cache still present");
+                check(a.world.bag.count(TripWorld.CORE)+b.world.bag.count(TripWorld.CORE)==1,"duplicate core");
+            } finally { a.closeSocket(); b.closeSocket(); }
+        }
+        java.nio.file.Files.deleteIfExists(file);
+        java.nio.file.Files.deleteIfExists(dir.resolve("loot.shared.lock"));
+        java.nio.file.Files.delete(dir);
+    }
     public static void main(String[] args) throws Exception {
-        reconnect(); guardian(); equipment(); galleries(7); galleries(41027);
+        contest(); reconnect(); guardian(); equipment(); galleries(7); galleries(41027);
     }
 }

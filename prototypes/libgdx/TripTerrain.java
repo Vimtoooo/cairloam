@@ -216,6 +216,21 @@ final class TripTerrain {
                         }
                         continue;
                     }
+                    if(kind==TripWorld.CRYSTAL && tile(light,x,y+1,z)==0) {
+                        if(faces+30>8192) {
+                            part=builder.part("spire-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                            faces=0;
+                        }
+                        atlas().use(part,PixelAtlas.Tile.CRYSTAL);
+                        paint(part,0xffffffff,light.encoded(x,y,z));
+                        part.box(x+.5f,y+.25f,z+.5f,1,.5f,1);
+                        for(int h=0;h<4;h++) {
+                            float span=.8f-.2f*h;
+                            part.box(x+.5f,y+.5625f+.125f*h,z+.5f,span,.125f,span);
+                        }
+                        faces+=30;
+                        continue;
+                    }
                     if(kind==TripWorld.CHALK) {
                         if(faces+66>8192) {
                             part=builder.part("chalk-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
@@ -284,7 +299,8 @@ final class TripTerrain {
                     for (var n : NORMALS) {
                         if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
                         int neighbor = tile(light,x+n[0],y+n[1],z+n[2]);
-                        if (neighbor == 0 || Pieces.shaped(neighbor) || neighbor==TripWorld.GLASS || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH || neighbor==TripWorld.CHALK) {
+                        if (neighbor == 0 || Pieces.shaped(neighbor) || neighbor==TripWorld.GLASS || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH || neighbor==TripWorld.CHALK ||
+                                neighbor==TripWorld.CRYSTAL && n[1]==0 && tile(light,x+n[0],y+1,z+n[2])==0) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
                             int quads = 1;
                             if (faces + quads > 8192) {
