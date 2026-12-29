@@ -3,6 +3,8 @@ import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.utils.*;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Pool;
 import static java.lang.Math.*;
 
 /** Pivots face +X. Re-pose the cached instance before each ModelBatch submission. */
@@ -16,6 +18,8 @@ final class MobRig {
     private final ModelBuilder builder=new ModelBuilder();
     private MeshPartBuilder mesh;
     private final int dark,light,accent;
+
+    record LightCell(int x,int y,int z) {}
 
     MobRig(MobSkin skin) {
         this.skin=skin;
@@ -32,7 +36,17 @@ final class MobRig {
             case SENTINEL -> guardian();
             default -> mammal();
         }
-        model=new ModelInstance(builder.end());
+        model=new ModelInstance(builder.end()) {
+            private final Vector3 origin=new Vector3();
+
+            @Override public void getRenderables(Array<Renderable> out,Pool<Renderable> pool) {
+                // Capture one cell before joint motion. The batch may queue this rig again
+                // at a different position before drawing the first animal.
+                transform.getTranslation(origin);
+                userData=new LightCell(TripWorld.floor(origin.x),TripWorld.floor(origin.y+.1f),TripWorld.floor(origin.z));
+                super.getRenderables(out,pool);
+            }
+        };
         var head=model.getNode("head");
         for(int s:SIDES) {
             var ear=model.getNode("ear"+s);

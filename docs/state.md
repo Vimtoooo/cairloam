@@ -1,8 +1,8 @@
 # Current state
 
-**2026-12-29 · In review.** The owner requested the remaining registered features. [River habitats F85 through F89](roadmap.md#river-habitats) are implemented on `feature/river-habitats` from main at `eade746`. Use generator 24 and desktop protocol 38 on both clients. [Compatibility and checks](specs/41-river-habitats.md) cover journal flags and the earlier save reader limitation.
+**2026-12-29 · Mob lighting in review.** The owner approved [river habitats #158](https://github.com/Vimtoooo/cairloam/pull/158). Local and remote main reached `edfec83` with the same tree as reviewed head `25b3bdf`. Generator 24 and protocol 38 remain current. See [save compatibility](specs/41-river-habitats.md#compatibility).
 
-**Next step.** Review the five features together and obtain explicit merge approval. For a player test, ask a newcomer to locate a feeding bend, build a refuge and return to it without coordinates.
+**Next step.** Review [M-AC4](specs/40-living-mobs.md#lighting-during-animation) on `fix/mob-lighting` and obtain explicit merge approval. The owner selected Y = −64 for [new cave worlds](roadmap.md#mob-lighting-and-deeper-caves). The remaining cave design awaits review.
 
 ## What players can do today
 
@@ -14,7 +14,7 @@
 
 ## Verification and open checks
 
-See [habitat verification](specs/41-river-habitats.md#verification) for this branch. The root check `python scripts/check_docs.py` covered 78 documents. The following checks passed from `prototypes/libgdx` with disposable worlds. Use the JDK directly for the shared suite. One overlapping random-seed home run failed the starting position or seat assertion. The separate rerun passed. Run them sequentially because the replay rebuilds the package used by the shared checks.
+See [habitat verification](specs/41-river-habitats.md#verification) for the previous delivery. The root check `python scripts/check_docs.py` covered 78 documents. The following checks passed from `prototypes/libgdx` with disposable worlds. Use the JDK directly for the shared suite. One overlapping random-seed home run failed the starting position or seat assertion. The separate rerun passed. Run them sequentially because the replay rebuilds the package used by the shared checks.
 
 | Command | Evidence |
 |---|---|
