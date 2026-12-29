@@ -48,7 +48,7 @@
   {
     "title": "Furnace",
     "output": "Furnace",
-    "purpose": "Refine ore and glass using alder fuel.",
+    "purpose": "Refine ore and glass with furnace fuel.",
     "pattern": [
       [
         "Stone",

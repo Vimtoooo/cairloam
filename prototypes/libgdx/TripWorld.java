@@ -309,7 +309,7 @@ final class TripWorld {
             runoff.explore(this,second);
         }
         runoff.tick(this);
-        if(caves!=null) caves.cool(first,second);
+        if(caves!=null && timeOfDay%6==0) caves.cool(first,second);
         if(version>=CAMP) stage.land.habitat.tick(this,first,second);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
@@ -1771,7 +1771,7 @@ final class TripWorld {
     }
 
     int storageLimit() { return version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
-    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();

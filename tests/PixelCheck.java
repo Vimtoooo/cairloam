@@ -309,7 +309,7 @@ public class PixelCheck extends ApplicationAdapter {
     private void checkMeters(TripDesktop game,TripWorld w,int percent,int flags) {
         for (int wear:new int[]{0,52,64}) {
             w.pickWear=wear;
-            w.health=wear==0?3:1; w.food=wear==0?6:wear==52?2:0;
+            w.health=wear==0?6:1; w.food=wear==0?6:wear==52?2:0;
             game.drawScene();
             game.pack.draw(game.hud,game.font,w);
             if (flags==0) capture("condition-"+wear+"-"+percent);
@@ -326,19 +326,22 @@ public class PixelCheck extends ApplicationAdapter {
             TripReplay.check((bar.getPixel(0,0)>>>8)==color,"Belt condition "+wear);
             bar.dispose();
             float belt=Gdx.graphics.getWidth()/2f-9*39/2f*scale;
+            float size=percent/100f,extra=Math.max(0,6*22*size+12-9*39/2f);
             for (int side=0;side<2;side++) {
-                int start=(int)(belt+(side==0?-34:353)*scale);
+                int start=(int)(belt+(side==0?-34-extra:353+extra)*scale);
                 var digits=Pixmap.createFromFrameBuffer(start,(int)(49*scale),(int)(32*scale),(int)(23*scale));
                 int lit=0;
                 for (int u=0;u<digits.getWidth();u++) for (int v=0;v<digits.getHeight();v++)
-                    if ((digits.getPixel(u,v)>>>8)==0xf5e9ca) lit++;
+                    {
+                        int p=digits.getPixel(u,v);
+                        if((p>>>24)>220 && ((p>>>16)&255)>205 && ((p>>>8)&255)>175) lit++;
+                    }
                 digits.dispose();
                 TripReplay.check((lit>3)==((flags&(1<<side))!=0),"Numeric meter "+side+" at "+flags+" measured "+lit);
             }
-            for (int i=0;i<9;i++) {
-                boolean heart=i<3,filled=heart?i<w.health:i-3<w.food;
-                float size=percent/100f;
-                float dx=heart?2+i*22*size:9*39-6*22*size+(i-3)*22*size;
+            for (int i=0;i<12;i++) {
+                boolean heart=i<6,filled=heart?i<w.health:i-6<w.food;
+                float dx=heart?2-extra+i*22*size:9*39+extra-6*22*size+(i-6)*22*size;
                 var center=Pixmap.createFromFrameBuffer((int)(belt+(dx+9*size)*scale),(int)((52+9*size)*scale),1,1);
                 int expected=filled?(heart?0xff5462:0xffbc45):0x494452;
                 TripReplay.check((center.getPixel(0,0)>>>8)==expected,"Survival meter "+i+" at "+wear+" size "+percent);

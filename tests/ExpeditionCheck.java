@@ -91,7 +91,7 @@ public class ExpeditionCheck {
         check(w.applyRecipe(bench,recipes.get(2)) && w.bag.count(TripWorld.PLANKS)==1,"Lamp cost");
         var lamp=new TripWorld.Cell(3,7,0);
         check(w.place(lamp,TripWorld.LAMP),"Place lamp");
-        check(new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==7,"Dark lamp");
+        check(new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==BlockLight.RANGE-1,"Dark lamp");
         w.mine(lamp);
         check(w.bag.count(TripWorld.LAMP)==1 && new BlockLight(w,0,0,8,8).interior(0,0,8).sample(4,7,0)%BlockLight.RADIX==0,
             "Residual lamp light");
@@ -152,6 +152,11 @@ public class ExpeditionCheck {
         w.mine(new TripWorld.Cell(1,2,0));
         check(!w.applyRecipe(null,upgrade) && w.applyRecipe(bench,upgrade),"Upgrade station");
         check(w.copperPick && !w.applyRecipe(bench,upgrade) && w.bag.count(TripWorld.COPPER)==0,"Upgrade cost");
+        w.mine(cobalt);
+        check(w.tile(cobalt)==TripWorld.COBALT,"Copper bypassed iron");
+        w.enableTools();
+        w.giveGear(TripWorld.IRON_PICK,128);
+        w.equip(TripWorld.IRON_PICK);
         w.mine(cobalt);
         w.mine(surface(w,26,2));
         var box=new TripWorld.Cell(2,7,0);

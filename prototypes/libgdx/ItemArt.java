@@ -8,6 +8,7 @@ final class ItemArt {
     static final int FLINT_PICK=-1, COPPER_PICK=-2, CHISEL=-3;
 
     static int tool(TripWorld w) {
+        if(w.beltTools && w.selected>=TripWorld.IRON_PICK && w.selected<=TripWorld.STAR_PICK) return w.selected;
         if (w.stage.tool!=0) return -4-w.stage.tool;
         if (w.stage.cobalt && !w.chiselEquipped) return -4;
         return w.chiselEquipped ? CHISEL : w.copperPick ? COPPER_PICK : w.pick ? FLINT_PICK : 0;
