@@ -1,11 +1,12 @@
 # Current state
 
-**Verified on 2026-12-28.** The owner approved [natural outlets #155](https://github.com/Vimtoooo/cairloam/pull/155) followed by [living mobs #156](https://github.com/Vimtoooo/cairloam/pull/156). Main reached `40dd1eb` and then `b1cd3f6`. Each merge matched its reviewed tree. Exploration still uses generator 24 and desktop protocol 37. These merges kept the existing terrain and save formats.
+**2026-12-29 · In review.** The owner requested the remaining registered features. [River habitats F85 through F89](roadmap.md#river-habitats) are implemented on `feature/river-habitats` from main at `eade746`. Use generator 24 and desktop protocol 38 on both clients. [Compatibility and checks](specs/41-river-habitats.md) cover journal flags and the earlier save reader limitation.
 
-**Next decision.** Review [F85 through F89 · River habitats](roadmap.md#river-habitats). Start with F85 if approved. The five features are proposals. The first playable result is a duck finding safe water after the player changes a bank.
+**Next step.** Review the five features together and obtain explicit merge approval. For a player test, ask a newcomer to locate a feeding bend, build a refuge and return to it without coordinates.
 
 ## What players can do today
 
+- **Follow the river.** Ducks steer around banks. Wild otters and rippling schools mark feeding water. Excavate a connected pocket, open the map to pin it and check the journal on returning. Sharing a pin leaves sightings personal.
 - **Explore and build.** Blank seeds vary the starting landscape. An explicit seed and generator reproduce it. Players can mine, craft tools with sticks, grow crops, build workshops, trade and restore village facilities. See [world variety](specs/36-variety.md) and [settlements](specs/32-frontier.md).
 - **Change the water.** A natural outlet now spills without a block edit. A barrier can stop it and removing the barrier restores flow. Ordinary spread tapers over eight blocks. Connected river supply can sustain longer channels. See [water rules](specs/35-water.md) and [outlet recovery](specs/39-natural-flow.md).
 - **Travel alone or together.** Players can pilot a skiff, switch seats, fish, salvage wrecks, move freight and link ferry landings. The [expedition guide](specs/38-river-expeditions.md) covers the controls and recovery checks.
@@ -13,7 +14,7 @@
 
 ## Verification and open checks
 
-On merged main, `python scripts/check_docs.py` checked 77 documents. From `prototypes/libgdx` the following commands passed in order using disposable worlds. Run them sequentially because the replay rebuilds the package used by the shared checks.
+See [habitat verification](specs/41-river-habitats.md#verification) for this branch. The root check `python scripts/check_docs.py` covered 78 documents. The following checks passed from `prototypes/libgdx` with disposable worlds. Use the JDK directly for the shared suite. One overlapping random-seed home run failed the starting position or seat assertion. The separate rerun passed. Run them sequentially because the replay rebuilds the package used by the shared checks.
 
 | Command | Evidence |
 |---|---|
@@ -22,13 +23,15 @@ On merged main, `python scripts/check_docs.py` checked 77 documents. From `proto
 | `python check_home.py` | Two-window hosting recovered with the second player joining first for explicit and random seeds. |
 | `python check_playtest.py` | The disposable playtest setup and reuse protection passed. A first-time player session is still pending. |
 
-**Before adding more actors**, record frame times and actor counts near a busy village and along a river, both solo and with players apart. Reuse the [populated camp procedure](benchmarks/stage-f-expedition.md) for comparison. Check night attack cues with audio muted and reduced motion enabled. Keep the [first-time trip](specs/03-ridge-survival.md#first-time-session) separate from automated checks.
+**Follow-up.** Compare the recorded single-process measurements with two physical clients and full network traffic. Reuse the [populated camp procedure](benchmarks/stage-f-expedition.md) for comparison. Check night attack cues with audio muted and reduced motion enabled. Keep the [first-time trip](specs/03-ridge-survival.md#first-time-session) separate from automated checks.
 
-**Reproduction route.** On seed 41027 approach (378, 6, -408) without editing the shore. Close and reopen the outlet at (378, 6, -407). Compare the falling water with an enclosed pool, then return after a reload. Use this route for F85 with a disposable duck fixture.
+**Reproduction route.** On seed 41027 approach (378, 6, -408) without editing the shore. Close and reopen the outlet at (378, 6, -407). Compare the falling water with an enclosed pool, then return after a reload. For a feeding refuge, use the [seed 41027 inlet](specs/41-river-habitats.md#play-route).
 
 The sections below preserve delivery history. Earlier version numbers and review instructions describe their original milestones.
 
 ## Recent deliveries
+
+**Verified on 2026-12-28.** The owner approved [natural outlets #155](https://github.com/Vimtoooo/cairloam/pull/155) followed by [living mobs #156](https://github.com/Vimtoooo/cairloam/pull/156). Main reached `40dd1eb` and then `b1cd3f6`. Each merge matched its reviewed tree. That baseline used generator 24 and desktop protocol 37. These merges kept the existing terrain and save formats.
 
 **F80 through F84 merged.** The owner approved [passengers](https://github.com/Vimtoooo/cairloam/pull/150), [fishing](https://github.com/Vimtoooo/cairloam/pull/151), [wrecks](https://github.com/Vimtoooo/cairloam/pull/152), [freight](https://github.com/Vimtoooo/cairloam/pull/153) and [ferries](https://github.com/Vimtoooo/cairloam/pull/154). Main reached `41add1a`. The [play guide](specs/38-river-expeditions.md) covers both seats.
 
