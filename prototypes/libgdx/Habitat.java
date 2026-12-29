@@ -27,6 +27,7 @@ final class Habitat {
     final Set<TripWorld.Cell> schools=new LinkedHashSet<>();
 
     final Set<TripWorld.Cell> refuges=new LinkedHashSet<>();
+    private final Set<TripWorld.Cell> candidates=new LinkedHashSet<>();
 
     boolean feeding(TripWorld.Cell c) {
         return schools.contains(c) || refuges.contains(c);
@@ -98,27 +99,59 @@ final class Habitat {
     }
 
     void refresh(TripWorld w,TripWorld first,TripWorld second) {
+        // Distant runoff can keep changing. Require this inlet to qualify on two scans.
+        var previous=new HashSet<>(candidates);
+        candidates.clear();
         refuges.clear();
         if(schools.isEmpty()) return;
         for(var e:w.edits.entrySet()) {
             if(e.getValue()!=0 || e.getKey().y()<0 || e.getKey().y()>=RiverMap.MAX_LEVEL) continue;
             var c=Pieces.above(e.getKey());
             if(!nearby(first,c) && !nearby(second,c) || !connected(w,c)) continue;
-            if(refuges.stream().noneMatch(r->Math.hypot(r.x()-c.x(),r.z()-c.z())<5)) refuges.add(c);
-            if(refuges.size()==4) break;
+            if(candidates.stream().noneMatch(r->Math.hypot(r.x()-c.x(),r.z()-c.z())<5)) candidates.add(c);
+            if(candidates.size()==4) break;
         }
+        for(var c:candidates) if(previous.contains(c)) refuges.add(c);
     }
 
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         schools.removeIf(c->!nearby(first,c) && !nearby(second,c) || !sheltered(w,c));
-        refuges.removeIf(c->w.depth(c)<.4 || !w.water(c.x(),c.y()-1,c.z()));
+        refuges.removeIf(c->!pocket(w,c) || w.runoff.rebuild && !connected(w,c));
         otters.removeIf(a->Math.min(a.range(first),a.range(second))>40);
-        if(w.runoff.settled && !w.runoff.rebuild) {
-            discover(w,first);
-            discover(w,second);
-            if(w.meadow.ticks%30==0) refresh(w,first,second);
-        }
+        discover(w,first);
+        discover(w,second);
+        if(w.meadow.ticks%30==0) refresh(w,first,second);
         for(var a:otters) swim(w,a,null);
+        observe(first);
+        observe(second);
+    }
+
+    static boolean visible(TripWorld w,TripWorld.Cell c) {
+        if(StageE.distance(w,c)>36) return false;
+        float eye=(float)w.y+1.55f;
+        return w.trace((float)w.x,eye,(float)w.z,(float)(c.x()+.5-w.x),
+            (float)(c.y()+w.depth(c)-eye),(float)(c.z()+.5-w.z),.999f)==null;
+    }
+
+    TripWorld.Cell localRefuge(TripWorld w) {
+        for(var c:refuges) if(visible(w,c)) return c;
+        return null;
+    }
+
+    void observe(TripWorld p) {
+        if(p==null) return;
+        for(var a:otters) if(visible(p,cell(a))) p.stage.observe(StageE.OTTER);
+        for(var c:schools) if(visible(p,c)) p.stage.observe(StageE.SCHOOL);
+        if(localRefuge(p)!=null) {
+            p.stage.observe(StageE.SCHOOL);
+            p.stage.observe(StageE.REFUGE);
+        }
+    }
+
+    String conditions(TripWorld w) {
+        if(localRefuge(w)!=null) return "Refuge feeding";
+        for(var c:schools) if(visible(w,c)) return "School feeding";
+        return "No feeding in sight";
     }
 
     void write(DataOutput out) throws IOException {
@@ -200,7 +233,7 @@ final class Habitat {
         if(w.depth(c)==0 || w.tile(c)!=0 || w.water(c.x(),c.y()+1,c.z())) {
             a.step=null;
             int y=c.y();
-            while(y>w.minY && w.tile(new TripWorld.Cell(c.x(),y-1,c.z()))==0 && !w.water(c.x(),y,c.z())) y--;
+            while(y>w.minY && w.tile(c)==0 && w.tile(new TripWorld.Cell(c.x(),y-1,c.z()))==0 && !w.water(c.x(),y,c.z())) y--;
             while(y<w.maxY && (w.tile(new TripWorld.Cell(c.x(),y,c.z()))!=0 || w.water(c.x(),y+1,c.z()))) y++;
             a.y=y;
             if(w.depth(cell(a))==0 || w.tile(cell(a))!=0) return;

@@ -44,8 +44,6 @@ public class HabitatProfile extends ApplicationAdapter {
             });
         w=game.world; other=VarietyCheck.start(41027,1); other.stage.land=w.stage.land; other.meadow=w.meadow;
         w.stage.land.rules=WorldRules.defaults(3,0);
-        w.timeOfDay=10*TripWorld.HOUR;
-
         w.timeOfDay=22*TripWorld.HOUR;
         w.meadow.ticks=179; other.x=w.meadow.frontier.pasture.pool.x(); other.z=w.meadow.frontier.pasture.pool.z();
     }
@@ -71,7 +69,8 @@ public class HabitatProfile extends ApplicationAdapter {
             try {
                 var out=new DataOutputStream(new ByteArrayOutputStream());
                 w.stage.land.write(out); w.meadow.write(out); w.fishing.write(out); w.stage.land.habitat.write(out);
-                System.out.println(scenes[n]+" wildlife="+w.stage.land.wildlife.actors.size()+" bytes="+out.size());
+                System.out.println(scenes[n]+" wildlife="+w.stage.land.wildlife.actors.size()+
+                    " otters="+w.stage.land.habitat.otters.size()+" schools="+w.stage.land.habitat.schools.size()+" bytes="+out.size());
             } catch(IOException e) { throw new UncheckedIOException(e); }
         }
         frame++;

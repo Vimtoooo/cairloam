@@ -72,6 +72,15 @@ final class StageE {
     static final int[] MASK={15,240,1792};
     boolean guide;
     int sightings;
+    static final int OTTER=1<<11, SCHOOL=1<<12, REFUGE=1<<13;
+    static final String[] RIVER_NOTES={"Wild otter","Feeding school","Occupied refuge"};
+
+    void observe(int flag) {
+        if((journal&flag)!=0) return;
+        journal|=flag;
+        notice="Journal   "+RIVER_NOTES[Integer.numberOfTrailingZeros(flag)-11];
+    }
+
     int journal;
     boolean complete(int path) { return (journal&MASK[path])==MASK[path]; }
     void credit(int bit) {
@@ -367,7 +376,7 @@ final class StageE {
         home=in.readLong(); journal=in.readUnsignedShort();
         sightings=guide?in.readUnsignedShort():0;
         if (sightings>1023) throw new IOException("Field guide flags");
-        if (journal>2047) throw new IOException("Journal flags");
+        if (journal>16383) throw new IOException("Journal flags");
     }
     static TripWorld.Cell offset(TripWorld.Cell c,int x,int y,int z) {
         return new TripWorld.Cell(c.x()+x,c.y()+y,c.z()+z);

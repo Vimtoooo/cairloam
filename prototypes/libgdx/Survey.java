@@ -47,7 +47,11 @@ final class Survey {
         if (cmd.op==ADD) {
             if (!known(w,cmd.x,cmd.z)) notice="Explore here first";
             else if (pins.size()>=LIMIT) notice="Waypoint limit reached";
-            else add(cmd.x,cmd.z,"Pin "+(sequence+1),sequence%5);
+            else {
+                var c=w.stage.land.habitat.localRefuge(w);
+                if(c!=null && cmd.x==c.x() && cmd.z==c.z()) add(cmd.x,cmd.z,"Fen refuge",1);
+                else add(cmd.x,cmd.z,"Pin "+(sequence+1),sequence%5);
+            }
             return;
         }
         var p=pins.get(cmd.id);

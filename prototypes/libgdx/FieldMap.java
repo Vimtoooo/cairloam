@@ -23,6 +23,11 @@ final class FieldMap {
         Gdx.input.setCursorCatched(false);
     }
     private void center(TripWorld w) { x=TripWorld.floor(w.x); z=TripWorld.floor(w.z); }
+    void focusRefuge(TripWorld w) {
+        center(w);
+        var c=w.stage.land.habitat.localRefuge(w);
+        if(c!=null) { x=c.x(); z=c.z(); }
+    }
     private void issue(TripWorld w,boolean shared,int op,String name) {
         var cmd=new Survey.Command(op,id,x,z,name);
         if (shared) pending=cmd;
@@ -49,7 +54,7 @@ final class FieldMap {
         if (keys.tap(Bind.MAP) || open && key(Keys.ESCAPE)) {
             open=!open;
             Gdx.input.setCursorCatched(!open);
-            center(w);
+            if(open) focusRefuge(w);
             return true;
         }
         if (!open) return false;
@@ -236,6 +241,8 @@ final class FieldMap {
         var end=station==null?null:w.meadow.freight.rails.get(station).partner;
         String ferry=end!=null?"Ferry to "+end.x()+", "+end.z():keys.name(Bind.FERRY)+" Pair piers";
         f.draw(b,ferry+"    "+w.survey.notice,18,23);
+        if(w.version>=TripWorld.CAMP)
+            f.draw(b,w.stage.land.habitat.conditions(w),width-180,23);
         b.end();
     }
 }
