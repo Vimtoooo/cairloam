@@ -3,7 +3,7 @@ final class WildTerrain {
     private final long seed;
     private final boolean regions, waterways, districts;
     // Generator 23 varies relief, groves and drainage while keeping old samples exact.
-    boolean varied;
+    boolean varied,wilderness;
     int ridgeScale,groveScale,lakeX,lakeZ;
     double reliefGain,lakeRadius;
     void vary() {
@@ -23,7 +23,14 @@ final class WildTerrain {
     }
     // Direct-mapped column cache. A collision only costs another sample.
     private final Column[] cache = new Column[256*256];
-    record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling,String region) {}
+    record Column(int x,int z,int height,int material,int grass,int hollow,int ceiling,String region) {
+        boolean waterSource() {
+            return switch(region) {
+                case "River","Lake","Reedfen","Swamp" -> true;
+                default -> false;
+            };
+        }
+    }
 
     WildTerrain(int seed,boolean regions,boolean waterways,boolean districts) {
         this.districts=districts;
@@ -47,27 +54,45 @@ final class WildTerrain {
 
     // Each nine-block plot owns one possible tree. A crown fits inside its plot
     // even when it crosses a mesh boundary. Cache empty plots as well.
-    private record Alder(int plotX,int plotZ,int x,int z,int base,int trunk) {}
-    private final Alder[] plots=new Alder[128*128];
+    private record TreePlot(int plotX,int plotZ,int x,int z,int base,int trunk,boolean pine) {}
+    private final TreePlot[] plots=new TreePlot[128*128];
 
     int tree(int x,int y,int z) {
         int px=Math.floorDiv(x,9), pz=Math.floorDiv(z,9);
         int slot=(px&127) | ((pz&127)<<7);
-        Alder a=plots[slot];
+        TreePlot a=plots[slot];
         if (a==null || a.plotX!=px || a.plotZ!=pz) {
             boolean starter=px==-2 && pz==0;
             int cx=starter ? (varied?-16+(int)(sample(px,pz,16)*5):-14) : px*9+3+(int)(sample(px,pz,16)*3);
             int cz=starter ? (varied?4+(int)(sample(px,pz,17)*3):5) : pz*9+3+(int)(sample(px,pz,17)*3);
             var soil=at(cx,cz);
+            boolean pine=soil.region.equals("Pine Forest");
+            double density=switch(soil.region) {
+                case "Pine Forest" -> .98;
+                case "Flowering Meadow" -> .05;
+                case "Swamp" -> .32;
+                default -> varied?.06+1.12*noise(cx,cz,groveScale,45):.24+.65*noise(cx,cz,48,1);
+            };
             boolean grows=starter || (Math.abs(cz)>=7 && Math.abs(cx)<510 && Math.abs(cz)<510
-                && !soil.region.equals("River") && !soil.region.equals("Lake") && soil.material==TripWorld.SOIL && sample(px,pz,18)<(varied?.06+1.12*noise(cx,cz,groveScale,45):.24+.65*noise(cx,cz,48,1)));
-            int trunk=grows ? 4+(int)(sample(px,pz,19)*3) : 0;
-            plots[slot]=a=new Alder(px,pz,cx,cz,soil.height,trunk);
+                && !soil.region.equals("River") && !soil.region.equals("Lake") && soil.material==TripWorld.SOIL && sample(px,pz,18)<density);
+            int trunk=grows ? (pine?8:4)+(int)(sample(px,pz,19)*3) : 0;
+            plots[slot]=a=new TreePlot(px,pz,cx,cz,soil.height,trunk,pine);
         }
         if (a.trunk==0) return 0;
         int dx=Math.abs(x-a.x), dz=Math.abs(z-a.z), dy=y-a.base;
         if (dx==0 && dz==0 && dy>0 && dy<=a.trunk) return TripWorld.WOOD;
         int layer=dy-a.trunk;
+        if (a.pine) {
+            int width=switch(layer) {
+                case -5,-3 -> 8;
+                case -4,-2,0 -> 2;
+                case -1 -> 4;
+                case 1 -> 1;
+                case 2 -> 0;
+                default -> -1;
+            };
+            return dx*dx+dz*dz<=width ? TripWorld.LEAVES : 0;
+        }
         if (layer < -1 || layer > 2) return 0;
         int radius=layer==2 ? 1 : layer==1 ? 3 : 5;
         return dx*dx+dz*dz<=radius ? TripWorld.LEAVES : 0;
@@ -97,8 +122,49 @@ final class WildTerrain {
     Column at(int x,int z) {
         int slot=(x&255) | ((z&255)<<8);
         var c=cache[slot];
-        if (c==null || c.x!=x || c.z!=z) cache[slot]=c=rivers==null?generate(x,z):rivers.carve(generate(x,z));
+        if (c==null || c.x!=x || c.z!=z) {
+            c=generate(x,z);
+            if(rivers!=null) c=rivers.carve(c);
+            cache[slot]=c=wilderness?cover(c):c;
+        }
         return c;
+    }
+
+    // Leave the teaching corridor, named districts and carved channels intact.
+    private Column cover(Column c) {
+        int x=c.x,z=c.z,h=c.height;
+        if(!c.region.isEmpty() || Math.abs(z)<80+32*noise(x,z,40,91)) return c;
+        double rain=noise(x,z,72,90);
+        int material,grass;
+        String region;
+        if(h>=23) {
+            region="Snowy Mountains";
+            material=TripWorld.SHALE;
+            grass=0xe2f4ffff;
+        } else if(h<=8 && rain>.48) {
+            region="Swamp";
+            material=h<=6?TripWorld.CLAY:TripWorld.SOIL;
+            grass=0x668247ff;
+        } else if(h<7) return c;
+        else if(rain<.34) {
+            region="Desert";
+            material=TripWorld.SAND;
+            grass=0xebca81ff;
+        } else if(rain>.58 || h>=17) {
+            region="Pine Forest";
+            material=TripWorld.SOIL;
+            grass=0x427757ff;
+        } else {
+            region="Flowering Meadow";
+            material=TripWorld.SOIL;
+            grass=0x95c658ff;
+        }
+        if(c.material==TripWorld.AMBER || c.material==TripWorld.FLINT) material=c.material;
+        return new Column(x,z,h,material,grass,c.hollow,c.ceiling,region);
+    }
+
+    boolean flower(int x,int z) {
+        return wilderness && at(x,z).region.equals("Flowering Meadow") && sample(x,z,92)<.15;
     }
 
     private Column generate(int x,int z) {

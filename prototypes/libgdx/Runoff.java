@@ -24,7 +24,7 @@ final class Runoff {
                 if(x<w.minX || x>w.maxX || z<w.minZ || z>w.maxZ) continue;
                 var col=w.landscape.at(x,z);
                 int level=w.landscape.waterLevel(x,z);
-                if(col.height()<level && (col.region().equals("Lake") || col.region().equals("Reedfen") || col.region().equals("River")))
+                if(col.height()<level && col.waterSource())
                     for(int y=level;y>col.height();y--) inspect(w,new TripWorld.Cell(x,y,z));
                 var pasture=w.meadow.frontier.pasture;
                 if(pasture!=null && pasture.pond(x,z)) inspect(w,new TripWorld.Cell(x,pasture.pool.y(),z));
