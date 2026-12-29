@@ -177,10 +177,24 @@ final class TripTerrain {
                         }
                         continue;
                     }
-                    if (world.version>=TripWorld.DISTRICTS && y==world.height(x,z) && (x*37+z*13+world.seed&7)==0
+                    if (world.version>=TripWorld.DISTRICTS && y==world.height(x,z) && ((x*37+z*13+world.seed&7)==0 || world.landscape.flower(x,z))
                             && tile(light,x,y+1,z)==0 && faces<8150) {
                         String district=world.landscape.at(x,z).region();
-                        boolean reed=district.equals("Reedfen");
+                        boolean reed=district.equals("Reedfen") || district.equals("Swamp");
+                        if (kind==TripWorld.SOIL && world.landscape.flower(x,z)) {
+                            atlas().use(part,PixelAtlas.Tile.WHITE);
+                            float level=light==null?1:light.encoded(x,y+1,z);
+                            paint(part,0x467d38ff,level);
+                            part.box(x+.5f,y+1.16f,z+.5f,.055f,.32f,.055f);
+                            int petals=switch(PixelAtlas.fleck(x,z)%3) {
+                                case 0 -> 0xffacbdff;
+                                case 1 -> 0xffda57ff;
+                                default -> 0xc5a2ffff;
+                            };
+                            paint(part,petals,level);
+                            part.box(x+.5f,y+1.34f,z+.5f,.29f,.13f,.29f);
+                            faces+=12;
+                        }
                         if (reed || district.equals("Windscar")) {
                             atlas().use(part,PixelAtlas.Tile.WHITE);
                             float level=light==null?1:light.encoded(x,y+1,z);
@@ -388,6 +402,9 @@ final class TripTerrain {
         }
         boolean alt=PixelAtlas.fleck(x+z*7,y+z)<96;
         var tile=kind==0?WaterArt.tile(world,new TripWorld.Cell(x,y,z),n[1]):PixelAtlas.face(kind,n[1]);
+        boolean snow=kind==TripWorld.SHALE && n[1]==1 && world.version>=TripWorld.WILDERNESS
+            && y==world.height(x,z) && world.landscape.at(x,z).region().equals("Snowy Mountains");
+        if(snow) tile=PixelAtlas.Tile.WHITE;
         if (tile==PixelAtlas.Tile.STONE && alt) tile=PixelAtlas.Tile.STONE_B;
         if (tile==PixelAtlas.Tile.GRASS && alt) tile=PixelAtlas.Tile.GRASS_B;
         if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
@@ -399,7 +416,7 @@ final class TripTerrain {
             case 0 -> alt?0x95e8ffff:0xb7f3ffff;
             case TripWorld.SOIL -> n[1]!=1 ? 0xffffffff : world.landscape==null
                 ? 0x75945cff : world.landscape.at(x,z).grass();
-            case TripWorld.SHALE -> world.version>=TripWorld.REGIONS
+            case TripWorld.SHALE -> snow ? (alt?0xd9edffff:0xf4fbffff) : world.version>=TripWorld.REGIONS
                 && world.landscape.at(x,z).region().equals("Sunstep Terraces")
                 ? switch (Math.floorMod(y,4)) {
                     case 0 -> 0xa25b43ff;

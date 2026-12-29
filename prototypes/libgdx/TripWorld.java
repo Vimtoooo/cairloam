@@ -362,7 +362,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, CURRENT = UNDERGROUND;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, CURRENT = WILDERNESS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -383,6 +383,7 @@ final class TripWorld {
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
         if (version>=VARIETY) landscape.vary();
+        if (version>=WILDERNESS) landscape.wilderness=true;
         if (version>=RIVERS) landscape.rivers();
         edge = fixture.getInt("section_size");
         var bounds = fixture.require("benchmark_world");
@@ -605,7 +606,7 @@ final class TripWorld {
         if (version>=VAULTS && Math.abs(c.z)>40 && Math.abs(c.z)<77)
             for (var vault:meadow.frontier.vaults) if (vault.stair(c.x,c.z)) return false;
         var col=landscape.at(c.x,c.z);
-        return c.y>col.height() && (col.region().equals("River") || col.region().equals("Lake") || col.region().equals("Reedfen")) && tile(c)==0;
+        return c.y>col.height() && col.waterSource() && tile(c)==0;
     }
 
     double depth(Cell c) {
