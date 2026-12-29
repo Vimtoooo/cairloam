@@ -36,6 +36,8 @@ final class Skiff {
         return null;
     }
     static int key(TripWorld w,double yaw,double pitch) {
+        var wreck=Barge.target(w,yaw,pitch);
+        if(wreck!=null) return Integer.MIN_VALUE+1+wreck.id();
         if(Fishing.held(w)) return w.fishing.key(w,yaw,pitch);
         var riding=aboard(w);
         if(riding!=null) return riding.invite(w) && target(w,yaw,pitch)==riding ? -riding.id : 0;
@@ -45,6 +47,8 @@ final class Skiff {
         return 2+Bucket.targetKey(w,yaw,pitch);
     }
     static String prompt(TripWorld w,double yaw,double pitch,String use,String crouch) {
+        var wreck=Barge.target(w,yaw,pitch);
+        if(wreck!=null) return wreck.empty(w)?"Salvage chest empty":use+"  Salvage chest";
         if(Fishing.held(w)) return w.fishing.prompt(w,use);
         var riding=aboard(w);
         if(riding!=null) {
@@ -59,6 +63,8 @@ final class Skiff {
         return w.crouched?"Stand to launch":use+"  Launch on open water";
     }
     static boolean use(TripWorld w,double yaw,double pitch) {
+        var wreck=Barge.target(w,yaw,pitch);
+        if(wreck!=null) return wreck.claim(w);
         if(Fishing.held(w)) return w.fishing.use(w,yaw,pitch);
         var riding=aboard(w);
         if(riding!=null) {

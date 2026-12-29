@@ -14,7 +14,30 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if(kind==-207) {
+        if(kind==-208) {
+            part.setColor(.31f,.17f,.1f,1);
+            part.box(0,-.24f,0,4.6f,.6f,1.35f);
+            for(int i=-2;i<=2;i++) {
+                part.setColor(.65f,.39f,.18f,1);
+                part.box(i,.14f,0,.91f,.14f,1.45f);
+                part.setColor(.29f,.18f,.12f,1);
+                part.box(i,.5f,.67f,.15f,1.1f,.16f);
+                if(i!=0) part.box(i,.43f,-.63f,.13f,.63f,.16f);
+            }
+            part.box(0,.76f,.68f,4.2f,.17f,.12f);
+            for(int i=-1;i<=1;i+=2) {
+                part.box(i*2.85f,.36f,0,.22f,2.68f,.23f);
+                part.setColor(1,.58f,.12f,1);
+                part.box(i*2.85f,1.46f,0,.24f,.19f,.25f);
+                part.setColor(.29f,.18f,.12f,1);
+            }
+            part.box(-.8f,1,0,.2f,2.9f,.2f);
+            part.setColor(.88f,.27f,.1f,1); part.box(-.1f,2.2f,0,1.3f,.54f,.08f);
+        } else if(kind==-209 || kind==-210) {
+            part.setColor(.52f,.26f,.12f,1); part.box(0,.3f,0,.9f,.58f,.8f);
+            part.setColor(.98f,.71f,.14f,1);
+            part.box(0,kind==-209?.69f:.93f,kind==-209?0:.34f,.92f,kind==-209?.19f:.73f,kind==-209?.82f:.12f);
+        } else if(kind==-207) {
             part.setColor(1,.24f,.08f,1); part.box(0,.11f,0,.15f,.16f,.15f);
             part.setColor(1,1,.88f,1); part.box(0,.015f,0,.16f,.09f,.16f);
         } else if(kind==-206) {
@@ -239,6 +262,16 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for(var wreck:w.barges) {
+            var c=wreck.chest();
+            if(Math.hypot(w.x-c.x(),w.z-c.z())>w.mobRange) continue;
+            var hull=shapes.computeIfAbsent(-208,this::build);
+            hull.transform.setToTranslation(c.x()+.5f,wreck.bankY(),c.z()+.5f+3*wreck.side());
+            batch.render(hull);
+            var chest=shapes.computeIfAbsent(wreck.empty(w)?-210:-209,this::build);
+            chest.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
+            batch.render(chest);
+        }
         var bob=w.fishing.floatAt;
         if(bob!=null) {
             var model=shapes.computeIfAbsent(-207,this::build);
