@@ -299,6 +299,10 @@ final class TripWorld {
     void advanceClock(TripWorld first,TripWorld second) {
         if (version>=CAMP) stage.tick(this,first,second);
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
+        if(version>=WATERWAYS && timeOfDay%6==0) {
+            runoff.explore(this,first);
+            runoff.explore(this,second);
+        }
         runoff.tick(this);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
@@ -545,11 +549,6 @@ final class TripWorld {
 
     boolean water(int bx,int by,int bz) {
         if (by<minY || by>maxY || bx<minX || bx>maxX || bz<minZ || bz>maxZ) return false;
-        var pasture=meadow.frontier.pasture;
-        if (pasture!=null && by==pasture.pool.y() && pasture.pond(bx,bz))
-            return tile(new Cell(bx,by,bz))==0;
-        if (version>=VAULTS && by==Vault.FLOOR+1 && meadow.frontier.flooded(bx,bz))
-            return tile(new Cell(bx,by,bz))==0;
         var c=new Cell(bx,by,bz);
         if (runoff.placed.contains(c) || runoff.wet.contains(c)) return true;
         return !runoff.dry.contains(c) && source(c);
@@ -557,6 +556,10 @@ final class TripWorld {
 
     boolean source(Cell c) {
         if (runoff.placed.contains(c)) return true;
+        var pasture=meadow.frontier.pasture;
+        if (pasture!=null && c.y==pasture.pool.y() && pasture.pond(c.x,c.z) ||
+            version>=VAULTS && c.y==Vault.FLOOR+1 && meadow.frontier.flooded(c.x,c.z))
+            return tile(c)==0;
         if (version<WATERWAYS || !inside(c) || c.y<1 || c.y>RiverMap.MAX_LEVEL || Math.abs(c.z)<6 ||
                 c.y>landscape.waterLevel(c.x,c.z)) return false;
         if (version>=VAULTS && Math.abs(c.z)>40 && Math.abs(c.z)<77)

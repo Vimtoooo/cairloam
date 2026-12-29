@@ -214,6 +214,24 @@ public class WaterCheck {
         check(w.version==21 && w.edits.equals(edits) && w.water(27,6,-19),"restored reach and preserved terrain");
         System.out.println("Generator 21 channel upgrade passed");
     }
+    static void naturalOutlet() throws Exception {
+        var w=StageCCheck.world();
+        var source=c(378,6,-408); var lip=c(378,6,-407);
+        var peer=StageCCheck.world();
+        peer.x=378.5; peer.z=-407.5;
+        check(w.source(source) && !w.water(378,6,-407),"unmodified pond");
+        for(int i=0;i<120;i++) w.advanceClock(null,peer);
+        check(w.water(378,6,-407) && w.water(378,5,-407),"untouched natural spill");
+        check(w.runoff.current(w,lip).fall() && WaterArt.tile(w,lip,0)==PixelAtlas.Tile.CASCADE,"cascade face");
+        check(w.runoff.current(w,c(15,6,-32)).equals(Runoff.STILL),"still lake");
+        w=StageCCheck.reopen(w);
+        ticks(w,60);
+        check(w.water(378,5,-407),"remote outlet after reload");
+        w.setTile(lip,TripWorld.STONE); ticks(w,60);
+        check(!w.water(378,6,-407),"closed outlet");
+        w.setTile(lip,0); ticks(w,60);
+        check(w.water(378,6,-407) && w.water(378,5,-407),"reopened original air");
+    }
     static void visual() {
         for(var tile:List.of(PixelAtlas.Tile.POOL,PixelAtlas.Tile.DEEP,PixelAtlas.Tile.CASCADE,
                 PixelAtlas.Tile.FAST_W,PixelAtlas.Tile.EAST,PixelAtlas.Tile.FOAM)) {
@@ -229,7 +247,7 @@ public class WaterCheck {
     }
     public static void main(String[] args) throws Exception {
         if(args.length>0) migration(Path.of(args[0]));
-        visual(); oldWorld(); bucket(); shared(); canal(); network(41027); network(7);
+        naturalOutlet(); visual(); oldWorld(); bucket(); shared(); canal(); network(41027); network(7);
         System.out.println("Water checks passed");
     }
 }
