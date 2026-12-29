@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=33, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=34, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -563,7 +563,7 @@ final class SharedMining {
         if (action==HOLD_FRAME) snapshot.writeFloat(dig.progress);
         snapshot.writeInt(changes.size() - since);
         for (int i = since; i < changes.size(); i++) changes.get(i).write(snapshot,typed);
-        if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) w.meadow.write(snapshot);
+        if (w.version>=TripWorld.HOMESTEAD && (capabilities & WEAR)!=0) { w.meadow.write(snapshot); w.fishing.write(snapshot); }
         if (w.version>=TripWorld.EXPANSION && (capabilities & WEAR)!=0) { w.pieces.write(snapshot); w.runoff.write(snapshot); w.storm.write(snapshot);
             w.survey.write(snapshot); snapshot.writeUTF(w.survey.notice); }
         if ((capabilities & WEAR)!=0) {
@@ -681,7 +681,7 @@ final class SharedMining {
         } catch (IOException ex) {
             System.err.println("Player " + (player + 1) + " disconnected: " + ex.getMessage());
         } finally {
-            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); players[0].stage.land.ready.clear(); present[player] = false; movement[player] = 0;
+            if (player >= 0) synchronized (this) { players[player].bag.closeGrid(); players[0].stage.land.ready.clear(); players[player].fishing.floatAt=null; present[player] = false; movement[player] = 0;
                 var hull=Skiff.aboard(players[player]);
                 if(hull!=null && present[1-player]) hull.handover(player+1);
                 checkpointQuietly(); }

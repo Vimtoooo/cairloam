@@ -14,7 +14,10 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==-3 || kind==-5?0:kind==TripWorld.BERRIES?1:2);
-        if(kind==-206) {
+        if(kind==-207) {
+            part.setColor(1,.24f,.08f,1); part.box(0,.11f,0,.15f,.16f,.15f);
+            part.setColor(1,1,.88f,1); part.box(0,.015f,0,.16f,.09f,.16f);
+        } else if(kind==-206) {
             part.setColor(.36f,.17f,.08f,1);
             part.box(0,-.05f,0,1.38f,.19f,.82f);
             for(int s:new int[]{-1,1}) {
@@ -236,6 +239,13 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        var bob=w.fishing.floatAt;
+        if(bob!=null) {
+            var model=shapes.computeIfAbsent(-207,this::build);
+            double rise=w.fishing.dipping(w)?-.14:.035*Math.sin(w.meadow.ticks*.11);
+            model.transform.setToTranslation(bob.x()+.5f,(float)(bob.y()+w.depth(bob)+rise),bob.z()+.5f);
+            batch.render(model);
+        }
         for(var h:w.meadow.skiffs) {
             if(Math.hypot(h.x-w.x,h.z-w.z)>w.mobRange) continue;
             var boat=shapes.computeIfAbsent(-206,this::build);

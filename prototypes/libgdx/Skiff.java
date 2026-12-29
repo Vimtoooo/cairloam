@@ -4,6 +4,7 @@ import java.io.*;
 final class Skiff {
     final int id;
     int pilot,passenger;
+    long movingUntil;
     boolean invited;
     void leave(int seat) {
         if(pilot==seat) pilot=passenger;
@@ -35,6 +36,7 @@ final class Skiff {
         return null;
     }
     static int key(TripWorld w,double yaw,double pitch) {
+        if(Fishing.held(w)) return w.fishing.key(w,yaw,pitch);
         var riding=aboard(w);
         if(riding!=null) return riding.invite(w) && target(w,yaw,pitch)==riding ? -riding.id : 0;
         var h=target(w,yaw,pitch);
@@ -43,6 +45,7 @@ final class Skiff {
         return 2+Bucket.targetKey(w,yaw,pitch);
     }
     static String prompt(TripWorld w,double yaw,double pitch,String use,String crouch) {
+        if(Fishing.held(w)) return w.fishing.prompt(w,use);
         var riding=aboard(w);
         if(riding!=null) {
             if(riding.passenger==w.seat) return "Passenger   "+crouch+" to land";
@@ -56,6 +59,7 @@ final class Skiff {
         return w.crouched?"Stand to launch":use+"  Launch on open water";
     }
     static boolean use(TripWorld w,double yaw,double pitch) {
+        if(Fishing.held(w)) return w.fishing.use(w,yaw,pitch);
         var riding=aboard(w);
         if(riding!=null) {
             if(!riding.invite(w) || target(w,yaw,pitch)!=riding) return false;
@@ -118,6 +122,7 @@ final class Skiff {
         if(!w.water(bx,by,bz)) return false;
         double surface=by+w.depth(c);
         if(Math.abs(surface-y)>1.01 || !clear(w,px,surface,pz)) return false;
+        if(Math.hypot(px-x,pz-z)>.0001) movingUntil=w.meadow.ticks+12;
         x=px; y=surface; z=pz;
         return true;
     }

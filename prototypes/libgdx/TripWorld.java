@@ -29,7 +29,8 @@ final class TripWorld {
     static final int ROOT=44;
     static final int POT=45;
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
-    static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85;
+    static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85, ROD=86;
+    final Fishing fishing=new Fishing();
     int seat=1;
     boolean sharedCrew;
     static final int SPEAR=61, BOW=62, SWORD=63, PUMP=64;
@@ -45,7 +46,7 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff","Fishing rod"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -298,6 +299,8 @@ final class TripWorld {
         if (version>=CAMP) stage.tick(this,first,second);
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
         runoff.tick(this);
+        if(first!=null) first.fishing.tick(first);
+        if(second!=null) second.fishing.tick(second);
         for(var hull:meadow.skiffs) hull.settle(this);
         if (version>=EXPANSION) {
             storm.tick(this,first,second);
@@ -893,6 +896,7 @@ final class TripWorld {
         stage.wake();
         graceTicks = 90;
         if (--health == 0) {
+            fishing.floatAt=null;
             var skiff=Skiff.aboard(this);
             if(skiff!=null) skiff.leave(seat);
             if (hasRules() && !rules().keep()) stage.drop(this); else bag.closeGrid();
@@ -992,6 +996,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output==ROD) return w.version>=PASTURES;
             if (output==SKIFF) return w.version>=HOMESTEAD;
             if (output==STICK) return w.version>=GROVES;
             if (output==BUCKET) return this==EARLY_BUCKET ? w.version>=WATERWAYS && w.version<CAMP : w.version>=CAMP;
@@ -1110,6 +1115,8 @@ final class TripWorld {
             recipes.add(new Recipe("Orchard flower",FLOWER,true,"Place near squash for bees.",new int[][]{{SEED,BERRIES}}));
             recipes.add(new Recipe("Wool rug",RUG,true,"Woven floor covering.",new int[][]{{WOOL,WOOL}}));
             recipes.add(new Recipe("Dye banner",BANNER,true,"Restore the dye works first.",new int[][]{{PLANKS,PLANKS},{WOOL,WOOL},{TILE,TILE}}));
+            recipes.add(new Recipe("Fishing rod",ROD,true,"Cast in deep water. Reel when the float dips.",
+                new int[][]{{0,0,STICK},{0,STICK,LEAVES},{STICK,0,LEAVES}}));
             recipes.add(new Recipe("Alder skiff",SKIFF,true,"Launch on open water. Use to board. Crouch to land.",
                 new int[][]{{PLANKS,0,PLANKS},{PLANKS,PLANKS,PLANKS}}));
             recipes.add(EARLY_BUCKET);
@@ -1672,7 +1679,7 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
+    int storageLimit() { return version>=PASTURES?ROD:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
     int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {

@@ -59,8 +59,8 @@ final class Pasture {
         var c=flower==null?village.at(-4,1,-4):flower;
         out.add(new Frontier.Target(301,BEE,c.x()+.5+.6*Math.cos(t),c.y()+.5+.18*Math.sin(t),c.z()+.5+.6*Math.sin(t),
             flower==null?"Bee / plant an orchard flower":"Orchard bee / collect honey"));
-        out.add(new Frontier.Target(302,OTTER,pool.x()+.5+1.6*Math.sin(t),pool.y()+.4+.32*Math.sin(3*t),pool.z()+.5,
-            "Fen otter / fish with a wild seed"));
+        out.add(new Frontier.Target(302,OTTER,pool.x()+.5+1.6*Math.sin(t),pool.y()+.35+.55*Math.sin(3*t),pool.z()+.5,
+            "Otter dives / faster bites or trade a wild seed"));
         out.add(new Frontier.Target(cargo!=0?306:fitted?305:303,YAK,yak.x()+.5,yak.y(),yak.z()+.5,
             !fitted?"Hill yak / fit panniers":cargo==0?"Load stack / grain leads":"Crouch to take "+(cargo&255)+" "+TripWorld.BLOCK_NAMES[cargo>>>8]));
         double radius=dusk(w)?2:.4;
