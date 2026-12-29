@@ -1,0 +1,47 @@
+public class HabitatCheck extends VarietyCheck {
+    static TripWorld.Cell pond(int x,int z) { return new TripWorld.Cell(120+x,32,100+z); }
+
+    static void fork() {
+        var w=start(41027,0);
+        w.x=120; w.z=100;
+        for(int x=-4;x<=4;x++) for(int z=-1;z<=4;z++) {
+            w.setTile(Runoff.shift(pond(x,z),0,-1,0),TripWorld.STONE);
+            w.setTile(pond(x,z),TripWorld.STONE);
+        }
+        for(int[] pair:new int[][]{{0,0},{0,1},{0,2},{1,2},{2,2},{-1,2},{-2,2}}) {
+            var c=pond(pair[0],pair[1]);
+            w.setTile(c,0);
+            w.runoff.placed.add(c);
+        }
+        var duck=new Wildlife.Actor(Wildlife.DUCK,pond(0,0));
+        w.stage.land.wildlife.actors.add(duck);
+        for(int side:new int[]{1,-1}) {
+            var gate=pond(side,2);
+            w.setTile(gate,TripWorld.STONE);
+            w.setTile(pond(-side,2),TripWorld.STONE);
+            duck.x=120.5; duck.z=102.5; duck.step=null;
+            for(int i=1;i<=180;i++) {
+                w.meadow.ticks=i;
+                Habitat.swim(w,duck,null);
+                check(duck.x==120.5,"escaped sealed arms");
+            }
+            w.setTile(gate,0); w.runoff.placed.add(gate);
+            boolean reached=false;
+            for(int i=1;i<=600;i++) {
+                w.meadow.ticks=i;
+                w.stage.land.wildlife.tick(w,side==1?w:null,side==-1?w:null);
+                check(Habitat.safe(w,Habitat.cell(duck)),"crossed bank");
+                if(Habitat.cell(duck).equals(pond(2*side,2))) { reached=true; break; }
+            }
+            check(reached,"missed open arm");
+        }
+        var here=Habitat.cell(duck);
+        w.runoff.placed.clear();
+        Habitat.swim(w,duck,null);
+        check(Habitat.cell(duck).equals(here) && duck.step==null,"dry rest");
+    }
+
+    public static void main(String[] args) throws Exception {
+        fork();
+    }
+}

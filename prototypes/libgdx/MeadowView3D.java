@@ -294,7 +294,7 @@ final class MeadowView3D {
             double time=w.meadow.ticks+Math.floorMod(a.home.hashCode(),251);
             rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30?1:0,false);
             var model=rig.model;
-            float lift=a.kind==0?.72f:a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
+            float lift=a.kind==Wildlife.DUCK?(float)Math.max(0,w.depth(Habitat.cell(a))-.18):a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
             if (a.charge>30) model.transform.scale(1.18f,.72f,1.25f);

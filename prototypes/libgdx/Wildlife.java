@@ -5,6 +5,7 @@ final class Wildlife {
     static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4;
     static final class Actor {
         int kind,charge;
+        TripWorld.Cell step,previous;
         TripWorld.Cell home;
         double x,y,z,angle;
         Actor(int k,TripWorld.Cell c) { kind=k; home=c; x=c.x()+.5; y=c.y(); z=c.z()+.5; }
@@ -62,6 +63,7 @@ final class Wildlife {
             int y=habitatY(w,kind,x,z);
             var c=new TripWorld.Cell(x,y,z);
             if (!w.inside(c) || y<=w.minY || y>=w.maxY) continue;
+            if(kind==DUCK && !Habitat.safe(w,c)) continue;
             boolean wet=w.water(x,y,z);
             if (kind==DUCK || kind==GLOW) {
                 if (!wet || w.water(x,y+1,z)) continue;
@@ -100,7 +102,10 @@ final class Wildlife {
             double toward=Math.atan2(p.z-a.z,p.x-a.x);
             if (time%120==0) a.angle+=1.4;
             if (home>5 && a.kind!=PROWLER) a.angle=Math.atan2(a.home.z()-a.z,a.home.x()-a.x);
-            if (a.kind==DUCK && d<6 && p.stage.running) { a.angle=toward+Math.PI; speed=.045; }
+            if (a.kind==DUCK) {
+                Habitat.swim(w,a,d<6 && p.stage.running?p:null);
+                continue;
+            }
             if (a.kind==GLOW && time%90==0) for (var e:w.edits.entrySet()) {
                 var c=e.getKey();
                 if (e.getValue()==TripWorld.LAMP && Math.hypot(c.x()-a.x,c.z()-a.z)<9)
@@ -133,7 +138,7 @@ final class Wildlife {
             int bx=(int)Math.floor(x),bz=(int)Math.floor(z),y=habitatY(w,a.kind,bx,bz);
             var c=new TripWorld.Cell(bx,y,bz);
             if (w.inside(c) && Math.abs(y-a.y)<=1 && (a.kind==GLOW ||
-                (a.kind==DUCK?w.water(bx,y,bz):StageE.clear(w,c))) &&
+                StageE.clear(w,c)) &&
                 (a.kind!=PROWLER || !safe(w,x,z) && !lit(w,x,y,z))) {
                 a.x=x; a.y=y; a.z=z;
             } else a.angle+=1.7;
