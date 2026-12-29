@@ -91,7 +91,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         w.enableTools(); w.giveGear(FieldBag.COBALT,192); w.equip(FieldBag.COBALT);
         for (int y=6;y>w.minY;y--) w.mine(new TripWorld.Cell(3,y,0));
         game.terrain.refresh(new TripWorld.Cell(3,0,0));
-        game.camera.position.set(3.5f,-14f,.5f);
+        game.camera.position.set(3.5f,w.minY+2f,.5f);
         game.camera.direction.set(0,-1,0);
         game.camera.up.set(1,0,0);
         game.camera.update();
@@ -127,6 +127,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
 
     private void checkLighting(TripDesktop game) {
         var w=game.world;
+        w.bag.quantity[w.hand]=192; w.selectSlot(w.hand);
         for (int x=-3;x<=3;x++) for (int z=3;z<=7;z++) for (int y=-10;y<=-7;y++)
             if (x!=0) w.mine(new TripWorld.Cell(x,y,z));
         var door=new TripWorld.Cell(0,-10,5);
@@ -146,7 +147,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
         TripReplay.check(floorRed(game,"blocked",0,1.5f,-7,5.5f)==dark,"Light crossed solid stone");
         w.mine(door);
         game.terrain.refresh(door);
-        TripReplay.check(game.terrain.modelLight(item)==unlit+6,"Moving model missed nearby torch");
+        TripReplay.check(game.terrain.modelLight(item)==unlit+BlockLight.RANGE-2,"Moving model missed nearby torch");
         int lit=floorRed(game,"open",0,1.5f,-7,5.5f);
         TripReplay.check(lit>dark+60 && floorRed(game,"open",12,1.5f,-7,5.5f)==lit,"Expected steady torchlight");
         TripReplay.check(floorRed(game,"far",0,3.5f,-7,5.5f)<lit,"Missing falloff");
@@ -243,7 +244,7 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
                         "Partial light differs at "+entry.getKey()+" edge "+edge);
                 }
                 var near=(BlockLight.Interior)terrain.loaded.get(terrain.column(0,-1)).userData;
-                TripReplay.check(near.sample(0,7,-1)==6,"Missing source in unloaded column");
+                TripReplay.check(near.sample(0,7,-1)==BlockLight.RANGE-2,"Missing source in unloaded column");
                 w.mine(source);
                 terrain.refresh(source);
                 near=(BlockLight.Interior)terrain.loaded.get(terrain.column(0,-1)).userData;
@@ -289,6 +290,12 @@ public class LandscapeDesktopCheck extends ApplicationAdapter {
             checkShaft(game);
             checkLighting(game);
             checkPatrols(game);
+            var cave=w.caves.region(-500,-500);
+            var source=cave.basins.get(cave.basins.size()-1);
+            w.x=source.x()+.5; w.y=source.y()+4; w.z=source.z()+.5;
+            do { game.terrain.stream(); } while(!game.terrain.incoming.isEmpty());
+            int glow=floorRed(game,"lava",0,(float)w.x,(float)w.y,(float)w.z);
+            TripReplay.check(glow>145,"Dark lava "+glow);
         }
         game.release();
         if (index==0) reference=pixels;

@@ -12,7 +12,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
     private static final String[] names={"Reed hare","Tame hare","Reed duck","Terrace goat","Glow moth",
         "Stoneback","Dusk prowler","Moss ram","Orchard bee","Fen otter","Hill yak","Lantern finch",
         "Shale burrower","Thorn spitter","Mire lurker","Vault sentinel","Ashwing","Grower","Smith",
-        "Ridge grazer","Rust beetle","Dusk moth","Yak with panniers","Young hare"};
+        "Ridge grazer","Rust beetle","Dusk moth","Rock crab","Cave moth","Yak with panniers","Young hare"};
     private static String folder;
     public static void main(String[] args) {
         folder=args[0];
@@ -148,13 +148,13 @@ public class MobDesktopCheck extends ApplicationAdapter {
             Gdx.gl.glClearColor(.09f,.15f,.18f,1);
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
             for(int i=0;i<names.length;i++) {
-                var skin=i==22?MobSkin.YAK:i==23?MobSkin.TAME:MobSkin.values()[i];
+                var skin=i==24?MobSkin.YAK:i==25?MobSkin.TAME:MobSkin.values()[i];
                 var rig=rigs.get(skin);
                 boolean attack=switch(skin) {
-                    case BURROW,THORN,MIRE,SENTINEL,WING,STONE,PROWLER -> true;
+                    case BURROW,THORN,MIRE,SENTINEL,WING,STONE,CRAB,PROWLER -> true;
                     default -> false;
                 };
-                rig.pose(frame==0?2:15,1,attack?frame:0,i==22);
+                rig.pose(frame==0?2:15,1,attack?frame:0,i==24);
                 float size=switch(skin) {
                     case GROWER,SMITH,SENTINEL,WING -> 2.38f;
                     case HARE,TAME,DUCK,BEE -> 1.36f;
@@ -162,7 +162,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
                 };
                 float center=switch(skin) {
                     case GROWER,SMITH,SENTINEL -> .85f;
-                    case MOTH,GLOW,BEE,BEETLE -> 0;
+                    case CAVE_MOTH,MOTH,GLOW,BEE,BEETLE -> 0;
                     case OTTER,BURROW,MIRE,FINCH,WING,DUCK -> .28f;
                     default -> .5f;
                 };
@@ -171,9 +171,9 @@ public class MobDesktopCheck extends ApplicationAdapter {
                 camera.lookAt(0,0,0);
                 camera.update();
                 rig.model.transform.setToTranslation(0,-center,0);
-                if(i==23) rig.model.transform.setToTranslation(0,-.25f,0).scale(.57f,.57f,.57f);
+                if(i==25) rig.model.transform.setToTranslation(0,-.25f,0).scale(.57f,.57f,.57f);
                 if(skin==MobSkin.RAM && frame==1) rig.model.transform.scale(1,.84f,.8f);
-                Gdx.gl.glViewport(i%6*w/6,(3-i/6)*h/4+h/32,w/6,h*11/48);
+                Gdx.gl.glViewport(i%6*w/6,(4-i/6)*h/5+h/32,w/6,h*8/48);
                 models.begin(camera);
                 models.render(rig.model,env);
                 models.end();
@@ -182,7 +182,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
             labels.begin();
             for(int i=0;i<names.length;i++) {
                 layout.setText(font,names[i]);
-                font.draw(labels,layout,(i%6+.5f)*W/6-layout.width/2,(3-i/6)*H/4+27);
+                font.draw(labels,layout,(i%6+.5f)*W/6-layout.width/2,(4-i/6)*H/5+27);
             }
             labels.end();
             var image=Pixmap.createFromFrameBuffer(0,0,w,h);
@@ -190,7 +190,7 @@ public class MobDesktopCheck extends ApplicationAdapter {
             for(int i=0;i<names.length;i++) {
                 int hash=0;
                 for(int x=i%6*w/6;x<(i%6+1)*w/6;x++)
-                    for(int y=(3-i/6)*h/4;y<(4-i/6)*h/4;y++) hash=31*hash+image.getPixel(x,y);
+                    for(int y=(4-i/6)*h/5;y<(5-i/6)*h/5;y++) hash=31*hash+image.getPixel(x,y);
                 if(frame==1 && pixels[i]==hash) throw new AssertionError("Static render "+names[i]);
                 pixels[i]=hash;
             }

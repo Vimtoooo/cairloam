@@ -9,15 +9,15 @@ import java.util.Locale;
 /** One GPU sheet per scene. The middle half of each cell is artwork. */
 final class PixelAtlas {
     enum Tile {
-        WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, FLOOR,
+        WHITE, GRASS, BANK, LOAM, STONE, SHALE, STONE_B, GRASS_B, AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL, LANTERN, FLOOR,
         BARK, RINGS, LEAF, PLANKS, CRATE, LID, BENCH, TABLE, LAMP, MASONRY, WICK, CAP, WATER, EMBERS, HOPPER, ORE_FILTER, HARVEST_FILTER, WIND_DRIVE, MILL, BLOOM, WEAVE, PENNANT,
-        POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
+        BRACKET, LAVA, POOL, DEEP, CASCADE, FOAM, EAST, WEST, SOUTH, NORTH, SE, SW, NE, NW,
         FAST_E, FAST_W, FAST_S, FAST_N, FAST_SE, FAST_SW, FAST_NE, FAST_NW
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
-    private static final int GRID=8;
-    private final TextureRegion[] regions=new TextureRegion[Tile.values().length];
+    private static final int GRID=12;
+    private final TextureRegion[] regions=new TextureRegion[GRID*GRID];
     final Texture texture;
     final Material material;
 
@@ -32,11 +32,11 @@ final class PixelAtlas {
             waterStrip=new Pixmap(edge,edge,Pixmap.Format.RGBA8888);
             waterStrip.setBlending(Pixmap.Blending.None);
         }
-        for(var tile:Tile.values()) if(tile.ordinal()>=Tile.POOL.ordinal()) {
+        for(var tile:Tile.values()) if(tile.ordinal()>=Tile.LAVA.ordinal()) {
             for(int y=0;y<edge;y++) for(int x=0;x<edge;x++) {
                 int u=Math.clamp(x-size/2,0,size-1)*16/size;
                 int v=Math.clamp(y-size/2,0,size-1)*16/size;
-                waterStrip.drawPixel(x,y,WaterArt.pixel(tile,u,v,phase));
+                waterStrip.drawPixel(x,y,tile==Tile.LAVA?lava(u,v,phase):WaterArt.pixel(tile,u,v,phase));
             }
             texture.draw(waterStrip,tile.ordinal()%GRID*edge,tile.ordinal()/GRID*edge);
         }
@@ -59,6 +59,14 @@ final class PixelAtlas {
                 int color=art==null ? pixel(tile,u*16/size,v*16/size) : art.getPixel(u,v);
                 sheet.drawPixel(left+x,top+y,color);
             }
+            if(ore(tile)) for(Tile host:new Tile[]{Tile.GRASS,Tile.BANK,Tile.LOAM}) {
+                int i=variant(tile,host);
+                for(int y=0;y<2*size;y++) for(int x=0;x<2*size;x++) {
+                    int u=Math.clamp(x-size/2,0,size-1),v=Math.clamp(y-size/2,0,size-1);
+                    int color=art==null?mineral(tile,u*16/size,v*16/size,host):art.getPixel(u,v);
+                    sheet.drawPixel(i%GRID*size*2+x,i/GRID*size*2+y,color);
+                }
+            }
             if (art!=null) art.dispose();
         }
         texture=new Texture(sheet,true);
@@ -68,8 +76,7 @@ final class PixelAtlas {
         // Stop at one texel per artwork. Coarser levels would combine neighboring tiles.
         Gdx.gl.glTexParameteri(GL20.GL_TEXTURE_2D,0x813D,Integer.numberOfTrailingZeros(size));
         material=new Material(TextureAttribute.createDiffuse(texture));
-        for (var tile:Tile.values()) {
-            int i=tile.ordinal();
+        for(int i=0;i<regions.length;i++) {
             regions[i]=new TextureRegion(texture,(i%GRID)*size*2+size/2,(i/GRID)*size*2+size/2,size,size);
         }
     }
@@ -100,11 +107,26 @@ final class PixelAtlas {
     }
     static int gray(int level) { return (level*0x01010100)|255; }
 
+    static boolean ore(Tile tile) {
+        return tile.ordinal()>=Tile.AMBER.ordinal() && tile.ordinal()<=Tile.STARSTEEL.ordinal();
+    }
+    private static int variant(Tile tile,Tile host) {
+        return Tile.values().length+(tile.ordinal()-Tile.AMBER.ordinal())*3+host.ordinal()-Tile.GRASS.ordinal();
+    }
+    void surfaceOre(MeshPartBuilder part,Tile tile,Tile host) {
+        part.setUVRange(regions[variant(tile,host)]);
+    }
+
     private static boolean crystal(Tile t,int x,int y) {
         x&=15; y&=15;
         int u=(x+(y/8)*4)%8-3, v=y%8-3;
         return switch(t) {
-            case AMBER -> u*u+v*v<=((x+y<12) ? 8 : 6);
+            case COAL -> u*u+v*v<7 || u==3 && v==-3;
+            case IRON -> Math.abs(u-v/2)<2 && Math.abs(v)<3;
+            case GOLD -> Math.abs(u)+Math.abs(v)<3 || v==2 && u<0;
+            case RUBY -> 3*Math.abs(u)+2*Math.abs(v)<=6;
+            case STARSTEEL -> u*v==0 || Math.abs(u)==1 && Math.abs(v)==1;
+            case AMBER -> Math.abs(x-8)+Math.abs(y-8)<4 || u*u+v*v<=((x+y<12) ? 8 : 6);
             case FLINT -> Math.abs(u+v/2)<=1 && Math.abs(v)<3 || u==2 && v==-3;
             case COPPER -> ((x+y/2+fleck(y/3,0)%2)&7)<2 || (y==10 && x<7);
             case COBALT -> Math.abs(u)+Math.abs(v)<3 || u==3 && v==2;
@@ -114,16 +136,22 @@ final class PixelAtlas {
         };
     }
 
-    private static int mineral(Tile t,int x,int y) {
+    private static int mineral(Tile t,int x,int y,Tile host) {
         if (!crystal(t,x,y)) {
             if (crystal(t,x-1,y-1)) return 0x3c3842ff;
-            int n=fleck(x/2,y/2);
-            if (t==Tile.AMBER) return n<65 ? 0x995626ff : 0xd08229ff;
-            return n<70 ? 0x5d636aff : n<170 ? 0x777d84ff : 0x878a8aff;
+            int base=pixel(host,x,y);
+            if(host==Tile.STONE || host==Tile.GRASS)
+                return Color.rgba8888(new Color(base).mul(new Color(host==Tile.STONE?0x828d94ff:0x829a60ff)));
+            return base;
         }
         boolean shine=!crystal(t,x,y-1) || !crystal(t,x-1,y);
         boolean deep=!crystal(t,x,y+1) || !crystal(t,x+1,y);
         return switch(t) {
+            case COAL -> shine?0x45454fff:deep?0x10111cff:0x292933ff;
+            case IRON -> shine?0xffebd9ff:deep?0x956253ff:0xd4a996ff;
+            case GOLD -> shine?0xfff9adff:deep?0xbe6f24ff:0xffc332ff;
+            case RUBY -> shine?0xff95a3ff:deep?0x8b1436ff:0xf4295aff;
+            case STARSTEEL -> shine?0xe8ffffff:deep?0x235e6aff:0x50f3c4ff;
             case AMBER -> shine ? 0xffdb73ff : deep ? 0xcd6021ff : 0xffa632ff;
             case FLINT -> shine ? 0xfff7dbff : deep ? 0xc6ab88ff : 0xf5d697ff;
             case COPPER -> shine ? 0xffb16dff : deep ? 0xa74028ff : 0xe37235ff;
@@ -140,6 +168,12 @@ final class PixelAtlas {
             case TripWorld.SHALE -> Tile.SHALE;
             case TripWorld.AMBER -> Tile.AMBER;
             case TripWorld.FLINT -> Tile.FLINT;
+            case TripWorld.COAL -> Tile.COAL;
+            case TripWorld.IRON -> Tile.IRON;
+            case TripWorld.GOLD -> Tile.GOLD;
+            case TripWorld.RUBY -> Tile.RUBY;
+            case TripWorld.STARSTEEL -> Tile.STARSTEEL;
+            case TripWorld.LANTERN -> Tile.LANTERN;
             case TripWorld.COPPER -> Tile.COPPER;
             case TripWorld.COBALT -> Tile.COBALT;
             case TripWorld.VEINSTONE -> Tile.VEIN;
@@ -173,6 +207,11 @@ final class PixelAtlas {
         };
     }
 
+    private static int lava(int x,int y,int phase) {
+        double wave=Math.sin((x+phase*.5)*Math.PI/4)+Math.cos((y-phase*.5)*Math.PI/4)
+            +.4*Math.sin((x+y)*Math.PI/2);
+        return wave>1.5?0xffed66ff:wave>.3?0xffab24ff:wave>-.8?0xf65913ff:0xb72c19ff;
+    }
     static int pixel(Tile tile,int x,int y) {
         int n=fleck(x,y), patch=fleck(x/2,y/2);
         return switch (tile) {
@@ -218,6 +257,7 @@ final class PixelAtlas {
             }
             case WATER,POOL,DEEP,CASCADE,FOAM,EAST,WEST,SOUTH,NORTH,SE,SW,NE,NW,
                 FAST_E,FAST_W,FAST_S,FAST_N,FAST_SE,FAST_SW,FAST_NE,FAST_NW -> WaterArt.pixel(tile,x,y,0);
+            case BRACKET -> gray(y==2 || y==13 ? 94 : x%5==1 ? 175 : 225+fleck(x,y)%30);
             case WHITE -> 0xffffffff;
             case BARK -> {
                 int grain=(x+fleck(x/4,y/5)%2)&3;
@@ -259,7 +299,10 @@ final class PixelAtlas {
                     : r>15 ? 0x275787ff : r>10 ? 0x48c6e3ff : r>5 ? 0x94faffff : 0xeaffffff;
             }
             case WICK, CAP -> gray(patch<50 ? 192 : n<80 ? 230 : 255);
-            case AMBER, FLINT, COPPER, COBALT, VEIN, GLASS -> mineral(tile,x,y);
+            case AMBER, FLINT, COPPER, COBALT, VEIN, GLASS, COAL, IRON, GOLD, RUBY, STARSTEEL -> mineral(tile,x,y,Tile.STONE);
+            case LAVA -> lava(x,y,0);
+            case LANTERN -> x<2 || x>13 || y<2 || y>13?0x955120ff:
+                x==2 || x==13 || y==2 || y==13?0xffbd32ff:Math.abs(x-7)+Math.abs(y-7)<6?0xfffee2ff:0xffda64ff;
             case FLOOR -> {
                 int seam=(y+x/3+fleck(x/4,0)%3)&7;
                 yield seam==0 ? 0x171b29ff : seam==1 ? 0x50566bff

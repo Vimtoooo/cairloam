@@ -1,7 +1,7 @@
-/** A mesh samples one cell beyond its faces. Seven more steps cover every
+/** A mesh samples one cell beyond its faces. Eleven more steps cover every
  * source that can reach that cell, independent of which meshes are loaded. */
 final class BlockLight {
-    static final int RANGE = 8;
+    static final int RANGE = 12;
     static final int RADIX = RANGE+1, MAX_CODE = RADIX*RADIX-1;
     private final int startX, startZ, bottom, width, depth, layer;
     private final byte[] sky, torch, kinds;
@@ -25,8 +25,9 @@ final class BlockLight {
                 int i = index(x,y,z);
                 int kind = w.tile(new TripWorld.Cell(x,y,z));
                 kinds[i] = (byte)kind;
-                if (kind == TripWorld.TORCH || kind == TripWorld.LAMP || kind == TripWorld.CAMPFIRE) {
-                    if (kind != TripWorld.TORCH) { exposed=false; sky[i]=-1; }
+                if (kind==0 && w.lava(x,y,z) || kind == TripWorld.TORCH || kind == TripWorld.LANTERN || kind == TripWorld.LAMP || kind == TripWorld.CAMPFIRE) {
+                    if (kind!=0 && kind != TripWorld.TORCH) { exposed=false; sky[i]=-1; }
+                    else if(exposed) sky[i]=RANGE;
                     torch[i] = RANGE;
                     queue[count++] = i;
                 } else if (kind != 0 && kind != TripWorld.TRAIL_MARKER && kind!=TripWorld.GLASS && kind!=TripWorld.WINDOW
@@ -77,14 +78,14 @@ final class BlockLight {
 
     // Opaque terrain can carry both levels in the unused vertex alpha channel.
     float encoded(int x,int y,int z) {
-        return 1f - code(index(x,y,z))/(float)MAX_CODE;
+        return 1f - Byte.toUnsignedInt(code(index(x,y,z)))/(float)MAX_CODE;
     }
 
     // Keep only the interior for moving models. The border and queues are temporary.
     record Interior(int x0,int y0,int z0,int edge,byte[] values) {
         int sample(int x,int y,int z) {
             int i=((y-y0)*edge+z-z0)*edge+x-x0;
-            return i<0 || i>=values.length ? 0 : values[i];
+            return i<0 || i>=values.length ? 0 : Byte.toUnsignedInt(values[i]);
         }
     }
 

@@ -31,6 +31,9 @@ final class MiningCheck {
         check(w.tile(ore)==TripWorld.COBALT,"seam");
         w.enableTools(); w.giveGear(FieldBag.COPPER,128); w.equip(FieldBag.COPPER);
         w.mine(ore);
+        check(w.tile(ore)==TripWorld.COBALT && w.pickWear==0,"copper skipped iron");
+        w.giveGear(TripWorld.IRON_PICK,128); w.equip(TripWorld.IRON_PICK);
+        w.mine(ore);
         check(SettlementCheck.reopen(w).tile(ore)==0,"mined seam");
     }
     static void freight() throws Exception {

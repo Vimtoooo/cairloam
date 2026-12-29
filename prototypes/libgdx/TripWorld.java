@@ -5,6 +5,7 @@ import java.util.*;
 
 final class TripWorld {
     record Cell(int x, int y, int z) {}
+    DeepCaves caves;
     final int seed, version, edge, mobRange, minX, maxX, minZ, maxZ, minY, maxY;
     final List<Cell> resources = new ArrayList<>();
     final Map<Cell, Integer> edits;
@@ -30,6 +31,8 @@ final class TripWorld {
     static final int POT=45;
     static final int SQUASH_SEED=53, SQUASH=54, SQUASH_MEAL=55, HOPPER=56, ORE_FILTER=57, HARVEST_FILTER=58, WIND_DRIVE=59, MILL=60;
     static final int BUCKET=82, WATER_BUCKET=83, STICK=84, SKIFF=85, ROD=86, BELL=87;
+    static final int COAL=88, IRON=89, GOLD=90, RUBY=91, STARSTEEL=92, IRON_BAR=93, GOLD_BAR=94,
+        IRON_PICK=95, RUBY_PICK=96, STAR_PICK=97, MACE=98, RUBY_BLADE=99, STAR_BLADE=100, LANTERN=101, STAR_BAR=102;
     final List<Barge> barges;
     final Fishing fishing=new Fishing();
     int seat=1;
@@ -47,7 +50,9 @@ final class TripWorld {
     Storm storm=new Storm();
     Runoff runoff=new Runoff();
     Meadow meadow=new Meadow();
-    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff","Fishing rod","Brass bell"};
+    static final String[] BLOCK_NAMES = {"Air", "Soil", "Amber", "Masonry", "Shale", "Flint", "Ridgeglass", "Box", "Workbench", "Veinstone", "Trail marker", "Stone", "Torch", "Copper", "Cobalt", "Alder wood", "Leaves", "Planks", "Cobalt lamp", "Berries", "Mushroom", "Wild seed", "Grain", "Campfire", "Mushroom stew", "Raw meat", "Roast meat", "Sand", "Glass", "Door", "Window", "Stairs", "Fence", "Slab", "Alder bed", "Furnace", "Copper bar", "Cobalt bar", "Marsh clay", "Windscar slate", "Glazed tile", "Bean seed", "Root seed", "Marsh bean", "Hill root", "Garden stew", "Plank chair", "Low table", "Wall shelf", "Cabinet", "Homeward compass", "Rope ladder", "Star spindle", "Squash seed", "Dew squash", "Squash bowl", "Copper hopper", "Ore filter", "Harvest filter", "Wind drive", "Stone mill", "Copper spear", "Shortbow", "Cobalt sword", "Pump rotor", "Shears", "Ram wool", "Panniers", "Orchard flower", "Honey", "Fen fish", "Wool rug", "Dye banner","Flint pick","Copper pick","Shale chisel","Cobalt pick","Wood axe","Spade","Shield","Braced pick","Swift pick","Copper bucket","Water bucket","Stick","Alder skiff","Fishing rod","Brass bell",
+        "Coal","Iron","Gold","Ruby","Starsteel","Iron bar","Gold bar","Iron pick","Ruby pick","Starsteel pick",
+        "Iron mace","Ruby blade","Starsteel blade","Gold lantern","Starsteel bar"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -304,6 +309,7 @@ final class TripWorld {
             runoff.explore(this,second);
         }
         runoff.tick(this);
+        if(caves!=null && timeOfDay%6==0) caves.cool(first,second);
         if(version>=CAMP) stage.land.habitat.tick(this,first,second);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
@@ -330,7 +336,7 @@ final class TripWorld {
     }
     int selected = MASONRY;
     int milestone, lastIntent;
-    static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 3;
+    static final int FLINT = 5, RIDGEGLASS = 6, MAX_HEALTH = 6;
     int health = MAX_HEALTH, graceTicks, grazerPhase;
     boolean pick, copperPick;
     int pickWear; // Successful pick harvests since crafting or sharpening.
@@ -348,7 +354,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, CURRENT = BARGES;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, CURRENT = DEPTHS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -379,7 +385,8 @@ final class TripWorld {
         minZ = (version >= EXPEDITION ? -32 : min.getInt(1)) * edge;
         maxX = (version >= EXPEDITION ? 32 : max.getInt(0)+1) * edge - 1;
         maxZ = (version >= EXPEDITION ? 32 : max.getInt(1)+1) * edge - 1;
-        minY = version >= STRATA ? -16 : bounds.getInt("min_y");
+        caves=version>=DEPTHS?new DeepCaves(this):null;
+        minY = caves!=null ? -64 : version >= STRATA ? -16 : bounds.getInt("min_y");
         maxY = bounds.getInt("max_y_inclusive");
         var setup = fixture.require("setup");
         for (var column : setup.require("surface_resource_columns_xz"))
@@ -465,6 +472,15 @@ final class TripWorld {
             Integer built=stage.terrain.get(c);
             if (built!=null) return built;
         }
+        if(caves!=null && c.y>=-61 && Math.abs(c.z)>6) {
+            var region=caves.region(c.x,c.z);
+            if(region.open(c.x,c.y,c.z)) return 0;
+            if(c.y<0) {
+                int vein=caves.ore(c.x,c.y,c.z);
+                if(vein!=0) return vein;
+            }
+            if(c.y>=0 && region.floor(c.x,c.y,c.z)) return STONE;
+        }
         if (version >= ORES && c.y < 0 && c.y > minY && Math.abs(c.z)>3) {
             int ore=landscape.ore(c.x,c.y,c.z);
             if (ore!=0) return ore;
@@ -495,7 +511,12 @@ final class TripWorld {
         return version >= 2 && surface >= 11 ? 4 : 1;
     }
 
+    boolean lava(int x,int y,int z) {
+        return caves!=null && y<0 && y>=-61 && x>=minX && x<=maxX && z>=minZ && z<=maxZ && caves.hot(x,y,z);
+    }
+
     void setTile(Cell c, int kind) {
+        if(caves!=null && c.y<0 && inside(c)) caves.region(c.x,c.z).flow=null;
         meadow.invalidateIrrigation();
         if (version>=SETTLEMENT) meadow.workshop.edit(c,kind);
         if (meadow.frontier.pasture!=null) meadow.frontier.pasture.edit(c,kind);
@@ -735,10 +756,12 @@ final class TripWorld {
     double grazerX() { return 98.5 + Math.min(grazerPhase, 480 - grazerPhase) / 40.0; }
     static final double GRAZER_Z = 2.5;
 
+    boolean passable(Cell c) { int k=tile(c); return k==0 || k==TORCH; }
+
     int standingY(int bx, int bz) {
         int top = height(bx, bz);
-        while (top >= minY && tile(new Cell(bx, top, bz)) == 0) top--;
-        while (top < maxY && tile(new Cell(bx, top + 1, bz)) != 0) top++;
+        while (top >= minY && passable(new Cell(bx, top, bz))) top--;
+        while (top < maxY && !passable(new Cell(bx, top + 1, bz))) top++;
         return top + 1;
     }
 
@@ -820,6 +843,11 @@ final class TripWorld {
     private void tickEncounters() {
         grazerPhase = (grazerPhase + 1) % 480;
         if (graceTicks > 0) graceTicks--;
+        if(graceTicks==0 && lava(floor(x),floor(y+.05),floor(z))) {
+            recordHit("Lava",Float.NaN,false);
+            damage();
+            return;
+        }
         if (graceTicks > 0 || hasRules() && rules().local()==0) return;
         if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
         else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);
@@ -934,7 +962,7 @@ final class TripWorld {
     // Legacy terrain has no stone. Keep its network box width for returning clients.
     int lastMaterial() { return version >= STRATA ? STONE : TRAIL_MARKER; }
 
-    boolean needsPick(int kind) { return kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
+    boolean needsPick(int kind) { return kind>=COAL && kind<=STARSTEEL || kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
     enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL, AXE, SPADE, COBALT_PICK }
 
@@ -960,6 +988,9 @@ final class TripWorld {
         };
         if (beltTools && selected==FieldBag.BRACED) return duration;
         if (beltTools && selected==FieldBag.SWIFT) return duration/2;
+        if(selected==STAR_PICK) return duration/3;
+        if(selected==RUBY_PICK) return duration/2;
+        if(selected==IRON_PICK) return duration*4/5;
         return dull() ? duration*2 : stage.cobalt ? duration*2/3 : duration;
     }
 
@@ -979,7 +1010,7 @@ final class TripWorld {
     String toolName() {
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
         if (stage.tool!=0) return stage.tool==1 ? "Wood axe" : "Spade";
-        if (beltTools && (selected==FieldBag.SWIFT || selected==FieldBag.BRACED)) return BLOCK_NAMES[selected];
+        if (beltTools && (selected==FieldBag.SWIFT || selected==FieldBag.BRACED || selected>=IRON_PICK && selected<=STAR_PICK)) return BLOCK_NAMES[selected];
         if (stage.cobalt) return "Cobalt pick";
         if (copperPick) return "Copper pick";
         return pick ? "Flint pick" : "Bare hands";
@@ -1003,6 +1034,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output>=COAL) return w.version>=DEPTHS;
             if (output==BELL) return w.version>=GALLERIES;
             if (output==ROD) return w.version>=PASTURES;
             if (output==SKIFF) return w.version>=HOMESTEAD;
@@ -1011,7 +1043,7 @@ final class TripWorld {
             if (this==LEGACY_TABLE || this==LEGACY_CRATE || this==LEGACY_LIGHT) return w.version<GROVES;
             return w.version>=GROVES || this!=TABLE && this!=CRATE && this!=LIGHT;
         }
-        static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Unlock blue cobalt at X 36, Z 2.",new int[][]{{COPPER,COPPER},{STONE,0}});
+        static final Recipe UPGRADE = new Recipe("Copper pick",0,true,"Mine deeper metals and cut stone faster.",new int[][]{{COPPER,COPPER},{STONE,0}});
         static final Recipe SHIELD=new Recipe("Alder shield",0,true,"Guard just before impact to shove a rushing creature.",
             new int[][]{{PLANKS,CU_BAR,PLANKS},{0,PLANKS,0}});
         static final Recipe LADDER=new Recipe("Rope ladder",ROPE,true,"Anchor to stone. Use a rung to extend. Jump up, crouch down.",
@@ -1107,7 +1139,7 @@ final class TripWorld {
             recipes.add(SHARPEN);
             recipes.add(FIRE); recipes.add(SOUP); recipes.add(GRILL); recipes.add(GARDEN); recipes.add(BOWL); recipes.addAll(building);
             recipes.addAll(gear); recipes.add(DIAL); recipes.add(LADDER); recipes.add(CHUTE);
-            recipes.add(new Recipe("Ore filter",ORE_FILTER,true,"One side cabinet to below. Copper and cobalt.",
+            recipes.add(new Recipe("Ore filter",ORE_FILTER,true,"One side cabinet to below. Sort ores.",
                 new int[][]{{COPPER,HOPPER}}));
             recipes.add(new Recipe("Harvest filter",HARVEST_FILTER,true,"One side cabinet to below. Garden produce.",
                 new int[][]{{GRAIN,HOPPER}}));
@@ -1129,6 +1161,17 @@ final class TripWorld {
                 new int[][]{{0,0,STICK},{0,STICK,LEAVES},{STICK,0,LEAVES}}));
             recipes.add(new Recipe("Alder skiff",SKIFF,true,"Launch on open water. Use to board. Crouch to land.",
                 new int[][]{{PLANKS,0,PLANKS},{PLANKS,PLANKS,PLANKS}}));
+            for(int metal:new int[]{IRON_BAR,RUBY,STAR_BAR}) {
+                int tool=metal==IRON_BAR?IRON_PICK:metal==RUBY?RUBY_PICK:STAR_PICK;
+                recipes.add(new Recipe(BLOCK_NAMES[tool],tool,true,
+                    metal==IRON_BAR?"Mine gold and cobalt.":metal==RUBY?"Mine starsteel.":"Fastest deep mining.",
+                    new int[][]{{metal,metal,metal},{0,STICK,0},{0,STICK,0}}));
+                int weapon=metal==IRON_BAR?MACE:metal==RUBY?RUBY_BLADE:STAR_BLADE;
+                recipes.add(new Recipe(BLOCK_NAMES[weapon],weapon,true,"Close combat underground.",
+                    weapon==MACE?new int[][]{{metal,metal},{metal,metal},{STICK,0}}:new int[][]{{metal},{metal},{STICK}}));
+            }
+            recipes.add(new Recipe("Gold lantern",LANTERN,true,"A sturdy, luminous block.",
+                new int[][]{{0,GOLD_BAR,0},{GLASS,TORCH,GLASS},{0,GOLD_BAR,0}}));
             recipes.add(EARLY_BUCKET);
             recipes.add(new Recipe("Copper bucket",BUCKET,true,"Use to collect water. Use again to pour.",
                 new int[][]{{CU_BAR,0,CU_BAR},{0,CU_BAR,0}}));
@@ -1140,7 +1183,7 @@ final class TripWorld {
                 if (!patterns.add(pattern)) throw new IllegalArgumentException("Duplicate pattern for "+r.title);
             }
             for (int k=1;k<BLOCK_NAMES.length;k++) if (StageE.Furnace.output(k)!=0)
-                recipes.add(new Recipe("Smelt "+BLOCK_NAMES[k],StageE.Furnace.output(k),true,"Furnace   /   10 seconds   /   Alder fuel",new int[][]{{k}}));
+                recipes.add(new Recipe("Smelt "+BLOCK_NAMES[k],StageE.Furnace.output(k),true,"Furnace   /   10 seconds   /   Wood or coal",new int[][]{{k}}));
             return List.copyOf(recipes);
         }
 
@@ -1208,7 +1251,7 @@ final class TripWorld {
             if (gear.contains(this) && w.version<CAMP) return "New expeditions only";
             if (this==SHIELD && w.shield>0) return "Shield equipped";
             if (armor.contains(this) && w.stage.armor[armor.indexOf(this)]>=0) return "Already owned";
-            if (this==DEEP && (!w.copperPick || w.stage.cobalt || w.selected==FieldBag.SWIFT)) return "Needs copper pick";
+            if (this==DEEP && (w.selected==IRON_PICK || !w.copperPick || w.stage.cobalt || w.selected==FieldBag.SWIFT)) return "Needs copper pick";
             if (!w.beltTools && (this==AXE && w.stage.uses[1]>=0 || this==SPADE && w.stage.uses[2]>=0)) return "Already equipped";
             if (this==MEND && w.stage.repairPart()<0 && (w.stage.tool==0 || w.stage.uses[w.stage.tool]==64)) return "Equip a worn axe or spade";
             if (smelting()) return "Use a furnace";
@@ -1246,11 +1289,12 @@ final class TripWorld {
                     && after.add(output,after.amount)!=after.amount) return "Pack full";
             return "";
         }
+        int units() { return FieldBag.gear(output)?FieldBag.limit(output):amount; }
         FieldBag trial(TripWorld w) {
             var result=new FieldBag();
             result.copyFrom(w.bag);
             for (int k=1;k<cost.length;k++) if (cost[k]>0) result.take(k,cost[k],w.hand);
-            return output==0 || result.add(output,amount)==amount ? result : null;
+            return output==0 || result.add(output,units())==units() ? result : null;
         }
     }
 
@@ -1290,7 +1334,7 @@ final class TripWorld {
             } else {
                 for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) trial.take(k,recipe.cost[k],hand);
             }
-            if (trial.addFrom(recipe.output,recipe.amount,FieldBag.QUICK)!=recipe.amount) break;
+            if (trial.addFrom(recipe.output,recipe.units(),FieldBag.QUICK)!=recipe.units()) break;
             bag.copyFrom(trial);
             made=true;
         }
@@ -1312,7 +1356,7 @@ final class TripWorld {
         if (station!=null && at!=BENCH && at!=CAMPFIRE) return false;
         if (recipe.cooking()!=(at==CAMPFIRE) || recipe.bench && station==null
                 || manual!=bag.staged() || !recipe.blockedReason(this,manual).isEmpty()) return false;
-        if (bag.amount>0 && (bag.held!=recipe.output || bag.amount+recipe.amount>FieldBag.LIMIT)) return false;
+        if (bag.amount>0 && (FieldBag.gear(recipe.output) || bag.held!=recipe.output || bag.amount+recipe.amount>FieldBag.LIMIT)) return false;
         if (manual) {
             if (!recipe.matches(bag.pattern(edge),edge)) return false;
             debitCells(bag,edge);
@@ -1320,7 +1364,7 @@ final class TripWorld {
             for (int k=1;k<recipe.cost.length;k++) if (recipe.cost[k]>0) bag.take(k,recipe.cost[k],hand);
         }
         if (recipe.output!=0) {
-            bag.held=recipe.output; bag.amount+=recipe.amount; bag.source=-1;
+            bag.held=recipe.output; bag.amount+=recipe.units(); bag.source=-1;
         }
         finishRecipe(recipe);
         selectSlot(hand);
@@ -1411,8 +1455,8 @@ final class TripWorld {
     void selectSlot(int slot) {
         hand=slot; selected=bag.kind[slot];
         if (!beltTools) return;
-        stage.cobalt=selected==FieldBag.COBALT || selected==FieldBag.BRACED;
-        copperPick=stage.cobalt || selected==FieldBag.COPPER || selected==FieldBag.SWIFT;
+        stage.cobalt=selected==RUBY_PICK || selected==STAR_PICK || selected==FieldBag.COBALT || selected==FieldBag.BRACED;
+        copperPick=stage.cobalt || selected==IRON_PICK || selected==FieldBag.COPPER || selected==FieldBag.SWIFT;
         pick=copperPick || selected==FieldBag.PICK;
         pickWear=pick?pickCapacity()-bag.quantity[slot]:0;
         chiselEquipped=selected==FieldBag.CHISEL;
@@ -1437,7 +1481,8 @@ final class TripWorld {
         guardTicks=0;
         shield=(offhand>>>8)==FieldBag.SHIELD?offhand&255:0;
     }
-    boolean useOffhand(double yaw,Cell cell) {
+    boolean useOffhand(double yaw,Cell cell) { return useOffhand(yaw,cell,null); }
+    boolean useOffhand(double yaw,Cell cell,Cell support) {
         int k=offhand>>>8;
         if (k==FieldBag.SHIELD) {
             if (guardTicks>0) { guardTicks=18; cooldown=72; guardYaw=yaw; }
@@ -1448,7 +1493,7 @@ final class TripWorld {
         int old=bag.token(hand);
         bag.kind[hand]=k; bag.quantity[hand]=offhand&255;
         try {
-            boolean ok=k==TORCH?place(cell,TORCH):nutrition(k)>0 && eat();
+            boolean ok=k==TORCH?place(cell,TORCH,yaw,false,support):nutrition(k)>0 && eat();
             offhand=bag.token(hand);
             return ok;
         } finally {
@@ -1507,6 +1552,13 @@ final class TripWorld {
     String miningHint(int kind) { return miningHint(kind,"T"); }
     String miningHint(int kind,String toolKey) {
         if (kind==FOUNDATION) return "Solid foundation.";
+        if(version>=DEPTHS) {
+            int rank=selected==STAR_PICK?6:selected==RUBY_PICK?5:stage.cobalt?4:selected==IRON_PICK?3:copperPick?2:pick?1:0;
+            if(kind==STARSTEEL && rank<5) return "Needs a ruby pick";
+            if(kind==RUBY && rank<4) return "Needs a cobalt pick";
+            if((kind==GOLD || kind==COBALT) && rank<3) return "Needs an iron pick";
+            if(kind==IRON && rank<2) return "Needs a copper pick";
+        }
         if (kind==COBALT && !copperPick) return "Upgrade to a copper pick at a bench.";
         if (needsPick(kind) && (!pick || chiselEquipped || stage.tool!=0))
             return pick ? "Press "+toolKey+" to equip your pick." : "A flint pick is required.";
@@ -1547,6 +1599,13 @@ final class TripWorld {
     }
 
     void mine(Cell cell) {
+        if(version>=EXPANSION) for(int i=0;i<=4;i++) {
+            Cell candidate=i==0?Pieces.above(cell):torchBase(cell,i);
+            if(tile(candidate)==TORCH && torchBase(candidate,pieces.at(candidate)).equals(cell)) {
+                stage.notice="Remove the torch first";
+                return;
+            }
+        }
         if (meadow.freight.rails.containsKey(cell)) { stage.notice="Lift rail first"; return; }
         if (version>=CAMP) {
             if (tile(cell)==ROPE && (usingRung(cell) || tile(StageE.offset(cell,0,-1,0))==ROPE)) {
@@ -1565,7 +1624,7 @@ final class TripWorld {
                 stage.notice="Remove the shelf first"; return;
             }
         }
-        if ((tile(cell)==CABINET || tile(cell)==BOX && beltTools && java.util.stream.IntStream.range(FieldBag.PICK,FieldBag.SWIFT+1).anyMatch(k->boxes.get(cell)[k]>0)) && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
+        if ((tile(cell)==CABINET || tile(cell)==BOX && beltTools && java.util.stream.IntStream.range(FieldBag.PICK,BLOCK_NAMES.length).anyMatch(k->FieldBag.gear(k) && boxes.get(cell)[k]>0)) && Arrays.stream(boxes.get(cell)).anyMatch(q->q>0)) {
             stage.notice="Empty the cabinet first"; return;
         }
         int kind = tile(cell);
@@ -1636,6 +1695,27 @@ final class TripWorld {
     boolean place(Cell cell,int material) { return place(cell,material,0,false); }
 
     boolean place(Cell cell,int material,double yaw,boolean upper) {
+        return place(cell,material,yaw,upper,null);
+    }
+
+    static Cell torchBase(Cell cell,int mount) {
+        return mount==0?Runoff.shift(cell,0,-1,0):StageE.end(cell,(mount-1)*Math.PI/2);
+    }
+
+    int mount(Cell cell,Cell support) {
+        for(int i=0;i<=4;i++) {
+            Cell base=torchBase(cell,i);
+            if(support!=null && !support.equals(base)) continue;
+            int k=tile(base);
+            if(k!=0 && k!=TORCH && !Pieces.shaped(k)) return i;
+        }
+        return -1;
+    }
+
+    boolean place(Cell cell,int material,double yaw,boolean upper,Cell supportCell) {
+        if(cell==null) return false;
+        int mount=material==TORCH && version>=EXPANSION?mount(cell,supportCell):0;
+        if(mount<0) { stage.notice="Attach to a floor or wall"; return false; }
         if(cell!=null) for(var h:meadow.skiffs)
             if(Math.abs(cell.x()+.5-h.x)<1.28 && Math.abs(cell.z()+.5-h.z)<1.28 &&
                     cell.y()+1>h.y-.16 && cell.y()<h.y+.44) return false;
@@ -1650,13 +1730,14 @@ final class TripWorld {
                 || overlaps(top) || meadow.occupied(top) || grazerOccupies(top))) return false;
         if (material==BED && (!StageE.clear(this,cell) || !StageE.clear(this,StageE.end(cell,yaw))
                 || overlaps(StageE.end(cell,yaw)))) return false;
-        if (material<=0 || (material>LAMP && !(version>=PASTURES && (material==RUG || material==BANNER || material==FLOWER)) && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
+        if (material<=0 || (material>LAMP && !(version>=DEPTHS && material==LANTERN) && !(version>=PASTURES && (material==RUG || material==BANNER || material==FLOWER)) && !(version>=SETTLEMENT && Workshop.machine(material)) && !(version>=CAMP && (material==STAR || material==ROPE || material==BED || material==FURNACE || material==CLAY || material==SLATE || material==TILE || material>=CHAIR && material<=CABINET)) && !(version>=EXPANSION && material>=SAND && material<=SLAB) && !(version>=HOMESTEAD && material==CAMPFIRE)) || bag.count(material)==0 || !inside(cell) || tile(cell)!=0 ||
                 piles.containsKey(cell) || overlaps(cell) || meadow.occupied(cell) || grazerOccupies(cell)) return false;
         var below=new Cell(cell.x,cell.y-1,cell.z);
         var patch=meadow.patches.get(below);
         if (patch!=null && meadow.stage(patch)!=0) return false;
         meadow.patches.remove(below);
         setTile(cell,material);
+        if(material==TORCH && mount!=0) pieces.state.put(cell,mount);
         if (Pieces.shaped(material)) {
             int s=material==ROPE?ropeDirection(cell):material==SLAB?(upper?Pieces.OPEN:0):Math.floorMod((int)Math.round(yaw*2/Math.PI),4);
             pieces.state.put(cell,s);
@@ -1689,8 +1770,8 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
-    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? BLOCK_NAMES.length-1 : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int storageLimit() { return version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
+    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();

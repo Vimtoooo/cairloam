@@ -103,7 +103,7 @@ final class TripTerrain {
         if (world.version==1) {
             for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
         } else {
-            int r=BlockLight.RANGE;
+            int r=BlockLight.RANGE+(world.caves!=null && cell.y()<0?12:0);
             var low=column(cell.x()-r,cell.z()-r);
             var high=column(cell.x()+r,cell.z()+r);
             for (int x=low.x; x<=high.x; x++) for (int z=low.z; z<=high.z; z++)
@@ -150,7 +150,16 @@ final class TripTerrain {
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = tile(light,x,y,z);
                     if (kind == 0) {
-                        if (world.water(x,y,z)) {
+                        if(world.lava(x,y,z)) {
+                            if(faces+6>8192) {
+                                part=builder.part("lava-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                                faces=0;
+                            }
+                            atlas().use(part,PixelAtlas.Tile.LAVA);
+                            paint(part,0xffffffff,light.encoded(x,y,z));
+                            part.box(x+.5f,y+.45f,z+.5f,1,.9f,1);
+                            faces+=6;
+                        } else if (world.water(x,y,z)) {
                             if (world.version>=TripWorld.EXPANSION) {
                                 water.add(new TripWorld.Cell(x,y,z));
                                 continue;
@@ -208,17 +217,38 @@ final class TripTerrain {
                         continue;
                     }
                     if (kind == TripWorld.TRAIL_MARKER || kind == TripWorld.TORCH) {
-                        if (faces + 18 > 8192) {
+                        if (faces + 48 > 8192) {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
                             faces = 0;
                         }
                         atlas().use(part,PixelAtlas.face(kind,0));
                         float level=light==null ? 1 : light.encoded(x,y,z);
                         if (kind == TripWorld.TORCH) {
-                            paint(part,0x985032ff,level); part.box(x+.5f,y+.31f,z+.5f,.14f,.62f,.14f);
-                            paint(part,0xff892aff,level); part.box(x+.5f,y+.65f,z+.5f,.28f,.2f,.28f);
-                            paint(part,0xffed87ff,level); part.box(x+.5f,y+.81f,z+.5f,.16f,.18f,.16f);
-                            faces += 18;
+                            var cell=new TripWorld.Cell(x,y,z);
+                            int mount=world.pieces.at(cell);
+                            float tx=x+.5f,tz=z+.5f;
+                            if(mount==0) {
+                                paint(part,0x985032ff,level);
+                                part.box(tx,y+.31f,tz,.14f,.62f,.14f);
+                                faces+=6;
+                            } else {
+                                var wall=TripWorld.torchBase(cell,mount);
+                                int dx=wall.x()-x,dz=wall.z()-z;
+                                atlas().use(part,PixelAtlas.Tile.BRACKET);
+                                paint(part,0x545162ff,level);
+                                part.box(tx+.44f*dx,y+.29f,tz+.44f*dz,dx==0?.26f:.12f,.32f,dz==0?.26f:.12f);
+                                paint(part,0xb87743ff,level);
+                                for(int j=0;j<5;j++) {
+                                    float offset=.37f-.065f*j;
+                                    part.box(tx+offset*dx,y+.25f+.085f*j,tz+offset*dz,.14f,.13f,.14f);
+                                }
+                                tx+=.1f*dx; tz+=.1f*dz;
+                                faces+=36;
+                                atlas().use(part,PixelAtlas.Tile.WICK);
+                            }
+                            paint(part,0xff892aff,level); part.box(tx,y+.65f,tz,.28f,.2f,.28f);
+                            paint(part,0xffed87ff,level); part.box(tx,y+.81f,tz,.16f,.18f,.16f);
+                            faces+=12;
                             continue;
                         }
                         // Three offset courses fit inside the occupied cell.
@@ -322,7 +352,9 @@ final class TripTerrain {
         if (tile==PixelAtlas.Tile.STONE && alt) tile=PixelAtlas.Tile.STONE_B;
         if (tile==PixelAtlas.Tile.GRASS && alt) tile=PixelAtlas.Tile.GRASS_B;
         if (kind==TripWorld.SOIL && n[1]==0 && y!=world.height(x,z)) tile=PixelAtlas.Tile.LOAM;
-        atlas().use(part,tile);
+        if(PixelAtlas.ore(tile) && y>0 && y>=world.height(x,z)-2)
+            atlas().surfaceOre(part,tile,y==world.height(x,z)?PixelAtlas.face(TripWorld.SOIL,n[1]):PixelAtlas.Tile.LOAM);
+        else atlas().use(part,tile);
         int color=switch (kind) {
             case TripWorld.SAND -> 0xffdd98ff;
             case 0 -> alt?0x95e8ffff:0xb7f3ffff;

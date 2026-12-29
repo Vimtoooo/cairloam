@@ -8,6 +8,7 @@ final class ItemArt {
     static final int FLINT_PICK=-1, COPPER_PICK=-2, CHISEL=-3;
 
     static int tool(TripWorld w) {
+        if(w.beltTools && w.selected>=TripWorld.IRON_PICK && w.selected<=TripWorld.STAR_PICK) return w.selected;
         if (w.stage.tool!=0) return -4-w.stage.tool;
         if (w.stage.cobalt && !w.chiselEquipped) return -4;
         return w.chiselEquipped ? CHISEL : w.copperPick ? COPPER_PICK : w.pick ? FLINT_PICK : 0;
@@ -62,6 +63,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
+        if(kind>=TripWorld.COAL && kind!=TripWorld.LANTERN) return true;
         if(kind==TripWorld.BELL || kind==TripWorld.ROD || kind==TripWorld.SKIFF || kind==TripWorld.STICK || kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) return true;
         if (FieldBag.gear(kind)) return true;
         if (kind>=TripWorld.SPEAR && kind<=TripWorld.FISH) return true;
@@ -80,6 +82,24 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
+        if(kind>=TripWorld.COAL && kind!=TripWorld.LANTERN) {
+            int color=PlayerPack.MATERIAL[kind];
+            if(FieldBag.gear(kind)) {
+                char mark=PICK[y].charAt(x);
+                return mark=='+'?shade(color,1.5f):mark=='='?color:toolPixel(-2,x,y);
+            }
+            int d=Math.abs(x+y-15);
+            if(kind>=TripWorld.MACE && kind<=TripWorld.STAR_BLADE) {
+                if(kind==TripWorld.MACE?Math.max(Math.abs(x-11),Math.abs(y-4))<=3:
+                    x>=6 && d<=Math.min(2,15-x) || x-y==-3 && x>=3 && x<=9)
+                    return shade(color,x+y<=14?1.4f:x+y>=16?.65f:1);
+                return x>=1 && x<=8 && d<=1?0xa56840ff:0;
+            }
+            int dx=Math.abs(x-8),dy=Math.abs(y-8);
+            boolean shape=kind>=TripWorld.IRON_BAR?dy<=3 && dx<=6-dy/2:
+                kind==TripWorld.RUBY?dx*3+dy*2<14:dx*dx+dy*dy<31+(x*3+y*7)%9;
+            return shape?shade(color,x+y<12?1.55f:y>10 || x>11?.55f:1):0;
+        }
         if(kind==TripWorld.BELL) {
             int d=Math.abs(2*x-15);
             if(y<1 || y>14 || d>(y<4?3:y<6?7:y<10?9:y<13?13:3)) return 0;

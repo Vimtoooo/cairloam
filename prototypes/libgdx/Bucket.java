@@ -19,7 +19,7 @@ final class Bucket {
     }
     static int targetKey(TripWorld w,double yaw,double pitch) {
         var c=target(w,yaw,pitch);
-        return c==null?-1:RiverMap.key(c.x(),c.z())*128+c.y()+16;
+        return c==null?-1:RiverMap.key(c.x(),c.z())*256+c.y()-w.minY;
     }
     static boolean valid(TripWorld w,TripWorld.Cell c) {
         if(c==null || !w.inside(c) || w.tile(c)!=0 || !held(w)) return false;

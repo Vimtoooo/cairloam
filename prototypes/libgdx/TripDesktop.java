@@ -187,7 +187,7 @@ public final class TripDesktop extends ApplicationAdapter {
         int before = world.tile(target);
         if (place && intent>world.lastIntent) {
             world.lastIntent=intent;
-            world.place(target,world.selected,yaw,target.y()<hit.y());
+            world.place(target,world.selected,yaw,target.y()<hit.y(),hit);
         } else if (!place) world.act(intent,"mine",target);
         if (world.tile(target) != before) {
             message = "";
@@ -208,6 +208,10 @@ public final class TripDesktop extends ApplicationAdapter {
         while (accumulator >= 1.0/60) {
             if (exploration) {
                 world.advanceClock();
+                if(world.caves!=null) {
+                    for(var c:world.caves.cooled) terrain.refresh(c);
+                    world.caves.cooled.clear();
+                }
                 for (var c:world.storm.burned) terrain.refresh(c);
                 world.storm.burned.clear();
             }
@@ -306,7 +310,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 else if (PlayActions.secondary(world,yaw,pitch)) {
                     var p=camera.position; var d=camera.direction;
                     var ray=world.trace(p.x,p.y,p.z,d.x,d.y,d.z);
-                    if (world.useOffhand(yaw,ray==null?null:ray.previous()) && ray!=null) terrain.refresh(ray.previous());
+                    if (world.useOffhand(yaw,ray==null?null:ray.previous(),ray==null?null:ray.cell()) && ray!=null) terrain.refresh(ray.previous());
                 }
                 else edit(true,world.lastIntent+1);
             }
@@ -396,7 +400,7 @@ public final class TripDesktop extends ApplicationAdapter {
                 ? (exploration?ExpeditionGuide.bearing(yaw)+"   ":"")+"x "+TripWorld.floor(world.x)+"   y "+TripWorld.floor(world.y)+"   z "+TripWorld.floor(world.z)+"   " : "";
             font.draw(hud,position+"Milestone "+world.milestone+"     "+message,14,Gdx.graphics.getHeight()-35);
             if (prefs.enabled(PlayerSettings.Option.REMINDERS)) font.draw(hud,prefs.keys.name(Bind.SPRINT)+" sprint   "+prefs.keys.name(Bind.CROUCH)+" crouch   "+prefs.keys.name(Bind.JUMP)+" jump   "+prefs.keys.primaryName()+" attack/mine   "+prefs.keys.useName()+" place/open   "+prefs.keys.name(Bind.DROP)+" drop   "+prefs.keys.name(Bind.COLLECT)+" collect",14,Gdx.graphics.getHeight()-81);
-            if (exploration) font.draw(hud,"Health " + world.health + "/3   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
+            if (exploration) font.draw(hud,"Health " + world.health + "/" + TripWorld.MAX_HEALTH + "   " + world.toolName() + "   " + world.clockLabel()+world.regionLabel()
                 + (world.graceTicks > 0 ? "   Recovering" : ""),
                 14,Gdx.graphics.getHeight()-58);
             if (world.version>=TripWorld.WATERWAYS) font.draw(hud,world.foodLabel(prefs.enabled(PlayerSettings.Option.HINTS),prefs.enabled(PlayerSettings.Option.REMINDERS),prefs.keys.useName()+" mouse"),14,Gdx.graphics.getHeight()-104);

@@ -32,10 +32,10 @@ public class LandscapeCheck {
                     if (next.tile(new TripWorld.Cell(x,col.hollow(),z))!=0) changedCaves++;
                 }
                 long hash=col.grass();
-                for (int y=0;y<=w.maxY;y++) hash=hash*31+w.tile(new TripWorld.Cell(x,y,z));
+                for (int y=w.minY;y<=w.maxY;y++) hash=hash*31+w.tile(new TripWorld.Cell(x,y,z));
                 digest[idx]=hash;
                 var surface=new TripWorld.Cell(x,col.height(),z);
-                if (w.tile(surface)==0) {
+                if (w.tile(surface)==0 && !(w.caves!=null && w.caves.open(x,surface.y(),z))) {
                     // Terraced foundations and cistern stairs cut at most five levels.
                     TripReplay.check(w.stage.terrain.getOrDefault(surface,-1)==0,"Missing natural surface");
                     int depth=1;

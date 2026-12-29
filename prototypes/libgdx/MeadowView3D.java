@@ -315,6 +315,8 @@ final class MeadowView3D {
         for (var a:w.stage.land.wildlife.actors) {
             if (a.range(w)>w.mobRange) continue;
             var skin=switch(a.kind) {
+                case Wildlife.CRAB -> MobSkin.CRAB;
+                case Wildlife.CAVE_MOTH -> MobSkin.CAVE_MOTH;
                 case Wildlife.DUCK -> MobSkin.DUCK;
                 case Wildlife.GOAT -> MobSkin.GOAT;
                 case Wildlife.GLOW -> MobSkin.GLOW;
@@ -326,7 +328,7 @@ final class MeadowView3D {
             double time=w.meadow.ticks+Math.floorMod(a.home.hashCode(),251);
             rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30?1:0,false);
             var model=rig.model;
-            float lift=a.kind==Wildlife.DUCK?(float)Math.max(0,w.depth(Habitat.cell(a))-.18):a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
+            float lift=a.kind==Wildlife.DUCK?(float)Math.max(0,w.depth(Habitat.cell(a))-.18):a.kind==Wildlife.CAVE_MOTH?1.1f+.17f*(float)Math.sin(time*.08):a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
             if (a.charge>30) model.transform.scale(1.18f,.72f,1.25f);

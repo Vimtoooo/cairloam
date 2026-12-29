@@ -97,7 +97,7 @@ final class FirstPerson {
             int slot=kind+6;
             if (held[slot]==null) held[slot]=ItemArt.model(kind,atlas);
             var item=held[slot];
-            if (kind<0) {
+            if (kind<0 || kind>=TripWorld.IRON_PICK && kind<=TripWorld.STAR_PICK) {
                 item.transform.set(pivot).rotate(Vector3.Z,-10).rotate(Vector3.Y,155)
                     .scale(.94f,.94f,.94f).translate(.34f,.245f,-.04f);
             } else if (ItemArt.sprite(kind)) {

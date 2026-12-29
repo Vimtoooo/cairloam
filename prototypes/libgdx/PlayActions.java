@@ -77,7 +77,7 @@ final class PlayActions {
     }
     static boolean secondary(TripWorld w,double yaw,double pitch) {
         int k=w.bag.kind[w.hand];
-        return w.offhand!=0 && (k==0 || FieldBag.gear(k) || k==TripWorld.SPEAR || k==TripWorld.SWORD ||
+        return w.offhand!=0 && (k==0 || FieldBag.gear(k) || k==TripWorld.SPEAR || k==TripWorld.SWORD || k>=TripWorld.MACE && k<=TripWorld.STAR_BLADE ||
             k==TripWorld.BOW || k==TripWorld.SHEARS) && free(w,yaw,pitch);
     }
     static TripWorld.Cell rail(TripWorld w,double yaw,double pitch) {

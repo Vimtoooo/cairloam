@@ -131,7 +131,7 @@ public class StageFProfile extends ApplicationAdapter {
             prowler=new Wildlife.Actor(Wildlife.PROWLER,StageE.offset(vault,-1,0,-1));
             w.stage.land.wildlife.actors.add(prowler);
         } else if (n==3) {
-            check(warned && w.shield==7 && w.health==3,"Prowler guard "+w.shield);
+            check(warned && w.shield==7 && w.health==TripWorld.MAX_HEALTH,"Prowler guard "+w.shield);
             w.timeOfDay=10*TripWorld.HOUR;
             stand(StageE.offset(ridge,-1,0,0));
             game.yaw=-Math.PI/2;

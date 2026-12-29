@@ -13,7 +13,10 @@ final class PlayerPack {
         CREAM = 0xf5e9caff, GOLD = 0xe9b75dff, MUTED = 0xb7c8bfff,
         ENOUGH = 0xa9e5bbff, SHORT = 0xffad8aff;
     static final int[] MATERIAL = {0, 0x829a60ff, 0xdb9546ff, 0x76aeb8ff,
-        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff, 0xbf8664ff, 0x526075ff, 0x4bb8acff, 0x80af39ff, 0xb26654ff, 0x4cbb34ff, 0xdf5c41ff, 0xf1bd57ff, 0xcb9353ff, 0x976037ff, 0xa96f42ff, 0x86523dff,0xe7ae59ff,0xd5ad72ff,0x58c7eaff, 0xd6c178ff, 0x8bb94cff, 0xf4a740ff, 0xce754cff, 0x698fecff, 0x93d464ff, 0x81c5cdff, 0xa5a4baff, 0xe89a5cff, 0xa48251ff, 0x78b3ffff, 0xe3c076ff, 0xb6dbdfff, 0xf5eed1ff, 0xb47e45ff, 0xf57089ff, 0xf7bf31ff, 0x87cfffff, 0xffd581ff, 0x29968aff};
+        0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff, 0xbf8664ff, 0x526075ff, 0x4bb8acff, 0x80af39ff, 0xb26654ff, 0x4cbb34ff, 0xdf5c41ff, 0xf1bd57ff, 0xcb9353ff, 0x976037ff, 0xa96f42ff, 0x86523dff,0xe7ae59ff,0xd5ad72ff,0x58c7eaff, 0xd6c178ff, 0x8bb94cff, 0xf4a740ff, 0xce754cff, 0x698fecff, 0x93d464ff, 0x81c5cdff, 0xa5a4baff, 0xe89a5cff, 0xa48251ff, 0x78b3ffff, 0xe3c076ff, 0xb6dbdfff, 0xf5eed1ff, 0xb47e45ff, 0xf57089ff, 0xf7bf31ff, 0x87cfffff, 0xffd581ff, 0x29968aff,
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+        0x343442ff,0xd4a996ff,0xffc332ff,0xf4295aff,0x50f3c4ff,0xb6c8cfff,0xffc332ff,
+        0xb6c8cfff,0xf4295aff,0x50f3c4ff,0xb6c8cfff,0xf4295aff,0x50f3c4ff,0xffda64ff,0x50f3c4ff};
     final Texture pixel;
     private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6),ItemArt.texture(-7),ItemArt.texture(-8),ItemArt.texture(-9),ItemArt.texture(-10)};
     private final Texture[] icons = new Texture[TripWorld.BLOCK_NAMES.length];
@@ -810,7 +813,7 @@ final class PlayerPack {
         float x=beltX-48;
         box(b,x,10,40,36,INK);
         b.setColor(Color.WHITE);
-        b.draw(tools[-tool],x+8,20,24,24);
+        b.draw(tool<0?tools[-tool]:icons[tool],x+8,20,24,24);
         if (left==0) box(b,x+3,13,34,6,SHORT);
         box(b,x+4,14,32,4,SLOT);
         if (left>0) box(b,x+4,14,Math.max(1,32f*left/max),4,left*5<=max ? GOLD : ENOUGH);
@@ -912,15 +915,17 @@ final class PlayerPack {
             String held=w.bag.kind[w.hand]==0 ? "Empty hand" : TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]];
             float size=(float)prefs.value(PlayerSettings.Option.ICON_SIZE)/100;
             float labelY=90+(size-1)*20;
+            float half=FieldBag.QUICK*STEP/2f;
+            float extra=Math.max(0,TripWorld.MAX_HEALTH*22*size+12-half);
             if (prefs.enabled(PlayerSettings.Option.HEALTH_NUMBER))
-                text(b,f,w.health+"/"+TripWorld.MAX_HEALTH,x-32,68,CREAM);
-            meter(b,x+2,w.health,TripWorld.MAX_HEALTH,false);
+                text(b,f,w.health+"/"+TripWorld.MAX_HEALTH,x-extra-32,68,CREAM);
+            meter(b,x-extra+2,w.health,TripWorld.MAX_HEALTH,false);
             if (w.recovering()) {
-                box(b,x+74*size,59,10,4,0x99e59aff);
-                box(b,x+74*size+3,56,4,10,0x99e59aff);
+                box(b,x+half-5,59,10,4,0x99e59aff);
+                box(b,x+half-5+3,56,4,10,0x99e59aff);
             }
             if (w.version>=TripWorld.WATERWAYS) {
-                float end=x+FieldBag.QUICK*STEP;
+                float end=x+FieldBag.QUICK*STEP+extra;
                 meter(b,end-TripWorld.FULL*22*size,w.food,TripWorld.FULL,true);
                 if (prefs.enabled(PlayerSettings.Option.FOOD_NUMBER))
                     text(b,f,w.food+"/"+TripWorld.FULL,end+4,68,CREAM);
@@ -1017,7 +1022,7 @@ final class PlayerPack {
                         slot(b,f,x-188+storedX(i),y+273,t>>>8,t&255,i==2);
                     }
                     text(b,f,"Input   Fuel    Out",x-170,y+263,GOLD);
-                    text(b,f,"Ore, clay or sand   /   Fuel with wood or planks",x-170,y+225,CREAM);
+                    text(b,f,w.caves==null?"Ore, clay or sand   /   Fuel with wood or planks":"Fuel with planks, logs or coal (6 batches)",x-170,y+225,CREAM);
                     box(b,x+202,y+275,240,8,INK);
                     box(b,x+202,y+275,kiln.ticks==0?0:240*(600-kiln.ticks)/600f,8,GOLD);
                     text(b,f,kiln.ticks==0?"Ready for a batch":TripWorld.BLOCK_NAMES[kiln.product]+"  "+(kiln.ticks+59)/60+" s",x+202,y+305,CREAM);
@@ -1144,7 +1149,7 @@ final class PlayerPack {
             if (tool!=0 && related==0) {
                 b.setColor(Color.WHITE);
                 targets.add(new Target(x+388,y+22,28,28,equipment));
-                b.draw(tools[-tool],x+388,y+22,28,28);
+                b.draw(tool<0?tools[-tool]:icons[tool],x+388,y+22,28,28);
             }
             if (related==0) text(b,f,equipment,x+(tool!=0 ? 420 : 390),y+41,CREAM);
         }

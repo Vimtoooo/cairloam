@@ -2,14 +2,15 @@ import java.io.*;
 import java.util.*;
 
 final class Wildlife {
-    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4;
+    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4, CRAB=5, CAVE_MOTH=6;
+    static boolean hostile(int kind) { return kind==STONE || kind==PROWLER || kind==CRAB; }
     static final class Actor {
         int kind,charge;
         TripWorld.Cell step,previous;
         TripWorld.Cell home;
         double x,y,z,angle;
         Actor(int k,TripWorld.Cell c) { kind=k; home=c; x=c.x()+.5; y=c.y(); z=c.z()+.5; }
-        double range(TripWorld p) { return p==null?Double.MAX_VALUE:Math.hypot(x-p.x,z-p.z); }
+        double range(TripWorld p) { return p==null?Double.MAX_VALUE:kind>=CRAB?Math.hypot(y-p.y,Math.hypot(x-p.x,z-p.z)):Math.hypot(x-p.x,z-p.z); }
     }
     final List<Actor> actors=new ArrayList<>();
     static boolean safe(TripWorld w,double x,double z) {
@@ -18,14 +19,14 @@ final class Wildlife {
         return false;
     }
     static boolean lit(TripWorld w,double x,double y,double z) {
-        for (var e:w.edits.entrySet()) if (e.getValue()==TripWorld.LAMP || e.getValue()==TripWorld.TORCH) {
+        for (var e:w.edits.entrySet()) if (e.getValue()==TripWorld.LANTERN || e.getValue()==TripWorld.LAMP || e.getValue()==TripWorld.TORCH) {
             var c=e.getKey();
             if (Math.abs(c.y()-y)<5 && Math.hypot(c.x()-x,c.z()-z)<7) return true;
         }
         return false;
     }
     void retire(TripWorld w) {
-        actors.removeIf(a->a.kind==STONE && w.rules().local()==0 ||
+        actors.removeIf(a->(a.kind==STONE || a.kind==CRAB) && w.rules().local()==0 ||
             a.kind==PROWLER && (!w.rules().roaming() || !StageE.night(w)) ||
             a.kind==GLOW && !StageE.night(w));
     }
@@ -83,10 +84,41 @@ final class Wildlife {
             a.angle=angle; actors.add(a); return;
         }
     }
+    private static boolean caveFloor(TripWorld w,TripWorld.Cell c) {
+        return c.y()<=-5 && w.caves.open(c.x(),c.y(),c.z()) && StageE.clear(w,c)
+            && !w.lava(c.x(),c.y(),c.z());
+    }
+    void caveSpawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
+        if(w.caves==null || p==null || p.y>-4 || !p.sheltered() || kind==CRAB && w.rules().local()==0 ||
+            actors.size()+w.stage.land.habitat.otters.size()>=120 ||
+            actors.stream().anyMatch(a->a.kind==kind && a.range(p)<32)) return;
+        var r=w.caves.region(TripWorld.floor(p.x),TripWorld.floor(p.z));
+        if(r.path.isEmpty()) return;
+        int start=Math.floorMod(w.meadow.ticks/180+w.seed+kind,r.path.size());
+        for(int i=0;i<r.path.size();i++) {
+            var c=r.path.get((i+start)%r.path.size());
+            if(kind==CAVE_MOTH) c=Runoff.shift(c,0,0,i%2==0?1:-1);
+            var a=new Actor(kind,c);
+            if(a.range(p)>19 || a.range(p)<6 || a.range(other)<6 ||
+                kind==CRAB && (!hostileSpawn(p,other,c) || lit(w,a.x,a.y,a.z) || safe(w,a.x,a.z)) ||
+                !caveFloor(w,c)) continue;
+            int roof=c.y()+2;
+            while(roof<=w.maxY && w.passable(new TripWorld.Cell(c.x(),roof,c.z()))) roof++;
+            if(roof>w.maxY) continue;
+            a.angle=Math.atan2(p.z-a.z,p.x-a.x);
+            actors.add(a);
+            return;
+        }
+    }
+
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         retire(w);
         actors.removeIf(a->Math.min(a.range(first),a.range(second))>(a.kind>=STONE?w.mobRange:48));
         long time=w.meadow.ticks;
+        if(w.caves!=null && time%180==0) for(int k=CRAB;k<=CAVE_MOTH;k++) {
+            caveSpawn(w,first,second,k);
+            caveSpawn(w,second,first,k);
+        }
         for (int k=0;k<=4;k++) {
             if(k==GOAT || k==DUCK) {
                 if(time%180!=0) continue;
@@ -111,7 +143,7 @@ final class Wildlife {
                 if (e.getValue()==TripWorld.LAMP && Math.hypot(c.x()-a.x,c.z()-a.z)<9)
                     a.angle=Math.atan2(c.z()-a.z,c.x()-a.x);
             }
-            if (a.kind>=STONE) {
+            if (hostile(a.kind)) {
                 boolean retreat=safe(w,p.x,p.z) || lit(w,p.x,p.y,p.z) || a.kind==STONE && home>=7;
                 if (retreat) {
                     a.charge=0;
@@ -121,21 +153,32 @@ final class Wildlife {
                     if (a.charge<0) a.charge++;
                     if (a.charge==0 && d<5 && Math.abs(a.y-p.y)<2) {
                         a.charge=70; a.angle=toward;
-                        p.stage.notice=a.kind==STONE?"Stoneback rush! Step aside":"Prowler rush! Step aside";
+                        p.stage.notice=a.kind==CRAB?"Rock crab raises its claws! Step aside":a.kind==STONE?"Stoneback rush! Step aside":"Prowler rush! Step aside";
                     }
                     if (a.charge>0) {
                         speed=a.charge>30?0:.16;
                         if (speed>0 && d<1.25 && Math.abs(a.y-p.y)<1.5 && p.graceTicks==0 &&
-                                p.deflect(a.kind==STONE?"Stoneback":"Prowler",a.x,a.z)) {
+                                p.deflect(a.kind==CRAB?"Rock crab":a.kind==STONE?"Stoneback":"Prowler",a.x,a.z)) {
                             a.angle=toward+Math.PI;
                             speed=.14;
                             a.charge=-127;
                         } else if (--a.charge==0) a.charge=-120;
-                    } else if (a.kind==PROWLER && a.charge==0) { a.angle=toward; speed=.043; }
+                    } else if ((a.kind==PROWLER || a.kind==CRAB) && a.charge==0) { a.angle=toward; speed=.043; }
                 }
             }
             double x=a.x+speed*Math.cos(a.angle),z=a.z+speed*Math.sin(a.angle);
-            int bx=(int)Math.floor(x),bz=(int)Math.floor(z),y=habitatY(w,a.kind,bx,bz);
+            int bx=(int)Math.floor(x),bz=(int)Math.floor(z);
+            if(a.kind>=CRAB) {
+                boolean moved=false;
+                for(int dy=0;dy<=2;dy++) {
+                    var to=new TripWorld.Cell(bx,(int)a.y+(dy==2?-1:dy),bz);
+                    if(!w.inside(to) || !caveFloor(w,to)) continue;
+                    a.x=x; a.y=to.y(); a.z=z; moved=true; break;
+                }
+                if(!moved) a.angle+=1.7;
+                continue;
+            }
+            int y=habitatY(w,a.kind,bx,bz);
             var c=new TripWorld.Cell(bx,y,bz);
             if (w.inside(c) && Math.abs(y-a.y)<=1 && (a.kind==GLOW ||
                 StageE.clear(w,c)) &&
@@ -160,7 +203,7 @@ final class Wildlife {
             var a=new Actor(in.readUnsignedByte(),Runoff.get(in,w));
             a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble();
             a.angle=in.readDouble(); a.charge=in.readInt();
-            if (a.kind>4 || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
+            if (a.kind>(w.caves==null?PROWLER:CAVE_MOTH) || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
                 throw new IOException("Invalid wildlife");
             actors.add(a);
         }

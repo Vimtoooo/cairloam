@@ -24,7 +24,9 @@ enum MobSkin {
     SMITH(0x332838,0x754042,0xde8652,0x88c4c9),
     GRAZER(0x663325,0xc75d2f,0xffbf68,0xffe6a8),
     BEETLE(0x411d2e,0xb43626,0xff8033,0xffda59),
-    MOTH(0x36254c,0x8963c4,0xecbbff,0x5dffea);
+    MOTH(0x36254c,0x8963c4,0xecbbff,0x5dffea),
+    CRAB(0x432333,0xa64635,0xf99244,0xffdd72),
+    CAVE_MOTH(0x435674,0xc6d6e9,0xfffbea,0x76ffe2);
 
     final int dark,base,light,accent;
     MobSkin(int d,int b,int l,int a) { dark=d; base=b; light=l; accent=a; }
@@ -37,6 +39,8 @@ enum MobSkin {
             case HARE,TAME -> y>12-u/3 || dot<23 ? light : y<4 && x%5<2 ? dark : base;
             case DUCK -> y>11 ? light : y==5+u/3 ? dark : base;
             case GOAT -> y<3 || (u<3 && y>8) ? dark : dot<110 ? light : base;
+            case CRAB -> (u+y/3)%5==0?dark:y<3?light:base;
+            case CAVE_MOTH -> r<3?accent:r<7?dark:u+v<4?base:light;
             case GLOW,MOTH -> r<5 ? accent : r<12 ? dark : r<18 || u==1 ? light : base;
             case STONE,BURROW -> (x+(y/5)*4)%8==0 || y%5==4 ? dark : y%5==0 ? light : base;
             case PROWLER -> y<10 && (x+y/3)%5<2 ? dark : y>12 ? light : base;

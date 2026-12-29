@@ -1,27 +1,21 @@
 # Current state
 
-**2026-12-29 · Mob lighting in review.** The owner approved [river habitats #158](https://github.com/Vimtoooo/cairloam/pull/158). Local and remote main reached `edfec83` with the same tree as reviewed head `25b3bdf`. Generator 24 and protocol 38 remain current. See [save compatibility](specs/41-river-habitats.md#compatibility).
+**2026-12-29 · Deep caves in review.** The owner approved [river habitats #158](https://github.com/Vimtoooo/cairloam/pull/158) and [mob lighting #159](https://github.com/Vimtoooo/cairloam/pull/159). Main advanced through `edfec83` to `53eb1d1`. [The lighting check](specs/40-living-mobs.md#lighting-during-animation) reproduced the black patches when a breathing torso sampled the floor. Each animal now uses one stable lighting sample.
 
-**Next step.** Review [M-AC4](specs/40-living-mobs.md#lighting-during-animation) on `fix/mob-lighting` and obtain explicit merge approval. The owner selected Y = −64 for [new cave worlds](roadmap.md#mob-lighting-and-deeper-caves). The remaining cave design awaits review.
+**Next step.** Review [D1 through D5](specs/42-deep-caves.md) on `feature/deep-caves` and obtain owner approval before merging. The owner chose Y = −64. Generator 25 applies to new worlds. Earlier saves retain their terrain. Both desktop peers need protocol 39. See [the proposed implementation decision](adr/0020-deep-caves.md).
 
 ## What players can do today
 
+- **Descend into caves.** Follow the [seed 7 route](specs/42-deep-caves.md#play-route) to a lava pool. Make an iron pick before harvesting cobalt. Watch for the crab’s raised claws.
 - **Follow the river.** Ducks steer around banks. Wild otters and rippling schools mark feeding water. Excavate a connected pocket, open the map to pin it and check the journal on returning. Sharing a pin leaves sightings personal.
 - **Explore and build.** Blank seeds vary the starting landscape. An explicit seed and generator reproduce it. Players can mine, craft tools with sticks, grow crops, build workshops, trade and restore village facilities. See [world variety](specs/36-variety.md) and [settlements](specs/32-frontier.md).
 - **Change the water.** A natural outlet now spills without a block edit. A barrier can stop it and removing the barrier restores flow. Ordinary spread tapers over eight blocks. Connected river supply can sustain longer channels. See [water rules](specs/35-water.md) and [outlet recovery](specs/39-natural-flow.md).
 - **Travel alone or together.** Players can pilot a skiff, switch seats, fish, salvage wrecks, move freight and link ferry landings. The [expedition guide](specs/38-river-expeditions.md) covers the controls and recovery checks.
-- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) includes 21 mob types and 22 skins counting the tame hare coat. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
+- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) now has 23 mob types and 24 skins counting the tame hare coat. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
 
 ## Verification and open checks
 
-See [habitat verification](specs/41-river-habitats.md#verification) for the previous delivery. The root check `python scripts/check_docs.py` covered 78 documents. The following checks passed from `prototypes/libgdx` with disposable worlds. Use the JDK directly for the shared suite. One overlapping random-seed home run failed the starting position or seat assertion. The separate rerun passed. Run them sequentially because the replay rebuilds the package used by the shared checks.
-
-| Command | Evidence |
-|---|---|
-| `python check_replay.py --rendered` | Desktop and headless checkpoints matched. All 24 gallery panels changed pose across two frames. |
-| `python check_shared.py --rendered` | Natural spill, closure, reopening, remote discovery, reload, skiff and expedition checks passed. Live rejoin and reverse restart restored both miners and four edits. |
-| `python check_home.py` | Two-window hosting recovered with the second player joining first for explicit and random seeds. |
-| `python check_playtest.py` | The disposable playtest setup and reuse protection passed. A first-time player session is still pending. |
+See [cave verification](specs/42-deep-caves.md#verification) for commands, measurements and limits. Earlier results remain in [habitat verification](specs/41-river-habitats.md#verification). Run desktop suites sequentially because the replay rebuilds the package used by the shared checks.
 
 **Follow-up.** Compare the recorded single-process measurements with two physical clients and full network traffic. Reuse the [populated camp procedure](benchmarks/stage-f-expedition.md) for comparison. Check night attack cues with audio muted and reduced motion enabled. Keep the [first-time trip](specs/03-ridge-survival.md#first-time-session) separate from automated checks.
 
