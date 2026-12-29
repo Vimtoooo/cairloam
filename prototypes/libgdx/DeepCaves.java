@@ -10,6 +10,7 @@ final class DeepCaves {
     static final class Region {
         final BitSet[] cuts=new BitSet[64], floors=new BitSet[64];
         final List<TripWorld.Cell> path=new ArrayList<>();
+        Underground site;
         Set<TripWorld.Cell> flow;
         final List<TripWorld.Cell> basins=new ArrayList<>();
         static int part(int x,int z) { return ((x&127)>>4)*8+((z&127)>>4); }
@@ -147,7 +148,12 @@ final class DeepCaves {
                 for(int j=1;j<=25;j++) r.chamber(bx+(int)(3*Math.sin(j*.2)),y,bz+sign*j,2,2);
                 int cx=bx-2,cz=bz+sign*25;
                 r.chamber(cx,y,cz,6+rand.nextInt(4),6);
-                if(rand.nextInt(4)==0) r.basins.add(new TripWorld.Cell(cx,y,cz));
+                if(rand.nextInt(4)==0) {
+                    // Keep the guardian pedestal clear of upper springs.
+                    // The two offsets sum to eight, preserving the spring pressure hash.
+                    boolean ruin=i==75 && w.version>=TripWorld.UNDERGROUND;
+                    r.basins.add(ruin?new TripWorld.Cell(cx-5,y,cz-3):new TripWorld.Cell(cx,y,cz));
+                }
             }
             if(i==96) {
                 int sign=bz<oz+64?1:-1;
@@ -155,6 +161,7 @@ final class DeepCaves {
                 r.basins.add(new TripWorld.Cell(bx,y,bz+sign*9));
             }
         }
+        if(w.version>=TripWorld.UNDERGROUND) r.site=new Underground(r,oz);
         // Keep a walkable spine where a wider chamber intersects a later step.
         lastZ=z;
         for(var c:r.path) {

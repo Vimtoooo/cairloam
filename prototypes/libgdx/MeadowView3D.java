@@ -14,7 +14,17 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==TripWorld.BERRIES?1:2);
-        if(kind==-214) {
+        if(kind==-216 || kind==-215) {
+            part.setColor(1,.46f,.08f,1);
+            if(kind==-215) {
+                for(int side:new int[]{-1,1}) part.box(0,.035f,side*1.27f,.48f,.04f,.06f);
+                part.box(0,.042f,0,.22f,.05f,.12f);
+            } else {
+                part.box(0,.48f,0,.54f,.76f,.48f);
+                part.setColor(1,.89f,.34f,1);
+                part.box(0,1.01f,0,.28f,.62f,.26f);
+            }
+        } else if(kind==-214) {
             for(int i=-1;i<=1;i++) {
                 float z=.21f*i,x=i==0?.12f:-.07f;
                 part.setColor(.16f,.64f,.59f,1);
@@ -315,6 +325,7 @@ final class MeadowView3D {
         for (var a:w.stage.land.wildlife.actors) {
             if (a.range(w)>w.mobRange) continue;
             var skin=switch(a.kind) {
+                case Wildlife.KILN -> MobSkin.KILN;
                 case Wildlife.CRAB -> MobSkin.CRAB;
                 case Wildlife.CAVE_MOTH -> MobSkin.CAVE_MOTH;
                 case Wildlife.DUCK -> MobSkin.DUCK;
@@ -326,12 +337,21 @@ final class MeadowView3D {
             };
             var rig=rigs.computeIfAbsent(skin,MobRig::new);
             double time=w.meadow.ticks+Math.floorMod(a.home.hashCode(),251);
-            rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30?1:0,false);
+            rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30 || a.kind==Wildlife.KILN && a.charge>0?1:0,false);
             var model=rig.model;
             float lift=a.kind==Wildlife.DUCK?(float)Math.max(0,w.depth(Habitat.cell(a))-.18):a.kind==Wildlife.CAVE_MOTH?1.1f+.17f*(float)Math.sin(time*.08):a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
-            if (a.charge>30) model.transform.scale(1.18f,.72f,1.25f);
+            if(a.kind==Wildlife.KILN && (a.charge>0 || a.charge<=-100)) {
+                var cue=shapes.computeIfAbsent(a.charge>0?-215:-216,this::build);
+                for(float t=1;t<10;t+=.65f) {
+                    float cx=(float)(a.x+t*Math.cos(a.angle)),cz=(float)(a.z+t*Math.sin(a.angle));
+                    if(!w.passable(new TripWorld.Cell(TripWorld.floor(cx),(int)a.y+1,TripWorld.floor(cz)))) break;
+                    cue.transform.setToTranslation(cx,(float)a.y,cz).rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
+                    batch.render(cue);
+                }
+            }
+            if (a.charge>30 && a.kind!=Wildlife.KILN) model.transform.scale(1.18f,.72f,1.25f);
             batch.render(model);
         }
         for (var h:w.meadow.hares) {

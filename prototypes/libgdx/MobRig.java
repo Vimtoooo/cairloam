@@ -30,6 +30,7 @@ final class MobRig {
         joint("body",0,0,0);
         switch(skin) {
             case GROWER,SMITH -> resident();
+            case KILN -> kiln();
             case CRAB -> crab();
             case CAVE_MOTH,MOTH,GLOW,BEE,BEETLE -> insect();
             case DUCK,FINCH,WING -> bird();
@@ -250,6 +251,26 @@ final class MobRig {
         box(accent,.27,-.065,0,.2,.23,.21);
         box(INK,.37,-.065,0,.03,.16,.15);
         eyes(.195,.08,.18,.08,true);
+    }
+
+    private void kiln() {
+        box(dark,0,.16,0,1.38,.32,1.38);
+        box(COAT,0,.64,0,1.08,.75,1.12);
+        box(light,0,1.08,0,1.19,.15,1.24);
+        box(accent,.56,.76,0,.09,.46,.48);
+        box(IVORY,.62,.76,0,.04,.26,.25);
+        joint("head",0,1.55,0);
+        box(TRIM,0,0,0,.9,.78,1);
+        box(INK,.46,0,0,.06,.28,.94);
+        box(accent,.5,0,0,.06,.12,.78);
+        for(int s:SIDES) box(light,-.12,.48,s*.41,.21,.48,.22);
+        for(int s:SIDES) {
+            joint("arm"+s,0,1.29,s*.85);
+            box(dark,0,-.28,0,.35,.8,.34);
+            box(COAT,0,-.66,0,.57,.53,.52);
+            box(accent,.28,-.67,0,.055,.16,.39);
+            box(TRIM,0,.08,0,.69,.39,.62);
+        }
     }
 
     private void guardian() {

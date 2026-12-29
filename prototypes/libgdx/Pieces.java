@@ -83,7 +83,7 @@ final class Pieces {
     }
     boolean solid(TripWorld w,TripWorld.Cell c,double x,double y,double z,double height) {
         int k=w.tile(c);
-        if (k==TripWorld.ROPE || k==TripWorld.TORCH) return false;
+        if (k==TripWorld.ROPE || k==TripWorld.TORCH || k==TripWorld.CHALK) return false;
         if (!shaped(k)) return k!=0;
         for (var b:boxes(w,c,k))
             if (x+.3>c.x()+b.x && x-.3<c.x()+b.a && y+height>c.y()+b.y &&
@@ -128,7 +128,7 @@ final class Pieces {
         for (int i=0;i<count;i++) {
             var c=Runoff.get(in,w);
             int s=in.readUnsignedByte(),k=w.tile(c);
-            if ((k!=TripWorld.TORCH && !shaped(k)) || s>15 || (k==TripWorld.TORCH?s>4:k==TripWorld.SLAB?s!=0 && s!=4 && s!=8:k!=TripWorld.DOOR && s>3)
+            if ((k!=TripWorld.CHALK && k!=TripWorld.TORCH && !shaped(k)) || s>15 || (k==TripWorld.CHALK?s>11:k==TripWorld.TORCH?s>4:k==TripWorld.SLAB?s!=0 && s!=4 && s!=8:k!=TripWorld.DOOR && s>3)
                 || next.put(c,s)!=null) throw new IOException("Structure state");
             if (!Objects.equals(state.get(c),s)) dirty.add(c);
         }

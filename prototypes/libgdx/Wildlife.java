@@ -2,7 +2,7 @@ import java.io.*;
 import java.util.*;
 
 final class Wildlife {
-    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4, CRAB=5, CAVE_MOTH=6;
+    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4, CRAB=5, CAVE_MOTH=6, KILN=7;
     static boolean hostile(int kind) { return kind==STONE || kind==PROWLER || kind==CRAB; }
     static final class Actor {
         int kind,charge;
@@ -26,7 +26,7 @@ final class Wildlife {
         return false;
     }
     void retire(TripWorld w) {
-        actors.removeIf(a->(a.kind==STONE || a.kind==CRAB) && w.rules().local()==0 ||
+        actors.removeIf(a->(a.kind==STONE || a.kind==CRAB || a.kind==KILN) && w.rules().local()==0 ||
             a.kind==PROWLER && (!w.rules().roaming() || !StageE.night(w)) ||
             a.kind==GLOW && !StageE.night(w));
     }
@@ -114,6 +114,10 @@ final class Wildlife {
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         retire(w);
         actors.removeIf(a->Math.min(a.range(first),a.range(second))>(a.kind>=STONE?w.mobRange:48));
+        if(w.version>=TripWorld.UNDERGROUND) {
+            Underground.awaken(w,first,actors);
+            Underground.awaken(w,second,actors);
+        }
         long time=w.meadow.ticks;
         if(w.caves!=null && time%180==0) for(int k=CRAB;k<=CAVE_MOTH;k++) {
             caveSpawn(w,first,second,k);
@@ -129,6 +133,7 @@ final class Wildlife {
             spawn(w,second,first,k);
         }
         for (var a:actors) {
+            if(a.kind==KILN) { Underground.attack(w,a,first,second); continue; }
             var p=a.range(first)<a.range(second)?first:second;
             double d=a.range(p),speed=.012,home=Math.hypot(a.x-a.home.x(),a.z-a.home.z());
             double toward=Math.atan2(p.z-a.z,p.x-a.x);
@@ -203,7 +208,7 @@ final class Wildlife {
             var a=new Actor(in.readUnsignedByte(),Runoff.get(in,w));
             a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble();
             a.angle=in.readDouble(); a.charge=in.readInt();
-            if (a.kind>(w.caves==null?PROWLER:CAVE_MOTH) || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
+            if (a.kind>(w.version>=TripWorld.UNDERGROUND?KILN:w.caves==null?PROWLER:CAVE_MOTH) || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
                 throw new IOException("Invalid wildlife");
             actors.add(a);
         }

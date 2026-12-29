@@ -15,9 +15,10 @@ final class Combat {
             default -> 8;
         };
     }
-    int hp(int id,int kind) { return wounds.containsKey(id)?wounds.get(id).hp:maximum(kind); }
+    int hp(int id,int kind) { return wounds.containsKey(id)?wounds.get(id).hp:Underground.boss(id)?30:maximum(kind); }
     static int damage(TripWorld w) {
         return switch(w.bag.kind[w.hand]) {
+            case TripWorld.CINDER_BLADE -> 9;
             case TripWorld.MACE -> 4;
             case TripWorld.RUBY_BLADE -> 5;
             case TripWorld.STAR_BLADE -> 7;
@@ -51,6 +52,11 @@ final class Combat {
         var frontier=w.meadow.frontier;
         if (kind==Frontier.ENEMY && id>=10000 && w.stage.land.wildlife.actors.stream().noneMatch(m->Frontier.enemyId(m)==id))
             return false;
+        if(Underground.boss(id) && w.stage.land.wildlife.actors.stream()
+                .noneMatch(m->Frontier.enemyId(m)==id && m.charge<0)) {
+            w.stage.notice="Armored / sidestep the blast first";
+            return false;
+        }
         if (kind>=Encounters.BURROW && frontier.encounters.mobs.stream().noneMatch(m->m.id==id && m.exposed())) {
             w.stage.notice="Armored / dodge first"; return false;
         }
@@ -77,6 +83,10 @@ final class Combat {
                 for (var it=w.stage.land.wildlife.actors.iterator();it.hasNext();) {
                     var mob=it.next();
                     if (Frontier.enemyId(mob)!=id) continue;
+                    if(mob.kind==Wildlife.KILN) {
+                        wounds.put(id,new Health(0,Long.MAX_VALUE));
+                        w.stage.notice="Kilnheart defeated / mine the gold-bound cache";
+                    }
                     if (mob.kind==Wildlife.CRAB) drop(a.x(),a.y(),a.z(),TripWorld.COAL,1);
                     if (mob.kind==Wildlife.DUCK || mob.kind==Wildlife.GOAT) drop(a.x(),a.y(),a.z(),TripWorld.RAW_MEAT,1);
                     it.remove();
@@ -133,7 +143,7 @@ final class Combat {
         int count=StageE.size(in);
         for (int i=0;i<count;i++) {
             int id=in.readInt(),hp=in.readUnsignedByte(); long until=in.readLong();
-            if (id<0 || hp>12 || until<0 || wounds.put(id,new Health(hp,until))!=null) throw new IOException("Invalid health");
+            if (id<0 || hp>(w.version>=TripWorld.UNDERGROUND && Underground.boss(id)?30:12) || until<0 || wounds.put(id,new Health(hp,until))!=null) throw new IOException("Invalid health");
         }
         count=StageE.size(in);
         for (int i=0;i<count;i++) {

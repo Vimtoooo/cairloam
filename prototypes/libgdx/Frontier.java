@@ -188,7 +188,7 @@ final class Frontier {
         }
         for (int i=0;i<vaults.size();i++) vaults.get(i).targets(out,i);
         for (var mob:w.stage.land.wildlife.actors)
-            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,switch(mob.kind) { case Wildlife.CRAB -> "Rock crab"; case Wildlife.CAVE_MOTH -> "Cave moth"; case Wildlife.DUCK -> "Duck"; case Wildlife.GOAT -> "Goat"; default -> "Wildlife"; }));
+            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,switch(mob.kind) { case Wildlife.KILN -> mob.charge<0?"Kilnheart / strike":"Kilnheart / sidestep"; case Wildlife.CRAB -> "Rock crab"; case Wildlife.CAVE_MOTH -> "Cave moth"; case Wildlife.DUCK -> "Duck"; case Wildlife.GOAT -> "Goat"; default -> "Wildlife"; }));
         if (pasture!=null) pasture.targets(w,out);
         if (encounters!=null) for (var m:encounters.mobs)
             out.add(new Target(m.id,m.kind,m.x(),m.y(),m.z(),m.label()));
@@ -205,6 +205,8 @@ final class Frontier {
 
     static final int ENEMY=6, GRAZER=400, PATROL=401;
     static int enemyId(Wildlife.Actor mob) {
+        if(mob.kind==Wildlife.KILN)
+            return Underground.FIRST_BOSS+((mob.home.x()+512)>>7)*8+((mob.home.z()+512)>>7);
         if(mob.kind>=Wildlife.CRAB)
             return 6000000+((mob.home.x()+512)*1024+mob.home.z()+512)*2+mob.kind-Wildlife.CRAB;
         return 10000+(mob.home.x()+512)*5120+(mob.home.z()+512)*5+mob.kind;
@@ -212,7 +214,7 @@ final class Frontier {
     static int reach(TripWorld w) {
         return switch (w.bag.kind[w.hand]) {
             case TripWorld.SPEAR -> 5;
-            case TripWorld.SWORD, TripWorld.MACE, TripWorld.RUBY_BLADE, TripWorld.STAR_BLADE -> 3;
+            case TripWorld.SWORD, TripWorld.MACE, TripWorld.RUBY_BLADE, TripWorld.STAR_BLADE, TripWorld.CINDER_BLADE -> 3;
             case TripWorld.BOW -> 14;
             default -> 0;
         };

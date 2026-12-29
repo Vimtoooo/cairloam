@@ -119,7 +119,7 @@ final class Meadow {
         combat.collect(second);
         if (world.version>=TripWorld.VILLAGES) frontier.tick(world,first,second);
         if (ticks%60==0 && !combat.wounds.isEmpty()) combat.wounds.keySet().removeIf(id->
-            id>=10000 ? world.stage.land.wildlife.actors.stream().noneMatch(m->Frontier.enemyId(m)==id) :
+            Underground.boss(id)?false:id>=10000 ? world.stage.land.wildlife.actors.stream().noneMatch(m->Frontier.enemyId(m)==id) :
             id>=1000 && frontier.encounters!=null && frontier.encounters.mobs.stream().noneMatch(m->m.id==id));
         if (wetCount!=world.runoff.wet.size()) {
             waterAccess.clear();
@@ -271,7 +271,7 @@ final class Meadow {
 
     void write(DataOutput out) throws IOException {
         boolean health=!combat.wounds.isEmpty() || !combat.loot.isEmpty();
-        out.writeByte((skiffs.isEmpty()?0:16) | (freight.rails.isEmpty()?0:32) | (frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:frontier.projects()?10:9));
+        out.writeByte((skiffs.isEmpty()?0:16) | (freight.hasState()?32:0) | (frontier.survey>0?64:0) | (health?128:0) | (frontier.villages.isEmpty()?settlement?7:patches.values().stream().anyMatch(p->p.kind==TripWorld.SQUASH || p.kind==TripWorld.SQUASH_SEED)?4:3:frontier.projects()?10:9));
         out.writeLong(ticks);
         out.writeShort(patches.size() | salvaged<<9);
         for (var entry:patches.entrySet()) {
@@ -291,7 +291,7 @@ final class Meadow {
         frontier.write(out);
         if (health) combat.write(out);
         if (frontier.survey>0) out.writeByte(frontier.survey);
-        if (!freight.rails.isEmpty()) freight.write(out);
+        if (freight.hasState()) freight.write(out);
         if(!skiffs.isEmpty()) Skiff.write(out,this);
     }
 
@@ -335,7 +335,7 @@ final class Meadow {
         combat.wounds.clear(); combat.loot.clear();
         if (health) combat.read(in,w);
         freight.rails.clear();
-        freight.revision=0;
+        freight.revision=0; freight.discovered=0;
         frontier.survey=chart?in.readUnsignedByte():0;
         if (tracks) freight.read(in,w);
         skiffs.clear(); nextHull=1;

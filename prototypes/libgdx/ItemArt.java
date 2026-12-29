@@ -29,6 +29,21 @@ final class ItemArt {
     };
 
     static int toolPixel(int k,int x,int y) {
+        if(k<=-11) {
+            int part=-11-k;
+            int color=switch(part/3) {
+                case 0 -> 0xb6c8cfff;
+                case 1 -> 0x497eedff;
+                case 2 -> 0xf4295aff;
+                default -> 0x50f3c4ff;
+            };
+            return switch(toolPixel(-7-part%3,x,y)) {
+                case 0 -> 0;
+                case 0xffdbadff -> shade(color,1.5f);
+                case 0x7d3924ff -> shade(color,.55f);
+                default -> color;
+            };
+        }
         if (k==-10) {
             int d=Math.abs(2*x-15);
             if (y<1 || y>14 || d>Math.min(11,2*y+1)) return 0;
@@ -63,7 +78,7 @@ final class ItemArt {
     }
 
     static boolean sprite(int kind) {
-        if(kind>=TripWorld.COAL && kind!=TripWorld.LANTERN) return true;
+        if(kind>=TripWorld.COAL && kind<=TripWorld.STAR_BAR && kind!=TripWorld.LANTERN || kind>=TripWorld.CORE) return true;
         if(kind==TripWorld.BELL || kind==TripWorld.ROD || kind==TripWorld.SKIFF || kind==TripWorld.STICK || kind==TripWorld.BUCKET || kind==TripWorld.WATER_BUCKET) return true;
         if (FieldBag.gear(kind)) return true;
         if (kind>=TripWorld.SPEAR && kind<=TripWorld.FISH) return true;
@@ -82,14 +97,20 @@ final class ItemArt {
     }
 
     static int icon(int kind,int x,int y) {
-        if(kind>=TripWorld.COAL && kind!=TripWorld.LANTERN) {
+        if(kind>=TripWorld.COAL && kind<=TripWorld.STAR_BAR && kind!=TripWorld.LANTERN || kind>=TripWorld.CORE) {
             int color=PlayerPack.MATERIAL[kind];
+            if(kind==TripWorld.CORE) {
+                int r=Math.abs(x-8)+Math.abs(y-8);
+                return r>7?0:r<3?0xffeb70ff:r<5?0xff7924ff:0x612638ff;
+            }
+            if(kind==TripWorld.CHALK) return (Math.abs(x-8)<=1 && y>=2 && y<=14 ||
+                y<9 && Math.abs(x-8)==y-2)?color:0;
             if(FieldBag.gear(kind)) {
                 char mark=PICK[y].charAt(x);
                 return mark=='+'?shade(color,1.5f):mark=='='?color:toolPixel(-2,x,y);
             }
             int d=Math.abs(x+y-15);
-            if(kind>=TripWorld.MACE && kind<=TripWorld.STAR_BLADE) {
+            if(kind>=TripWorld.MACE && kind<=TripWorld.STAR_BLADE || kind==TripWorld.CINDER_BLADE) {
                 if(kind==TripWorld.MACE?Math.max(Math.abs(x-11),Math.abs(y-4))<=3:
                     x>=6 && d<=Math.min(2,15-x) || x-y==-3 && x>=3 && x<=9)
                     return shade(color,x+y<=14?1.4f:x+y>=16?.65f:1);

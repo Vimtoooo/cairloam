@@ -237,9 +237,14 @@ final class StageE {
     }
 
     static final String[] PART={"Cap","Vest","Boots"};
+    static final String[] METAL={"Copper","Iron","Cobalt","Ruby","Starsteel"};
+    final int[] tier=new int[3];
+    static int capacity(int tier) { return 8+4*tier; }
+    // Preserve the original copper byte and -1 sentinel. Five tiers fit in 0..124.
+    int condition(int i) { return tier[i]*25+armor[i]; }
     final int[] armor={-1,-1,-1};
     int worn,guard;
-    int gearState(int index) { return (armor[index]+1)*2+((worn>>index)&1); }
+    int gearState(int index) { return (condition(index)+1)*2+((worn>>index)&1); }
     void equip(int i,int expected) {
         if (i<0 || i>=3 || expected!=gearState(i) || armor[i]<0) return;
         worn^=1<<i;
@@ -335,7 +340,7 @@ final class StageE {
     String notice="";
     void write(DataOutput out) throws IOException {
         out.writeByte(worn); out.writeByte(guard);
-        for (int n:armor) out.writeByte(n);
+        for(int i=0;i<3;i++) out.writeByte(condition(i));
         out.writeByte(tool);
         for (int i=1;i<=2;i++) out.writeByte(uses[i]);
         out.writeInt(visited.size());
@@ -357,8 +362,10 @@ final class StageE {
         worn=in.readUnsignedByte(); guard=in.readUnsignedByte();
         if (worn>7 || guard>3) throw new IOException("Armor flags");
         for (int i=0;i<3;i++) {
-            armor[i]=in.readByte();
-            if (armor[i]<-1 || armor[i]>8 || armor[i]<0 && (worn&(1<<i))!=0) throw new IOException("Armor wear");
+            int code=in.readByte();
+            tier[i]=code/25;
+            armor[i]=code%25;
+            if(code< -1 || tier[i]>(w.version>=TripWorld.UNDERGROUND?4:0) || armor[i]>capacity(tier[i]) || armor[i]<0 && (worn&(1<<i))!=0) throw new IOException("Armor wear");
         }
         tool=in.readUnsignedByte();
         for (int i=1;i<=2;i++) {
@@ -390,7 +397,7 @@ final class StageE {
     }
     static boolean clear(TripWorld w,TripWorld.Cell c) {
         int k=w.tile(offset(c,0,-1,0));
-        return w.inside(c) && w.inside(Pieces.above(c)) && k!=0 && k!=TripWorld.TORCH && !Pieces.shaped(k)
+        return w.inside(c) && w.inside(Pieces.above(c)) && k!=0 && k!=TripWorld.TORCH && k!=TripWorld.CHALK && !Pieces.shaped(k)
             && w.passable(c) && w.passable(Pieces.above(c)) && !w.water(c.x(),c.y(),c.z())
             && !w.meadow.occupied(c) && !w.piles.containsKey(c);
     }

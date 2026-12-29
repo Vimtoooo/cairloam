@@ -216,6 +216,44 @@ final class TripTerrain {
                         }
                         continue;
                     }
+                    if(kind==TripWorld.CRYSTAL && tile(light,x,y+1,z)==0) {
+                        if(faces+30>8192) {
+                            part=builder.part("spire-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                            faces=0;
+                        }
+                        atlas().use(part,PixelAtlas.Tile.CRYSTAL);
+                        paint(part,0xffffffff,light.encoded(x,y,z));
+                        part.box(x+.5f,y+.25f,z+.5f,1,.5f,1);
+                        for(int h=0;h<4;h++) {
+                            float span=.8f-.2f*h;
+                            part.box(x+.5f,y+.5625f+.125f*h,z+.5f,span,.125f,span);
+                        }
+                        faces+=30;
+                        continue;
+                    }
+                    if(kind==TripWorld.CHALK) {
+                        if(faces+66>8192) {
+                            part=builder.part("chalk-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                            faces=0;
+                        }
+                        atlas().use(part,PixelAtlas.Tile.WHITE);
+                        paint(part,0xfff1caff,light.encoded(x,y,z));
+                        int code=world.pieces.at(new TripWorld.Cell(x,y,z));
+                        var axis=Freight.STEP[code%4];
+                        for(int j=-3;j<=3;j++) {
+                            float a=code<4?j*.105f:.484f;
+                            float h=code<4?.016f:.5f+(code<8?1:-1)*j*.105f;
+                            for(int side=-1;side<=1;side++) {
+                                if(side!=0 && j!=1 && j!=2) continue;
+                                float b=side*(3-j)*.105f;
+                                part.box(x+.5f+axis[0]*a-axis[1]*b,y+h,z+.5f+axis[1]*a+axis[0]*b,
+                                    code>=4 && axis[0]!=0?.025f:.106f,code<4?.025f:.106f,
+                                    code>=4 && axis[1]!=0?.025f:.106f);
+                            }
+                        }
+                        faces+=66;
+                        continue;
+                    }
                     if (kind == TripWorld.TRAIL_MARKER || kind == TripWorld.TORCH) {
                         if (faces + 48 > 8192) {
                             part = builder.part("terrain-" + (++partNumber), GL20.GL_TRIANGLES, attributes, material);
@@ -261,7 +299,8 @@ final class TripTerrain {
                     for (var n : NORMALS) {
                         if (kind==TripWorld.FOUNDATION && n[1]!=1) continue;
                         int neighbor = tile(light,x+n[0],y+n[1],z+n[2]);
-                        if (neighbor == 0 || Pieces.shaped(neighbor) || neighbor==TripWorld.GLASS || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH) {
+                        if (neighbor == 0 || Pieces.shaped(neighbor) || neighbor==TripWorld.GLASS || (neighbor==TripWorld.LEAVES && kind!=TripWorld.LEAVES) || neighbor == TripWorld.TRAIL_MARKER || neighbor == TripWorld.TORCH || neighbor==TripWorld.CHALK ||
+                                neighbor==TripWorld.CRYSTAL && n[1]==0 && tile(light,x+n[0],y+1,z+n[2])==0) {
                             // Dense player-built columns can exceed a mesh's 16-bit vertex range.
                             int quads = 1;
                             if (faces + quads > 8192) {

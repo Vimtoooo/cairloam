@@ -16,9 +16,14 @@ final class PlayerPack {
         0xa5a1b6ff, 0xf4dfb0ff, 0x39c8e6ff, 0xb07348ff, 0xc49f78ff, 0xa767cfff, 0x46ddf6ff, 0x778489ff, 0xffad38ff, 0xd66c41ff, 0x4268d9ff, 0x995933ff, 0x52853eff, 0xd3a265ff, 0x9cffffff, 0xe74366ff, 0xffac51ff, 0x9ec75eff, 0xf3c758ff, 0xef8137ff, 0xe99343ff, 0xe16c65ff, 0xbd6539ff, 0xe6cf94ff, 0x97e2efff, 0xa96332ff, 0xa6e4efff, 0x889899ff, 0xbe834aff, 0x99a3a8ff, 0xb9514cff, 0x944b32ff, 0xdf835eff, 0x6388e9ff, 0xbf8664ff, 0x526075ff, 0x4bb8acff, 0x80af39ff, 0xb26654ff, 0x4cbb34ff, 0xdf5c41ff, 0xf1bd57ff, 0xcb9353ff, 0x976037ff, 0xa96f42ff, 0x86523dff,0xe7ae59ff,0xd5ad72ff,0x58c7eaff, 0xd6c178ff, 0x8bb94cff, 0xf4a740ff, 0xce754cff, 0x698fecff, 0x93d464ff, 0x81c5cdff, 0xa5a4baff, 0xe89a5cff, 0xa48251ff, 0x78b3ffff, 0xe3c076ff, 0xb6dbdfff, 0xf5eed1ff, 0xb47e45ff, 0xf57089ff, 0xf7bf31ff, 0x87cfffff, 0xffd581ff, 0x29968aff,
         0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
         0x343442ff,0xd4a996ff,0xffc332ff,0xf4295aff,0x50f3c4ff,0xb6c8cfff,0xffc332ff,
-        0xb6c8cfff,0xf4295aff,0x50f3c4ff,0xb6c8cfff,0xf4295aff,0x50f3c4ff,0xffda64ff,0x50f3c4ff};
+        0xb6c8cfff,0xf4295aff,0x50f3c4ff,0xb6c8cfff,0xf4295aff,0x50f3c4ff,0xffda64ff,0x50f3c4ff,
+        0x84efffff,0x48445bff,0xff7b24ff,0xc07a41ff,0xefad44ff,0xefad44ff,0xefad44ff,0xe65970ff,
+        0xff7230ff,0xffb53aff,0xfff2d2ff};
     final Texture pixel;
-    private final Texture[] tools={null,ItemArt.texture(ItemArt.FLINT_PICK),ItemArt.texture(ItemArt.COPPER_PICK),ItemArt.texture(ItemArt.CHISEL),ItemArt.texture(-4),ItemArt.texture(-5),ItemArt.texture(-6),ItemArt.texture(-7),ItemArt.texture(-8),ItemArt.texture(-9),ItemArt.texture(-10)};
+    private final Texture[] tools=new Texture[23];
+    {
+        for(int i=1;i<tools.length;i++) tools[i]=ItemArt.texture(-i);
+    }
     private final Texture[] icons = new Texture[TripWorld.BLOCK_NAMES.length];
     private final Matrix4 projection = new Matrix4();
     private final Color tint = new Color();
@@ -415,7 +420,8 @@ final class PlayerPack {
     }
 
     private static int art(TripWorld.Recipe r) {
-        if (TripWorld.Recipe.armor.contains(r)) return -7-TripWorld.Recipe.armor.indexOf(r);
+        int part=TripWorld.Recipe.armor.indexOf(r);
+        if(part>=0) return part<3?-7-part:-11-(part-3);
         if (r==TripWorld.Recipe.DEEP) return -4;
         if (r==TripWorld.Recipe.AXE || r==TripWorld.Recipe.MEND) return -5;
         if (r==TripWorld.Recipe.SHIELD) return -10;
@@ -1139,7 +1145,10 @@ final class PlayerPack {
                         float line=y+213-i*43;
                         int n=w.stage.armor[i];
                         box(b,x+224,line,184,36,INK);
-                        text(b,f,StageE.PART[i]+"   "+(n<0?"Missing":n+"/8    "+((w.stage.worn&(1<<i))!=0?"On":"Off")),x+235,line+24,n<0?MUTED:CREAM);
+                        int tier=w.stage.tier[i];
+                        String name=n<0?StageE.PART[i]+" missing":StageE.METAL[tier]+" "+StageE.PART[i];
+                        text(b,f,name,x+232,line+32,n<0?MUTED:CREAM);
+                        if(n>=0) text(b,f,n+"/"+StageE.capacity(tier)+"   "+((w.stage.worn&(1<<i))!=0?"On":"Off"),x+232,line+16,GOLD);
                     }
                     text(b,f,"Click to equip or remove",x+222,y+101,MUTED);
                     text(b,f,"Equip tools in hotbar",x+224,y+79,GOLD);
