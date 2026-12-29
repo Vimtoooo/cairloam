@@ -9,7 +9,40 @@ final class Runoff {
     final Map<TripWorld.Cell,Path> routes=new HashMap<>(), active=new HashMap<>();
     final Set<TripWorld.Cell> wet=new HashSet<>(), dirty=new HashSet<>(), placed=new HashSet<>(),
         dry=new HashSet<>(), disconnected=new HashSet<>(), pooled=new HashSet<>();
+    // Discover natural spill edges once per visited 16-block region on the simulation host.
+    final Set<Integer> surveyed=new HashSet<>();
+    final Set<TripWorld.Cell> outlets=new LinkedHashSet<>(), openings=new HashSet<>();
     boolean rebuild=true,settled;
+
+    void explore(TripWorld w,TripWorld player) {
+        if(player==null) return;
+        int cx=TripWorld.floor(player.x)>>4, cz=TripWorld.floor(player.z)>>4;
+        int radius=Math.max(2,(w.mobRange+15)/16);
+        for(int i=cx-radius;i<=cx+radius;i++) for(int j=cz-radius;j<=cz+radius;j++) {
+            if(!surveyed.add(RiverMap.key(i,j))) continue;
+            for(int x=i*16;x<i*16+16;x++) for(int z=j*16;z<j*16+16;z++) {
+                if(x<w.minX || x>w.maxX || z<w.minZ || z>w.maxZ) continue;
+                var col=w.landscape.at(x,z);
+                int level=w.landscape.waterLevel(x,z);
+                if(col.height()<level && (col.region().equals("Lake") || col.region().equals("Reedfen") || col.region().equals("River")))
+                    for(int y=level;y>col.height();y--) inspect(w,new TripWorld.Cell(x,y,z));
+                var pasture=w.meadow.frontier.pasture;
+                if(pasture!=null && pasture.pond(x,z)) inspect(w,new TripWorld.Cell(x,pasture.pool.y(),z));
+                if(w.version>=TripWorld.VAULTS && w.meadow.frontier.flooded(x,z))
+                    inspect(w,new TripWorld.Cell(x,Vault.FLOOR+1,z));
+            }
+        }
+    }
+    void inspect(TripWorld w,TripWorld.Cell c) {
+        if(!w.source(c) || placed.contains(c)) return;
+        for(int i=0;i<=4;i++) {
+            var next=i==4?shift(c,0,-1,0):side(c,sides[i]);
+            if(open(w,next) && !w.source(next)) {
+                if(outlets.add(c)) rebuild=true;
+                return;
+            }
+        }
+    }
     static final int[][] sides={{1,0},{-1,0},{0,1},{0,-1}};
     static TripWorld.Cell shift(TripWorld.Cell c,int dx,int dy,int dz) {
         return new TripWorld.Cell(c.x()+dx,c.y()+dy,c.z()+dz);
@@ -23,6 +56,7 @@ final class Runoff {
         return path==null?0:path.distance;
     }
     void edit(TripWorld.Cell c,int kind) {
+        if(kind==0) openings.add(c);
         if(kind!=0) {
             // The block edit already refreshes terrain. A second invalidation would
             // cancel a newer mesh request, even on dry land.
@@ -45,7 +79,7 @@ final class Runoff {
             var p=path.parent;
             if(p.y()>c.y()) return new Flow(0,0,open(w,shift(c,0,-1,0)));
             double speed=path.river?.021:.012;
-            return new Flow((c.x()-p.x())*speed,(c.z()-p.z())*speed,false);
+            return new Flow((c.x()-p.x())*speed,(c.z()-p.z())*speed,open(w,shift(c,0,-1,0)));
         }
         if(placed.contains(c) || disconnected.contains(c) || pooled.contains(c) || !river(w,c)) return STILL;
         var map=w.landscape.rivers;
@@ -85,6 +119,14 @@ final class Runoff {
                 if(live(w,p)) offer(w,queue,c,i==4?0:1,p,river(w,p) && !placed.contains(p));
             }
         }
+        // Removing a dam can restore generated air, which disappears from the edit map.
+        for(var c:openings) {
+            inspect(w,c);
+            inspect(w,shift(c,0,1,0));
+            for(var d:sides) inspect(w,side(c,d));
+        }
+        openings.clear();
+        for(var c:outlets) if(!placed.contains(c) && live(w,c)) spread(w,queue,c,0,false);
         for(var c:placed) spread(w,queue,c,0,false);
         while(!queue.isEmpty()) {
             var c=queue.remove();
@@ -96,7 +138,9 @@ final class Runoff {
     }
     void spread(TripWorld w,ArrayDeque<TripWorld.Cell> queue,TripWorld.Cell c,int distance,boolean supplied) {
         var down=shift(c,0,-1,0);
-        if(open(w,down)) {
+        // Only a full source column can overflow sideways. A spill entering
+        // another body of water ends there instead of paving over its surface.
+        if(open(w,down) && !(w.source(c) && w.source(down))) {
             offer(w,queue,down,0,c,supplied);
             return;
         }
@@ -213,6 +257,9 @@ final class Runoff {
             if(!path.equals(active.get(c))) dirty.add(c);
         }
         active.clear(); active.putAll(paths);
+        // Saved flow paths identify natural roots even outside either player's view.
+        for(var path:paths.values()) if(!wet.contains(path.parent) && !placed.contains(path.parent))
+            outlets.add(path.parent);
         w.meadow.invalidateIrrigation();
         rebuild=true;
     }

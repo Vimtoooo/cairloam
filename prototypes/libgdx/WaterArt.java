@@ -4,7 +4,9 @@ final class WaterArt {
     static final PixelAtlas.Tile[] tiles=PixelAtlas.Tile.values();
     static boolean landing(TripWorld w,TripWorld.Cell c) {
         var map=w.landscape==null?null:w.landscape.rivers;
-        if(map==null || w.runoff.disconnected.contains(c)) return false;
+        if(w.runoff.disconnected.contains(c)) return false;
+        if(w.runoff.active.containsKey(Runoff.shift(c,0,1,0)) && w.source(c)) return true;
+        if(map==null) return false;
         var reach=map.at(c.x(),c.z());
         if(reach==null || reach.level()!=c.y()) return false;
         for(var d:Runoff.sides) {
