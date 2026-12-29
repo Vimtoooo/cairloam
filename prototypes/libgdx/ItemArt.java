@@ -99,6 +99,17 @@ final class ItemArt {
     static int icon(int kind,int x,int y) {
         if(kind>=TripWorld.COAL && kind<=TripWorld.STAR_BAR && kind!=TripWorld.LANTERN || kind>=TripWorld.CORE) {
             int color=PlayerPack.MATERIAL[kind];
+            if(kind==TripWorld.BLOSSOM) {
+                int d=(x-8)*(x-8)+(y-7)*(y-7);
+                return d<6?0xffda65ff:d<32 && (Math.abs(x-8)>2 || Math.abs(y-7)>2)?color:
+                    x==8 && y>7?0x549a44ff:0;
+            }
+            if(kind==TripWorld.RUSH) return y>=2 && y<=14 && Math.abs(x-8-(y-8)/4)<=3
+                ? (x+y)%3==0?shade(color,.7f):color : 0;
+            if(kind==TripWorld.PINE || kind==TripWorld.WILLOW)
+                return x>=4 && x<=12 && y>=2 && y<=13?shade(color,y<5?1.35f:x%3==0?.65f:1):0;
+            if(kind==TripWorld.ROSE_PANEL || kind==TripWorld.RUSH_PANEL)
+                return x>=2 && x<=13 && y>=2 && y<=13?shade(color,y%4==1?.55f:1):0;
             if(kind==TripWorld.CORE) {
                 int r=Math.abs(x-8)+Math.abs(y-8);
                 return r>7?0:r<3?0xffeb70ff:r<5?0xff7924ff:0x612638ff;

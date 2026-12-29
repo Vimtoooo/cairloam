@@ -180,8 +180,9 @@ final class TripTerrain {
                     if (world.version>=TripWorld.DISTRICTS && y==world.height(x,z) && ((x*37+z*13+world.seed&7)==0 || world.landscape.flower(x,z))
                             && tile(light,x,y+1,z)==0 && faces<8150) {
                         String district=world.landscape.at(x,z).region();
-                        boolean reed=district.equals("Reedfen") || district.equals("Swamp");
-                        if (kind==TripWorld.SOIL && world.landscape.flower(x,z)) {
+                        int plant=world.plantAt(new TripWorld.Cell(x,y,z));
+                        boolean reed=district.equals("Reedfen") || plant==TripWorld.RUSH;
+                        if (plant==TripWorld.BLOSSOM) {
                             atlas().use(part,PixelAtlas.Tile.WHITE);
                             float level=light==null?1:light.encoded(x,y+1,z);
                             paint(part,0x467d38ff,level);
@@ -423,7 +424,7 @@ final class TripTerrain {
                     case 1 -> 0xc47b52ff;
                     default -> 0xd79c66ff;
                 } : 0xa5a1b6ff;
-            case TripWorld.CLAY,TripWorld.SLATE,TripWorld.TILE -> PlayerPack.MATERIAL[kind];
+            case TripWorld.ROSE_PANEL,TripWorld.RUSH_PANEL,TripWorld.CLAY,TripWorld.SLATE,TripWorld.TILE -> PlayerPack.MATERIAL[kind];
             case TripWorld.STONE -> alt ? 0x88959aff : 0x828d94ff;
             default -> 0xffffffff;
         };

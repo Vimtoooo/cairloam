@@ -96,7 +96,7 @@ public class BiomeCheck {
         if(match) found.put(c.region(),ground);
     }
     static void compare(TripWorld solo,TripWorld w,int seat) {
-        check(w.version==TripWorld.WILDERNESS && w.x==solo.x+seat && w.z==solo.z,"camp mismatch");
+        check(w.version==TripWorld.CURRENT && w.x==solo.x+seat && w.z==solo.z,"camp mismatch");
         check(StageE.clear(w,new TripWorld.Cell(TripWorld.floor(w.x),(int)w.y,TripWorld.floor(w.z))),"wet or blocked camp");
         check(fingerprint(solo)==fingerprint(w),"surface mismatch");
         for(int z=-500;z<=500;z+=50) for(int x=500;x>=-500;x--)

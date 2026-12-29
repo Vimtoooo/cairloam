@@ -6,6 +6,20 @@ Create fresh solo and hosted worlds for 7 and 41027. Repeat each creation. Compa
 
 Reopen the [generator 26 controls](../adr/0022-wilderness.md) after the change. A missing stone edit, changed terrain sample or blocked descent fails the check even if the new biomes appear.
 
+## LW2-AC1
+
+On both seeds, harvest wild pine and swamp willow, meadow flowers and swamp reeds. Return home, split logs into standard planks or combine them with plants for decorative panels. Place a panel, reload and recover it. Check the flint pick in both camps. Compete for a trunk on two clients. A full pack must preserve the harvest and replacing a block must never regenerate its plant.
+
+### Regional crafting route
+
+Use generator 28 and matching protocol 42 builds. Dig beneath the flowers and cut two pine logs at the [LW1 locations](#play-route). Find a willow at (-238, 9, -157) on seed 7 or (-221, 9, -112) on 41027. Dig the clay or soil beneath swamp reeds for rushes. In the hand grid, put a blossom above pine for two rose panels or a rush above willow for two woven panels. One log alone gives two ordinary planks. The starter route still has alder and the flint pick still takes one flint.
+
+[RegionalCheck](../../tests/RegionalCheck.java) covers both routes, partial inventory capacity, replacing the flower bed, panel recovery, generator 27 alder drops and competing clients on seed 7. The host publishes a single trunk removal and both players retain their inventory across a B-first restart.
+
+## LW3-AC1
+
+Cross from wet lowland to a snowy peak during the same storm. Compare two clients together, apart and after reconnect. Verify morning fog, desert conditions, reduced motion, shelter and lightning safety for player construction. A dry or snowy host must not disable strikes at an exposed wet guest.
+
 ## Play route
 
 Start a new expedition with generator 27. Use desktop protocol 41 on both peers. Coordinates below are surface blocks (X, Y, Z). Approach the pine from the side and the swamp from dry ground.
@@ -20,7 +34,7 @@ Start a new expedition with generator 27. Use desktop protocol 41 on both peers.
 
 The teaching route retains its starter grove. Beyond it, a seed-dependent boundary starts between 80 and 112 blocks north and south. Existing named districts, lakes and channels take priority. Elevation selects mountain crests. A moisture field separates dry sand, flowering grassland, dense pine stands and low wet ground. Swamp water below level six uses the same source and runoff checks as Reedfen.
 
-Snow and flowers are visual details. Mining a snowy crest yields shale. Pines currently yield ordinary wood. Regional harvests belong to [LW2](../roadmap.md#living-wilderness).
+In generator 27, snow and flowers are visual details. Mining a snowy crest yields shale. Pines in that generator yield ordinary wood. See [LW2](#lw2-ac1) for the new harvests.
 
 ## Verification
 
