@@ -2,9 +2,9 @@
 
 ## Mob lighting and deeper caves
 
-**In review on 2026-12-29.** [M-AC4](specs/40-living-mobs.md#lighting-during-animation) keeps each animal lit consistently through the breathing cycle. Check the same goat at four angles in direct light and verify that a second animal can remain in shade.
+**Merged on 2026-12-29.** [PR #159](https://github.com/Vimtoooo/cairloam/pull/159) reached main at `53eb1d1`. [M-AC4](specs/40-living-mobs.md#lighting-during-animation) keeps each animal lit consistently through the breathing cycle. Check the same goat at four angles in direct light and verify that a second animal can remain in shade.
 
-**Planning on 2026-12-29.** The owner chose Y = −64 for the foundation in new worlds. Existing terrain stays on its saved generator. The cave proposal covers connected tunnels of varying widths, a rock buffer above the foundation, two cave creatures, five ores, tools, weapons, ore textures, passable floor and wall torches, broader lighting, lava and six hearts.
+**In review on 2026-12-29.** [D1 through D5](specs/42-deep-caves.md) are implemented on `feature/deep-caves`. The owner chose Y = −64 for the foundation in new worlds. Existing terrain stays on its saved generator. The update covers connected tunnels of varying widths, a rock buffer above the foundation, two cave creatures, five ores, tools, weapons, ore textures, passable floor and wall torches, broader lighting, lava and six hearts.
 
 ## River habitats
 
