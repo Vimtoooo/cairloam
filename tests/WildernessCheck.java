@@ -188,6 +188,38 @@ public class WildernessCheck extends WeatherCheck {
         check(combat.response(w,Frontier.GRAZER,6,40,.5)==Combat.NONE,"fade");
     }
 
+    static void obstacles() throws Exception {
+        var w=start(7,0);
+        for(int x=-3;x<=8;x++) for(int z=-2;z<=2;z++) {
+            w.setTile(new TripWorld.Cell(x,x<2?41:38,z),TripWorld.STONE);
+            for(int y=39;y<45;y++) w.setTile(new TripWorld.Cell(6,y,z),TripWorld.STONE);
+        }
+        for(int kind:new int[]{Wildlife.GOAT,Wildlife.STONE,Wildlife.CRAB,Wildlife.PROWLER}) {
+            var a=new Wildlife.Actor(kind,new TripWorld.Cell(1,42,0));
+            double radius=kind==Wildlife.STONE?.37:.29,height=kind==Wildlife.CRAB?.65:1.35;
+            boolean falling=false,landed=false;
+            for(int i=0;i<130;i++) {
+                double previous=a.y;
+                GroundMotion.walk(w,a,.055,radius,height);
+                check(!GroundMotion.blocked(w,a.x,a.y,a.z,radius,height) && a.x+radius<=6,"wall "+kind);
+                check(Math.abs(a.y-previous)<.37,"snap "+kind);
+                falling|=a.vy<0 && a.y<42 && a.y>39;
+                landed|=falling && a.y==39 && a.vy==0;
+            }
+            check(landed,"ledge "+kind);
+        }
+        w.x=5.65; w.y=39; w.z=.5;
+        w.setTile(new TripWorld.Cell(5,41,0),TripWorld.STONE);
+        w.creatureHit("Crab",4,.5);
+        for(int i=0;i<32;i++) {
+            w.playerStep(0,0,0,false,false,false);
+            check(w.x<=5.7 && w.y<=39.200001 && !w.blocked(w.x,w.y,w.z),"wall recoil");
+        }
+        check(w.y==39,"landing after blocked hop");
+        w.recordHit("Lightning",Float.NaN,false);
+        check(w.red()==0 && w.recoilTicks==0,"environmental response");
+    }
+
     static int channel(boolean lava) throws Exception {
         var w=start(7,0);
         var c=w.caves.region(-500,-500).basins.getLast();
@@ -281,7 +313,7 @@ public class WildernessCheck extends WeatherCheck {
     }
 
     public static void main(String[] args) throws Exception {
-        fauna(); sites(); layers(); climate(); motion(); roam(); deposits();
+        fauna(); sites(); layers(); climate(); motion(); obstacles(); roam(); deposits();
         check(channel(true)==2*channel(false),"flow ratio");
         System.out.println("Wilderness checks passed.");
     }

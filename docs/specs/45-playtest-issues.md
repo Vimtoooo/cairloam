@@ -1,6 +1,6 @@
 # Gameplay playtest reports
 
-On 2026-12-29 the owner reported five areas of concern and requested documentation only. All seven entries below are open. The symptoms come from playtesting. No cause has been confirmed and no fix has been attempted. Minecraft is a reference for swimming and hit response. The checks below are proposals for a future implementation pass.
+On 2026-12-29 the owner reported five areas of concern and requested documentation only. The entries below preserve the original observations and proposed checks. Minecraft is a reference for swimming and hit response. On 2026-12-30 the owner requested all seven fixes. See the [implementation checks](46-wilds.md#playtest-checks).
 
 ## PT1 · Swimming and the surface jump
 

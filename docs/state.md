@@ -1,8 +1,8 @@
 # Current state
 
-**2026-12-29 · Playtest issues recorded.** The owner requested [PT1 through PT7](specs/45-playtest-issues.md) be documented only. The reports cover swimming, lava, cave and structure variety, ore abundance, roaming, ground movement and hit response. No issue has been reproduced or fixed in this pass.
+**2026-12-30 · Combined wilderness update in review.** The owner expanded the [playtest request](specs/45-playtest-issues.md) to include all seven fixes together with [LW4 through LW10](roadmap.md#living-wilderness). The [field route and checks](specs/46-wilds.md) cover wildlife, ruins, map layers, climate, the Briar Elder, seasons, atmosphere, swimming, lava, cave layouts, ore density, movement and hit response.
 
-**Next step.** Await owner direction before starting fixes. The [playtest backlog](roadmap.md#playtest-reports) includes proposed checks. [LW4](roadmap.md#living-wilderness) remains the next planned expansion story. Review PT5 through PT7 alongside the [existing roster](specs/40-living-mobs.md) and [habitat rules](specs/41-river-habitats.md) when planning wildlife.
+**Next step.** Review the [proposed generator and snapshot decision](adr/0024-wilds.md) and try the seed 7 route in a disposable generator 29 world. Use protocol 43 on both desktops and the host. Recheck movement on uneven ground, how easy it is to find ruins and how quickly heat and cold become dangerous. Merge requires owner approval.
 
 **LW2 and LW3 merged.** The owner approved [PR #164](https://github.com/Vimtoooo/cairloam/pull/164). Main at `7824459` matched the reviewed tree of `29852c1`. Use generator 28 and protocol 42 for the [crafting route](specs/44-living-wilderness.md#regional-crafting-route) and [snow line](specs/44-living-wilderness.md#weather-route). Existing saves keep their generator. The [harvest decision](adr/0023-regional-resources.md) remains proposed.
 
@@ -20,9 +20,11 @@
 - **Explore and build.** Blank seeds vary the starting landscape. An explicit seed and generator reproduce it. Players can mine, craft tools with sticks, grow crops, build workshops, trade and restore village facilities. See [world variety](specs/36-variety.md) and [settlements](specs/32-frontier.md).
 - **Change the water.** A natural outlet now spills without a block edit. A barrier can stop it and removing the barrier restores flow. Ordinary spread tapers over eight blocks. Connected river supply can sustain longer channels. See [water rules](specs/35-water.md) and [outlet recovery](specs/39-natural-flow.md).
 - **Travel alone or together.** Players can pilot a skiff, switch seats, fish, salvage wrecks, move freight and link ferry landings. The [expedition guide](specs/38-river-expeditions.md) covers the controls and recovery checks.
-- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) now has 24 mob types and 25 skins counting the tame hare coat. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
+- **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) started with 25 skins counting the tame hare coat. The [wilderness additions](specs/46-wilds.md) bring the gallery to 32 skins. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
 
 ## Verification and open checks
+
+**2026-12-30.** The offline package, rendered replay and rendered shared checks passed with JDK 25. The gallery checked 32 skins. In the [matched channel and ore tests](specs/46-wilds.md#playtest-checks), lava arrived after 60 ticks against 30 for water. Ore fell from 1,154 to 657 of 15,197 sampled floor positions. The extended obstacle test also passed against the packaged classes. See [WildernessCheck](../tests/WildernessCheck.java) for the combined checks.
 
 See [expansion verification](specs/43-underground-expansion.md#verification) and [cave verification](specs/42-deep-caves.md#verification) for commands, measurements and limits. Earlier results remain in [habitat verification](specs/41-river-habitats.md#verification). Run desktop suites sequentially because the replay rebuilds the package used by the shared checks.
 

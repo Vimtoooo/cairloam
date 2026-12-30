@@ -36,11 +36,13 @@ The [original reports](45-playtest-issues.md) retain the owner's observations. T
 | 8191 | 5,206 | 386 | 216 | 2,534 | 3,293 |
 
 - PT5-AC1. Observe two goats for 899 ticks. Require independent pauses and multiple headings. Compare hares, pond swimmers and pasture movement separately from purposeful pursuits and fixed patrols.
-- PT6-AC1. Walk a goat up and down a step and repeat beneath a low ceiling. Check intermediate body positions for collisions. Hares use a separate hop trajectory. A led yak uses the same gravity as free walkers.
-- PT7-AC1. Compare a damaging hit, shield block, miss and repeated strike during recovery. Check the hop peak, landing, direction and fading tint. [ControlsCheck](../../tests/ControlsCheck.java) covers disabled and enabled PvP and both views. Environmental hits do not trigger attacker recoil.
+- PT6-AC1. Walk a goat up and down a step and repeat beneath a low ceiling. Check intermediate body positions for collisions. Hares use a separate hop trajectory. A led yak uses the same gravity as free walkers. A separate three-block drop checks continuous positions, landing and a tall wall for goats, stonebacks, crabs and prowlers.
+- PT7-AC1. Compare a damaging hit, shield block, miss and repeated strike during recovery. Check the hop peak, landing, direction and fading tint. [ControlsCheck](../../tests/ControlsCheck.java) covers disabled and enabled PvP and both views. Environmental hits do not trigger attacker recoil. [ExpeditionCheck](../../tests/ExpeditionCheck.java) waits for the hit hop to land before testing a deliberate jump over the beetle and a crouch beneath the moth. The original immediate jump attempted to jump while airborne.
 
 ## Verification procedure
 
 From `prototypes/libgdx` with JDK 25, run `mvn -o package`, then `python check_replay.py --rendered` and `python check_shared.py --rendered` sequentially. The shared suite includes WildernessCheck. Run `python check_home.py` and `python check_playtest.py` in that directory and `python scripts/check_docs.py` at the repository root.
+
+**2026-12-30.** The package, rendered replay, rendered shared suite, home checks, observer isolation checks and link validation passed. Repeating the expanded WildernessCheck against the packaged classes covered the ledge, wall and low roof. Both desktops restored a single hamlet reward after seat B connected first. The [gallery](../../tests/MobDesktopCheck.java) checked 32 distinct skins. Existing LWJGL JNI and deprecated Unsafe warnings remain.
 
 These checks use disposable worlds, direct positioning and local sockets. They do not measure a blind walk from camp, every species on every obstacle, physical network latency, ambient sound quality or perceived balance.
