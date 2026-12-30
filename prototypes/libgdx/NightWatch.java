@@ -15,6 +15,7 @@ final class NightWatch {
         var actor=rig.model;
         actor.transform.setToTranslation((float)patrol.x(w),(float)patrol.y(w),2.5f);
         if (w.timeOfDay%patrol.period>=patrol.period/2) actor.transform.rotate(Vector3.Y,180);
+        rig.impact(w,Frontier.PATROL+patrol.ordinal(),patrol.x(w),patrol.y(w),2.5);
         batch.render(actor);
     }
 

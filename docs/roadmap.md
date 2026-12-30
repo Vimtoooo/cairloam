@@ -2,7 +2,7 @@
 
 ## Playtest reports
 
-**Recorded 2026-12-29.** The owner requested documentation only. The [seven open issues and proposed checks](specs/45-playtest-issues.md) preserve the five playtest reports. No implementation order has been set.
+**In review 2026-12-30.** The owner expanded the 2026-12-29 documentation request to include PT1 through PT7 with LW4 through LW10. See the [original reports](specs/45-playtest-issues.md) and [implementation checks](specs/46-wilds.md#playtest-checks).
 
 | Issue | Requested outcome |
 |---|---|
@@ -16,7 +16,7 @@
 
 ## Living Wilderness
 
-**Planned on 2026-12-29.** The owner requested this ten-story handoff after the Underground Expansion. Give players reasons to leave camp, recognize unfamiliar terrain and bring something useful home. On the same day the owner approved [LW1 #163](https://github.com/Vimtoooo/cairloam/pull/163) and the combined [LW2 and LW3 #164](https://github.com/Vimtoooo/cairloam/pull/164). See the [regional crafting and weather routes](specs/44-living-wilderness.md). LW4 through LW10 remain queued.
+**Planned on 2026-12-29.** The owner requested this ten-story handoff after the Underground Expansion. Give players reasons to leave camp, recognize unfamiliar terrain and bring something useful home. On the same day the owner approved [LW1 #163](https://github.com/Vimtoooo/cairloam/pull/163) and the combined [LW2 and LW3 #164](https://github.com/Vimtoooo/cairloam/pull/164). See the [regional crafting and weather routes](specs/44-living-wilderness.md). On 2026-12-30 the owner requested LW4 through LW10 together. The [combined implementation](specs/46-wilds.md) is in review.
 
 | Story | Player outcome | First acceptance check |
 |---|---|---|

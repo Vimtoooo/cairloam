@@ -27,7 +27,14 @@ enum MobSkin {
     MOTH(0x36254c,0x8963c4,0xecbbff,0x5dffea),
     CRAB(0x432333,0xa64635,0xf99244,0xffdd72),
     CAVE_MOTH(0x435674,0xc6d6e9,0xfffbea,0x76ffe2),
-    KILN(0x231b30,0x574863,0xc9965a,0xff7d24);
+    KILN(0x231b30,0x574863,0xc9965a,0xff7d24),
+    BEAR(0x392224,0x764534,0xd89e68,0xc68142),
+    WOLF(0x303847,0x788699,0xd9e5de,0xf4bd52),
+    DEER(0x684335,0xbb7446,0xffebc3,0x573425),
+    FOX(0x442531,0xe45e22,0xffefd9,0x301f28),
+    FROG(0x244933,0x69ac42,0xe0ee85,0xf2c34c),
+    EAGLE(0x271e28,0x694630,0xfff6da,0xf9ad24),
+    ELDER(0x241c37,0x536c39,0xb3dc59,0xffca58);
 
     final int dark,base,light,accent;
     MobSkin(int d,int b,int l,int a) { dark=d; base=b; light=l; accent=a; }
@@ -57,6 +64,13 @@ enum MobSkin {
             case GROWER -> x%6==0 || y%7==1 ? dark : x%6==1 ? light : base;
             case SMITH -> u==2 && y%3==0 ? accent : u<2 || v<2 ? dark : base;
             case GRAZER -> y>12 || (y<8 && (x+y/4)%6<2) ? light : base;
+            case BEAR -> y>9 && u>3 ? light : v<2 ? dark : base;
+            case WOLF -> y<3+u ? dark : y>11 ? light : base;
+            case DEER -> dot>185 && y<10 ? light : base;
+            case FOX -> y>13-u/2 ? light : u<2 ? dark : base;
+            case FROG -> r<6 || dot>205 ? dark : base;
+            case ELDER -> (u+y/3)%4==0 ? dark : r<7 ? accent : base;
+            case EAGLE -> x%4==0 ? dark : y>12 ? light : base;
             case BEETLE -> r<7 ? dark : u==1 || v==1 ? light : base;
         };
     }

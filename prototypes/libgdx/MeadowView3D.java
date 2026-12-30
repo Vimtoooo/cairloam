@@ -314,6 +314,16 @@ final class MeadowView3D {
             marker.transform.setToTranslation(c.x()+.5f,c.y(),c.z()+.5f);
             batch.render(marker);
         }
+        for(var a:w.stage.land.habitat.fauna.animals) {
+            if(a.range(w)>w.mobRange) continue;
+            var skin=MobSkin.valueOf(RegionalFauna.kinds[a.kind].name());
+            var rig=rigs.computeIfAbsent(skin,MobRig::new);
+            rig.pose(w.meadow.ticks,a.charge==0?.8:0,a.charge==1?1:a.charge==2?-1.5:0,false);
+            rig.model.transform.setToTranslation((float)a.x,(float)a.y,(float)a.z)
+                .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
+            if(skin==MobSkin.FOX) rig.model.transform.scale(.73f,.73f,.73f);
+            batch.render(rig.model);
+        }
         for(var a:w.stage.land.habitat.otters) {
             if(a.range(w)>w.mobRange) continue;
             var rig=rigs.computeIfAbsent(MobSkin.OTTER,MobRig::new);
@@ -325,6 +335,7 @@ final class MeadowView3D {
         for (var a:w.stage.land.wildlife.actors) {
             if (a.range(w)>w.mobRange) continue;
             var skin=switch(a.kind) {
+                case Wildlife.ELDER -> MobSkin.ELDER;
                 case Wildlife.KILN -> MobSkin.KILN;
                 case Wildlife.CRAB -> MobSkin.CRAB;
                 case Wildlife.CAVE_MOTH -> MobSkin.CAVE_MOTH;
@@ -337,12 +348,13 @@ final class MeadowView3D {
             };
             var rig=rigs.computeIfAbsent(skin,MobRig::new);
             double time=w.meadow.ticks+Math.floorMod(a.home.hashCode(),251);
-            rig.pose(time,a.charge>30?0:a.charge>0?1.35:.64,a.charge>30 || a.kind==Wildlife.KILN && a.charge>0?1:0,false);
+            rig.pose(time,a.charge>30 || Wildlife.resting(w,a)?0:a.charge>0?1.35:.64,a.charge>30 || Wildlife.boss(a.kind) && a.charge>0?1:0,false);
             var model=rig.model;
             float lift=a.kind==Wildlife.DUCK?(float)Math.max(0,w.depth(Habitat.cell(a))-.18):a.kind==Wildlife.CAVE_MOTH?1.1f+.17f*(float)Math.sin(time*.08):a.kind==2?1.52f+.14f*(float)Math.sin(w.meadow.ticks*.12):0;
             model.transform.setToTranslation((float)a.x,(float)a.y+lift,(float)a.z)
                 .rotate(com.badlogic.gdx.math.Vector3.Y,(float)-Math.toDegrees(a.angle));
-            if(a.kind==Wildlife.KILN && (a.charge>0 || a.charge<=-100)) {
+            rig.impact(w,Frontier.enemyId(a),a.x,a.y,a.z);
+            if(Wildlife.boss(a.kind) && (a.charge>0 || a.charge<=-100)) {
                 var cue=shapes.computeIfAbsent(a.charge>0?-215:-216,this::build);
                 for(float t=1;t<10;t+=.65f) {
                     float cx=(float)(a.x+t*Math.cos(a.angle)),cz=(float)(a.z+t*Math.sin(a.angle));
@@ -351,7 +363,7 @@ final class MeadowView3D {
                     batch.render(cue);
                 }
             }
-            if (a.charge>30 && a.kind!=Wildlife.KILN) model.transform.scale(1.18f,.72f,1.25f);
+            if (a.charge>30 && !Wildlife.boss(a.kind)) model.transform.scale(1.18f,.72f,1.25f);
             batch.render(model);
         }
         for (var h:w.meadow.hares) {
@@ -366,6 +378,7 @@ final class MeadowView3D {
             }
             model.transform.setToTranslation((float)h.px(),h.y+(h.dropped?0:h.hop()),(float)h.pz())
                 .rotate(com.badlogic.gdx.math.Vector3.Y,-90*h.heading);
+            if(!h.dropped) rigs.get(h.tame?MobSkin.TAME:MobSkin.HARE).impact(w,h.id,h.px(),h.y,h.pz());
             if (h.adultAt>w.meadow.ticks) model.transform.scale(.57f,.57f,.57f);
             batch.render(model);
         }
@@ -428,6 +441,7 @@ final class MeadowView3D {
             }
         }
         rig.pose(w.meadow.ticks+a.id()*13.0,stride,action,skin==MobSkin.YAK && frontier.pasture.fitted);
+        rig.red=w.meadow.combat.response(w,Combat.key(a),a.x(),a.y(),a.z()).red();
         var transform=rig.model.transform;
         transform.setToTranslation((float)a.x(),(float)a.y()+lift,(float)a.z())
             .rotate(com.badlogic.gdx.math.Vector3.Y,facing);

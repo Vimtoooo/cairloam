@@ -293,7 +293,7 @@ final class TripWorld {
         if (Storm.heavy(this)) label+="   Thunderstorm";
         if (snow()>0) label+=sheltered()?"   Snowfall (sheltered)":"   Snowfall";
         else if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
-        return label;
+        return label+Seasons.label(this);
     }
 
     float rain() { return Storm.rainAt(this,floor(x),floor(z)); }
@@ -328,8 +328,10 @@ final class TripWorld {
             Underground.discover(this,second);
         }
         runoff.tick(this);
+        if(version>=WILDS) caves.pulse();
         if(caves!=null && timeOfDay%6==0) caves.cool(first,second);
         if(version>=CAMP) stage.land.habitat.tick(this,first,second);
+        Seasons.tick(first); Seasons.tick(second);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
         for(var hull:meadow.skiffs) hull.settle(this);
@@ -373,7 +375,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, CURRENT = REGIONAL;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, WILDS=29, CURRENT = WILDS;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -493,10 +495,18 @@ final class TripWorld {
         return generatedTile(c);
     }
 
+    final Outposts outposts=new Outposts();
     private int generatedTile(Cell c) {
         if (version>=SITES && !stage.terrain.isEmpty()) {
             Integer built=stage.terrain.get(c);
             if (built!=null) return built;
+        }
+        if(version>=WILDS && c.y>=5 && Math.abs(c.z)>39) {
+            var site=outposts.at(this,c.x,c.z);
+            if(site!=null && Math.abs(site.center().x()-c.x)<=5 && Math.abs(site.center().z()-c.z)<=5) {
+                Integer built=site.blocks().get(c);
+                if(built!=null) return built;
+            }
         }
         if(caves!=null && c.y>=-61 && Math.abs(c.z)>6) {
             var region=caves.region(c.x,c.z);
@@ -546,7 +556,8 @@ final class TripWorld {
     }
 
     void setTile(Cell c, int kind) {
-        if(caves!=null && c.y<0 && inside(c)) caves.region(c.x,c.z).flow=null;
+        boolean below=caves!=null && c.y<0 && inside(c);
+        if(below && version>=WILDS) caves.hot(c.x,c.y,c.z);
         meadow.invalidateIrrigation();
         if (version>=SETTLEMENT) meadow.workshop.edit(c,kind);
         if (meadow.frontier.pasture!=null) meadow.frontier.pasture.edit(c,kind);
@@ -558,6 +569,7 @@ final class TripWorld {
         if (kind!=SOIL) meadow.patches.remove(c);
         if (kind == generatedTile(c) && (version<EXPANSION || kind==0)) edits.remove(c);
         else edits.put(c, kind);
+        if(below) caves.changed(c);
         if(version>=WATERWAYS && version<EXPANSION) runoff.legacyEdit(this);
     }
     record RayHit(Cell cell, Cell previous) {}
@@ -729,7 +741,20 @@ final class TripWorld {
         move(dx,dz,jump,swimming());
     }
 
+    int recoilTicks;
+    double recoilX,recoilZ;
+    float red() {
+        if(hit.blocked() || !Float.isFinite(hit.bearing()) || hit.source().equals("Dart trap")) return 0;
+        return Math.clamp((hitUntil-System.nanoTime()-1_100_000_000L)/400_000_000f,0f,1f);
+    }
+    boolean surfaceJump;
     private void move(double dx,double dz,boolean jump,boolean wet) {
+        if(recoilTicks>0) {
+            dx+=recoilX*recoilTicks;
+            dz+=recoilZ*recoilTicks;
+            recoilTicks--;
+        }
+        if(!jump) surfaceJump=false;
         if (wet) {
             dx*=.56;
             dz*=.56;
@@ -759,12 +784,14 @@ final class TripWorld {
             if (verticalSpeed>0 && tile(new Cell(floor(x),floor(y+.05),floor(z)))!=ROPE && tile(new Cell(floor(x),floor(y+.6),floor(z)))!=ROPE)
                 verticalSpeed=Math.max(0,(Math.ceil(y)-y)*60);
         } else if (wet) {
-            // Stop just below the surface, including in a single flooded cell.
-            if (jump) verticalSpeed=immersed(x,y+.35,z)?3:0;
-            else if (crouched) verticalSpeed=-2;
-            else verticalSpeed=immersed(x,y+1.1,z)?2:0;
+            if(jump && surfaceJump && verticalSpeed>3) verticalSpeed-=.3;
+            else if(jump && immersed(x,y+.35,z)) verticalSpeed=3;
+            else if(jump && !surfaceJump) {
+                surfaceJump=true;
+                verticalSpeed=6.6;
+            } else verticalSpeed=jump?0:crouched?-2:-.48;
         } else {
-            if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
+            if (jump && !surfaceJump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
             verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
         }
         if(wet && runoff.current(this,new Cell(floor(x),floor(y+.08),floor(z))).fall()) verticalSpeed=-4;
@@ -951,7 +978,15 @@ final class TripWorld {
         stage.wake();
         boolean blocked=stage.absorb();
         recordHit(source,(float)Math.atan2(sz-z,sx-x),blocked);
-        if (!blocked) damage();
+        if(!blocked) {
+            if(health>1 && !source.equals("Dart trap")) {
+                double angle=Math.atan2(z-sz,x-sx);
+                recoilTicks=10;
+                recoilX=.009*Math.cos(angle); recoilZ=.009*Math.sin(angle);
+                if(blocked(x,y-.001,z)) verticalSpeed=3.9;
+            }
+            damage();
+        }
         graceTicks=!hasRules() ? 90 : switch(rules().local()) { case 1 -> 180; case 3 -> 75; default -> 90; };
     }
 
@@ -1725,7 +1760,10 @@ final class TripWorld {
         }
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
         if(kind>=SUPPLIES && kind<=RELIQUARY) {
-            if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
+            var site=outposts.at(this,cell.x,cell.z);
+            if(site!=null && site.cache().equals(cell)) {
+                if(outposts.claim(this,site)) setTile(cell,0);
+            } else if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
             return;
         }
         if (kind==FURNACE) {
@@ -1947,7 +1985,7 @@ final class TripWorld {
             if (version>=CAMP) out.writeBoolean(stage.cobalt);
             out.writeByte(pickWear);
             if (version>=HOMESTEAD) meadow.write(out);
-            if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); survey.write(out); }
+            if (version>=EXPANSION) { pieces.write(out); runoff.write(out); storm.write(out); if(version>=TripWorld.WILDS) caves.write(out); survey.write(out); }
             if (hasRules()) { stage.land.write(out); stage.write(out); if (version>=WATERWAYS) { writeGuard(out); stage.writeRestored(out,false); } }
             if(version>=WATERWAYS && version<EXPANSION && runoff.hasChanges()) runoff.write(out);
             file.getFD().sync();
@@ -2070,7 +2108,7 @@ final class TripWorld {
             if (recovery) readRecovery(in); else recoveryTicks=0;
             if (hasWear) readWear(in); else pickWear=0;
             if (version>=HOMESTEAD) meadow.read(in,this);
-            if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); survey.read(in,this); }
+            if (version>=EXPANSION) { pieces.read(in,this); runoff.read(in,this); storm.read(in,this); if(this.version>=TripWorld.WILDS) this.caves.read(in); survey.read(in,this); }
             if (withRules) { stage.land.read(in,this); stage.read(in,this); }
             if (guard) readGuard(in); else shield=guardTicks=cooldown=0;
             if (restored) stage.readRestored(in,this); else stage.land.restored.clear();

@@ -64,7 +64,7 @@ final class SharedSave implements AutoCloseable {
             players[0].writeChests(out);
             if (players[0].version>=TripWorld.WATERWAYS) for (var w:players) { w.writeFood(out); out.writeShort(w.recoveryTicks); }
             if (players[0].version>=TripWorld.HOMESTEAD) players[0].meadow.write(out);
-            if (players[0].version>=TripWorld.EXPANSION) { players[0].pieces.write(out); players[0].runoff.write(out); players[0].storm.write(out);
+            if (players[0].version>=TripWorld.EXPANSION) { players[0].pieces.write(out); players[0].runoff.write(out); players[0].storm.write(out); if(players[0].version>=TripWorld.WILDS) players[0].caves.write(out);
                 for (var seat:players) seat.survey.write(out); }
             if (players[0].hasRules()) {
                 players[0].stage.land.write(out);
@@ -145,7 +145,7 @@ final class SharedSave implements AutoCloseable {
                 if (recovery) w.readRecovery(in); else w.recoveryTicks=0;
             }
             if (world.version>=TripWorld.HOMESTEAD) world.meadow.read(in,world);
-            if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
+            if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world); if(world.version>=TripWorld.WILDS) world.caves.read(in);
                 for (var seat:players) seat.survey.read(in,seat); }
             if (withRules) {
                 world.stage.land.read(in,world);

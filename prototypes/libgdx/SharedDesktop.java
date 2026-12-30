@@ -21,6 +21,7 @@ class SharedDesktop extends ApplicationAdapter {
     boolean peerCrouched, peerAirborne;
     float peerYaw, peerPitch;
     int peerGesture;
+    float peerRed;
     private int lastIntent;
     private long nextPoll;
     String disconnected;
@@ -243,10 +244,11 @@ class SharedDesktop extends ApplicationAdapter {
             revision++;
         }
         if (world.version>=TripWorld.HOMESTEAD) { world.meadow.read(in,world); world.fishing.read(in,world); world.stage.land.habitat.read(in,world); }
-        if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world);
+        if (world.version>=TripWorld.EXPANSION) { world.pieces.read(in,world); world.runoff.read(in,world); world.storm.read(in,world); if(world.version>=TripWorld.WILDS) world.caves.read(in);
             world.survey.read(in,world); world.survey.notice=in.readUTF(); }
         if(world.version>=TripWorld.WATERWAYS && world.version<TripWorld.EXPANSION) world.runoff.read(in,world);
         world.readHit(in,live);
+        peerRed=in.readFloat();
         world.managedRules=in.readBoolean();
         if (world.managedRules) {
             world.stage.land.read(in,world); world.stage.read(in,world); world.readGuard(in);

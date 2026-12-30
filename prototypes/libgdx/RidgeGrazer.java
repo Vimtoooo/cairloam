@@ -13,6 +13,7 @@ final class RidgeGrazer {
         float x = (float) world.grazerX();
         model.transform.setToTranslation(x, world.standingY(TripWorld.floor(x), TripWorld.floor(TripWorld.GRAZER_Z)),
             (float) TripWorld.GRAZER_Z);
+        rig.impact(world,Frontier.GRAZER,x,world.standingY(TripWorld.floor(x),2),TripWorld.GRAZER_Z);
         if (world.grazerPhase >= 240) model.transform.rotate(Vector3.Y, 180);
     }
 }

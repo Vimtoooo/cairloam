@@ -37,7 +37,9 @@ public class LandscapeCheck {
                 var surface=new TripWorld.Cell(x,col.height(),z);
                 if (w.tile(surface)==0 && !(w.caves!=null && w.caves.open(x,surface.y(),z))) {
                     // Terraced foundations and cistern stairs cut at most five levels.
-                    TripReplay.check(w.stage.terrain.getOrDefault(surface,-1)==0,"Missing natural surface");
+                    var site=w.outposts.at(w,x,z);
+                    TripReplay.check(w.stage.terrain.getOrDefault(surface,-1)==0 ||
+                        site!=null && site.blocks().getOrDefault(surface,-1)==0,"Missing natural surface");
                     int depth=1;
                     while (depth<=5 && w.tile(StageE.offset(surface,0,-depth,0))==0) depth++;
                     TripReplay.check(depth<=5,"Missing site floor");

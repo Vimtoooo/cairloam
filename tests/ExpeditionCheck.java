@@ -34,6 +34,10 @@ public class ExpeditionCheck {
             check(w.health==2 && w.graceTicks==75 && w.lastContact.equals(patrol.name),"Missed High night contact");
             w.move(0,0,false);
             check(w.health==2,"Ignored immunity");
+            // Test the deliberate jump and crouch after the hit hop lands.
+            check(w.verticalSpeed>0 && w.recoilTicks==9,"Missing patrol impact");
+            for(int i=0;i<35 && w.verticalSpeed!=0;i++) w.move(0,0,false);
+            check(w.verticalSpeed==0 && w.recoilTicks==0 && patrol.touches(w),"Patrol landing");
             if (patrol==beetle) {
                 for (int i=0;i<15;i++) w.move(0,0,i==0);
                 check(!beetle.touches(w),"Jump failed");

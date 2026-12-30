@@ -42,6 +42,14 @@ final class ExpeditionSky {
 
     void precipitation(SpriteBatch batch,TripWorld w,PlayerSettings prefs) {
         boolean reduced=prefs.enabled(PlayerSettings.Option.REDUCED);
+        float hit=w.red();
+        if(hit>0) {
+            batch.begin();
+            batch.setColor(1,.05f,.03f,.24f*hit*(float)prefs.value(PlayerSettings.Option.FLASH)/100f);
+            batch.draw(pixel,0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+            batch.setColor(Color.WHITE);
+            batch.end();
+        }
         long age=w.meadow.ticks-w.storm.struck;
         if (!reduced && w.storm.impact!=null && age>=0 && age<9 &&
                 (w.version<TripWorld.REGIONAL || Math.hypot(w.x-w.storm.impact.x(),w.z-w.storm.impact.z())<48)) {
@@ -167,6 +175,7 @@ final class ExpeditionSky {
             """,BlockLight.MAX_CODE,BlockLight.RADIX,BlockLight.RANGE);
         config.fragmentShader="""
             uniform float u_fog;
+            uniform float u_hit;
             varying vec3 lit;
             varying vec3 position;
             #ifdef diffuseTextureFlag
@@ -183,6 +192,7 @@ final class ExpeditionSky {
                 #else
                 gl_FragColor=vec4(lit,1.0);
                 #endif
+                gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.0,.08,.06),.68*u_hit);
                 gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.54,.62,.68),
                     u_fog*smoothstep(4.0,28.0,1.0/gl_FragCoord.w));
             }
@@ -198,6 +208,8 @@ final class ExpeditionSky {
                     @Override public void render(Renderable model,Attributes attributes) {
                         if (program.hasUniform("u_flow"))
                             program.setUniformf("u_flow","glass".equals(model.meshPart.id) ? -2f : "stream".equals(model.meshPart.id) ? 1f : -1f);
+                        program.setUniformf("u_hit",model.userData instanceof MobRig.LightCell cell?cell.red():
+                            model.userData instanceof Float red?red:0f);
                         program.setUniformf("u_modelLight",(float)terrain.modelLight(model));
                         super.render(model,attributes);
                     }

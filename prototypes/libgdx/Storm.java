@@ -21,12 +21,18 @@ final class Storm {
         if(front==0) return 0;
         return switch(region(w,x,z)) {
             case "Desert","Snowy Mountains" -> 0;
+            case "Pine Forest" -> front*(1-Seasons.winter(w));
             case "Flowering Meadow" -> front*.75f;
             default -> front;
         };
     }
     static float snowAt(TripWorld w,int x,int z) {
-        return w.front()>0 && region(w,x,z).equals("Snowy Mountains") ? w.front() : 0;
+        if(w.front()==0) return 0;
+        return switch(region(w,x,z)) {
+            case "Snowy Mountains" -> w.front();
+            case "Pine Forest" -> w.front()*Seasons.winter(w);
+            default -> 0;
+        };
     }
     static float fog(TripWorld w) {
         if (w.version<TripWorld.EXPANSION) return 0;

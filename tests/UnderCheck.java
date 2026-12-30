@@ -204,8 +204,11 @@ public class UnderCheck extends VarietyCheck {
             events.add(new SharedEdit(seal,0));
         }
         w.meadow.combat.wounds.put(site.guardianId(),new Combat.Health(0,Long.MAX_VALUE));
-        w.x=site.vault.x()+.5; peer.x=w.x+1;
-        w.z=peer.z=site.vault.z()+2.5; w.y=peer.y=site.vault.y();
+        contest(w,peer,events,site.vault,TripWorld.CORE);
+    }
+    static void contest(TripWorld w,TripWorld peer,List<SharedEdit> events,TripWorld.Cell cache,int reward) throws Exception {
+        w.x=cache.x()+.5; peer.x=w.x+1;
+        w.z=peer.z=cache.z()+2.5; w.y=peer.y=cache.y();
         var dir=java.nio.file.Files.createTempDirectory("relic-");
         var file=dir.resolve("loot.shared");
         try(var save=new SharedSave(file,n->{})) {
@@ -216,21 +219,21 @@ public class UnderCheck extends VarietyCheck {
             var a=new SharedDesktop(host.port(),1);
             var b=new SharedDesktop(host.port(),2);
             try {
-                a.prepare(); b.prepare();
-                if(pass==0) for(int i=0;i<60 && a.world.tile(site.vault)!=0;i++) {
+                if(pass==0) { a.prepare(); b.prepare(); } else { b.prepare(); a.prepare(); }
+                if(pass==0) for(int i=0;i<60 && a.world.tile(cache)!=0;i++) {
                     for(var seat:List.of(a,b)) {
                         var p=seat.world;
-                        double dx=site.vault.x()+.5-p.x,dz=site.vault.z()+.5-p.z;
+                        double dx=cache.x()+.5-p.x,dz=cache.z()+.5-p.z;
                         seat.yaw=Math.atan2(dz,dx);
-                        seat.pitch=Math.atan2(site.vault.y()+.5-p.y-1.6,Math.hypot(dx,dz));
+                        seat.pitch=Math.atan2(cache.y()+.5-p.y-1.6,Math.hypot(dx,dz));
                         seat.exchange(0,SharedDesktop.Interaction.MINE);
                     }
                     Thread.sleep(30);
                 }
                 a.exchange(0,SharedDesktop.Interaction.LOOK);
                 b.exchange(0,SharedDesktop.Interaction.LOOK);
-                check(a.world.tile(site.vault)==0 && b.world.tile(site.vault)==0,"cache still present");
-                check(a.world.bag.count(TripWorld.CORE)+b.world.bag.count(TripWorld.CORE)==1,"duplicate core");
+                check(a.world.tile(cache)==0 && b.world.tile(cache)==0,"cache still present");
+                check(a.world.bag.count(reward)+b.world.bag.count(reward)==1,"cache reward count");
             } finally { a.closeSocket(); b.closeSocket(); }
         }
         java.nio.file.Files.deleteIfExists(file);

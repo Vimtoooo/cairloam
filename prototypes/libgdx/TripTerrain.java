@@ -39,7 +39,13 @@ final class TripTerrain {
         return new Column(Math.floorDiv(x, meshEdge), Math.floorDiv(z, meshEdge));
     }
 
+    private long palette;
     void stream() {
+        long phase=world.meadow.ticks/(Seasons.LENGTH/8);
+        if(world.version>=TripWorld.WILDS && palette!=phase) {
+            palette=phase;
+            waterUpdates.addAll(loaded.keySet());
+        }
         atlas().animate(world.timeOfDay);
         for (var c:world.pieces.dirty) refresh(c);
         world.pieces.dirty.clear();
@@ -429,6 +435,11 @@ final class TripTerrain {
             default -> 0xffffffff;
         };
         var tint = new Color(color);
+        if(world.version>=TripWorld.WILDS && (kind==TripWorld.LEAVES || kind==TripWorld.SOIL && n[1]==1)
+                && !world.edits.containsKey(new TripWorld.Cell(x,y,z))) {
+            tint.lerp(new Color(0xe58338ff),Seasons.strength(world,2)*.8f);
+            tint.lerp(new Color(0xe1ecf6ff),Seasons.winter(world)*.82f);
+        }
         part.setColor(tint.r*light, tint.g*light, tint.b*light, level);
         part.rect(a,b,c,d,normal);
     }

@@ -19,7 +19,13 @@ final class MobRig {
     private MeshPartBuilder mesh;
     private final int dark,light,accent;
 
-    record LightCell(int x,int y,int z) {}
+    float red;
+    record LightCell(int x,int y,int z,float red) {}
+    void impact(TripWorld w,int id,double x,double y,double z) {
+        var response=w.meadow.combat.response(w,id,x,y,z);
+        red=response.red();
+        model.transform.trn((float)response.x(),(float)response.y(),(float)response.z());
+    }
 
     MobRig(MobSkin skin) {
         this.skin=skin;
@@ -33,9 +39,21 @@ final class MobRig {
             case KILN -> kiln();
             case CRAB -> crab();
             case CAVE_MOTH,MOTH,GLOW,BEE,BEETLE -> insect();
-            case DUCK,FINCH,WING -> bird();
+            case DUCK,FINCH,WING,EAGLE -> bird();
+            case FROG -> {
+                box(COAT,0,.13,0,.43,.22,.36);
+                joint("head",.16,.2,0);
+                box(FACE,0,0,0,.25,.19,.41);
+                box(light,.025,-.08,0,.23,.09,.39);
+                eyes(.11,.1,.14,.095,true);
+                for(int s:SIDES) {
+                    joint("back"+s,-.13,.1,s*.19);
+                    box(TRIM,0,0,0,.24,.18,.13);
+                    box(light,.09,-.07,0,.25,.05,.13);
+                }
+            }
             case THORN -> flower();
-            case SENTINEL -> guardian();
+            case SENTINEL,ELDER -> guardian();
             default -> mammal();
         }
         model=new ModelInstance(builder.end()) {
@@ -45,7 +63,7 @@ final class MobRig {
                 // Capture one cell before joint motion. The batch may queue this rig again
                 // at a different position before drawing the first animal.
                 transform.getTranslation(origin);
-                userData=new LightCell(TripWorld.floor(origin.x),TripWorld.floor(origin.y+.1f),TripWorld.floor(origin.z));
+                userData=new LightCell(TripWorld.floor(origin.x),TripWorld.floor(origin.y+.1f),TripWorld.floor(origin.z),red);
                 super.getRenderables(out,pool);
             }
         };
@@ -87,7 +105,7 @@ final class MobRig {
     private void mammal() {
         boolean hare=skin==MobSkin.HARE || skin==MobSkin.TAME;
         boolean low=skin==MobSkin.OTTER || skin==MobSkin.MIRE || skin==MobSkin.BURROW;
-        boolean heavy=skin==MobSkin.YAK || skin==MobSkin.STONE || skin==MobSkin.RAM;
+        boolean heavy=skin==MobSkin.BEAR || skin==MobSkin.YAK || skin==MobSkin.STONE || skin==MobSkin.RAM;
         double len=hare?.55:low?.88:1.04, width=hare?.36:heavy?.74:low?.45:.55;
         double legs=hare?.19:low?.15:heavy?.36:.34, height=hare?.34:low?.32:heavy?.64:.49;
         double mid=legs+height*.37, top=mid+height/2, face=hare?.32:heavy?.49:low?.34:.41;
@@ -121,6 +139,16 @@ final class MobRig {
         for(int s:SIDES) {
             double z=s*face*.38;
             switch(skin) {
+                case BEAR -> box(dark,-.06,.24,z,.16,.16,.14);
+                case DEER -> {
+                    box(accent,-.04,.33,z,.065,.35,.065);
+                    box(accent,-.04,.39,z+s*.08,.065,.066,.19);
+                    box(accent,-.04,.46,z+s*.16,.065,.18,.065);
+                }
+                case WOLF,FOX -> {
+                    box(dark,-.06,.25,z,.14,.18,.12);
+                    box(accent,-.06,.36,z,.09,.08,.08);
+                }
                 case RAM -> {
                     box(accent,-.09,.22,s*.31,.38,.12,.15);
                     box(accent,-.24,.07,s*.31,.105,.28,.15);
@@ -163,9 +191,9 @@ final class MobRig {
             }
         }
         joint("tail",-len*.46,mid+.04,0);
-        double tail=hare?.17:low || skin==MobSkin.PROWLER?.48:.25;
+        double tail=skin==MobSkin.FOX?.66:skin==MobSkin.WOLF?.49:hare?.17:low || skin==MobSkin.PROWLER?.48:.25;
         box(hare?light:FACE,-tail*.45,0,0,tail,.14,.15);
-        box(hare?light:dark,-tail*.94,.03,0,.09,.1,.12);
+        box(hare || skin==MobSkin.FOX?light:dark,-tail*.94,.03,0,.09,.1,.12);
         for(int i:SIDES) for(int s:SIDES) {
             joint((i*s>0?"step":"back")+s,len*.31*i,legs,width*.36*s);
             double thick=heavy?.18:hare?.095:.135;
@@ -224,7 +252,7 @@ final class MobRig {
         box(COAT,0,.18,0,.65,.37,.42);
         box(light,.12,.09,0,.39,.19,.36);
         joint("head",.24,.4,0);
-        box(FACE,0,0,0,.33,.32,.34);
+        box(skin==MobSkin.EAGLE?IVORY:FACE,0,0,0,.33,.32,.34);
         box(ash?dark:accent,.215,-.078,0,duck?.23:.15,duck?.074:.12,duck?.245:.13);
         if(!duck) box(accent,-.09,.17,0,.14,.084,.1);
         eyes(.136,.015,.156,.073,ash);
@@ -235,7 +263,8 @@ final class MobRig {
             box(TRIM,-.058,-.063,0,.42,.19,.094);
             joint("step"+s,0,.06,s*.11);
             box(accent,-.04,-.092,0,.17,.075,.1);
-        } else wings(.28,ash?.91:.41,ash?.66:.41);
+        } else if(skin==MobSkin.EAGLE) wings(.28,1.22,.56);
+        else wings(.28,ash?.91:.41,ash?.66:.41);
     }
 
     private void flower() {
@@ -274,6 +303,11 @@ final class MobRig {
     }
 
     private void guardian() {
+        if(skin==MobSkin.ELDER) for(int s:SIDES) {
+            box(dark,0,1.62,s*.35,.18,.86,.16);
+            box(TRIM,0,1.95,s*.49,.37,.34,.46);
+            box(accent,0,2.16,s*.58,.12,.18,.12);
+        }
         box(COAT,0,.81,0,.62,.71,.68);
         box(accent,.32,.89,0,.07,.21,.21);
         joint("head",0,1.32,0);
@@ -324,6 +358,7 @@ final class MobRig {
     }
 
     void pose(double time,double stride,double action,boolean packed) {
+        red=0;
         double swing=sin(time*.17)*stride, breath=sin(time*.061);
         for(var n:model.nodes) {
             int side=n.id.endsWith("-1")?-1:1;

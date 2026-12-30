@@ -35,7 +35,15 @@ final class Underground {
             if(j==6 || j==18) blocks.put(at(c,0,3,0),TripWorld.LANTERN);
             if(j>=7 && j<=12) sleepers.add(at(c,0,-1,0));
         }
-        supplies=at(fork,1,0,10*sign);
+        supplies=at(fork,r.layout%2==0?1:-1,0,(10+r.layout)*sign);
+        for(int n=0;n<r.layout;n++) {
+            var shelf=at(mine,n%2==0?6:-6,0,n<2?3:-3);
+            for(int dx=-1;dx<=1;dx++) {
+                blocks.put(at(shelf,dx,-1,0),TripWorld.PLANKS);
+                blocks.put(at(shelf,dx,3,0),TripWorld.WOOD);
+            }
+            blocks.put(shelf,TripWorld.LANTERN);
+        }
         blocks.put(supplies,TripWorld.SUPPLIES);
         for(int side:new int[]{-1,1}) for(int j=-3;j<=3;j+=3) {
             var c=at(mine,4*side,0,j);
@@ -55,7 +63,11 @@ final class Underground {
             int toward=step==44?sign:back;
             blocks.put(at(start,1,2,3*toward),TripWorld.CRYSTAL);
         }
-        int[] order={0,3,-3};
+        int[] order=switch(r.layout) {
+            case 1,3 -> new int[]{-3,3,0};
+            case 2,4 -> new int[]{3,0,-3};
+            default -> new int[]{0,3,-3};
+        };
         for(int i=0;i<3;i++) {
             seals[i]=at(ruin,order[i],1,back*3);
             blocks.put(at(seals[i],0,-1,0),TripWorld.MASONRY);
@@ -92,7 +104,7 @@ final class Underground {
     }
 
     static final int FIRST_BOSS=9_000_000;
-    static boolean boss(int id) { return id>=FIRST_BOSS && id<FIRST_BOSS+64; }
+    static boolean boss(int id) { return id>=FIRST_BOSS && id<FIRST_BOSS+128; }
     int guardianId() { return FIRST_BOSS+id; }
 
     static void awaken(TripWorld w,TripWorld p,List<Wildlife.Actor> actors) {
@@ -107,6 +119,7 @@ final class Underground {
 
     // The guardian commits to a direction before firing. Step across the line or use cover.
     static void attack(TripWorld w,Wildlife.Actor a,TripWorld first,TripWorld second) {
+        String name=a.kind==Wildlife.ELDER?"Briar Elder":"Kilnheart";
         var target=a.range(first)<a.range(second)?first:second;
         if(a.charge<0) { a.charge++; return; }
         if(a.charge==0) {
@@ -114,7 +127,7 @@ final class Underground {
             a.angle=Math.atan2(target.z-a.z,target.x-a.x);
             a.charge=w.meadow.combat.hp(Frontier.enemyId(a),Frontier.ENEMY)<=12?42:70;
             for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10)
-                p.stage.notice="Kilnheart / sidestep the blast, then strike!";
+                p.stage.notice=name+" / sidestep the blast, then strike!";
             return;
         }
         if(--a.charge>0) return;
@@ -128,10 +141,10 @@ final class Underground {
                     TripWorld.floor(a.z+t*Math.sin(a.angle)));
                 if(!w.passable(c)) { clear=false; break; }
             }
-            if(clear) p.deflect("Kilnheart",a.x,a.z);
+            if(clear) p.deflect(name,a.x,a.z);
         }
         a.charge=-110;
-        for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10) p.stage.notice="Kilnheart exposed / attack now";
+        for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10) p.stage.notice=name+" exposed / attack now";
     }
 
     int next(TripWorld w) {

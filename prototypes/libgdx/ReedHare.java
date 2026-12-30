@@ -6,6 +6,7 @@ final class ReedHare {
     static final int[] DX={1,0,-1,0}, DZ={0,1,0,-1};
     final int id;
     int x,y,z,heading,steps,period;
+    int rise;
     boolean fleeing;
     long returnsAt;
     boolean dropped;
@@ -88,7 +89,21 @@ final class ReedHare {
 
     double px() { return x+.5+DX[heading]*steps/(double)period; }
     double pz() { return z+.5+DZ[heading]*steps/(double)period; }
-    float hop() { return .16f*(float)Math.sin(Math.PI*steps/period); }
+    float hop() {
+        double t=steps/(double)period;
+        if(rise>0) {
+            double u=Math.min(1,t*3.6);
+            return (float)(u*(2-u)+.16*Math.sin(Math.PI*t));
+        }
+        if(rise<0) return (float)-Math.pow(Math.max(0,3.6*t-2.6),2);
+        return .16f*(float)Math.sin(Math.PI*t);
+    }
+    int landing(TripWorld w,int nx,int nz) {
+        for(int dy:new int[]{0,1,-1}) if(dry(w,nx,y+dy,nz) &&
+            w.passable(new TripWorld.Cell(nx,y+dy+1,nz)) &&
+            (dy!=1 || w.passable(new TripWorld.Cell(x,y+1,z)))) return dy;
+        return 2;
+    }
 
     boolean occupies(TripWorld.Cell c) {
         return (alive() || dropped) && y==c.y() && ((x==c.x() && z==c.z()) ||
@@ -116,35 +131,45 @@ final class ReedHare {
             boolean follow=tame && distance(near,x,z)<8 && near.bag.kind[near.hand]==TripWorld.GRAIN;
             fleeing=!tame && distance(near,x,z)<3.5;
             if (tame && (!follow || distance(near,x,z)<1.4)) return;
-            if (!fleeing && !follow && (time+id*11)%90!=0) return;
-            int first=Math.floorMod((int)(time/90)+w.seed+id*3,4);
+            var choice=new java.util.Random(w.seed+time*1000003L+id*739391L);
+            if(!fleeing && !follow && choice.nextInt(55)!=0) return;
+            int first=choice.nextInt(4);
             double best=-1;
             for (int i=0;i<4;i++) {
                 int dir=(first+i)%4,nx=x+DX[dir],nz=z+DZ[dir];
-                if (w.version<TripWorld.VARIETY && (Math.abs(nx)>22 || Math.abs(nz)>16) || !dry(w,nx,y,nz)
-                        || w.meadow.occupied(new TripWorld.Cell(nx,y,nz))) continue;
+                if (w.version<TripWorld.VARIETY && (Math.abs(nx)>22 || Math.abs(nz)>16) || landing(w,nx,nz)==2
+                        || w.meadow.occupied(new TripWorld.Cell(nx,y+landing(w,nx,nz),nz))) continue;
                 double score=follow?distance(near,x,z)-distance(near,nx,nz):fleeing?distance(near,nx,nz):4-i;
                 if (follow && score<=0) continue;
                 if (score>best) { best=score; heading=dir; }
             }
             if (best<0) return;
-            period=fleeing?14:32;
+            rise=landing(w,x+DX[heading],z+DZ[heading]);
+            period=rise!=0?32:fleeing?14:choice.nextInt(21,33);
         }
         int nx=x+DX[heading],nz=z+DZ[heading];
-        if (!dry(w,nx,y,nz)) { steps=0; return; }
-        if (++steps==period) { x=nx; z=nz; steps=0; }
+        if(!dry(w,nx,y+rise,nz)) { steps=0; rise=0; return; }
+        steps++;
+        if(GroundMotion.blocked(w,px(),y+hop(),pz(),.21,.65)) {
+            steps--; return;
+        }
+        if(steps==period) { x=nx; y+=rise; z=nz; steps=0; rise=0; }
     }
 
     void write(DataOutput out) throws IOException {
         out.writeInt(x); out.writeInt(y); out.writeInt(z);
-        out.writeByte(heading); out.writeByte(steps); out.writeByte(period);
+        out.writeByte(heading|(rise==1?4:rise==-1?8:0)); out.writeByte(steps); out.writeByte(period);
         out.writeBoolean(fleeing);
         out.writeLong(returnsAt); out.writeBoolean(dropped);
     }
 
     void read(DataInput in,TripWorld w,int format) throws IOException {
         x=in.readInt(); y=in.readInt(); z=in.readInt();
-        heading=in.readUnsignedByte(); steps=in.readUnsignedByte(); period=in.readUnsignedByte();
+        int code=in.readUnsignedByte();
+        if(code>=12) throw new IOException("Invalid hare direction");
+        heading=code&3;
+        rise=code>=8?-1:code>=4?1:0;
+        steps=in.readUnsignedByte(); period=in.readUnsignedByte();
         fleeing=in.readBoolean();
         returnsAt=format>=3 ? in.readLong() : 0;
         dropped=format>=3 && in.readBoolean();
