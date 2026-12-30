@@ -1,14 +1,28 @@
 # Cairloam development roadmap
 
+## Playtest reports
+
+**Recorded 2026-12-29.** The owner requested documentation only. The [seven open issues and proposed checks](specs/45-playtest-issues.md) preserve the five playtest reports. No implementation order has been set.
+
+| Issue | Requested outcome |
+|---|---|
+| PT1 · Swimming | One surface jump on held Space and slow sinking without Space or Shift. |
+| PT2 · Lava | Spread along open paths at about half the speed of water. |
+| PT3 · Underground variety | Vary cave geometry, routes and underground structures. |
+| PT4 · Ores | Reduce the frequency of exposed deposits while keeping progression possible. |
+| PT5 · Roaming | Investigate repeated routes across all mobs and vary movement, pauses and turns. |
+| PT6 · Ground movement | Give walking mobs visible jumps, gravity and continuous collision checks. |
+| PT7 · Hit response | Show a smooth red fade, light knockback and a hop up to 0.4 block for players and mobs hit by another entity. |
+
 ## Living Wilderness
 
-**Planned on 2026-12-29.** The owner requested this ten-story handoff after the Underground Expansion. Give players reasons to leave camp, recognize unfamiliar terrain and bring something useful home. On the same day the owner approved [LW1 #163](https://github.com/Vimtoooo/cairloam/pull/163) and requested LW2 and LW3 together. See the [regional crafting and weather routes](specs/44-living-wilderness.md). LW4 through LW10 remain queued.
+**Planned on 2026-12-29.** The owner requested this ten-story handoff after the Underground Expansion. Give players reasons to leave camp, recognize unfamiliar terrain and bring something useful home. On the same day the owner approved [LW1 #163](https://github.com/Vimtoooo/cairloam/pull/163) and the combined [LW2 and LW3 #164](https://github.com/Vimtoooo/cairloam/pull/164). See the [regional crafting and weather routes](specs/44-living-wilderness.md). LW4 through LW10 remain queued.
 
 | Story | Player outcome | First acceptance check |
 |---|---|---|
 | LW1 · Biomes · merged | Explore snowy mountains, dense pine forests, deserts, swamps and flowering meadows. | LW1-AC1. Locate all five across fixed seeds. Repeat each seed solo and hosted. Compare boundaries and dry starts, then reopen a generator 26 control and verify its terrain and edits. |
-| LW2 · Regional resources · in review | Gather local wood varieties and plants for distinctive building materials and crafting ingredients. | LW2-AC1. Bring a regional resource home, craft with it and reload the result. Check that a starter tool remains obtainable in each starting biome. |
-| LW3 · Dynamic weather · in review | Encounter snowfall, thunderstorms and fog that vary by biome. | LW3-AC1. Cross a biome boundary during a storm. Compare both clients at the same location and time. Verify shelter and protection for player builds. |
+| LW2 · Regional resources · merged | Gather local wood varieties and plants for distinctive building materials and crafting ingredients. | LW2-AC1. Bring a regional resource home, craft with it and reload the result. Check that a starter tool remains obtainable in each starting biome. |
+| LW3 · Dynamic weather · merged | Encounter snowfall, thunderstorms and fog that vary by biome. | LW3-AC1. Cross a biome boundary during a storm. Compare both clients at the same location and time. Verify shelter and protection for player builds. |
 | LW4 · Wildlife | Recognize bears, wolves, deer, foxes, frogs and mountain eagles by habitat and behavior. | LW4-AC1. Record a distinct behavior for each species. Split players between habitats and reunite without doubling populations or moving pets. |
 | LW5 · Abandoned structures | Search watchtowers, cabins, buried temples and overgrown settlements for treasure. | LW5-AC1. Reach one of each on recorded seeds. Race two players to the same chest, reload and verify each reward was collected once. |
 | LW6 · Exploration map | Reveal terrain and biome names, set custom waypoints and switch to underground layers. | LW6-AC1. Mark a cave entrance and a chamber below it. Rejoin and switch layers. Check that private discoveries stay private and existing pins survive. |
