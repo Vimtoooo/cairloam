@@ -732,7 +732,20 @@ final class TripWorld {
         move(dx,dz,jump,swimming());
     }
 
+    int recoilTicks;
+    double recoilX,recoilZ;
+    float red() {
+        if(hit.blocked() || !Float.isFinite(hit.bearing()) || hit.source().equals("Dart trap")) return 0;
+        return Math.clamp((hitUntil-System.nanoTime()-1_100_000_000L)/400_000_000f,0f,1f);
+    }
+    boolean surfaceJump;
     private void move(double dx,double dz,boolean jump,boolean wet) {
+        if(recoilTicks>0) {
+            dx+=recoilX*recoilTicks;
+            dz+=recoilZ*recoilTicks;
+            recoilTicks--;
+        }
+        if(!jump) surfaceJump=false;
         if (wet) {
             dx*=.56;
             dz*=.56;
@@ -762,12 +775,14 @@ final class TripWorld {
             if (verticalSpeed>0 && tile(new Cell(floor(x),floor(y+.05),floor(z)))!=ROPE && tile(new Cell(floor(x),floor(y+.6),floor(z)))!=ROPE)
                 verticalSpeed=Math.max(0,(Math.ceil(y)-y)*60);
         } else if (wet) {
-            // Stop just below the surface, including in a single flooded cell.
-            if (jump) verticalSpeed=immersed(x,y+.35,z)?3:0;
-            else if (crouched) verticalSpeed=-2;
-            else verticalSpeed=immersed(x,y+1.1,z)?2:0;
+            if(jump && surfaceJump && verticalSpeed>3) verticalSpeed-=.3;
+            else if(jump && immersed(x,y+.35,z)) verticalSpeed=3;
+            else if(jump && !surfaceJump) {
+                surfaceJump=true;
+                verticalSpeed=6.6;
+            } else verticalSpeed=jump?0:crouched?-2:-.48;
         } else {
-            if (jump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
+            if (jump && !surfaceJump && blocked(x, y - 0.001, z)) verticalSpeed = 7;
             verticalSpeed = Math.max(-30, verticalSpeed - 18.0 / 60);
         }
         if(wet && runoff.current(this,new Cell(floor(x),floor(y+.08),floor(z))).fall()) verticalSpeed=-4;
@@ -954,7 +969,15 @@ final class TripWorld {
         stage.wake();
         boolean blocked=stage.absorb();
         recordHit(source,(float)Math.atan2(sz-z,sx-x),blocked);
-        if (!blocked) damage();
+        if(!blocked) {
+            if(health>1 && !source.equals("Dart trap")) {
+                double angle=Math.atan2(z-sz,x-sx);
+                recoilTicks=10;
+                recoilX=.009*Math.cos(angle); recoilZ=.009*Math.sin(angle);
+                if(blocked(x,y-.001,z)) verticalSpeed=3.9;
+            }
+            damage();
+        }
         graceTicks=!hasRules() ? 90 : switch(rules().local()) { case 1 -> 180; case 3 -> 75; default -> 90; };
     }
 

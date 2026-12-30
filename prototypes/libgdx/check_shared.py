@@ -345,7 +345,7 @@ def check_held_restart(stack, command, save):
         pointer, source, locks, edits = struct.unpack(">Hi18xQi", receive(peer, 36))
         assert locks == expected_locks[seat]
         assert edits == 0
-        assert receive(peer, 4) == bytes(4), 'Unexpected hit'
+        assert receive(peer, 8) == bytes(8), 'Unexpected hit'
         assert receive(peer, 1) == bytes([0]), 'Unexpected world rules section'
         return box_id, chest[0], bag, pointer
 
@@ -382,7 +382,7 @@ def check_held_restart(stack, command, save):
         slots = struct.unpack(">36H", receive(peer, 72))
         cursor, source, *cells, edits = struct.unpack(">Hi9H8xi", receive(peer, 36))
         assert edits == 0
-        assert receive(peer, 4) == bytes(4), 'Unexpected hit'
+        assert receive(peer, 8) == bytes(8), 'Unexpected hit'
         assert receive(peer, 1) == bytes([0]), 'Unexpected world rules section'
         return slots, cursor, cells
 

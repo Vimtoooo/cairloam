@@ -5,10 +5,10 @@ final class Wildlife {
     static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4, CRAB=5, CAVE_MOTH=6, KILN=7;
     static boolean hostile(int kind) { return kind==STONE || kind==PROWLER || kind==CRAB; }
     static final class Actor {
-        int kind,charge;
+        int kind,charge,away;
         TripWorld.Cell step,previous;
         TripWorld.Cell home;
-        double x,y,z,angle;
+        double x,y,z,angle,vy;
         Actor(int k,TripWorld.Cell c) { kind=k; home=c; x=c.x()+.5; y=c.y(); z=c.z()+.5; }
         double range(TripWorld p) { return p==null?Double.MAX_VALUE:kind>=CRAB?Math.hypot(y-p.y,Math.hypot(x-p.x,z-p.z)):Math.hypot(x-p.x,z-p.z); }
     }
@@ -111,9 +111,23 @@ final class Wildlife {
         }
     }
 
+    static boolean resting(TripWorld w,Actor a) {
+        if(a.kind!=GOAT && a.kind!=GLOW && a.kind!=CAVE_MOTH) return false;
+        int hash=Objects.hash(w.seed,a.home,a.kind);
+        int cycle=110+Math.floorMod(hash,97);
+        long phase=w.meadow.ticks+Math.floorMod(hash,cycle);
+        int pause=16+Math.floorMod(hash^(phase/cycle*1000003L),45);
+        return phase%cycle<pause;
+    }
+
     void tick(TripWorld w,TripWorld first,TripWorld second) {
         retire(w);
-        actors.removeIf(a->Math.min(a.range(first),a.range(second))>(a.kind>=STONE?w.mobRange:48));
+        // A brief disconnect between the two seat saves must not erase the first seat's cave fauna.
+        actors.removeIf(a->{
+            if(Math.min(a.range(first),a.range(second))<=(a.kind>=STONE?w.mobRange:48)) a.away=0;
+            else a.away++;
+            return a.away>(a.kind==CRAB || a.kind==CAVE_MOTH?120:0);
+        });
         if(w.version>=TripWorld.UNDERGROUND) {
             Underground.awaken(w,first,actors);
             Underground.awaken(w,second,actors);
@@ -133,11 +147,18 @@ final class Wildlife {
             spawn(w,second,first,k);
         }
         for (var a:actors) {
+            if(a.away>0) continue;
             if(a.kind==KILN) { Underground.attack(w,a,first,second); continue; }
             var p=a.range(first)<a.range(second)?first:second;
             double d=a.range(p),speed=.012,home=Math.hypot(a.x-a.home.x(),a.z-a.home.z());
             double toward=Math.atan2(p.z-a.z,p.x-a.x);
-            if (time%120==0) a.angle+=1.4;
+            if(a.charge==0 && a.kind!=DUCK && !hostile(a.kind)) {
+                int hash=Objects.hash(w.seed,a.home,a.kind);
+                int cycle=110+Math.floorMod(hash,97);
+                long phase=time+Math.floorMod(hash,cycle);
+                if(resting(w,a)) speed=0;
+                if(phase%cycle==0) a.angle=new Random(hash+phase/cycle*1000003L).nextDouble()*Math.PI*2;
+            } else if(a.charge==0 && time%120==0) a.angle+=1.4;
             if (home>5 && a.kind!=PROWLER) a.angle=Math.atan2(a.home.z()-a.z,a.home.x()-a.x);
             if (a.kind==DUCK) {
                 Habitat.swim(w,a,d<6 && p.stage.running?p:null);
@@ -171,6 +192,10 @@ final class Wildlife {
                     } else if ((a.kind==PROWLER || a.kind==CRAB) && a.charge==0) { a.angle=toward; speed=.043; }
                 }
             }
+            if(a.kind==GOAT || hostile(a.kind)) {
+                GroundMotion.walk(w,a,speed,a.kind==STONE?.37:.29,a.kind==CRAB?.65:1.35);
+                continue;
+            }
             double x=a.x+speed*Math.cos(a.angle),z=a.z+speed*Math.sin(a.angle);
             int bx=(int)Math.floor(x),bz=(int)Math.floor(z);
             if(a.kind>=CRAB) {
@@ -195,7 +220,8 @@ final class Wildlife {
     void write(DataOutput out) throws IOException {
         out.writeInt(actors.size());
         for (var a:actors) {
-            out.writeByte(a.kind); Runoff.put(out,a.home);
+            out.writeByte(a.kind|(a.vy==0?0:128)); Runoff.put(out,a.home);
+            if(a.vy!=0) out.writeDouble(a.vy);
             out.writeDouble(a.x); out.writeDouble(a.y); out.writeDouble(a.z);
             out.writeDouble(a.angle); out.writeInt(a.charge);
         }
@@ -205,7 +231,10 @@ final class Wildlife {
         int n=StageE.size(in);
         if (n>128) throw new IOException("Wildlife limit");
         while (n-->0) {
-            var a=new Actor(in.readUnsignedByte(),Runoff.get(in,w));
+            int code=in.readUnsignedByte();
+            var a=new Actor(code&127,Runoff.get(in,w));
+            if(code>=128) a.vy=in.readDouble();
+            if(!Double.isFinite(a.vy) || Math.abs(a.vy)>.4) throw new IOException("Wildlife velocity");
             a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble();
             a.angle=in.readDouble(); a.charge=in.readInt();
             if (a.kind>(w.version>=TripWorld.UNDERGROUND?KILN:w.caves==null?PROWLER:CAVE_MOTH) || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)

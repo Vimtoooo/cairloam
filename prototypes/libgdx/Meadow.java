@@ -27,7 +27,8 @@ final class Meadow {
         ReedHare nearest=null;
         for (var h:hares) {
             if (!h.alive() && !h.dropped) continue;
-            double x=h.px()-w.x, y=h.y+(h.dropped?.16:.37+h.hop())-eye, z=h.pz()-w.z;
+            var r=combat.response(w,h.id,h.px(),h.y,h.pz());
+            double x=h.px()+r.x()-w.x,y=h.y+r.y()+(h.dropped?.16:.37+h.hop())-eye,z=h.pz()+r.z()-w.z;
             double t=dx*x+dy*y+dz*z;
             if (t<=0 || t>best || x*x+y*y+z*z-t*t>.18) continue;
             if (w.trace((float)w.x,(float)eye,(float)w.z,(float)dx,(float)dy,(float)dz,(float)t)!=null) continue;

@@ -7,6 +7,11 @@ final class Pasture {
     final Frontier.Village village;
     final TripWorld.Cell pool,entry;
     TripWorld.Cell yak,flower;
+    Wildlife.Actor walker;
+    Wildlife.Actor body() {
+        if(walker==null || !Habitat.cell(walker).equals(yak)) walker=new Wildlife.Actor(-1,yak);
+        return walker;
+    }
     final NavigableSet<TripWorld.Cell> flowers=new TreeSet<>(Workshop.ORDER);
     int cargo;
     boolean fitted;
@@ -39,32 +44,30 @@ final class Pasture {
         return p!=null && p.bag.kind[p.hand]==TripWorld.GRAIN && StageE.distance(p,yak)<144;
     }
     void tick(TripWorld w,TripWorld a,TripWorld b) {
-        if (w.meadow.ticks%20!=0) return;
         var leader=leading(a)?a:leading(b)?b:null;
-        if (leader==null) return;
-        var best=yak;
-        for (var d:Runoff.sides) for (int dy=-1;dy<=1;dy++) {
-            var c=StageE.offset(yak,d[0],dy,d[1]);
-            if (StageE.distance(leader,c)<StageE.distance(leader,best) && StageE.clear(w,c)
-                && (a==null || !a.overlaps(c)) && (b==null || !b.overlaps(c))) best=c;
-        }
-        yak=best;
+        var animal=body();
+        boolean follow=leader!=null && animal.range(leader)>1.35;
+        if(follow) animal.angle=Math.atan2(leader.z-animal.z,leader.x-animal.x);
+        GroundMotion.walk(w,animal,follow?.05:0,.37,1.5);
+        yak=Habitat.cell(animal);
     }
     boolean dusk(TripWorld w) { return w.timeOfDay>=17*TripWorld.HOUR && w.timeOfDay<20*TripWorld.HOUR; }
     void targets(TripWorld w,List<Frontier.Target> out) {
         double t=w.meadow.ticks*.025;
+        double wander=t+.64*Math.sin(t*.63+w.seed)+.39*Math.sin(t*.31);
+        double drift=.41*Math.sin(wander)+.16*Math.cos(t*.41);
         var ram=village.at(-7,1,-2);
-        out.add(new Frontier.Target(300,RAM,ram.x()+.5+.48*Math.sin(t),ram.y(),ram.z()+.5,
+        out.add(new Frontier.Target(300,RAM,ram.x()+.5+drift,ram.y(),ram.z()+.5,
             w.meadow.ticks<woolAt?"Moss ram / wool growing":"Moss ram / equip shears"));
         var c=flower==null?village.at(-4,1,-4):flower;
-        out.add(new Frontier.Target(301,BEE,c.x()+.5+.6*Math.cos(t),c.y()+.5+.18*Math.sin(t),c.z()+.5+.6*Math.sin(t),
+        out.add(new Frontier.Target(301,BEE,c.x()+.5+.6*Math.cos(wander),c.y()+.5+.18*Math.sin(t),c.z()+.5+.6*Math.sin(wander),
             flower==null?"Bee / plant an orchard flower":"Orchard bee / collect honey"));
-        out.add(new Frontier.Target(302,OTTER,pool.x()+.5+1.6*Math.sin(t),pool.y()+.35+.55*Math.sin(3*t),pool.z()+.5,
+        out.add(new Frontier.Target(302,OTTER,pool.x()+.5+1.6*Math.sin(wander),pool.y()+.35+.55*Math.sin(3*t),pool.z()+.5,
             "Otter dives / faster bites or trade a wild seed"));
-        out.add(new Frontier.Target(cargo!=0?306:fitted?305:303,YAK,yak.x()+.5,yak.y(),yak.z()+.5,
+        out.add(new Frontier.Target(cargo!=0?306:fitted?305:303,YAK,body().x,body().y,body().z,
             !fitted?"Hill yak / fit panniers":cargo==0?"Load stack / grain leads":"Crouch to take "+(cargo&255)+" "+TripWorld.BLOCK_NAMES[cargo>>>8]));
         double radius=dusk(w)?2:.4;
-        out.add(new Frontier.Target(304,FINCH,entry.x()+.5+radius*Math.cos(t),entry.y()+1,entry.z()+.5+radius*Math.sin(t),
+        out.add(new Frontier.Target(304,FINCH,entry.x()+.5+radius*Math.cos(wander),entry.y()+1,entry.z()+.5+radius*Math.sin(wander),
             "Lantern finch / vault stair below"));
     }
     boolean use(TripWorld w,int kind) {
@@ -105,11 +108,30 @@ final class Pasture {
         return true;
     }
     void write(DataOutput out) throws IOException {
-        Runoff.put(out,yak); out.writeBoolean(fitted); out.writeShort(cargo);
+        Runoff.put(out,yak);
+        var animal=body();
+        boolean moving=animal.x!=yak.x()+.5 || animal.y!=yak.y() || animal.z!=yak.z()+.5 || animal.vy!=0;
+        out.writeByte((fitted?1:0)|(moving?2:0));
+        if(moving) {
+            out.writeDouble(animal.x); out.writeDouble(animal.y); out.writeDouble(animal.z);
+            out.writeDouble(animal.vy);
+        }
+        out.writeShort(cargo);
         out.writeLong(woolAt); out.writeLong(honeyAt); out.writeLong(fishAt);
     }
     void read(DataInput in,TripWorld w) throws IOException {
-        yak=Runoff.get(in,w); fitted=in.readBoolean(); cargo=in.readUnsignedShort();
+        yak=Runoff.get(in,w);
+        walker=new Wildlife.Actor(-1,yak);
+        int flags=in.readUnsignedByte();
+        fitted=(flags&1)!=0;
+        if(flags>3) throw new IOException("Invalid yak flags");
+        if((flags&2)!=0) {
+            walker.x=in.readDouble(); walker.y=in.readDouble(); walker.z=in.readDouble();
+            walker.vy=in.readDouble();
+            if(!Double.isFinite(walker.x+walker.y+walker.z+walker.vy) || Math.abs(walker.vy)>.4 ||
+                !Habitat.cell(walker).equals(yak)) throw new IOException("Invalid pack animal");
+        }
+        cargo=in.readUnsignedShort();
         woolAt=in.readLong(); honeyAt=in.readLong(); fishAt=in.readLong();
         if (woolAt<0 || honeyAt<0 || fishAt<0 || cargo!=0 && (!fitted || cargo>>>8==0 ||
             cargo>>>8>w.materialLimit() || (cargo&255)==0 || (cargo&255)>FieldBag.LIMIT)) throw new IOException("Invalid pasture");

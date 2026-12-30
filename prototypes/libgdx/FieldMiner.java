@@ -127,8 +127,10 @@ final class FieldMiner {
                 .rotate(Vector3.X,side*stepAngle+(low ? -39 : 0)).scale(1,low ? .48f : 1,1);
             arms[i].transform.set(root).translate(side*.32f,(low ? .24f : .54f)+breathe,low ? .13f : 0)
                 .rotate(Vector3.X,-side*stepAngle-(air ? 38 : 0)-(i==1 ? swingAngle : 0)-(low ? 24 : 0));
+            legs[i].userData=arms[i].userData=game.peerRed;
             batch.render(legs[i]); batch.render(arms[i]);
         }
+        torso.userData=head.userData=game.peerRed;
         batch.render(torso); batch.render(head);
     }
 

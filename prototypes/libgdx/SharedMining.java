@@ -576,6 +576,7 @@ final class SharedMining {
             if(w.version>=TripWorld.WATERWAYS && w.version<TripWorld.EXPANSION) w.runoff.write(snapshot);
             if (w.hitUntil!=0 && System.nanoTime()<w.hitUntil) w.hit.write(snapshot);
             else snapshot.writeInt(0);
+            snapshot.writeFloat(players[1-player].red());
             snapshot.writeBoolean(w.hasRules());
             if (!w.hasRules()) return;
             w.stage.land.write(snapshot); w.stage.write(snapshot); w.writeGuard(snapshot);

@@ -19,7 +19,13 @@ final class MobRig {
     private MeshPartBuilder mesh;
     private final int dark,light,accent;
 
-    record LightCell(int x,int y,int z) {}
+    float red;
+    record LightCell(int x,int y,int z,float red) {}
+    void impact(TripWorld w,int id,double x,double y,double z) {
+        var response=w.meadow.combat.response(w,id,x,y,z);
+        red=response.red();
+        model.transform.trn((float)response.x(),(float)response.y(),(float)response.z());
+    }
 
     MobRig(MobSkin skin) {
         this.skin=skin;
@@ -45,7 +51,7 @@ final class MobRig {
                 // Capture one cell before joint motion. The batch may queue this rig again
                 // at a different position before drawing the first animal.
                 transform.getTranslation(origin);
-                userData=new LightCell(TripWorld.floor(origin.x),TripWorld.floor(origin.y+.1f),TripWorld.floor(origin.z));
+                userData=new LightCell(TripWorld.floor(origin.x),TripWorld.floor(origin.y+.1f),TripWorld.floor(origin.z),red);
                 super.getRenderables(out,pool);
             }
         };
@@ -324,6 +330,7 @@ final class MobRig {
     }
 
     void pose(double time,double stride,double action,boolean packed) {
+        red=0;
         double swing=sin(time*.17)*stride, breath=sin(time*.061);
         for(var n:model.nodes) {
             int side=n.id.endsWith("-1")?-1:1;

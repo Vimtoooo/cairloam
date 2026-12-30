@@ -199,6 +199,7 @@ final class Frontier {
             for (var p:TripWorld.Patrol.values()) if (Math.abs(w.x-p.x(w))<16 && p.active(w))
                 out.add(new Target(PATROL+p.ordinal(),ENEMY,p.x(w),p.y(w)-.85,2.5,p.name));
         }
+        out.replaceAll(a->w.meadow.combat.shifted(w,a));
         out.removeIf(a->w.meadow.combat.dead(Combat.key(a)));
         return out;
     }

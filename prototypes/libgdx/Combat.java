@@ -3,7 +3,31 @@ import java.util.*;
 
 /** Health and loot belong to the expedition, never to a client view. */
 final class Combat {
-    record Health(int hp,long until) {}
+    record Health(int hp,long until,float angle) {
+        Health(int hp,long until) { this(hp,until,Float.NaN); }
+    }
+    record Response(double x,double y,double z,float red) {}
+    static final Response NONE=new Response(0,0,0,0);
+    Response response(TripWorld w,int id,double x,double y,double z) {
+        var hit=wounds.get(id);
+        if(hit==null || !Float.isFinite(hit.angle)) return NONE;
+        long age=w.meadow.ticks-hit.until+12;
+        if(age<0 || age>=24) return NONE;
+        double t=age/24.0,motion=Math.min(1,age/12.0);
+        double hop=1.44*motion*(1-motion),push=.38*Math.sin(Math.PI*motion);
+        double dx=push*Math.cos(hit.angle),dz=push*Math.sin(hit.angle);
+        double rx=0,ry=0,rz=0;
+        for(int i=1;i<=8;i++) {
+            double f=i/8.0;
+            if(!GroundMotion.blocked(w,x+rx,y+hop*f,z+rz,.3,1.35)) ry=hop*f;
+            if(!GroundMotion.blocked(w,x+dx*f,y+ry,z+dz*f,.3,1.35)) { rx=dx*f; rz=dz*f; }
+        }
+        return new Response(rx,ry,rz,(float)((1-t)*(1-t)*(1+2*t)));
+    }
+    Frontier.Target shifted(TripWorld w,Frontier.Target a) {
+        var r=response(w,key(a),a.x(),a.y(),a.z());
+        return r==NONE?a:new Frontier.Target(a.id(),a.kind(),a.x()+r.x,a.y()+r.y,a.z()+r.z,a.label());
+    }
     final Map<Integer,Health> wounds=new HashMap<>();
     final Map<TripWorld.Cell,int[]> loot=new HashMap<>();
     static int key(Frontier.Target a) { return a.kind()==Pasture.YAK?303:a.id(); }
@@ -64,7 +88,8 @@ final class Combat {
         int left=Math.max(0,hp(id,kind)-damage(w));
         w.stage.notice=left+" HP";
         if (left>0) {
-            wounds.put(id,new Health(left,now+12));
+            double dx=(a==null?h.px():a.x())-w.x,dz=(a==null?h.pz():a.z())-w.z;
+            wounds.put(id,new Health(left,now+12,(float)Math.atan2(dz,dx)));
             if (h!=null) h.fleeing=true;
             return true;
         }
@@ -128,7 +153,10 @@ final class Combat {
     void write(DataOutput out) throws IOException {
         out.writeInt(wounds.size());
         for (var e:wounds.entrySet()) {
-            out.writeInt(e.getKey()); out.writeByte(e.getValue().hp); out.writeLong(e.getValue().until);
+            out.writeInt(e.getKey()); var health=e.getValue();
+            boolean directed=Float.isFinite(health.angle);
+            out.writeByte(health.hp|(directed?128:0)); out.writeLong(health.until);
+            if(directed) out.writeFloat(health.angle);
         }
         out.writeInt(loot.size());
         for (var e:loot.entrySet()) {
@@ -143,7 +171,12 @@ final class Combat {
         int count=StageE.size(in);
         for (int i=0;i<count;i++) {
             int id=in.readInt(),hp=in.readUnsignedByte(); long until=in.readLong();
-            if (id<0 || hp>(w.version>=TripWorld.UNDERGROUND && Underground.boss(id)?30:12) || until<0 || wounds.put(id,new Health(hp,until))!=null) throw new IOException("Invalid health");
+            float angle=Float.NaN;
+            if(hp>=128) {
+                hp-=128; angle=in.readFloat();
+                if(!Float.isFinite(angle)) throw new IOException("Invalid impact");
+            }
+            if (id<0 || hp>(w.version>=TripWorld.UNDERGROUND && Underground.boss(id)?30:12) || until<0 || wounds.put(id,new Health(hp,until,angle))!=null) throw new IOException("Invalid health");
         }
         count=StageE.size(in);
         for (int i=0;i<count;i++) {

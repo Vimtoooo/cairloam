@@ -59,9 +59,10 @@ final class ControlsCheck {
         }
         var other=SettlementCheck.world();
         w.x=0; w.z=0; other.x=2; other.z=0; w.y=other.y=24;
-        check(!Combat.duel(w,other,0,0),"PvP default");
+        check(!Combat.duel(w,other,0,0) && other.recoilTicks==0 && other.red()==0,"PvP default");
         w.stage.land.rules=w.rules().cycle(6);
         check(!Combat.duel(w,other,Math.PI,0) && Combat.duel(w,other,0,0) && !Combat.duel(w,other,0,0),"PvP validation");
+        check(other.recoilTicks==10 && other.recoilX>0 && other.red()>0,"PvP response");
         var keys=new KeyBindings();
         check(!keys.active(Bind.RESTORE) && !keys.active(Bind.HUNT) && !keys.active(Bind.TOOL) && keys.active(Bind.USES),"obsolete shortcuts");
         keys.leftHanded=true;
@@ -157,6 +158,7 @@ final class ControlsCheck {
                     first.exchange(0,SharedDesktop.Interaction.DUEL);
                     second.exchange(0,SharedDesktop.Interaction.LOOK);
                     check(second.world.health==TripWorld.MAX_HEALTH-1,"PvP grace window");
+                    check(first.peerRed>0 && second.world.red()>0,"peer hit feedback");
                 } finally { first.closeSocket(); second.closeSocket(); }
             }
         } finally {

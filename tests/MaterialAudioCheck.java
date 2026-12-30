@@ -127,14 +127,19 @@ public class MaterialAudioCheck {
         lake.setTile(channel,TripWorld.SOIL);
         require(!lake.water(16,5,bank));
         lake.x=16.5; lake.y=4; lake.z=-31.5;
-        for (int i=0;i<90;i++) lake.playerStep(0,0,0,false,false,false);
-        require(lake.swimming() && lake.y>5.7 && lake.stepSound.number()==0);
-        for (int i=0;i<150;i++) {
+        int jumps=0;
+        for(int i=0;i<180;i++) {
+            boolean wet=lake.swimming();
             lake.playerStep(0,0,0,false,false,true);
-            require(lake.swimming() && lake.y<7);
+            if(wet && !lake.swimming()) jumps++;
         }
-        require(lake.y>=6.5 && !lake.submerged());
-        for (int i=0;i<65;i++) lake.playerStep(0,0,0,false,true,false);
+        require(jumps==1 && lake.swimming() && !lake.submerged());
+        double top=lake.y;
+        for(int i=0;i<30;i++) lake.playerStep(0,0,0,false,false,false);
+        require(top-lake.y>.2 && top-lake.y<.3 && lake.stepSound.number()==0);
+        for(int i=0;i<20;i++) lake.playerStep(0,0,0,false,false,true);
+        require(!lake.swimming());
+        for (int i=0;i<110;i++) lake.playerStep(0,0,0,false,true,false);
         require(lake.submerged() && lake.y>=4);
         var lintel=new TripWorld.Cell(16,8,bank);
         lake.setTile(lintel,TripWorld.STONE);
