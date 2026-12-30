@@ -93,7 +93,7 @@ public class DeepCheck extends VarietyCheck {
         w.enableTools();
         for(int k=TripWorld.COAL;k<=TripWorld.STARSTEEL;k++) {
             TripWorld.Cell at=null;
-            search: for(int y=-1;y>=-61;y--) for(int x=0;x<80;x++) {
+            search: for(int y=-1;y>=-61;y--) for(int x=0;x<400;x++) {
                 var c=new TripWorld.Cell(x,y,24);
                 if(w.tile(c)==k) { at=c; break search; }
             }
@@ -139,6 +139,8 @@ public class DeepCheck extends VarietyCheck {
         w.setTile(c,TripWorld.STONE);
         check(!w.lava(edge.x(),edge.y(),edge.z()),"blocked lava");
         w.setTile(c,0);
+        check(!w.lava(edge.x(),edge.y(),edge.z()),"instant lava");
+        w.meadow.ticks+=12;
         check(w.lava(edge.x(),edge.y(),edge.z()),"reopened");
         w.x=c.x()+.5; w.y=c.y(); w.z=c.z()+.5;
         w.playerStep(0,0,0,false,false,false);
@@ -150,6 +152,16 @@ public class DeepCheck extends VarietyCheck {
         check(w.tile(edge)==TripWorld.STONE,"cooling");
         w.health=1; w.damage();
         check(w.health==6,"respawn");
+        int spreading=0;
+        for(int x=-512;x<512;x+=128) for(int z=-512;z<512;z+=128)
+            for(var spring:w.caves.region(x,z).basins) if(spring.y()>-48) {
+                var neighbor=Runoff.shift(spring,1,0,0);
+                if(w.tile(neighbor)!=0) continue;
+                check(w.lava(neighbor.x(),neighbor.y(),neighbor.z()),"stationary upper spring");
+                spreading++;
+            }
+        check(spreading>0,"no upper springs sampled");
+        w=BiomeCheck.world(7,28);
         int small=0,isolated=0;
         for(int x=-512;x<512;x+=128) for(int z=-512;z<512;z+=128)
             for(var s:w.caves.region(x,z).basins) if(s.y()>-48) {

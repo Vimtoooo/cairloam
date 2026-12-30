@@ -1,4 +1,5 @@
 import java.util.*;
+import java.io.*;
 
 /** A region owns an entrance, a continuous descent and two side galleries.
  * Samples never depend on edits, visibility or which region loaded first. */
@@ -10,6 +11,7 @@ final class DeepCaves {
     static final class Region {
         final BitSet[] cuts=new BitSet[64], floors=new BitSet[64];
         final List<TripWorld.Cell> path=new ArrayList<>();
+        int layout;
         Underground site;
         Set<TripWorld.Cell> flow;
         final List<TripWorld.Cell> basins=new ArrayList<>();
@@ -55,6 +57,69 @@ final class DeepCaves {
     }
 
     final List<TripWorld.Cell> cooled=new ArrayList<>();
+    // Existing natural pools start full. An edit exposes one new cell per two water pulses.
+    final Map<TripWorld.Cell,Long> arrivals=new HashMap<>();
+
+    void changed(TripWorld.Cell c) {
+        var r=region(c.x(),c.z());
+        var old=r.flow;
+        r.flow=null;
+        if(w.version<TripWorld.WILDS || old==null) return;
+        hot(c.x(),c.y(),c.z());
+        if(r.flow==null) return;
+        for(var before:old) if(!r.flow.contains(before)) {
+            arrivals.remove(before);
+            w.runoff.dirty.add(before);
+        }
+        var queue=new ArrayDeque<TripWorld.Cell>();
+        for(var cell:r.flow) {
+            if(!old.contains(cell) || arrivals.getOrDefault(cell,0L)>w.meadow.ticks)
+                arrivals.put(cell,Long.MAX_VALUE);
+            else arrivals.remove(cell);
+            if(r.basins.contains(cell)) arrivals.remove(cell);
+            if(!arrivals.containsKey(cell)) queue.add(cell);
+        }
+        while(!queue.isEmpty()) {
+            var from=queue.remove();
+            long when=arrivals.getOrDefault(from,w.meadow.ticks)+12;
+            var down=Runoff.shift(from,0,-1,0);
+            if(w.tile(down)==0) offer(queue,down,when);
+            else for(var side:Runoff.sides) offer(queue,Runoff.side(from,side),when);
+        }
+    }
+    private void offer(ArrayDeque<TripWorld.Cell> queue,TripWorld.Cell c,long when) {
+        if(arrivals.getOrDefault(c,0L)>when) {
+            arrivals.put(c,when);
+            queue.add(c);
+        }
+    }
+    void pulse() {
+        arrivals.entrySet().removeIf(e->{
+            if(e.getValue()>w.meadow.ticks) return false;
+            w.runoff.dirty.add(e.getKey());
+            return true;
+        });
+    }
+    void write(DataOutput out) throws IOException {
+        out.writeInt(arrivals.size());
+        for(var e:arrivals.entrySet()) {
+            Runoff.put(out,e.getKey());
+            out.writeLong(e.getValue());
+        }
+    }
+    void read(DataInput in) throws IOException {
+        var previous=new HashSet<>(arrivals.keySet());
+        arrivals.clear();
+        int n=StageE.size(in);
+        while(n-->0) {
+            var c=Runoff.get(in,w);
+            long tick=in.readLong();
+            if(c.y()>=0 || tick<0 || arrivals.put(c,tick)!=null) throw new IOException("Invalid lava front");
+        }
+        previous.removeAll(arrivals.keySet());
+        w.runoff.dirty.addAll(previous);
+    }
+
     boolean hot(int x,int y,int z) {
         Region r=region(x,z);
         if(r.basins.isEmpty()) return false;
@@ -62,20 +127,22 @@ final class DeepCaves {
             r.flow=new HashSet<>();
             for(var spring:r.basins) fill(r.flow,spring);
         }
-        return r.flow.contains(new TripWorld.Cell(x,y,z));
+        var cell=new TripWorld.Cell(x,y,z);
+        return r.flow.contains(cell) && arrivals.getOrDefault(cell,0L)<=w.meadow.ticks;
     }
 
     // Rebuild only after a terrain edit. A blocked spring stops feeding its entire pool.
     private void fill(Set<TripWorld.Cell> flow,TripWorld.Cell spring) {
         record Front(TripWorld.Cell cell,int left) {}
         var queue=new ArrayDeque<Front>();
-        // One in eight upper springs has enough pressure for a small pool.
-        int radius=spring.y()<=-48?6:Math.floorMod(spring.hashCode()^w.seed,8)==0?2:0;
+        // Preserve isolated legacy springs. New shallow pools can feed short channels.
+        int radius=spring.y()<=-48?6:w.version>=TripWorld.WILDS?3:
+            Math.floorMod(spring.hashCode()^w.seed,8)==0?2:0;
         queue.add(new Front(spring,radius));
         while(!queue.isEmpty()) {
             var f=queue.remove();
             var c=f.cell();
-            if(c.y()< -61 || w.tile(c)!=0 || !flow.add(c)) continue;
+            if(c.y()< -61 || !w.inside(c) || w.tile(c)!=0 || !flow.add(c)) continue;
             var down=Runoff.shift(c,0,-1,0);
             if(w.tile(down)==0) queue.add(new Front(down,f.left()));
             else if(f.left()>0) for(var side:Runoff.sides)
@@ -106,6 +173,7 @@ final class DeepCaves {
         int h=(int)w.seed ^ (x>>1)*73856093 ^ (y>>1)*19349663 ^ (z>>1)*83492791;
         h=(h^(h>>>16))*0x45d9f3b;
         int roll=(h^(h>>>16))&255;
+        if(w.version>=TripWorld.WILDS && ((h>>>12)&1)!=0) return 0;
         if(y>=-18 && roll<14) return TripWorld.COAL;
         if(y<=-7 && y>=-30 && roll>=14 && roll<26) return TripWorld.IRON;
         if(y<=-16 && y>=-38 && roll>=26 && roll<34) return TripWorld.COBALT;
@@ -129,11 +197,17 @@ final class DeepCaves {
         }
         if(best==Integer.MIN_VALUE) return r;
         int start=w.height(x,z),phase=rand.nextInt(100);
+        boolean varied=w.version>=TripWorld.WILDS;
+        if(varied) r.layout=1+rand.nextInt(4);
+        double bend=varied?3+rand.nextInt(6):5;
+        double frequency=varied?.84/bend:.14;
+        int terrace=varied?rand.nextInt(18,81):0;
         int lastZ=z;
         for(int i=0;i<=104;i++) {
             int bx=x+dir*i;
-            int bz=z+(int)Math.round(5*(Math.sin((i+phase)*.14)-Math.sin(phase*.14)));
-            int y=start-(start+60)*i/104;
+            int bz=z+(int)Math.round(bend*(Math.sin((i+phase)*frequency)-Math.sin(phase*frequency)));
+            int grade=varied?i-Math.clamp(i-terrace,0,6):i;
+            int y=start-(start+60)*grade/(varied?98:104);
             int width=1+(int)(1.6+1.55*Math.sin(i*.21+phase));
             int high=3+(int)(1.6+1.5*Math.cos(i*.18+phase));
             // Include both sides of every turn so the player can take cardinal steps.
@@ -143,11 +217,19 @@ final class DeepCaves {
             if(i<4) for(int j=-1;j<=1;j++)
                 for(int k=y;k<=w.height(bx,bz+j)+2;k++) r.cut(bx,k,bz+j);
             lastZ=bz;
+            if(varied && (i==terrace || r.layout>=3 && i==62)) {
+                int side=bz<oz+64?1:-1;
+                for(int j=0;j<12+r.layout*2;j++)
+                    r.chamber(bx+j/4,y,bz+side*j,2,3);
+                r.chamber(bx+4,y,bz+side*(12+r.layout*2),3+r.layout,3+r.layout);
+            }
             if(i==44 || i==75) {
                 int sign=bz<oz+64?1:-1;
                 for(int j=1;j<=25;j++) r.chamber(bx+(int)(3*Math.sin(j*.2)),y,bz+sign*j,2,2);
                 int cx=bx-2,cz=bz+sign*25;
-                r.chamber(cx,y,cz,6+rand.nextInt(4),6);
+                r.chamber(cx,y,cz,6+rand.nextInt(4),6+r.layout);
+                if(varied) for(int arm=0;arm<r.layout;arm++)
+                    r.chamber(cx+(arm%2==0?6:-6),y,cz+(arm<2?3:-3),4,4);
                 if(rand.nextInt(4)==0) {
                     // Keep the guardian pedestal clear of upper springs.
                     // The two offsets sum to eight, preserving the spring pressure hash.
