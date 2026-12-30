@@ -70,7 +70,26 @@ final class WorldDust {
         }
     }
 
+    static int drift(TripWorld w) {
+        if(w.version<TripWorld.WILDS || w.y<0 || w.submerged() || w.sheltered()) return -1;
+        return switch(Storm.region(w,TripWorld.floor(w.x),TripWorld.floor(w.z))) {
+            case "Swamp","Flowering Meadow" -> w.timeOfDay>=17*TripWorld.HOUR || w.timeOfDay<5*TripWorld.HOUR?TripWorld.TORCH:-1;
+            case "Desert" -> TripWorld.SAND;
+            default -> -1;
+        };
+    }
+
     private void ambient(TripWorld w) {
+        int kind=weather?drift(w):-1;
+        if(kind>=0) {
+            int x=TripWorld.floor(w.x)+scan%13-6,z=TripWorld.floor(w.z)+scan/13%13-6;
+            int y=w.height(x,z)+1;
+            if(w.tile(new TripWorld.Cell(x,y,z))==0) {
+                boolean glow=kind==TripWorld.TORCH;
+                spawn(kind,x+.5f,y+(glow?1.15f:.18f),z+.5f,1.9f,glow?.29f:0,glow?.083f:.045f)
+                    .velocity.set(glow?.17f:1.6f,glow?.38f:.05f,.16f);
+            }
+        }
         for (var c:w.storm.fires.keySet()) {
             if (Math.hypot(c.x()-w.x,c.z()-w.z)>34) continue;
             spawn(TripWorld.TORCH,c.x()+.5f,c.y()+1,c.z()+.5f,.55f,0,.32f).velocity.set(0,weather?1:0,0);
@@ -101,7 +120,7 @@ final class WorldDust {
             int k=w.tile(new TripWorld.Cell(x,y,z));
             if (k==TripWorld.TORCH) {
                 spawn(k,x+.5f,y+.92f,z+.5f,.64f,.2f,.085f).velocity.set(.09f,.73f,-.08f);
-            } else if (k==TripWorld.LEAVES && w.tile(new TripWorld.Cell(x,y-1,z))==0) {
+            } else if (weather && k==TripWorld.LEAVES && w.tile(new TripWorld.Cell(x,y-1,z))==0) {
                 spawn(k,x+.5f,y-.05f,z+.5f,2.2f,.26f,.16f).velocity.set(.27f,-.57f,.08f);
                 return;
             }

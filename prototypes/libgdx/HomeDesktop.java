@@ -440,12 +440,12 @@ class HomeDesktop extends ApplicationAdapter {
                 pack.openRecipe(w,kind);
             });
             else for (var pin:w.survey.pins.values()) {
-                if (!w.survey.known(w,pin.x(),pin.z())) continue;
+                if (!w.survey.known(w,pin.x(),pin.z(),w.survey.layer(pin.id()))) continue;
                 menu.button("Map   "+pin.name(),()->{
                     var current=w.survey.pins.get(pin.id());
-                    if (current==null || !w.survey.known(w,current.x(),current.z())) { journal(); return; }
+                    if (current==null || !w.survey.known(w,current.x(),current.z(),w.survey.layer(current.id()))) { journal(); return; }
                     if (solo!=null) resumeSolo(); else resumeShared();
-                    (solo!=null?solo.map:shared.map).showPin(current);
+                    (solo!=null?solo.map:shared.map).showPin(current,w.survey.layer(current.id()));
                 });
             }
         }

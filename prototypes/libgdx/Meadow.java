@@ -132,7 +132,7 @@ final class Meadow {
             if (crop(p.kind) && p.ready>0) {
                 int growth=waterAccess.computeIfAbsent(e.getKey(),c->irrigated(world,c))?3:2;
                 if (p.kind==TripWorld.SQUASH && frontier.pasture!=null && frontier.pasture.pollinated(e.getKey())) growth++;
-                e.setValue(new Patch(p.kind,Math.max(0,p.ready-growth)));
+                e.setValue(new Patch(p.kind,Math.max(0,p.ready-growth-Seasons.growth(world))));
             }
         }
         for (var hare:hares) hare.tick(world,first,second,ticks);

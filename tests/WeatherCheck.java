@@ -76,6 +76,10 @@ public class WeatherCheck extends RegionalCheck {
         var b=start(7,1);
         phase(a,13*TripWorld.HOUR);
         b.timeOfDay=a.timeOfDay;
+        move(a,198,284);
+        a.y=-35;
+        a.survey.explore(a);
+        a.survey.apply(a,new Survey.Command(Survey.DEEP,0,198,284,""),null);
         move(a,84,254); move(b,-198,-120);
         try(var save=new SharedSave(file,n->{})) {
             save.commit(new TripWorld[]{a,b},new int[2],List.of());
@@ -91,6 +95,8 @@ public class WeatherCheck extends RegionalCheck {
                 second.exchange(0,SharedDesktop.Interaction.LOOK);
                 var p=first.world; var q=second.world;
                 check(p.snow()==1 && Storm.heavy(q),"regional snapshot");
+                check(p.survey.layer(1)==2 && p.survey.known(p,198,284,2) &&
+                      !q.survey.known(q,198,284,2) && q.survey.pins.isEmpty(),"shared private depths");
                 // Compare both client replicas at the very same tick, independent of network delay.
                 q.timeOfDay=p.timeOfDay;
                 for(var w:List.of(p,q)) {

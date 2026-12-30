@@ -293,7 +293,7 @@ final class TripWorld {
         if (Storm.heavy(this)) label+="   Thunderstorm";
         if (snow()>0) label+=sheltered()?"   Snowfall (sheltered)":"   Snowfall";
         else if (rain()>0 && !swimming()) label+=sheltered()?"   Sheltered":"   Rain slows sprint";
-        return label;
+        return label+Seasons.label(this);
     }
 
     float rain() { return Storm.rainAt(this,floor(x),floor(z)); }
@@ -331,6 +331,7 @@ final class TripWorld {
         if(version>=WILDS) caves.pulse();
         if(caves!=null && timeOfDay%6==0) caves.cool(first,second);
         if(version>=CAMP) stage.land.habitat.tick(this,first,second);
+        Seasons.tick(first); Seasons.tick(second);
         if(first!=null) first.fishing.tick(first);
         if(second!=null) second.fishing.tick(second);
         for(var hull:meadow.skiffs) hull.settle(this);

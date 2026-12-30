@@ -9,13 +9,14 @@ final class FieldMap {
     static final int[] COLORS={0xffcd70ff,0x74def5ff,0xf67772ff,0xa8e398ff,0xd3a4ffff};
     KeyBindings keys=new KeyBindings();
     boolean open;
-    private int x,z,scale=8,id;
+    private int x,z,scale=8,id,layer;
     private String editing;
     private TripWorld.Cell departure;
     Survey.Command pending;
 
     private boolean key(int code) { return Gdx.input.isKeyJustPressed(code); }
-    void showPin(Survey.Pin pin) {
+    void showPin(Survey.Pin pin,int layer) {
+        this.layer=layer;
         open=true;
         id=pin.id();
         x=pin.x();
@@ -54,11 +55,15 @@ final class FieldMap {
         if (keys.tap(Bind.MAP) || open && key(Keys.ESCAPE)) {
             open=!open;
             Gdx.input.setCursorCatched(!open);
-            if(open) focusRefuge(w);
+            if(open) {
+                layer=Survey.depth(w);
+                if(layer==0) focusRefuge(w); else center(w);
+            }
             return true;
         }
         if (!open) return false;
         if (keys.tap(Bind.CENTER)) center(w);
+        if(w.version>=TripWorld.WILDS && key(Keys.PAGE_DOWN)) { layer=(layer+1)%3; id=0; }
         if (keys.tap(Bind.ZOOM) || keys.tap(Bind.PLUS)) scale=Math.min(16,scale*2);
         if (keys.tap(Bind.OUT)) scale=Math.max(1,scale/2);
         int step=keys.pressed(Bind.FAST)?8:1;
@@ -67,7 +72,7 @@ final class FieldMap {
         if (keys.tap(Bind.NORTH)) z=Math.max(w.minZ,z-step);
         if (keys.tap(Bind.SOUTH)) z=Math.min(w.maxZ,z+step);
         var pins=w.survey.pins;
-        if(keys.tap(Bind.FERRY)) {
+        if(layer==0 && keys.tap(Bind.FERRY)) {
             var station=Ferry.station(w,x,z);
             if(station==null) w.survey.notice="Aim the map center at an explored pier station";
             else if(departure==null) {
@@ -81,11 +86,13 @@ final class FieldMap {
             return true;
         }
         if (keys.tap(Bind.PIN)) {
-            if (w.survey.known(w,x,z) && pins.size()<Survey.LIMIT) id=w.survey.sequence+1;
-            issue(w,shared,Survey.ADD,"");
+            if (w.survey.known(w,x,z,layer) && pins.size()<Survey.LIMIT) id=w.survey.sequence+1;
+            issue(w,shared,layer==0?Survey.ADD:layer==1?Survey.CAVERN:Survey.DEEP,"");
         } else if (!pins.isEmpty()) {
             var ids=new ArrayList<>(pins.keySet());
-            if (!pins.containsKey(id)) id=ids.get(0);
+            ids.removeIf(k->w.survey.layer(k)!=layer);
+            if(ids.isEmpty()) return true;
+            if (!ids.contains(id)) id=ids.get(0);
             if (keys.tap(Bind.NEXT)) {
                 id=ids.get((ids.indexOf(id)+1)%ids.size());
                 x=pins.get(id).x(); z=pins.get(id).z();
@@ -106,7 +113,20 @@ final class FieldMap {
     private static String route(TripWorld w,Survey.Pin p) {
         double dx=p.x()+.5-w.x,dz=p.z()+.5-w.z;
         long distance=Math.round(Math.hypot(dx,dz));
-        return p.name()+"   "+(distance==0?"Here":ExpeditionGuide.bearing(Math.atan2(dz,dx))+"  "+distance+" blocks");
+        return p.name()+(w.survey.layer(p.id())==1?" [Cavern]":w.survey.layer(p.id())==2?" [Deep]":"")+"   "+(distance==0?"Here":ExpeditionGuide.bearing(Math.atan2(dz,dx))+"  "+distance+" blocks");
+    }
+
+    static int cavernColor(TripWorld w,int x,int z,int layer) {
+        int top=layer==1?-1:-31,bottom=layer==1?-30:-61;
+        // Sample only discovered columns. A brighter patch has more open headroom.
+        int open=0;
+        for(int y=top;y>=bottom;y--) {
+            var c=new TripWorld.Cell(x,y,z);
+            Integer edit=w.edits.get(c);
+            if(edit!=null?edit==0:w.caves.open(x,y,z)) open++;
+        }
+        if(open==0) return 0x302f39ff;
+        return (layer==1?0x826648ff:0x5d5183ff)+Math.min(open,12)*0x06060500;
     }
 
     void draw(SpriteBatch b,BitmapFont f,Texture dot,TripWorld w,double yaw,boolean shared) {
@@ -141,9 +161,9 @@ final class FieldMap {
             rect(b,dot,0x1b3037ff,0,j,width,1);
         for (int u=Math.floorDiv(x-cx/scale,4)*4;u<=x+cx/scale;u+=4)
             for (int v=Math.floorDiv(z-cy/scale,4)*4;v<=z+cy/scale;v+=4) {
-                if (!w.survey.known(w,u,v)) continue;
+                if (!w.survey.known(w,u,v,layer)) continue;
                 var col=w.landscape.at(u+2,v+2);
-                int color=switch(col.region()) {
+                int color=layer!=0?cavernColor(w,u+2,v+2,layer):switch(col.region()) {
                     case "Lake","River" -> 0x4386a5ff;
                     case "Reedfen" -> 0x47998cff;
                     case "Snowy Mountains","Desert","Swamp","Pine Forest","Flowering Meadow" -> col.grass();
@@ -158,7 +178,7 @@ final class FieldMap {
                     rect(b,dot,0x173d3833,a,d,1,span);
                 }
             }
-        for (var c:new TripWorld.Cell[]{w.flintCell,w.glassCell,new TripWorld.Cell(0,0,0)}) {
+        if(layer==0) for (var c:new TripWorld.Cell[]{w.flintCell,w.glassCell,new TripWorld.Cell(0,0,0)}) {
             if (!w.survey.known(w,c.x(),c.z())) continue;
             int a=cx+(c.x()-x)*scale,d=cy-(c.z()-z)*scale;
             String label=c==w.flintCell?"Flint seam":c==w.glassCell?"Ridgeglass":"Camp";
@@ -167,7 +187,7 @@ final class FieldMap {
             f.draw(b,label,a-length+6,d-17);
         }
         var frontier=w.meadow.frontier;
-        if (frontier.survey>0) {
+        if (layer==0 && frontier.survey>0) {
             var q=frontier.vaults.get(1);
             int u=cx+(q.village.center.x()-x)*scale,v=cy-(q.z-z)*scale;
             int end=cx+(q.x-q.length-x)*scale;
@@ -187,8 +207,10 @@ final class FieldMap {
         for (int i=6;i<16;i++)
             rect(b,dot,0xffffffff,px+(int)(i*Math.cos(yaw)),py-(int)(i*Math.sin(yaw)),2,2);
         var pins=w.survey.pins;
-        if (!pins.isEmpty() && !pins.containsKey(id)) id=pins.keySet().iterator().next();
+        if(!pins.containsKey(id) || w.survey.layer(id)!=layer)
+            id=pins.keySet().stream().filter(k->w.survey.layer(k)==layer).findFirst().orElse(0);
         for (var p:pins.values()) {
+            if(w.survey.layer(p.id())!=layer) continue;
             int a=cx+(p.x()-x)*scale,d=cy-(p.z()-z)*scale;
             int color=COLORS[p.color()];
             rect(b,dot,0x17262aff,a-5,d-5,11,11);
@@ -202,7 +224,7 @@ final class FieldMap {
                 f.draw(b,p.name(),a+14,d+6);
             }
         }
-        for(var e:w.meadow.freight.rails.entrySet()) {
+        if(layer==0) for(var e:w.meadow.freight.rails.entrySet()) {
             var c=e.getKey();
             if(!e.getValue().plate || !w.survey.known(w,c.x(),c.z()) || !Freight.pier(w,c)) continue;
             int u=cx+(c.x()-x)*scale,v=cy-(c.z()-z)*scale;
@@ -223,9 +245,9 @@ final class FieldMap {
         rect(b,dot,0x20363bff,0,height-62,width,62);
         rect(b,dot,0x20363bff,0,0,width,90);
         f.setColor(new Color(0xffdf9aff));
-        String region=w.survey.known(w,x,z)?w.landscape.at(x,z).region():"Unexplored";
+        String region=layer==1?"Caverns -1 to -30":layer==2?"Depths below -30":w.survey.known(w,x,z,layer)?w.landscape.at(x,z).region():"Unexplored";
         if (region.isBlank()) region=w.height(x,z)>=15?"Highlands":"Meadow";
-        f.draw(b,"FIELD MAP     /     "+region+"     X "+x+"    Z "+z,18,height-13);
+        f.draw(b,(w.version>=TripWorld.WILDS?"PgDn Layers / ":"FIELD MAP / ")+region+"     X "+x+"    Z "+z,18,height-13);
         f.draw(b,"NORTH  ^      Facing "+ExpeditionGuide.bearing(yaw)+"      "+scale+"x",width-244,height-13);
         f.setColor(Color.WHITE);
         f.draw(b,keys.name(Bind.WEST)+"/"+keys.name(Bind.EAST)+"/"+keys.name(Bind.NORTH)+"/"+keys.name(Bind.SOUTH)+" Pan   "+keys.name(Bind.FAST)+" Fast   "+keys.name(Bind.ZOOM)+"/"+keys.name(Bind.OUT)+" Zoom   "+keys.name(Bind.CENTER)+" Center   "+keys.name(Bind.PIN)+" Pin   "+keys.name(Bind.MAP)+" Close",18,height-37);

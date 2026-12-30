@@ -5,6 +5,21 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Ambience {
     PlayerSettings prefs=new PlayerSettings();
     private float rainfall,callVolume;
+    record Mix(float wind,float leaves,float calls) {}
+    static Mix mix(TripWorld w) {
+        String region=w.version>=TripWorld.WILDS && w.y>=0?
+            Storm.region(w,TripWorld.floor(w.x),TripWorld.floor(w.z)):"";
+        return switch(region) {
+            case "Pine Forest" -> new Mix(.13f,.18f,.08f);
+            case "Swamp" -> new Mix(.04f,.06f,.24f);
+            case "Flowering Meadow" -> new Mix(.07f,.04f,.16f);
+            case "Snowy Mountains" -> new Mix(.22f,0,0);
+            case "Desert" -> new Mix(.16f,0,.03f);
+            default -> new Mix(.1f,.11f,.12f);
+        };
+    }
+    private Mix target=new Mix(.1f,.11f,.12f);
+    private float windLevel=.1f;
     private long calling=-1;
     private Sound wind, leaves, call, rain, thunder;
     private long played=-1,rumble=-1;
@@ -52,9 +67,11 @@ final class Ambience {
         if (wind==null) return;
         if ((scan-=delta)<=0) {
             scan=.5f;
-            targetFoliage=foliageNear(w)?1:0;
+            target=mix(w);
+            targetFoliage=foliageNear(w)?target.leaves:0;
             targetCover=w.sheltered()?.15f:1;
         }
+        windLevel=fade(windLevel,target.wind,delta);
         cover=fade(cover,w.submerged()?.08f:targetCover,delta);
         foliage=fade(foliage,targetFoliage,delta);
         rainfall=w.rain();
@@ -71,7 +88,7 @@ final class Ambience {
         }
         mixLoops();
         if ((delay-=delta)<=0) {
-            callVolume=.12f*night(w.timeOfDay)*cover;
+            callVolume=target.calls*night(w.timeOfDay)*cover;
             float gain=callVolume*prefs.ambienceGain();
             calling=-1;
             if (gain>.005f) calling=call.play(gain,ThreadLocalRandom.current().nextFloat(.88f,1.05f),0);
@@ -82,8 +99,8 @@ final class Ambience {
     private void mixLoops() {
         float gain=cover*prefs.ambienceGain();
         rain.setVolume(shower,.24f*rainfall*gain);
-        wind.setVolume(breeze,.1f*gain);
-        leaves.setVolume(rustle,.11f*gain*foliage);
+        wind.setVolume(breeze,windLevel*gain);
+        leaves.setVolume(rustle,gain*foliage);
     }
 
     void refreshMix() {
