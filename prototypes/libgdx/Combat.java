@@ -108,9 +108,9 @@ final class Combat {
                 for (var it=w.stage.land.wildlife.actors.iterator();it.hasNext();) {
                     var mob=it.next();
                     if (Frontier.enemyId(mob)!=id) continue;
-                    if(mob.kind==Wildlife.KILN) {
+                    if(Wildlife.boss(mob.kind)) {
                         wounds.put(id,new Health(0,Long.MAX_VALUE));
-                        w.stage.notice="Kilnheart defeated / mine the gold-bound cache";
+                        w.stage.notice=mob.kind==Wildlife.ELDER?"Briar Elder defeated / open the shrine":"Kilnheart defeated / mine the gold-bound cache";
                     }
                     if (mob.kind==Wildlife.CRAB) drop(a.x(),a.y(),a.z(),TripWorld.COAL,1);
                     if (mob.kind==Wildlife.DUCK || mob.kind==Wildlife.GOAT) drop(a.x(),a.y(),a.z(),TripWorld.RAW_MEAT,1);

@@ -104,7 +104,7 @@ final class Underground {
     }
 
     static final int FIRST_BOSS=9_000_000;
-    static boolean boss(int id) { return id>=FIRST_BOSS && id<FIRST_BOSS+64; }
+    static boolean boss(int id) { return id>=FIRST_BOSS && id<FIRST_BOSS+128; }
     int guardianId() { return FIRST_BOSS+id; }
 
     static void awaken(TripWorld w,TripWorld p,List<Wildlife.Actor> actors) {
@@ -119,6 +119,7 @@ final class Underground {
 
     // The guardian commits to a direction before firing. Step across the line or use cover.
     static void attack(TripWorld w,Wildlife.Actor a,TripWorld first,TripWorld second) {
+        String name=a.kind==Wildlife.ELDER?"Briar Elder":"Kilnheart";
         var target=a.range(first)<a.range(second)?first:second;
         if(a.charge<0) { a.charge++; return; }
         if(a.charge==0) {
@@ -126,7 +127,7 @@ final class Underground {
             a.angle=Math.atan2(target.z-a.z,target.x-a.x);
             a.charge=w.meadow.combat.hp(Frontier.enemyId(a),Frontier.ENEMY)<=12?42:70;
             for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10)
-                p.stage.notice="Kilnheart / sidestep the blast, then strike!";
+                p.stage.notice=name+" / sidestep the blast, then strike!";
             return;
         }
         if(--a.charge>0) return;
@@ -140,10 +141,10 @@ final class Underground {
                     TripWorld.floor(a.z+t*Math.sin(a.angle)));
                 if(!w.passable(c)) { clear=false; break; }
             }
-            if(clear) p.deflect("Kilnheart",a.x,a.z);
+            if(clear) p.deflect(name,a.x,a.z);
         }
         a.charge=-110;
-        for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10) p.stage.notice="Kilnheart exposed / attack now";
+        for(var p:new TripWorld[]{first,second}) if(a.range(p)<=10) p.stage.notice=name+" exposed / attack now";
     }
 
     int next(TripWorld w) {

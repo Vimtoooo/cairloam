@@ -188,7 +188,7 @@ final class Frontier {
         }
         for (int i=0;i<vaults.size();i++) vaults.get(i).targets(out,i);
         for (var mob:w.stage.land.wildlife.actors)
-            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,switch(mob.kind) { case Wildlife.KILN -> mob.charge<0?"Kilnheart / strike":"Kilnheart / sidestep"; case Wildlife.CRAB -> "Rock crab"; case Wildlife.CAVE_MOTH -> "Cave moth"; case Wildlife.DUCK -> "Duck"; case Wildlife.GOAT -> "Goat"; default -> "Wildlife"; }));
+            out.add(new Target(enemyId(mob),ENEMY,mob.x,mob.y,mob.z,switch(mob.kind) { case Wildlife.ELDER -> mob.charge<0?"Briar Elder / strike":"Briar Elder / sidestep"; case Wildlife.KILN -> mob.charge<0?"Kilnheart / strike":"Kilnheart / sidestep"; case Wildlife.CRAB -> "Rock crab"; case Wildlife.CAVE_MOTH -> "Cave moth"; case Wildlife.DUCK -> "Duck"; case Wildlife.GOAT -> "Goat"; default -> "Wildlife"; }));
         if (pasture!=null) pasture.targets(w,out);
         if (encounters!=null) for (var m:encounters.mobs)
             out.add(new Target(m.id,m.kind,m.x(),m.y(),m.z(),m.label()));
@@ -206,6 +206,7 @@ final class Frontier {
 
     static final int ENEMY=6, GRAZER=400, PATROL=401;
     static int enemyId(Wildlife.Actor mob) {
+        if(mob.kind==Wildlife.ELDER) return Outposts.guardian(mob.home);
         if(mob.kind==Wildlife.KILN)
             return Underground.FIRST_BOSS+((mob.home.x()+512)>>7)*8+((mob.home.z()+512)>>7);
         if(mob.kind>=Wildlife.CRAB)

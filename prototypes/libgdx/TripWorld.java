@@ -495,10 +495,18 @@ final class TripWorld {
         return generatedTile(c);
     }
 
+    final Outposts outposts=new Outposts();
     private int generatedTile(Cell c) {
         if (version>=SITES && !stage.terrain.isEmpty()) {
             Integer built=stage.terrain.get(c);
             if (built!=null) return built;
+        }
+        if(version>=WILDS && c.y>=5 && Math.abs(c.z)>39) {
+            var site=outposts.at(this,c.x,c.z);
+            if(site!=null && Math.abs(site.center().x()-c.x)<=5 && Math.abs(site.center().z()-c.z)<=5) {
+                Integer built=site.blocks().get(c);
+                if(built!=null) return built;
+            }
         }
         if(caves!=null && c.y>=-61 && Math.abs(c.z)>6) {
             var region=caves.region(c.x,c.z);
@@ -1752,7 +1760,10 @@ final class TripWorld {
         }
         if (kind==0 || cell.y==minY || !miningHint(kind).isEmpty()) return;
         if(kind>=SUPPLIES && kind<=RELIQUARY) {
-            if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
+            var site=outposts.at(this,cell.x,cell.z);
+            if(site!=null && site.cache().equals(cell)) {
+                if(outposts.claim(this,site)) setTile(cell,0);
+            } else if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
             return;
         }
         if (kind==FURNACE) {

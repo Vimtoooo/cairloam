@@ -2,7 +2,8 @@ import java.io.*;
 import java.util.*;
 
 final class Wildlife {
-    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4, CRAB=5, CAVE_MOTH=6, KILN=7;
+    static final int DUCK=0, GOAT=1, GLOW=2, STONE=3, PROWLER=4, CRAB=5, CAVE_MOTH=6, KILN=7, ELDER=8;
+    static boolean boss(int k) { return k==KILN || k==ELDER; }
     static boolean hostile(int kind) { return kind==STONE || kind==PROWLER || kind==CRAB; }
     static final class Actor {
         int kind,charge,away;
@@ -26,7 +27,7 @@ final class Wildlife {
         return false;
     }
     void retire(TripWorld w) {
-        actors.removeIf(a->(a.kind==STONE || a.kind==CRAB || a.kind==KILN) && w.rules().local()==0 ||
+        actors.removeIf(a->(a.kind==STONE || a.kind==CRAB || boss(a.kind)) && w.rules().local()==0 ||
             a.kind==PROWLER && (!w.rules().roaming() || !StageE.night(w)) ||
             a.kind==GLOW && !StageE.night(w));
     }
@@ -48,7 +49,7 @@ final class Wildlife {
     }
 
     void spawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
-        if(p==null || actors.size()+w.stage.land.habitat.otters.size()>=120) return;
+        if(p==null || w.stage.land.habitat.population(w)>=120) return;
         boolean passive=kind==GOAT || kind==DUCK;
         int cap=passive?3:1;
         if(actors.stream().filter(a->a.kind==kind && a.range(p)<34).count()>=cap) return;
@@ -90,7 +91,7 @@ final class Wildlife {
     }
     void caveSpawn(TripWorld w,TripWorld p,TripWorld other,int kind) {
         if(w.caves==null || p==null || p.y>-4 || !p.sheltered() || kind==CRAB && w.rules().local()==0 ||
-            actors.size()+w.stage.land.habitat.otters.size()>=120 ||
+            w.stage.land.habitat.population(w)>=120 ||
             actors.stream().anyMatch(a->a.kind==kind && a.range(p)<32)) return;
         var r=w.caves.region(TripWorld.floor(p.x),TripWorld.floor(p.z));
         if(r.path.isEmpty()) return;
@@ -129,6 +130,10 @@ final class Wildlife {
             return a.away>(a.kind==CRAB || a.kind==CAVE_MOTH?120:0);
         });
         if(w.version>=TripWorld.UNDERGROUND) {
+            if(w.version>=TripWorld.WILDS) {
+                w.outposts.awaken(w,first,actors);
+                w.outposts.awaken(w,second,actors);
+            }
             Underground.awaken(w,first,actors);
             Underground.awaken(w,second,actors);
         }
@@ -148,7 +153,7 @@ final class Wildlife {
         }
         for (var a:actors) {
             if(a.away>0) continue;
-            if(a.kind==KILN) { Underground.attack(w,a,first,second); continue; }
+            if(boss(a.kind)) { Underground.attack(w,a,first,second); continue; }
             var p=a.range(first)<a.range(second)?first:second;
             double d=a.range(p),speed=.012,home=Math.hypot(a.x-a.home.x(),a.z-a.home.z());
             double toward=Math.atan2(p.z-a.z,p.x-a.x);
@@ -237,7 +242,7 @@ final class Wildlife {
             if(!Double.isFinite(a.vy) || Math.abs(a.vy)>.4) throw new IOException("Wildlife velocity");
             a.x=in.readDouble(); a.y=in.readDouble(); a.z=in.readDouble();
             a.angle=in.readDouble(); a.charge=in.readInt();
-            if (a.kind>(w.version>=TripWorld.UNDERGROUND?KILN:w.caves==null?PROWLER:CAVE_MOTH) || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
+            if (a.kind>(w.version>=TripWorld.WILDS?ELDER:w.version>=TripWorld.UNDERGROUND?KILN:w.caves==null?PROWLER:CAVE_MOTH) || !Double.isFinite(a.x+a.y+a.z+a.angle) || a.charge < -127 || a.charge>70)
                 throw new IOException("Invalid wildlife");
             actors.add(a);
         }

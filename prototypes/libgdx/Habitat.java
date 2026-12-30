@@ -2,6 +2,12 @@ import java.util.*;
 import java.io.*;
 
 final class Habitat {
+    final RegionalFauna fauna=new RegionalFauna();
+
+    int population(TripWorld w) {
+        return w.stage.land.wildlife.actors.size()+otters.size()+fauna.animals.size();
+    }
+
     // Transient wildlife never enters the target list used by the pasture trade.
     final List<Wildlife.Actor> otters=new ArrayList<>();
 
@@ -54,7 +60,7 @@ final class Habitat {
             var c=new TripWorld.Cell(x,y,z);
             if(!sheltered(w,c)) continue;
             school(c);
-            if(otters.size()>=2 || w.stage.land.wildlife.actors.size()+otters.size()>=120 ||
+            if(otters.size()>=2 || population(w)>=120 ||
                otters.stream().anyMatch(a->a.range(p)<32 || Math.hypot(a.x-x,a.z-c.z())<32)) return;
             otters.add(new Wildlife.Actor(-1,c));
             return;
@@ -122,6 +128,7 @@ final class Habitat {
         discover(w,second);
         if(w.meadow.ticks%30==0) refresh(w,first,second);
         for(var a:otters) swim(w,a,null);
+        fauna.tick(w,first,second);
         observe(first);
         observe(second);
     }
@@ -164,6 +171,7 @@ final class Habitat {
             Runoff.put(out,a.home);
             out.writeDouble(a.x); out.writeDouble(a.y); out.writeDouble(a.z); out.writeDouble(a.angle);
         }
+        fauna.write(out);
     }
 
     void read(DataInput in,TripWorld w) throws IOException {
@@ -184,10 +192,11 @@ final class Habitat {
             if(!Double.isFinite(a.x+a.y+a.z+a.angle) || !w.inside(cell(a))) throw new IOException("Otter position");
             otters.add(a);
         }
+        fauna.read(in,w);
     }
 
     static TripWorld.Cell cell(Wildlife.Actor a) {
-        return new TripWorld.Cell(TripWorld.floor(a.x),(int)a.y,TripWorld.floor(a.z));
+        return new TripWorld.Cell(TripWorld.floor(a.x),TripWorld.floor(a.y),TripWorld.floor(a.z));
     }
 
     static boolean safe(TripWorld w,TripWorld.Cell c) {
@@ -236,12 +245,18 @@ final class Habitat {
             while(y>w.minY && w.tile(c)==0 && w.tile(new TripWorld.Cell(c.x(),y-1,c.z()))==0 && !w.water(c.x(),y,c.z())) y--;
             while(y<w.maxY && (w.tile(new TripWorld.Cell(c.x(),y,c.z()))!=0 || w.water(c.x(),y+1,c.z()))) y++;
             a.y=y;
-            if(w.depth(cell(a))==0 || w.tile(cell(a))!=0) return;
+            if(w.depth(cell(a))==0 || w.tile(cell(a))!=0) { a.previous=null; return; }
             c=cell(a);
         }
         if(a.step!=null && !safe(w,a.step)) a.step=c;
         if(a.step==null) {
             if(w.meadow.ticks%6!=0) return;
+            if(flee==null) {
+                long seed=Objects.hash(w.seed,a.home,a.kind);
+                if(a.previous!=null && Math.floorMod(w.meadow.ticks+seed,173)<23) return;
+                var random=new Random(seed+w.meadow.ticks*1000003L);
+                a.angle+=random.nextDouble()*3-1.5;
+            }
             a.step=next(w,a,c,flee);
             a.previous=c;
         }
