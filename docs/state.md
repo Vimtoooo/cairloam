@@ -1,8 +1,10 @@
 # Current state
 
-**2026-12-30 · Field corrections in review.** Follow the [four checks](specs/47-corrections.md) in a disposable generator 30 world with protocol 44 on both desktops and host. Older worlds keep their terrain. The [compatibility decision](adr/0025-field-corrections.md) is proposed.
+**2026-12-30 · Builder's Expansion and Dynamic World in review.** The owner requested all 13 features and automated checks in one delivery. See the [hammer controls and B1 through B7](specs/48-builders.md), [D1 through D6](specs/49-dynamic-world.md) and [proposed persistence decision](adr/0026-builders.md). Use disposable generator 30 worlds with protocol 45 for both desktops and host.
 
-**Next step.** Review mineral blending in the terraces and mountains, push a hare against a wall and follow a natural gallery to its pool. Check whether the frequency of underground sites feels right. The owner must approve the follow-up PR before merge.
+**Next step.** Review the construction menu with F7 and interact with F8. Compare the same design after a second seat rejoins. Check whether movement in snow, the sound of falling water and the speed of falling trees feel natural. Merge requires explicit approval for this follow-up.
+
+**Field corrections merged.** On 2026-12-30 the owner approved [PR #167](https://github.com/Vimtoooo/cairloam/pull/167). Main at `0c52bed` matched the tree of `fffcb9a`. The [field checks](specs/47-corrections.md) cover lava, local mineral textures, knockback and the generator 30 caves. The [compatibility decision](adr/0025-field-corrections.md) remains proposed.
 
 **Combined wilderness update merged.** The owner approved [PR #166](https://github.com/Vimtoooo/cairloam/pull/166). Main at `d6ed04b` matched the reviewed tree of `dcc5b68`. The [generator 29 route](specs/46-wilds.md) covers [LW4 through LW10](roadmap.md#living-wilderness) and [PT1 through PT7](specs/45-playtest-issues.md). The [original compatibility decision](adr/0024-wilds.md) remains proposed.
 

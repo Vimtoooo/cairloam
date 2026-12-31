@@ -718,7 +718,11 @@ def main():
                     time.sleep(.05)
 
             def client(seat, mode):
-                proc = stack.enter_context(subprocess.Popen([java, "--enable-native-access=ALL-UNNAMED",
+                # Concurrent Windows clients must not extract native libraries into the same file.
+                scratch = Path(folder) / f"native-{seat}"
+                scratch.mkdir(exist_ok=True)
+                proc = stack.enter_context(subprocess.Popen([java, f"-Djava.io.tmpdir={scratch}",
+                    "--enable-native-access=ALL-UNNAMED",
                     "-cp", runtime, "SharedDesktopCheck", str(port), folder, str(seat), mode]))
                 stack.callback(proc.kill)
                 return proc
