@@ -24,3 +24,11 @@ Run [CorrectionsCheck](../../tests/CorrectionsCheck.java), [DeepCheck](../../tes
 **FC4-AC1.** Face a hare on flat soil, strike it through the usual aim action and save during travel. Compare its position with continuous play after the red flash expires. It must stay displaced, stop before a wall and agree after a reload. A goat hit along the other axis rises at most 0.4 block, lands and remains targetable at its new coordinates. A blocked player hit adds no recoil. A successful contact pushes the player out of reach. Reapproach before checking jump and crouch avoidance.
 
 [CorrectionsCheck](../../tests/CorrectionsCheck.java) isolates hare and goat motion. [ExpeditionCheck](../../tests/ExpeditionCheck.java) exercises night contact. [WildernessCheck](../../tests/WildernessCheck.java) checks shields, player landing and the grazer after the tint expires. The largest guardians take a smaller impulse so a player can still finish a counterattack.
+
+## Verification on 2026-12-30
+
+Before the change, seed 7 left an open neighbor at (-488, -54, -470) dry after twelve ticks on generator 29. With the fix, the shoreline check passed on 29 and 30. The final standalone run included blocking one outlet mid-spill and comparing physical goat and target positions. Seed 7 produced 62 entrances, 18 underground sites and 44 natural galleries with ponds.
+
+With JDK 25 in `prototypes/libgdx`, `mvn -o -q package`, `python check_replay.py --rendered`, `python check_shared.py --rendered`, `python check_home.py` and `python check_playtest.py` passed. The final [CorrectionsCheck](../../tests/CorrectionsCheck.java) also passed after compiling the game and test sources with `javac --release 21`. From the root, `python scripts/check_docs.py` verified local links. Existing LWJGL JNI and Unsafe warnings remain.
+
+The checks used disposable worlds. They do not establish the appearance of every seasonal transition, the feel of combat, or the ideal encounter frequency. Lava searches are bounded to the originating 128-block region. Test a hand-dug cross-region channel separately before extending that rule.
