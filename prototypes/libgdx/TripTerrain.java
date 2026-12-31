@@ -224,7 +224,28 @@ final class TripTerrain {
                         }
                         atlas().use(part,PixelAtlas.face(kind==TripWorld.WINDOW?TripWorld.PLANKS:kind,0));
                         paint(part,kind==TripWorld.WINDOW?0xc38c58ff:0xffffffff,light.encoded(x,y+1,z));
+                        var design=world.pieces.builds.parts.get(c);
+                        if(design!=null && design.form()==Joinery.Form.PANE) { glass.add(c); continue; }
+                        int index=0;
                         for (var b:world.pieces.boxes(world,c,kind)) {
+                            if(design!=null) {
+                                var form=design.form();
+                                int mat=design.material();
+                                boolean cloth=form==Joinery.Form.BANNER || form==Joinery.Form.SIGN;
+                                boolean glow=design.lit() && (form==Joinery.Form.COLORED_LAMP || index>0);
+                                boolean display=design.item()!=0 && index==world.pieces.boxes(world,c,kind).size()-1;
+                                var surface=glow || cloth && index>0?PixelAtlas.Tile.WHITE:
+                                    PixelAtlas.face(display?design.item():mat,0);
+                                atlas().use(part,surface);
+                                int tint=glow || cloth && index==1?Joinery.colors[design.dye()]:
+                                    cloth && index>1?0x322436ff:display?0xffcf79ff:
+                                    mat==TripWorld.PINE?0x98653fff:mat==TripWorld.WILLOW?0xb8ad70ff:
+                                    mat==TripWorld.SAND?0xffdd98ff:mat==TripWorld.CLAY || mat==TripWorld.SLATE ||
+                                    mat==TripWorld.ROSE_PANEL || mat==TripWorld.RUSH_PANEL || mat==TripWorld.TILE?
+                                    PlayerPack.MATERIAL[mat]:0xffffffff;
+                                paint(part,tint,light.encoded(x,y+1,z));
+                                index++;
+                            }
                             if (kind==TripWorld.WINDOW) {
                                 for (float y0:new float[]{.05f,.95f})
                                     part.box(x+.5f,y+y0,z+.5f,b.a()-b.x(),.1f,b.d()-b.z());

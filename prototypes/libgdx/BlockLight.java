@@ -25,7 +25,7 @@ final class BlockLight {
                 int i = index(x,y,z);
                 int kind = w.tile(new TripWorld.Cell(x,y,z));
                 kinds[i] = (byte)kind;
-                if (kind==TripWorld.CRYSTAL || kind==TripWorld.FISSURE || kind==0 && w.lava(x,y,z) || kind == TripWorld.TORCH || kind == TripWorld.LANTERN || kind == TripWorld.LAMP || kind == TripWorld.CAMPFIRE) {
+                if (kind==TripWorld.STAIRS && w.pieces.builds.lit(new TripWorld.Cell(x,y,z)) || kind==TripWorld.CRYSTAL || kind==TripWorld.FISSURE || kind==0 && w.lava(x,y,z) || kind == TripWorld.TORCH || kind == TripWorld.LANTERN || kind == TripWorld.LAMP || kind == TripWorld.CAMPFIRE) {
                     if (kind!=0 && kind != TripWorld.TORCH) { exposed=false; sky[i]=-1; }
                     else if(exposed) sky[i]=RANGE;
                     torch[i] = RANGE;

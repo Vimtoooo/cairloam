@@ -565,6 +565,7 @@ final class TripWorld {
         if (meadow.frontier.pasture!=null) meadow.frontier.pasture.edit(c,kind);
         if (version>=EXPANSION) {
             pieces.state.remove(c);
+            pieces.builds.parts.remove(c);
             storm.fires.remove(c);
         }
         if(version>=WATERWAYS) runoff.edit(c,kind);
@@ -1736,6 +1737,7 @@ final class TripWorld {
     }
 
     void mine(Cell cell) {
+        if(pieces.builds.parts.containsKey(cell)) { pieces.builds.remove(this,cell); return; }
         if(version>=EXPANSION) for(int i=0;i<=4;i++) {
             Cell candidate=i==0?Pieces.above(cell):torchBase(cell,i);
             if(tile(candidate)==CHALK) {

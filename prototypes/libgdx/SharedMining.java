@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=44, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=45, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -406,7 +406,13 @@ final class SharedMining {
             boolean hit = ray != null && ray.cell().equals(expected);
             if (action==MAP_FRAME) {
                 lastIntent[player]=intent;
-                if (w.version>=TripWorld.EXPANSION) w.survey.apply(w,command,players[1-player].survey);
+                if(command.op()>=Joinery.BUILD) {
+                    var builds=w.pieces.builds;
+                    w.survey.notice=builds.action(w,players[1-player],ray,command,yaw)?"Done":"Check target, space and materials";
+                    for(var c:builds.changes) changes.add(new SharedEdit(c,w.tile(c)));
+                    if(!builds.changes.isEmpty()) lastPlacementRevision=changes.size();
+                    builds.changes.clear();
+                } else if (w.version>=TripWorld.EXPANSION) w.survey.apply(w,command,players[1-player].survey);
             } else if (action==HUNT_FRAME) {
                 lastIntent[player]=intent;
                 var aim=PlayActions.aim(w,yaw,pitch);
