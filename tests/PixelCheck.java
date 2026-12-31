@@ -117,6 +117,22 @@ public class PixelCheck extends ApplicationAdapter {
 
     public void render() {
         var atlas=new PixelAtlas();
+        var slots=new java.util.HashSet<Integer>();
+        for(var ore:new PixelAtlas.Tile[]{PixelAtlas.Tile.AMBER,PixelAtlas.Tile.FLINT}) {
+            for(int i=0;i<PixelAtlas.HOSTS;i++) {
+                int slot=PixelAtlas.seamIndex(ore,i);
+                if(slot>=14*14 || !slots.add(slot)) throw new AssertionError("overlapping mineral textures");
+                int same=0;
+                for(int x=0;x<16;x++) for(int y=0;y<16;y++)
+                    if(PixelAtlas.seamPixel(ore,i,x,y)==PixelAtlas.seamPixel(ore,(i+5)%PixelAtlas.HOSTS,x,y)) same++;
+                if(same<5 || same==256) throw new AssertionError("missing crystal or matrix "+ore+" "+i);
+            }
+        }
+        var red=new WildTerrain.Column(0,0,20,TripWorld.AMBER,0,0,0,"Sunstep Terraces");
+        var mountain=new WildTerrain.Column(0,0,20,TripWorld.FLINT,0,0,0,"Highlands");
+        for(int face=-1;face<=1;face++)
+            if(PixelAtlas.host(red,20,face,false)!=1 || PixelAtlas.host(mountain,20,face,false)!=0)
+                throw new AssertionError("forest backing on rock");
         var batch=new SpriteBatch();
         Gdx.gl.glClearColor(.1f,.15f,.17f,1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
