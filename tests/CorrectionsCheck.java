@@ -56,8 +56,40 @@ public class CorrectionsCheck extends WeatherCheck {
         w.setTile(pool,0);
         check(w.water(pool.x(),pool.y(),pool.z()),"lost spring");
     }
+    static void impact(boolean wall) throws Exception {
+        var w=start(7,0);
+        for(int x=-2;x<=5;x++) for(int z=-1;z<=1;z++) w.setTile(new TripWorld.Cell(x,39,z),TripWorld.SOIL);
+        if(wall) w.setTile(new TripWorld.Cell(2,40,0),TripWorld.STONE);
+        var h=w.meadow.hares[0];
+        h.x=1; h.y=40; h.z=0; h.steps=0; h.tame=true;
+        w.x=.5; w.y=40; w.z=.5;
+        var aim=PlayActions.aim(w,0,Math.atan2(-1.23,1));
+        check(aim.hare()==h && aim.attack(w),"missed hare");
+        for(int i=0;i<4;i++) w.advanceClock();
+        double early=h.px();
+        check(early>1.5,"no momentum");
+        var copy=StageCCheck.reopen(w);
+        for(int i=0;i<32;i++) { w.advanceClock(); copy.advanceClock(); }
+        check(h.px()==copy.meadow.hares[0].px() && h.pz()==.5,"resume");
+        check(wall?h.px()<=1.79:h.px()>2.4 && h.px()>early,"snap back or wall penetration "+h.px());
+        check(w.meadow.combat.response(w,0,h.px(),40,.5).red()==0,"lingering tint");
+    }
+    static void goat() {
+        var w=start(7,0);
+        for(int x=-2;x<=2;x++) for(int z=-4;z<=2;z++) w.setTile(new TripWorld.Cell(x,39,z),TripWorld.SOIL);
+        var goat=new Wildlife.Actor(Wildlife.GOAT,new TripWorld.Cell(0,40,0));
+        w.stage.land.wildlife.actors.add(goat);
+        w.x=.5; w.y=40; w.z=1.5;
+        var target=w.meadow.frontier.targets(w).stream().filter(t->t.id()==Frontier.enemyId(goat)).findFirst().orElseThrow();
+        check(w.meadow.combat.hit(w,target,null),"goat attack");
+        double peak=40;
+        for(int i=0;i<36;i++) { w.advanceClock(); peak=Math.max(peak,goat.y); }
+        check(peak>40.2 && peak<=40.4 && goat.y==40 && goat.z<-.1,"goat motion");
+        var after=w.meadow.frontier.targets(w).stream().filter(t->t.id()==target.id()).findFirst().orElseThrow();
+        check(after.z()==goat.z && after.x()==goat.x,"target detached from actor");
+    }
     public static void main(String[] args) throws Exception {
-        caves();
+        caves(); impact(false); impact(true); goat();
         shoreline(29);
         shoreline(TripWorld.CURRENT);
     }

@@ -8,21 +8,70 @@ final class Combat {
     }
     record Response(double x,double y,double z,float red) {}
     static final Response NONE=new Response(0,0,0,0);
+    // Scripted walkers keep their displacement relative to their normal route.
+    // Free actors and hares consume the impulse directly into their own positions.
+    static final class Momentum {
+        double x,z,vx,vz,baseX,baseY,baseZ;
+        void write(DataOutput out) throws IOException {
+            for(double n:new double[]{x,z,vx,vz,baseX,baseY,baseZ}) out.writeDouble(n);
+        }
+        void read(DataInput in) throws IOException {
+            x=in.readDouble(); z=in.readDouble(); vx=in.readDouble(); vz=in.readDouble();
+            baseX=in.readDouble(); baseY=in.readDouble(); baseZ=in.readDouble();
+            if(!Double.isFinite(x+z+vx+vz+baseX+baseY+baseZ) || Math.hypot(vx,vz)>.4)
+                throw new IOException("Invalid momentum");
+        }
+    }
+    final Map<Integer,Momentum> momentum=new HashMap<>();
+    void push(TripWorld w,int id,double x,double y,double z) {
+        var m=momentum.computeIfAbsent(id,k->new Momentum());
+        m.baseX=x-m.x; m.baseY=y; m.baseZ=z-m.z;
+        double angle=Math.atan2(z-w.z,x-w.x);
+        double speed=Underground.boss(id)?.023:.17;
+        m.vx=speed*Math.cos(angle); m.vz=speed*Math.sin(angle);
+    }
+    void advance(TripWorld w) {
+        for(var it=momentum.entrySet().iterator();it.hasNext();) {
+            var e=it.next();
+            int id=e.getKey();
+            var m=e.getValue();
+            if(!wounds.containsKey(id)) { it.remove(); continue; }
+            if(m.vx==0 && m.vz==0) continue;
+            ReedHare hare=id<w.meadow.hares.length?w.meadow.hares[id]:null;
+            Wildlife.Actor mob=null;
+            if(id>=10000) for(var a:w.stage.land.wildlife.actors)
+                if(Frontier.enemyId(a)==id) { mob=a; break; }
+            double x=m.baseX+m.x,y=m.baseY,z=m.baseZ+m.z,r=.3,h=1.35;
+            if(hare!=null) {
+                x=hare.px(); y=hare.y+hare.hop(); z=hare.pz(); r=.21; h=.65;
+            } else if(mob!=null) {
+                x=mob.x; y=mob.y; z=mob.z;
+                r=mob.kind==Wildlife.STONE?.37:.29;
+                if(mob.kind==Wildlife.CRAB) h=.65;
+            }
+            double nx=x,nz=z;
+            for(int i=0;i<4;i++) {
+                if(GroundMotion.blocked(w,nx+m.vx/4,y,nz,r,h)) m.vx=0;
+                if(GroundMotion.blocked(w,nx+m.vx/4,y,nz+m.vz/4,r,h)) m.vz=0;
+                nx+=m.vx/4; nz+=m.vz/4;
+            }
+            if(hare!=null) hare.displace(nx,nz);
+            else if(mob!=null) { mob.x=nx; mob.z=nz; }
+            else { m.x=nx-m.baseX; m.z=nz-m.baseZ; }
+            m.vx*=.84; m.vz*=.84;
+            if(Math.hypot(m.vx,m.vz)<.004) {
+                m.vx=m.vz=0;
+                if(hare!=null || mob!=null) it.remove();
+            }
+        }
+    }
     Response response(TripWorld w,int id,double x,double y,double z) {
         var hit=wounds.get(id);
         if(hit==null || !Float.isFinite(hit.angle)) return NONE;
-        long age=w.meadow.ticks-hit.until+12;
-        if(age<0 || age>=24) return NONE;
-        double t=age/24.0,motion=Math.min(1,age/12.0);
-        double hop=1.44*motion*(1-motion),push=.38*Math.sin(Math.PI*motion);
-        double dx=push*Math.cos(hit.angle),dz=push*Math.sin(hit.angle);
-        double rx=0,ry=0,rz=0;
-        for(int i=1;i<=8;i++) {
-            double f=i/8.0;
-            if(!GroundMotion.blocked(w,x+rx,y+hop*f,z+rz,.3,1.35)) ry=hop*f;
-            if(!GroundMotion.blocked(w,x+dx*f,y+ry,z+dz*f,.3,1.35)) { rx=dx*f; rz=dz*f; }
-        }
-        return new Response(rx,ry,rz,(float)((1-t)*(1-t)*(1+2*t)));
+        double t=Math.clamp((w.meadow.ticks-hit.until+12)/24.0,0,1);
+        var m=momentum.get(id);
+        float red=(float)((1-t)*(1-t)*(1+2*t));
+        return m==null?(red==0?NONE:new Response(0,0,0,red)):new Response(m.x,0,m.z,red);
     }
     Frontier.Target shifted(TripWorld w,Frontier.Target a) {
         var r=response(w,key(a),a.x(),a.y(),a.z());
@@ -90,10 +139,17 @@ final class Combat {
         if (left>0) {
             double dx=(a==null?h.px():a.x())-w.x,dz=(a==null?h.pz():a.z())-w.z;
             wounds.put(id,new Health(left,now+12,(float)Math.atan2(dz,dx)));
+            push(w,id,w.x+dx,a==null?h.y:a.y()+(id==Frontier.GRAZER?.3:id==Frontier.PATROL?.59:0),w.z+dz);
             if (h!=null) h.fleeing=true;
+            else if(kind==Frontier.ENEMY && id>=10000) {
+                for(var mob:w.stage.land.wildlife.actors) if(Frontier.enemyId(mob)==id &&
+                        (mob.kind==Wildlife.GOAT || Wildlife.hostile(mob.kind)) &&
+                        GroundMotion.blocked(w,mob.x,mob.y-.001,mob.z,.29,.65)) mob.vy=.062;
+            }
             return true;
         }
         wounds.remove(id);
+        momentum.remove(id);
         if (h!=null) {
             h.returnsAt=now+10800;
             drop(h.px(),h.y,h.pz(),TripWorld.RAW_MEAT,1);
@@ -155,8 +211,10 @@ final class Combat {
         for (var e:wounds.entrySet()) {
             out.writeInt(e.getKey()); var health=e.getValue();
             boolean directed=Float.isFinite(health.angle);
-            out.writeByte(health.hp|(directed?128:0)); out.writeLong(health.until);
+            var m=momentum.get(e.getKey());
+            out.writeByte(health.hp|(directed?128:0)|(m==null?0:64)); out.writeLong(health.until);
             if(directed) out.writeFloat(health.angle);
+            if(m!=null) m.write(out);
         }
         out.writeInt(loot.size());
         for (var e:loot.entrySet()) {
@@ -175,6 +233,10 @@ final class Combat {
             if(hp>=128) {
                 hp-=128; angle=in.readFloat();
                 if(!Float.isFinite(angle)) throw new IOException("Invalid impact");
+            }
+            if(hp>=64) {
+                hp-=64;
+                var m=new Momentum(); m.read(in); momentum.put(id,m);
             }
             if (id<0 || hp>(w.version>=TripWorld.UNDERGROUND && Underground.boss(id)?30:12) || until<0 || wounds.put(id,new Health(hp,until,angle))!=null) throw new IOException("Invalid health");
         }

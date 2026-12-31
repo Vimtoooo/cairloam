@@ -18,3 +18,9 @@ See the [proposed generation and save decision](../adr/0025-field-corrections.md
 **FC3-AC1.** Compare generator 29 with 30. Only older terrain retains the shallow hollow layer. On seeds 7 and 41027, check headroom and walk the teaching descent both ways. Generate regions in reverse order and compare cuts, floors and springs. On seed 7 require several headings, structures in fewer than half the entrances and a recessed two-deep pond. Fill a pond cell with stone and reopen it. Water must respect the solid and return after excavation.
 
 Run [CorrectionsCheck](../../tests/CorrectionsCheck.java), [DeepCheck](../../tests/DeepCheck.java), [WildernessCheck](../../tests/WildernessCheck.java) and [UnderCheck](../../tests/UnderCheck.java) via `python check_shared.py --rendered`. [LandscapeCheck](../../tests/LandscapeCheck.java) runs with `python check_replay.py --rendered`. Updated biome, harvest, inlet and spill coordinates track the new terrain. Older generator checks retain their own coordinates.
+
+## Physical hit response
+
+**FC4-AC1.** Face a hare on flat soil, strike it through the usual aim action and save during travel. Compare its position with continuous play after the red flash expires. It must stay displaced, stop before a wall and agree after a reload. A goat hit along the other axis rises at most 0.4 block, lands and remains targetable at its new coordinates. A blocked player hit adds no recoil. A successful contact pushes the player out of reach. Reapproach before checking jump and crouch avoidance.
+
+[CorrectionsCheck](../../tests/CorrectionsCheck.java) isolates hare and goat motion. [ExpeditionCheck](../../tests/ExpeditionCheck.java) exercises night contact. [WildernessCheck](../../tests/WildernessCheck.java) checks shields, player landing and the grazer after the tint expires. The largest guardians take a smaller impulse so a player can still finish a counterattack.

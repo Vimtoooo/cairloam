@@ -27,7 +27,8 @@ public class ExpeditionCheck {
             w.timeOfDay=6*TripWorld.HOUR;
             check(!patrol.active(w),"Patrol in daylight");
             w.timeOfDay=19*TripWorld.HOUR;
-            w.x=patrol.x(w); w.z=2.5; w.y=w.standingY(TripWorld.floor(w.x),2);
+            double before=patrol.x(w);
+            w.x=before; w.z=2.5; w.y=w.standingY(TripWorld.floor(w.x),2);
             w.graceTicks=0;
             w.health=3;
             w.playerStep(0,0,0,false,false,false);
@@ -37,7 +38,9 @@ public class ExpeditionCheck {
             // Test the deliberate jump and crouch after the hit hop lands.
             check(w.verticalSpeed>0 && w.recoilTicks==9,"Missing patrol impact");
             for(int i=0;i<35 && w.verticalSpeed!=0;i++) w.move(0,0,false);
-            check(w.verticalSpeed==0 && w.recoilTicks==0 && patrol.touches(w),"Patrol landing");
+            check(w.verticalSpeed==0 && w.recoilTicks==0 && Math.hypot(w.x-before,w.z-2.5)>.8,"Patrol landing");
+            w.x=patrol.x(w); w.z=2.5;
+            check(patrol.touches(w),"Patrol contact before dodge");
             if (patrol==beetle) {
                 for (int i=0;i<15;i++) w.move(0,0,i==0);
                 check(!beetle.touches(w),"Jump failed");

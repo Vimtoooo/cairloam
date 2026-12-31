@@ -60,6 +60,7 @@ final class ReedHare {
             int by=w.height(bx,bz)+1;
             var cell=new TripWorld.Cell(bx,by,bz);
             if(!dry(w,bx,by,bz) || !StageE.clear(w,cell) || w.edits.containsKey(Runoff.shift(cell,0,-1,0))) continue;
+            offsetX=offsetZ=0;
             x=bx; y=by; z=bz; steps=0; period=30; heading=rng.nextInt(4); fleeing=false;
             return true;
         }
@@ -67,6 +68,7 @@ final class ReedHare {
     }
 
     void spawn(TripWorld w) {
+        offsetX=offsetZ=0;
         if(w.version>=TripWorld.VARIETY && settle(w,w,null)) return;
         x=(id%2==0?-1:1)*(6+id);
         z=id<2?-3:4;
@@ -87,8 +89,15 @@ final class ReedHare {
             w.passable(new TripWorld.Cell(x,y,z)) && !w.water(x,y,z);
     }
 
-    double px() { return x+.5+DX[heading]*steps/(double)period; }
-    double pz() { return z+.5+DZ[heading]*steps/(double)period; }
+    double offsetX,offsetZ;
+    void displace(double nx,double nz) {
+        if(rise>0 && hop()>=1) y++;
+        x=TripWorld.floor(nx); z=TripWorld.floor(nz);
+        offsetX=nx-x-.5; offsetZ=nz-z-.5;
+        steps=rise=0;
+    }
+    double px() { return x+.5+offsetX+DX[heading]*steps/(double)period; }
+    double pz() { return z+.5+offsetZ+DZ[heading]*steps/(double)period; }
     float hop() {
         double t=steps/(double)period;
         if(rise>0) {
@@ -125,7 +134,14 @@ final class ReedHare {
             boolean second=b!=null && (a==null || id%2==1);
             settle(w,second?b:a,second?a:b);
         }
-        if (!dry(w,x,y,z)) { spawn(w); return; }
+        boolean pushed=w.meadow.combat.momentum.containsKey(id);
+        if (!dry(w,x,y,z)) {
+            if(!pushed && offsetX==0 && offsetZ==0) { spawn(w); return; }
+            if(steps==0 && y>w.minY && !GroundMotion.blocked(w,px(),y-.001,pz(),.21,.65)) {
+                y--; return;
+            }
+        }
+        if(pushed) return;
         if (steps==0) {
             var near=distance(a,x,z)<distance(b,x,z)?a:b;
             boolean follow=tame && distance(near,x,z)<8 && near.bag.kind[near.hand]==TripWorld.GRAIN;
@@ -158,7 +174,9 @@ final class ReedHare {
 
     void write(DataOutput out) throws IOException {
         out.writeInt(x); out.writeInt(y); out.writeInt(z);
-        out.writeByte(heading|(rise==1?4:rise==-1?8:0)); out.writeByte(steps); out.writeByte(period);
+        boolean moved=offsetX!=0 || offsetZ!=0;
+        out.writeByte(heading|(moved?16:0)|(rise==1?4:rise==-1?8:0)); out.writeByte(steps); out.writeByte(period);
+        if(moved) { out.writeDouble(offsetX); out.writeDouble(offsetZ); }
         out.writeBoolean(fleeing);
         out.writeLong(returnsAt); out.writeBoolean(dropped);
     }
@@ -166,10 +184,13 @@ final class ReedHare {
     void read(DataInput in,TripWorld w,int format) throws IOException {
         x=in.readInt(); y=in.readInt(); z=in.readInt();
         int code=in.readUnsignedByte();
+        boolean moved=(code&16)!=0; code&=~16;
         if(code>=12) throw new IOException("Invalid hare direction");
         heading=code&3;
         rise=code>=8?-1:code>=4?1:0;
         steps=in.readUnsignedByte(); period=in.readUnsignedByte();
+        offsetX=moved?in.readDouble():0; offsetZ=moved?in.readDouble():0;
+        if(!(Math.abs(offsetX)<=.5 && Math.abs(offsetZ)<=.5)) throw new IOException("Invalid hare offset");
         fleeing=in.readBoolean();
         returnsAt=format>=3 ? in.readLong() : 0;
         dropped=format>=3 && in.readBoolean();

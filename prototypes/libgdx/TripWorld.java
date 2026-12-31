@@ -754,8 +754,8 @@ final class TripWorld {
     boolean surfaceJump;
     private void move(double dx,double dz,boolean jump,boolean wet) {
         if(recoilTicks>0) {
-            dx+=recoilX*recoilTicks;
-            dz+=recoilZ*recoilTicks;
+            dx+=recoilX; recoilX*=.84;
+            dz+=recoilZ; recoilZ*=.84;
             recoilTicks--;
         }
         if(!jump) surfaceJump=false;
@@ -849,7 +849,9 @@ final class TripWorld {
             return feet+(this==BEETLE ? .26 : 1.42+.12*Math.sin(w.timeOfDay*Math.PI/30));
         }
         boolean touches(TripWorld w) {
-            if (Math.abs(w.z-2.5)>=.75 || Math.abs(w.x-x(w))>=.8 || !active(w)) return false;
+            if(!active(w)) return false;
+            var hit=w.meadow.combat.response(w,Frontier.PATROL+ordinal(),x(w),y(w),2.5);
+            if(Math.abs(w.z-2.5-hit.z())>=.75 || Math.abs(w.x-x(w)-hit.x())>=.8) return false;
             double center=y(w);
             return w.y<center+.26 && w.y+w.bodyHeight()>center-.26;
         }
@@ -910,10 +912,12 @@ final class TripWorld {
             return;
         }
         if (graceTicks > 0 || hasRules() && rules().local()==0) return;
-        if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
-        else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);
+        if (Patrol.BEETLE.touches(this)) patrolHit(Patrol.BEETLE);
+        else if (Patrol.MOTH.touches(this)) patrolHit(Patrol.MOTH);
         else {
-            if (meadow.combat.dead(Frontier.GRAZER) || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
+            var offset=grazerShift();
+            if (meadow.combat.dead(Frontier.GRAZER) || Math.abs(z-GRAZER_Z-offset.z())>=.9 ||
+                Math.abs(x-grazerX()-offset.x())>=1) return;
             int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             creatureHit();
@@ -976,7 +980,14 @@ final class TripWorld {
                 guardTicks>0 && (shield==0 || cooldown!=guardTicks+54)) throw new IOException("Invalid shield");
     }
 
-    void creatureHit() { creatureHit("Grazer",grazerX(),GRAZER_Z); }
+    Combat.Response grazerShift() {
+        return meadow.combat.response(this,Frontier.GRAZER,grazerX(),0,GRAZER_Z);
+    }
+    void patrolHit(Patrol p) {
+        var offset=meadow.combat.response(this,Frontier.PATROL+p.ordinal(),p.x(this),p.y(this),2.5);
+        creatureHit(p.name,p.x(this)+offset.x(),2.5+offset.z());
+    }
+    void creatureHit() { creatureHit("Grazer",grazerX()+grazerShift().x(),GRAZER_Z+grazerShift().z()); }
 
     void creatureHit(String source,double sx,double sz) {
         stage.wake();
@@ -986,7 +997,7 @@ final class TripWorld {
             if(health>1 && !source.equals("Dart trap")) {
                 double angle=Math.atan2(z-sz,x-sx);
                 recoilTicks=10;
-                recoilX=.009*Math.cos(angle); recoilZ=.009*Math.sin(angle);
+                recoilX=.17*Math.cos(angle); recoilZ=.17*Math.sin(angle);
                 if(blocked(x,y-.001,z)) verticalSpeed=3.9;
             }
             damage();
@@ -1637,8 +1648,10 @@ final class TripWorld {
     }
 
     private boolean grazerOccupies(Cell c) {
-        if (meadow.combat.dead(Frontier.GRAZER) || version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
-            || c.z + 1 <= GRAZER_Z - .31 || c.z >= GRAZER_Z + .31) return false;
+        var offset=grazerShift();
+        double gx=grazerX()+offset.x(),gz=GRAZER_Z+offset.z();
+        if (meadow.combat.dead(Frontier.GRAZER) || version < 2 || c.x+1<=gx-.8 || c.x>=gx+.8
+            || c.z+1<=gz-.31 || c.z>=gz+.31) return false;
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
