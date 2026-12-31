@@ -65,10 +65,11 @@ final class Meadow {
     }
 
     boolean feed(TripWorld w,ReedHare h) {
-        if (!h.feeding(w) || h.adultAt>ticks || h.coolUntil>ticks || h.fedUntil>ticks) {
+        if (!h.readyToFeed(w)) {
             w.stage.notice=h.action(w);
             return false;
         }
+        int feed=w.bag.kind[w.hand];
         if (!h.tame) {
             h.tame=true;
             h.fleeing=false;
@@ -82,8 +83,9 @@ final class Meadow {
             }
             if (hares.length>=24) { w.stage.notice="Hare limit reached"; return false; }
             if (mate==null) {
-                h.fedUntil=ticks+1800;
-                w.stage.notice="Feed another tame adult nearby within 30s";
+                int seconds=feed==TripWorld.ROOT?60:30;
+                h.fedUntil=ticks+seconds*60;
+                w.stage.notice="Feed another tame adult nearby within "+seconds+"s";
             } else {
                 ReedHare child=null;
                 for (var side:Runoff.sides) {
@@ -102,7 +104,7 @@ final class Meadow {
                 w.stage.notice="Young reed hare born";
             }
         }
-        w.bag.take(TripWorld.GRAIN,1,w.hand);
+        w.bag.take(feed,1,w.hand);
         w.selectSlot(w.hand);
         return true;
     }

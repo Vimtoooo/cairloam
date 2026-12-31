@@ -45,8 +45,49 @@ final class AgricultureCheck extends StageCCheck {
         advance(old,20);
         check(old.meadow.patches.get(wet).ready()==Meadow.GROW,"AH1 legacy field changed");
     }
+    static TripWorld pen(int version) {
+        var w=world(version);
+        w.startExpedition(0);
+        w.bag.copyFrom(new FieldBag());
+        w.bag.add(TripWorld.ROOT,4); w.bag.add(TripWorld.GRAIN,3); w.selectSlot(0);
+        w.x=.5; w.y=41; w.z=-2.5;
+        for(int i=0;i<2;i++) {
+            var h=w.meadow.hares[i];
+            h.x=i*2; h.y=41; h.z=0; h.steps=0;
+            w.setTile(plot(h.x),TripWorld.SOIL);
+        }
+        return w;
+    }
+    static void herd() throws Exception {
+        var w=pen(TripWorld.CURRENT);
+        var a=w.meadow.hares[0]; var b=w.meadow.hares[1];
+        var aim=PlayActions.aim(w,Math.PI/2,Math.atan2(-1.23,3));
+        check(aim.hare()==a && !aim.use(w) && !a.tame,"AH2 root tamed wild hare");
+        w.equip(TripWorld.GRAIN);
+        check(aim.use(w) && b.interact(w),"AH2 tame pair");
+        w.equip(TripWorld.ROOT);
+        check(aim.prompt(w).contains("60s") && aim.use(w) && !aim.use(w) &&
+            a.fedUntil==3600 && w.bag.count(TripWorld.ROOT)==3,"AH2 repeated root");
+        w.meadow.ticks=2100;
+        w=reopen(w);
+        a=w.meadow.hares[0]; b=w.meadow.hares[1];
+        check(a.action(w).contains("25s") && !b.interact(w) && w.bag.count(TripWorld.ROOT)==3,"AH2 blocked birth");
+        w.setTile(plot(3),TripWorld.SOIL);
+        w.equip(TripWorld.GRAIN);
+        check(b.interact(w) && w.meadow.hares.length==5 && w.bag.count(TripWorld.GRAIN)==0,"AH2 mixed feed");
+        w.equip(TripWorld.ROOT);
+        check(!b.interact(w) && !w.meadow.hares[4].interact(w) && w.bag.count(TripWorld.ROOT)==3,"AH2 resting or young");
+        w.meadow.ticks=b.coolUntil;
+        check(b.interact(w),"AH2 cooldown ended");
+        w.meadow.ticks=b.fedUntil;
+        check(a.interact(w) && w.meadow.hares.length==5 && a.fedUntil>w.meadow.ticks,"AH2 expired pairing");
+        var old=pen(TripWorld.WILDS);
+        old.meadow.hares[0].tame=true;
+        check(!old.meadow.hares[0].interact(old),"AH2 legacy root");
+    }
     public static void main(String[] args) throws Exception {
         fields();
+        herd();
         System.out.println("Agriculture checks passed");
     }
 }

@@ -15,7 +15,13 @@ final class ReedHare {
     boolean tame;
     long fedUntil,adultAt,coolUntil;
     boolean feeding(TripWorld w) {
-        return alive() && w.version>=TripWorld.SETTLEMENT && w.bag.kind[w.hand]==TripWorld.GRAIN;
+        int held=w.bag.kind[w.hand];
+        return alive() && w.version>=TripWorld.SETTLEMENT && (held==TripWorld.GRAIN ||
+            tame && w.version>=TripWorld.KARST && held==TripWorld.ROOT);
+    }
+    boolean readyToFeed(TripWorld w) {
+        long now=w.meadow.ticks;
+        return feeding(w) && adultAt<=now && coolUntil<=now && fedUntil<=now;
     }
     String action(TripWorld w) {
         if (dropped) return "Gather meat";
@@ -23,6 +29,12 @@ final class ReedHare {
         if (!tame) return feeding(w)?"Tame with grain":"Hunt hare / Hold grain to tame";
         long now=w.meadow.ticks;
         if (adultAt>now) return "Young hare";
+        if (w.version>=TripWorld.KARST) {
+            if (coolUntil>now) return "Resting hare / "+((coolUntil-now+59)/60)+"s";
+            if (fedUntil>now) return "Feed a nearby mate / "+((fedUntil-now+59)/60)+"s";
+            if (!feeding(w)) return "Tame hare / Hold grain or hill root";
+            return w.bag.kind[w.hand]==TripWorld.ROOT?"Breed with hill root (60s)":"Breed with grain (30s)";
+        }
         if (coolUntil>now) return "Resting hare";
         if (fedUntil>now) return "Fed / Feed another tame hare nearby";
         return feeding(w)?"Feed to breed":"Tame hare / Hold grain to breed";
@@ -144,7 +156,7 @@ final class ReedHare {
         if(pushed) return;
         if (steps==0) {
             var near=distance(a,x,z)<distance(b,x,z)?a:b;
-            boolean follow=tame && distance(near,x,z)<8 && near.bag.kind[near.hand]==TripWorld.GRAIN;
+            boolean follow=tame && distance(near,x,z)<8 && feeding(near);
             fleeing=!tame && distance(near,x,z)<3.5;
             if (tame && (!follow || distance(near,x,z)<1.4)) return;
             var choice=new java.util.Random(w.seed+time*1000003L+id*739391L);
