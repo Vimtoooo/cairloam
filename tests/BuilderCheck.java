@@ -27,6 +27,10 @@ public class BuilderCheck extends WeatherCheck {
         var old=w.pieces.boxes(w,a,w.tile(a));
         check(act(w,a,Joinery.TURN,f) && !w.pieces.boxes(w,a,w.tile(a)).equals(old),"B5 rotate");
         check(act(w,a,Joinery.RESHAPE,Joinery.Form.SLAB) && !w.blocked(1.5,40.5,3.5) && w.blocked(1.5,40.49,3.5),"B5 slab");
+        var paid=new FieldBag(); paid.copyFrom(w.bag);
+        w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT);
+        check(!act(w,a,Joinery.REMOVE,f) && w.tile(a)!=0,"B5 full bag destroyed piece");
+        w.bag.copyFrom(paid);
         check(act(w,a,Joinery.REMOVE,f) && w.bag.count(TripWorld.PLANKS)==24 && !act(w,a,Joinery.REMOVE,f),"B5 salvage once");
     }
     static void furniture() throws Exception {
@@ -46,12 +50,18 @@ public class BuilderCheck extends WeatherCheck {
         check(act(w,a,Joinery.BUILD,Joinery.Form.CHAIR) && act(w,a,Joinery.USE,Joinery.Form.CHAIR) && w.y==40.5,"B2 sit");
     }
     static void fixtures() {
+        var doors=bench();
+        var section=Joinery.Form.DOUBLE_DOOR;
+        check(act(doors,a,Joinery.BUILD,section) && act(doors,Pieces.above(a),Joinery.BUILD,section),"B3 pair");
+        check(act(doors,Pieces.above(a),Joinery.USE,section) && Runoff.open(doors,a) &&
+            Runoff.open(doors,Pieces.above(a)) && !doors.blocked(1.5,40,3.5),"B3 paired opening");
         for(var f:Joinery.Form.values()) if(f.hinged() || f.light() || f==Joinery.Form.PANE) {
             var w=bench();
             check(act(w,a,Joinery.BUILD,f),"place "+f);
             if(f.light()) {
                 check(new BlockLight(w,1,3,1,1).interior(1,3,1).sample(1,41,3)%BlockLight.RADIX>0 && w.bag.count(TripWorld.TORCH)==9,"B4 light");
-                check(act(w,a,Joinery.USE,f) && !w.pieces.builds.lit(a),"B4 snuff");
+                check(act(w,a,Joinery.USE,f) && !w.pieces.builds.lit(a) &&
+                    new BlockLight(w,1,3,1,1).interior(1,3,1).sample(1,41,3)%BlockLight.RADIX==0,"B4 snuff");
             } else if(f.hinged()) {
                 var closed=w.pieces.boxes(w,a,w.tile(a));
                 check(!Runoff.open(w,a) && act(w,a,Joinery.USE,f) && Runoff.open(w,a) && !closed.equals(w.pieces.boxes(w,a,w.tile(a))),"B3 "+f);
@@ -70,6 +80,10 @@ public class BuilderCheck extends WeatherCheck {
         check(!act(w,b,Joinery.PRINT,f) && w.bag.count(TripWorld.PLANKS)==n,"B6 overlap");
         check(act(w,cell(4),Joinery.PRINT,f) && w.bag.count(TripWorld.PLANKS)==n-2,"B6 cost");
         var p=w.pieces.builds.parts.get(cell(5));
+        check(w.pieces.builds.action(w,null,new TripWorld.RayHit(a,null),
+            new Survey.Command(Joinery.PAINT,0,5,0,"GATE"),0) && w.pieces.builds.parts.get(a).text().equals("GATE"),"B7 repaint");
+        check(!w.pieces.builds.action(w,null,new TripWorld.RayHit(a,null),
+            new Survey.Command(Joinery.PAINT,0,5,0,"x".repeat(25)),0),"B7 oversized text");
         check(p.dye()==2 && p.pattern()==3 && p.text().equals("RIVER 7"),"B7 style");
         w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.PLANKS,1);
         check(!act(w,cell(6),Joinery.PRINT,f) && w.tile(cell(6))==0 && w.bag.count(TripWorld.PLANKS)==1,"B6 partial");

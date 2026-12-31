@@ -54,11 +54,17 @@ final class Joinery {
                     for(int z:new int[]{0,14}) box(list,6,0,z,13,16,z+2);
                     if(form==Form.WARDROBE) for(int z:new int[]{0,8}) box(list,4,0,z,6,16,z+7);
                     else for(int y:new int[]{0,7,14}) box(list,5,y,0,13,y+2,16);
+                    if(form==Form.BOOKCASE) for(int y:new int[]{2,9}) for(int z=2;z<13;z+=3)
+                        box(list,6,y,z,12,y+4+(z+y)%2,z+2);
+                    if(form==Form.WARDROBE) for(int z:new int[]{5,9}) box(list,3,7,z,4,9,z+1);
                     if(item!=0) box(list,3,2,6,6,14,10);
                 }
                 case DOUBLE_DOOR -> {
                     if(open) for(int z:new int[]{0,15}) box(list,0,0,z,8,16,z+1);
-                    else for(int z:new int[]{0,8}) box(list,7,0,z,9,16,z+7);
+                    else {
+                        for(int z:new int[]{0,8}) box(list,7,0,z,9,16,z+8);
+                        for(int z:new int[]{5,10}) box(list,6,7,z,10,9,z+1);
+                    }
                 }
                 case TRAPDOOR -> { if(open) box(list,14,0,0,16,16,16); else box(list,0,0,0,16,2,16); }
                 case SHUTTER -> { if(open) box(list,0,0,0,15,16,2); else for(int y=0;y<16;y+=4) box(list,7,y,0,9,y+3,16); }
@@ -71,7 +77,11 @@ final class Joinery {
                         for(int z:new int[]{1,6,11}) box(list,6,3,z,10,7,z+4);
                     } else box(list,4,2,4,12,10,12);
                 }
-                case COLORED_LAMP -> { box(list,3,0,3,13,3,13); box(list,2,3,2,14,15,14); }
+                case COLORED_LAMP -> {
+                    box(list,2,0,2,14,3,14); box(list,3,3,3,13,13,13);
+                    box(list,2,13,2,14,15,14);
+                    for(int x:new int[]{2,12}) for(int z:new int[]{2,12}) box(list,x,3,z,x+2,13,z+2);
+                }
                 case SIGN,BANNER -> {
                     box(list,7,0,7,9,16,9);
                     box(list,5,form==Form.SIGN?7:2,1,7,15,15);
@@ -186,7 +196,7 @@ final class Joinery {
                     put(w,c,new Part(p.form,p.material,p.turn,!p.open,p.dye,p.pattern,p.text,p.item));
                 } else if(p.form==Form.CHAIR) {
                     if(w.blocked(c.x()+.5,c.y()+.5,c.z()+.5)) return false;
-                    w.x=c.x()+.5; w.y=c.y()+.5; w.z=c.z()+.5; w.verticalSpeed=0;
+                    w.x=c.x()+.5; w.y=c.y()+.5; w.z=c.z()+.5; w.verticalSpeed=0; w.crouched=true;
                 } else if(p.form==Form.SIGN || p.form==Form.BANNER) {
                     w.survey.notice=p.text;
                 } else {

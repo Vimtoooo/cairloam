@@ -35,7 +35,7 @@ final class Hammer {
             if(key(Keys.ENTER)) op=Joinery.BUILD;
             if(key(Keys.PAGE_UP)) op=Joinery.TURN;
             if(key(Keys.PAGE_DOWN)) op=Joinery.RESHAPE;
-            if(key(Keys.DEL)) op=Joinery.REMOVE;
+            if(key(Keys.FORWARD_DEL) || key(Keys.DEL)) op=Joinery.REMOVE;
             if(key(Keys.HOME)) op=Joinery.MARK;
             if(key(Keys.END)) op=Joinery.COPY;
             if(key(Keys.INSERT)) op=Joinery.PRINT;

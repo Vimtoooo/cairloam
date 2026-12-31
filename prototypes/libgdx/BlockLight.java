@@ -31,6 +31,8 @@ final class BlockLight {
                     torch[i] = RANGE;
                     queue[count++] = i;
                 } else if (kind != 0 && kind!=TripWorld.CHALK && kind != TripWorld.TRAIL_MARKER && kind!=TripWorld.GLASS && kind!=TripWorld.WINDOW
+                        && !(kind==TripWorld.STAIRS && w.pieces.builds.parts.containsKey(new TripWorld.Cell(x,y,z))
+                            && w.pieces.builds.parts.get(new TripWorld.Cell(x,y,z)).form()!=Joinery.Form.BLOCK)
                         && !w.pieces.porous(kind,new TripWorld.Cell(x,y,z))) {
                     exposed = false;
                     sky[i] = torch[i] = -1;

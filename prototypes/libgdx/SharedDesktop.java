@@ -240,7 +240,8 @@ class SharedDesktop extends ApplicationAdapter {
             if (dust!=null && edit.kind()==0) dust.chips(edit.cell(),world.tile(edit.cell()));
             if (live) audio.edit(edit.cell(),world.tile(edit.cell()),edit.kind(),world);
             world.setTile(edit.cell(),edit.kind());
-            terrain.refresh(edit.cell());
+            if(world.version>=TripWorld.KARST) world.pieces.dirty.add(edit.cell());
+            else terrain.refresh(edit.cell());
             revision++;
         }
         if (world.version>=TripWorld.HOMESTEAD) { world.meadow.read(in,world); world.fishing.read(in,world); world.stage.land.habitat.read(in,world); }
