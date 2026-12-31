@@ -25,6 +25,12 @@ The packaged check passed with ordinary sand copies falling, shaped arches fixed
 
 The first shared rerun caught an unintended amber mining sound in [MaterialAudioCheck](../../tests/MaterialAudioCheck.java). The added material mappings now apply only to footsteps. The original silent amber edit check passed unchanged.
 
+## Windows host restart
+
+**D2-AC3.** Start the packaged host on a temporary world, mine one cell, close the host and immediately reopen the same file. The seat must recover cursor 1, an empty mined cell and one drop. A second live host must still respect the world lock.
+
+On 2026-12-31 the [shared harness](../../prototypes/libgdx/check_shared.py) stopped the Windows Java launcher but left its child JVM holding the file. A restart failed with “Close the active world first.” On Windows the harness now looks up the active JDK and starts its binaries directly. An explicit `--jdk` takes precedence. The focused mine and restart check and the explicit override check passed without changing the game's locking rules or the harness timeouts.
+
 ## Verification on 2026-12-30
 
 Use JDK 25 in `prototypes/libgdx`. The offline package (`mvn -o -q package`), `python check_replay.py --rendered`, `python check_home.py` and `python check_playtest.py` passed. [BuilderCheck](../../tests/BuilderCheck.java) and [DynamicCheck](../../tests/DynamicCheck.java) exercised all 13 behaviors. Two loopback clients recovered a paid banner, fallen timber and settled sand after a host restart. The wide HUD capture showed the selected material, label, controls and nine example fixtures.
