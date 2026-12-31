@@ -317,6 +317,7 @@ final class TripWorld {
     void advanceClock() { advanceClock(this,null); }
 
     void advanceClock(TripWorld first,TripWorld second) {
+        if(version>=WILDS) { caves.explore(first); caves.explore(second); }
         if (version>=CAMP) stage.tick(this,first,second);
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
         if(version>=WATERWAYS && timeOfDay%6==0) {
@@ -375,7 +376,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, WILDS=29, CURRENT = WILDS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, WILDS=29, KARST=30, CURRENT = KARST;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -395,6 +396,7 @@ final class TripWorld {
         this.version = version;
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
+        if (version>=KARST) landscape.karst=true;
         if (version>=VARIETY) landscape.vary();
         if (version>=WILDERNESS) landscape.wilderness=true;
         if (version>=RIVERS) landscape.rivers();
@@ -620,6 +622,8 @@ final class TripWorld {
 
     boolean source(Cell c) {
         if (runoff.placed.contains(c)) return true;
+        if(version>=KARST && c.y<0 && inside(c) && caves.region(c.x,c.z).water.contains(c))
+            return tile(c)==0;
         var pasture=meadow.frontier.pasture;
         if (pasture!=null && c.y==pasture.pool.y() && pasture.pond(c.x,c.z) ||
             version>=VAULTS && c.y==Vault.FLOOR+1 && meadow.frontier.flooded(c.x,c.z))
@@ -750,8 +754,8 @@ final class TripWorld {
     boolean surfaceJump;
     private void move(double dx,double dz,boolean jump,boolean wet) {
         if(recoilTicks>0) {
-            dx+=recoilX*recoilTicks;
-            dz+=recoilZ*recoilTicks;
+            dx+=recoilX; recoilX*=.84;
+            dz+=recoilZ; recoilZ*=.84;
             recoilTicks--;
         }
         if(!jump) surfaceJump=false;
@@ -845,7 +849,9 @@ final class TripWorld {
             return feet+(this==BEETLE ? .26 : 1.42+.12*Math.sin(w.timeOfDay*Math.PI/30));
         }
         boolean touches(TripWorld w) {
-            if (Math.abs(w.z-2.5)>=.75 || Math.abs(w.x-x(w))>=.8 || !active(w)) return false;
+            if(!active(w)) return false;
+            var hit=w.meadow.combat.response(w,Frontier.PATROL+ordinal(),x(w),y(w),2.5);
+            if(Math.abs(w.z-2.5-hit.z())>=.75 || Math.abs(w.x-x(w)-hit.x())>=.8) return false;
             double center=y(w);
             return w.y<center+.26 && w.y+w.bodyHeight()>center-.26;
         }
@@ -906,10 +912,12 @@ final class TripWorld {
             return;
         }
         if (graceTicks > 0 || hasRules() && rules().local()==0) return;
-        if (Patrol.BEETLE.touches(this)) creatureHit(Patrol.BEETLE.name,Patrol.BEETLE.x(this),2.5);
-        else if (Patrol.MOTH.touches(this)) creatureHit(Patrol.MOTH.name,Patrol.MOTH.x(this),2.5);
+        if (Patrol.BEETLE.touches(this)) patrolHit(Patrol.BEETLE);
+        else if (Patrol.MOTH.touches(this)) patrolHit(Patrol.MOTH);
         else {
-            if (meadow.combat.dead(Frontier.GRAZER) || Math.abs(z - GRAZER_Z) >= .9 || Math.abs(x - grazerX()) >= 1) return;
+            var offset=grazerShift();
+            if (meadow.combat.dead(Frontier.GRAZER) || Math.abs(z-GRAZER_Z-offset.z())>=.9 ||
+                Math.abs(x-grazerX()-offset.x())>=1) return;
             int feet = standingY(floor(grazerX()), floor(GRAZER_Z));
             if (y >= feet + 1 || y + bodyHeight() <= feet) return;
             creatureHit();
@@ -972,7 +980,14 @@ final class TripWorld {
                 guardTicks>0 && (shield==0 || cooldown!=guardTicks+54)) throw new IOException("Invalid shield");
     }
 
-    void creatureHit() { creatureHit("Grazer",grazerX(),GRAZER_Z); }
+    Combat.Response grazerShift() {
+        return meadow.combat.response(this,Frontier.GRAZER,grazerX(),0,GRAZER_Z);
+    }
+    void patrolHit(Patrol p) {
+        var offset=meadow.combat.response(this,Frontier.PATROL+p.ordinal(),p.x(this),p.y(this),2.5);
+        creatureHit(p.name,p.x(this)+offset.x(),2.5+offset.z());
+    }
+    void creatureHit() { creatureHit("Grazer",grazerX()+grazerShift().x(),GRAZER_Z+grazerShift().z()); }
 
     void creatureHit(String source,double sx,double sz) {
         stage.wake();
@@ -982,7 +997,7 @@ final class TripWorld {
             if(health>1 && !source.equals("Dart trap")) {
                 double angle=Math.atan2(z-sz,x-sx);
                 recoilTicks=10;
-                recoilX=.009*Math.cos(angle); recoilZ=.009*Math.sin(angle);
+                recoilX=.17*Math.cos(angle); recoilZ=.17*Math.sin(angle);
                 if(blocked(x,y-.001,z)) verticalSpeed=3.9;
             }
             damage();
@@ -1633,8 +1648,10 @@ final class TripWorld {
     }
 
     private boolean grazerOccupies(Cell c) {
-        if (meadow.combat.dead(Frontier.GRAZER) || version < 2 || c.x + 1 <= grazerX() - .8 || c.x >= grazerX() + .8
-            || c.z + 1 <= GRAZER_Z - .31 || c.z >= GRAZER_Z + .31) return false;
+        var offset=grazerShift();
+        double gx=grazerX()+offset.x(),gz=GRAZER_Z+offset.z();
+        if (meadow.combat.dead(Frontier.GRAZER) || version < 2 || c.x+1<=gx-.8 || c.x>=gx+.8
+            || c.z+1<=gz-.31 || c.z>=gz+.31) return false;
         return c.y == standingY(floor(grazerX()), floor(GRAZER_Z));
     }
 
@@ -1763,7 +1780,10 @@ final class TripWorld {
             var site=outposts.at(this,cell.x,cell.z);
             if(site!=null && site.cache().equals(cell)) {
                 if(outposts.claim(this,site)) setTile(cell,0);
-            } else if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
+            } else {
+                var gallery=caves.region(cell.x,cell.z).site;
+                if(gallery!=null && gallery.claim(this,cell,kind)) setTile(cell,0);
+            }
             return;
         }
         if (kind==FURNACE) {

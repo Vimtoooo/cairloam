@@ -216,21 +216,21 @@ public class WaterCheck {
     }
     static void naturalOutlet() throws Exception {
         var w=StageCCheck.world();
-        var source=c(378,6,-408); var lip=c(378,6,-407);
+        var source=c(-468,6,161); var lip=c(-467,6,161);
         var peer=StageCCheck.world();
-        peer.x=378.5; peer.z=-407.5;
-        check(w.source(source) && !w.water(378,6,-407),"unmodified pond");
+        peer.x=-467.5; peer.z=161.5;
+        check(w.source(source) && !w.water(-467,6,161),"unmodified pond");
         for(int i=0;i<120;i++) w.advanceClock(null,peer);
-        check(w.water(378,6,-407) && w.water(378,5,-407),"untouched natural spill");
+        check(w.water(-467,6,161) && w.water(-467,5,161),"untouched natural spill");
         check(w.runoff.current(w,lip).fall() && WaterArt.tile(w,lip,0)==PixelAtlas.Tile.CASCADE,"cascade face");
         check(w.runoff.current(w,c(15,6,-32)).equals(Runoff.STILL),"still lake");
         w=StageCCheck.reopen(w);
         ticks(w,60);
-        check(w.water(378,5,-407),"remote outlet after reload");
+        check(w.water(-467,5,161),"remote outlet after reload");
         w.setTile(lip,TripWorld.STONE); ticks(w,60);
-        check(!w.water(378,6,-407),"closed outlet");
+        check(!w.water(-467,6,161),"closed outlet");
         w.setTile(lip,0); ticks(w,60);
-        check(w.water(378,6,-407) && w.water(378,5,-407),"reopened original air");
+        check(w.water(-467,6,161) && w.water(-467,5,161),"reopened original air");
     }
     static void visual() {
         for(var tile:List.of(PixelAtlas.Tile.POOL,PixelAtlas.Tile.DEEP,PixelAtlas.Tile.CASCADE,

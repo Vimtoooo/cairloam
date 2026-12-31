@@ -116,6 +116,7 @@ final class Meadow {
             freight.signals(world,first,second);
         }
         combat.wounds.values().removeIf(v->v.hp()==0 && ticks>=v.until());
+        combat.advance(world);
         combat.collect(first);
         combat.collect(second);
         if (world.version>=TripWorld.VILLAGES) frontier.tick(world,first,second);
@@ -333,7 +334,7 @@ final class Meadow {
         }
         if (settlement) workshop.read(in,w,format);
         frontier.read(in,w,format);
-        combat.wounds.clear(); combat.loot.clear();
+        combat.momentum.clear(); combat.wounds.clear(); combat.loot.clear();
         if (health) combat.read(in,w);
         freight.rails.clear();
         freight.revision=0; freight.discovered=0;

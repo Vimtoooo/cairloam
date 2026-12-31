@@ -1,8 +1,10 @@
 # Current state
 
-**2026-12-30 · Combined wilderness update in review.** The owner expanded the [playtest request](specs/45-playtest-issues.md) to include all seven fixes together with [LW4 through LW10](roadmap.md#living-wilderness). The [field route and checks](specs/46-wilds.md) cover wildlife, ruins, map layers, climate, the Briar Elder, seasons, atmosphere, swimming, lava, cave layouts, ore density, movement and hit response.
+**2026-12-30 · Field corrections in review.** Follow the [four checks](specs/47-corrections.md) in a disposable generator 30 world with protocol 44 on both desktops and host. Older worlds keep their terrain. The [compatibility decision](adr/0025-field-corrections.md) is proposed.
 
-**Next step.** Review the [proposed generator and snapshot decision](adr/0024-wilds.md) and try the seed 7 route in a disposable generator 29 world. Use protocol 43 on both desktops and the host. Recheck movement on uneven ground, how easy it is to find ruins and how quickly heat and cold become dangerous. Merge requires owner approval.
+**Next step.** Review mineral blending in the terraces and mountains, push a hare against a wall and follow a natural gallery to its pool. Check whether the frequency of underground sites feels right. The owner must approve the follow-up PR before merge.
+
+**Combined wilderness update merged.** The owner approved [PR #166](https://github.com/Vimtoooo/cairloam/pull/166). Main at `d6ed04b` matched the reviewed tree of `dcc5b68`. The [generator 29 route](specs/46-wilds.md) covers [LW4 through LW10](roadmap.md#living-wilderness) and [PT1 through PT7](specs/45-playtest-issues.md). The [original compatibility decision](adr/0024-wilds.md) remains proposed.
 
 **LW2 and LW3 merged.** The owner approved [PR #164](https://github.com/Vimtoooo/cairloam/pull/164). Main at `7824459` matched the reviewed tree of `29852c1`. Use generator 28 and protocol 42 for the [crafting route](specs/44-living-wilderness.md#regional-crafting-route) and [snow line](specs/44-living-wilderness.md#weather-route). Existing saves keep their generator. The [harvest decision](adr/0023-regional-resources.md) remains proposed.
 

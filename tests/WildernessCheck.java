@@ -181,11 +181,12 @@ public class WildernessCheck extends WeatherCheck {
         var target=new Frontier.Target(Frontier.GRAZER,Frontier.ENEMY,6,40,.5,"Grazer");
         var combat=w.meadow.combat;
         check(combat.hit(w,target,null) && !combat.hit(w,target,null),"duplicate attack");
-        w.meadow.ticks+=8;
+        for(int i=0;i<8;i++) w.advanceClock();
         var r=combat.response(w,Frontier.GRAZER,6,40,.5);
-        check(r.x()>0 && r.y()>0 && r.y()<=.4 && r.red()>0 && r.red()<1,"mob recoil");
-        w.meadow.ticks+=16;
-        check(combat.response(w,Frontier.GRAZER,6,40,.5)==Combat.NONE,"fade");
+        check(r.x()>.5 && r.y()==0 && r.red()>0 && r.red()<1,"mob recoil");
+        for(int i=0;i<24;i++) w.advanceClock();
+        var landed=combat.response(w,Frontier.GRAZER,6,40,.5);
+        check(landed.red()==0 && landed.x()>r.x(),"fade reset knockback");
     }
 
     static void obstacles() throws Exception {

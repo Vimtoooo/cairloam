@@ -16,7 +16,56 @@ final class PixelAtlas {
     }
     static final int ATTRIBUTES=VertexAttributes.Usage.Position | VertexAttributes.Usage.ColorUnpacked
         | VertexAttributes.Usage.TextureCoordinates;
-    private static final int GRID=12;
+    private static final int GRID=14;
+    // Baked backgrounds keep the seams bright even where the rock is dark.
+    record Matrix(Tile tile,int tint) {}
+    static final Matrix[] matrices={
+        new Matrix(Tile.SHALE,0xa5a1b6ff),new Matrix(Tile.SHALE,0xa25b43ff),
+        new Matrix(Tile.SHALE,0xc47b52ff),new Matrix(Tile.SHALE,0xd79c66ff),
+        new Matrix(Tile.WHITE,0xd9edffff),new Matrix(Tile.WHITE,0xf4fbffff),
+        new Matrix(Tile.STONE,0xffdd98ff),new Matrix(Tile.STONE_B,0xffdd98ff),
+        new Matrix(Tile.STONE,PlayerPack.MATERIAL[TripWorld.CLAY]),
+        new Matrix(Tile.STONE_B,PlayerPack.MATERIAL[TripWorld.CLAY]),
+        new Matrix(Tile.STONE,PlayerPack.MATERIAL[TripWorld.SLATE]),
+        new Matrix(Tile.STONE_B,PlayerPack.MATERIAL[TripWorld.SLATE]),
+        new Matrix(Tile.BANK,0xffffffff),new Matrix(Tile.LOAM,0xffffffff)
+    };
+    static final int[] grasses={0xa5ac52ff,0x819e54ff,0x478862ff,0x4c996cff,0x367f62ff,
+        0x4c9881ff,0x668247ff,0x427757ff,0x95c658ff,0x75945cff};
+    static final int HOSTS=matrices.length+2*grasses.length;
+    static int host(WildTerrain.Column col,int y,int normal,boolean alt) {
+        int variant=alt?1:0;
+        if(col!=null) {
+            if(y<col.height()) return col.height()>=17?0:13;
+            switch(col.region()) {
+                case "Sunstep Terraces": return 1+Math.min(2,Math.floorMod(y,4));
+                case "Snowy Mountains": return normal==1?(alt?4:5):0;
+                case "Desert","River","Lake": return 6+variant;
+                case "Swamp","Reedfen": if(y<=6) return 8+variant; break;
+                case "Windscar": return 10+variant;
+                case "Pine Forest","Flowering Meadow","Moss Hollow": break;
+                default: if(y>=17) return 0;
+            }
+        }
+        if(normal<=0) return normal==0?12:13;
+        int i=0;
+        while(i<grasses.length-1 && (col==null || grasses[i]!=col.grass())) i++;
+        return matrices.length+2*i+variant;
+    }
+    static int seamPixel(Tile ore,int index,int x,int y) {
+        if(crystal(ore,x,y) || crystal(ore,x-1,y-1)) return mineral(ore,x,y,Tile.STONE);
+        int grass=index-matrices.length;
+        var tile=grass<0?matrices[index].tile:grass%2==0?Tile.GRASS:Tile.GRASS_B;
+        int tint=grass<0?matrices[index].tint:grasses[grass/2];
+        int base=pixel(tile,x,y);
+        return tint==-1?base:Color.rgba8888(new Color(base).mul(new Color(tint)));
+    }
+    static int seamIndex(Tile ore,int index) {
+        return variant(Tile.STARSTEEL,Tile.LOAM)+1+(ore==Tile.AMBER?0:HOSTS)+index;
+    }
+    void seam(MeshPartBuilder part,Tile ore,int index) {
+        part.setUVRange(regions[seamIndex(ore,index)]);
+    }
     private final TextureRegion[] regions=new TextureRegion[GRID*GRID];
     final Texture texture;
     final Material material;
@@ -64,6 +113,14 @@ final class PixelAtlas {
                 for(int y=0;y<2*size;y++) for(int x=0;x<2*size;x++) {
                     int u=Math.clamp(x-size/2,0,size-1),v=Math.clamp(y-size/2,0,size-1);
                     int color=art==null?mineral(tile,u*16/size,v*16/size,host):art.getPixel(u,v);
+                    sheet.drawPixel(i%GRID*size*2+x,i/GRID*size*2+y,color);
+                }
+            }
+            if(tile==Tile.AMBER || tile==Tile.FLINT) for(int host=0;host<HOSTS;host++) {
+                int i=seamIndex(tile,host);
+                for(int y=0;y<2*size;y++) for(int x=0;x<2*size;x++) {
+                    int u=Math.clamp(x-size/2,0,size-1),v=Math.clamp(y-size/2,0,size-1);
+                    int color=art==null?seamPixel(tile,host,u*16/size,v*16/size):art.getPixel(u,v);
                     sheet.drawPixel(i%GRID*size*2+x,i/GRID*size*2+y,color);
                 }
             }
