@@ -17,6 +17,9 @@ final class PlayActions {
         }
         String prompt(TripWorld w) {
             if (id()<0) return "";
+            if (hare!=null && hare.tame && w.version>=TripWorld.KARST) {
+                return (hare.readyToFeed(w)?"Right: ":"")+hare.action(w);
+            }
             if(Underground.boss(id())) return actor.label()+"  "+w.meadow.combat.hp(id(),actor.kind())+" HP";
             String use=actor!=null ? actor.label() : hare.action(w);
             return (living()?"Left: attack  "+w.meadow.combat.hp(actor==null?id():Combat.key(actor),actor==null?-1:actor.kind())+" HP  ":"")+(hostile() || hare!=null && living() && !hare.feeding(w) ? "" : "Right: "+use);

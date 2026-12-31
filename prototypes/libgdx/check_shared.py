@@ -242,19 +242,21 @@ def craft(peer, request, accepted):
     return read_frame(peer)
 
 
-def check_garden_cooking(stack, command, java, runtime, save):
-    subprocess.run([java, "-cp", runtime, "StageGCheck", str(save)], check=True)
+def check_garden_cooking(stack, command, java, runtime, save, grain=False):
+    ingredients = [22, 44] if grain else [54, 43]
+    expected = [(k, 1) for k in ingredients] + [(45 if grain else 55, 1)]
+    subprocess.run([java, "-cp", runtime, "StageGCheck", str(save), "grain" if grain else "squash"], check=True)
     host, port = start_host(stack, command, save)
     a, _ = connect(stack, port, 1)
     b, _ = connect(stack, port, 2)
     fire = (-1, 7, 0)
-    grid = [54, 43] + [0]*7
+    grid = ingredients + [0]*7
     request = craft_request(1, 1, grid, fire, since=1)
     made = craft(a, request, True)
-    assert made[1][:3] == [(54, 1), (43, 1), (55, 1)]
+    assert made[1][:3] == expected
     assert craft(a, request, False) == made
     second = craft(b, craft_request(2, 1, grid, fire, since=1), True)
-    assert second[1][:3] == [(54, 1), (43, 1), (55, 1)]
+    assert second[1][:3] == expected
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
@@ -262,7 +264,7 @@ def check_garden_cooking(stack, command, java, runtime, save):
     a, _ = connect(stack, port, 1)
     assert edit_frame(a, edit_request(1))[1][:3] == made[1][:3]
     assert edit_frame(b, edit_request(2))[1][:3] == second[1][:3]
-    print("Garden cooking, repeated intent and both seats after restart passed.")
+    print("Grain stew" if grain else "Squash bowl", "cooking, repeated intent and both seats after restart passed.")
 
 
 def check_craft_limits(stack, command, save):
@@ -666,13 +668,14 @@ def main():
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
                         tests / "MiningCheck.java", tests / "ControlsCheck.java", tests / "FrontierCheck.java", tests / "SettlementCheck.java", tests / "StageGCheck.java", tests / "TrailCheck.java", tests / "PlanningCheck.java", tests / "StageFCheck.java", tests / "WaterCheck.java", tests / "VarietyCheck.java", tests / "HabitatCheck.java", tests / "DeepCheck.java", tests / "UnderCheck.java", tests / "BiomeCheck.java", tests / "RegionalCheck.java", tests / "WeatherCheck.java", tests / "WildernessCheck.java", tests / "CorrectionsCheck.java", tests / "BuilderCheck.java", tests / "DynamicCheck.java", tests / "SkiffCheck.java", tests / "RiverCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
-                        tests / "SharedExplorationCheck.java"], check=True)
+                        tests / "SharedExplorationCheck.java", tests / "AgricultureCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "MiningCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "ControlsCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "FrontierCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "SettlementCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageGCheck"], check=True)
+        subprocess.run([java, "-cp", runtime, "AgricultureCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "TrailCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "PlanningCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageFCheck", folder], check=True)
@@ -698,6 +701,7 @@ def main():
         subprocess.run([java, "-cp", runtime, "MaterialAudioCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
         check_garden_cooking(stack, command, java, runtime, Path(folder) / "garden.save")
+        check_garden_cooking(stack, command, java, runtime, Path(folder) / "grain.save", grain=True)
         check_poses(stack, command)
         check_clock(stack, command, Path(folder) / "clock.save")
         check_torch(stack, command, Path(folder) / "torch.save")

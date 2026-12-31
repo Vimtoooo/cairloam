@@ -1125,6 +1125,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (this==GRAIN_POT) return w.version>=KARST;
             if (armor.indexOf(this)>=3) return w.version>=UNDERGROUND;
             if (output>=PINE || cost[PINE]>0 || cost[WILLOW]>0) return w.version>=REGIONAL;
             if (output>=CRYSTAL) return w.version>=UNDERGROUND;
@@ -1168,6 +1169,7 @@ final class TripWorld {
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
+        static final Recipe GRAIN_POT=new Recipe("Garden stew with grain",POT,true,"Grain and hill root. Restores four food.",new int[][]{{GRAIN,ROOT}});
         static final Recipe EARLY_BUCKET=new Recipe("Field bucket",BUCKET,true,"Use to carry water.",
             new int[][]{{COPPER,0,COPPER},{0,COPPER,0}});
         static final Recipe CHUTE=new Recipe("Copper hopper",HOPPER,true,"Move one item down per second. Use the first page.",
@@ -1182,7 +1184,7 @@ final class TripWorld {
             new Recipe("Alder fence",FENCE,true,"Connects to neighbors.",new int[][]{{WOOD,PLANKS,WOOD}},3),
             new Recipe("Stone slab",SLAB,true,"Aim under a block for an upper slab.",new int[][]{{STONE,STONE}},4));
         boolean smelting() { return title.startsWith("Smelt "); }
-        boolean cooking() { return this==BOWL || this==GARDEN || this==SMELT || this==SOUP || this==GRILL; }
+        boolean cooking() { return this==BOWL || this==GARDEN || this==GRAIN_POT || this==SMELT || this==SOUP || this==GRILL; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -1287,6 +1289,7 @@ final class TripWorld {
             recipes.add(EARLY_BUCKET);
             recipes.add(new Recipe("Copper bucket",BUCKET,true,"Use to collect water. Use again to pour.",
                 new int[][]{{CU_BAR,0,CU_BAR},{0,CU_BAR,0}}));
+            recipes.add(GRAIN_POT);
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
