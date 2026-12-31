@@ -1,3 +1,5 @@
+import com.badlogic.gdx.Input.Keys;
+
 public class BuilderCheck extends WeatherCheck {
     static TripWorld.Cell cell(int x) { return new TripWorld.Cell(x,40,3); }
     static final TripWorld.Cell a=cell(1), b=cell(2);
@@ -88,6 +90,25 @@ public class BuilderCheck extends WeatherCheck {
         w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.PLANKS,1);
         check(!act(w,cell(6),Joinery.PRINT,f) && w.tile(cell(6))==0 && w.bag.count(TripWorld.PLANKS)==1,"B6 partial");
     }
+    static void controls() throws Exception {
+        var w=bench();
+        var old=com.badlogic.gdx.Gdx.input;
+        var input=com.badlogic.gdx.Input.class;
+        var h=new Hammer();
+        int[] pressed={0};
+        try {
+            com.badlogic.gdx.Gdx.input=(com.badlogic.gdx.Input)java.lang.reflect.Proxy.newProxyInstance(
+                input.getClassLoader(),new Class<?>[]{input},
+                (proxy,method,args)->method.getName().equals("isKeyJustPressed") && args[0].equals(pressed[0]));
+            for(int key:new int[]{Keys.F7,Keys.RIGHT,Keys.UP,Keys.DOWN,Keys.F6,Keys.A,Keys.NUM_1,Keys.ENTER,Keys.ENTER}) {
+                pressed[0]=key; h.input(w);
+            }
+            check(h.open && !h.typing && h.pending.equals(new Survey.Command(Joinery.BUILD,1,1,1,"A1")),"hammer controls");
+            check(w.pieces.builds.action(w,null,new TripWorld.RayHit(Runoff.shift(a,0,-1,0),a),h.pending,0),"hammer build");
+            pressed[0]=Keys.FORWARD_DEL;
+            check(h.input(w) && h.pending.op()==Joinery.REMOVE,"salvage key");
+        } finally { com.badlogic.gdx.Gdx.input=old; }
+    }
     static void shared() throws Exception {
         var dir=java.nio.file.Files.createTempDirectory("hammer");
         var path=dir.resolve("builder.shared");
@@ -118,7 +139,7 @@ public class BuilderCheck extends WeatherCheck {
         java.nio.file.Files.delete(dir);
     }
     public static void main(String[] args) throws Exception {
-        shapes(); furniture(); fixtures(); blueprint(); shared();
+        shapes(); furniture(); fixtures(); blueprint(); controls(); shared();
         System.out.println("B1 through B7 passed");
     }
 }
