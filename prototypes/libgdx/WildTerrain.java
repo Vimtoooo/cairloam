@@ -3,7 +3,7 @@ final class WildTerrain {
     private final long seed;
     private final boolean regions, waterways, districts;
     // Generator 23 varies relief, groves and drainage while keeping old samples exact.
-    boolean varied,wilderness;
+    boolean varied,wilderness,karst;
     int ridgeScale,groveScale,lakeX,lakeZ;
     double reliefGain,lakeRadius;
     void vary() {
@@ -212,7 +212,7 @@ final class WildTerrain {
         }
         // Curving layers open into the hillside where the surface drops below their ceiling.
         int hollow=3+(int)(noise(x,z,32,9)*7);
-        int ceiling=away>7 && Math.abs(noise(x,z,22,10)-.5)<.115 ? hollow+3 : hollow;
+        int ceiling=!karst && away>7 && Math.abs(noise(x,z,22,10)-.5)<.115 ? hollow+3 : hollow;
         if (h>=hollow && h<ceiling) {
             h=hollow-1;
             kind=TripWorld.SHALE;

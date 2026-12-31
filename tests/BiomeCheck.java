@@ -63,8 +63,8 @@ public class BiomeCheck {
     static void locate(TripWorld w) {
         var found=new TreeMap<String,TripWorld.Cell>();
         int[][] route=w.seed==7
-            ? new int[][]{{90,8,196},{198,15,284},{-32,13,310},{84,34,254},{-198,5,-120}}
-            : new int[][]{{-88,13,-166},{-52,15,-192},{-22,12,-186},{-30,45,186},{-128,3,-212}};
+            ? new int[][]{{90,8,196},{198,14,284},{-32,13,310},{84,34,254},{-198,5,-120}}
+            : new int[][]{{-88,13,-166},{-92,11,-182},{-33,14,-193},{-30,45,186},{-128,3,-212}};
         for(var p:route) {
             int x=p[0],z=p[2];
             var c=w.landscape.at(x,z);

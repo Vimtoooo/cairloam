@@ -317,6 +317,7 @@ final class TripWorld {
     void advanceClock() { advanceClock(this,null); }
 
     void advanceClock(TripWorld first,TripWorld second) {
+        if(version>=WILDS) { caves.explore(first); caves.explore(second); }
         if (version>=CAMP) stage.tick(this,first,second);
         if (version>=HOMESTEAD) meadow.tick(this,first,second);
         if(version>=WATERWAYS && timeOfDay%6==0) {
@@ -375,7 +376,7 @@ final class TripWorld {
     }
     int chiselUses = -1; // -1 means uncrafted. Zero is a depleted, repairable tool.
     boolean chiselEquipped;
-    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, WILDS=29, CURRENT = WILDS;
+    static final int EXPEDITION = 3, WILD = 4, STRATA = 5, ORES = 6, GROVES = 7, REGIONS = 8, WATERWAYS = 9, HOMESTEAD = 10, EXPANSION = 11, CAMP=12, DISTRICTS=13, SITES=14, GARDENS=15, SETTLEMENT=16, VILLAGES=17, VAULTS=18, PASTURES=19, ENCOUNTERS=20, GALLERIES=21, RIVERS=22, VARIETY=23, BARGES=24, DEPTHS=25, UNDERGROUND=26, WILDERNESS=27, REGIONAL=28, WILDS=29, KARST=30, CURRENT = KARST;
     final WildTerrain landscape;
     final Cell flintCell, secondFlint, glassCell;
     double x, y, z, verticalSpeed;
@@ -395,6 +396,7 @@ final class TripWorld {
         this.version = version;
         if (version < 1 || version > CURRENT) throw new IllegalArgumentException("Unsupported generator " + version);
         landscape = version >= WILD ? new WildTerrain(seed,version>=REGIONS,version>=WATERWAYS,version>=DISTRICTS) : null;
+        if (version>=KARST) landscape.karst=true;
         if (version>=VARIETY) landscape.vary();
         if (version>=WILDERNESS) landscape.wilderness=true;
         if (version>=RIVERS) landscape.rivers();
@@ -620,6 +622,8 @@ final class TripWorld {
 
     boolean source(Cell c) {
         if (runoff.placed.contains(c)) return true;
+        if(version>=KARST && c.y<0 && inside(c) && caves.region(c.x,c.z).water.contains(c))
+            return tile(c)==0;
         var pasture=meadow.frontier.pasture;
         if (pasture!=null && c.y==pasture.pool.y() && pasture.pond(c.x,c.z) ||
             version>=VAULTS && c.y==Vault.FLOOR+1 && meadow.frontier.flooded(c.x,c.z))
@@ -1763,7 +1767,10 @@ final class TripWorld {
             var site=outposts.at(this,cell.x,cell.z);
             if(site!=null && site.cache().equals(cell)) {
                 if(outposts.claim(this,site)) setTile(cell,0);
-            } else if(caves.region(cell.x,cell.z).site.claim(this,cell,kind)) setTile(cell,0);
+            } else {
+                var gallery=caves.region(cell.x,cell.z).site;
+                if(gallery!=null && gallery.claim(this,cell,kind)) setTile(cell,0);
+            }
             return;
         }
         if (kind==FURNACE) {

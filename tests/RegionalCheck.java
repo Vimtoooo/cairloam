@@ -22,10 +22,11 @@ public class RegionalCheck extends BiomeCheck {
     static void harvest(int seed) throws Exception {
         var w=start(seed,0);
         var log=seed==7?new TripWorld.Cell(-32,14,310):new TripWorld.Cell(-22,13,-186);
-        var flower=seed==7?new TripWorld.Cell(198,15,284):new TripWorld.Cell(-52,15,-192);
+        var flower=seed==7?new TripWorld.Cell(198,14,284):new TripWorld.Cell(-92,11,-182);
         var rose=recipe(TripWorld.ROSE_PANEL,TripWorld.PINE);
         var old=world(seed,27);
         old.mine(log);
+        if(seed!=7) log=new TripWorld.Cell(-33,15,-193);
         check(old.bag.count(TripWorld.WOOD)==1 && !rose.supportedMaterials(old),"older harvest");
         w.bag.copyFrom(new FieldBag());
         w.bag.add(TripWorld.SOIL,FieldBag.SIZE*FieldBag.LIMIT-1);

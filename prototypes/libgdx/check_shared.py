@@ -45,7 +45,7 @@ def connect(stack, port, seat, characters=False, clock=False, protocol=2):
         peer.sendall(bytes([255, protocol, seat | 0x40 | (0x10 if clock else 0) | (0x20 if characters else 0)]))
         if receive(peer, 1) == bytes([seat]):
             cursor, seed, generator = struct.unpack(">iii", receive(peer, 12))
-            assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29)
+            assert seed == 41027 and generator in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)
             return stack.enter_context(peer), cursor
         peer.close()
         if time.monotonic() >= deadline:
@@ -350,7 +350,7 @@ def check_held_restart(stack, command, save):
         return box_id, chest[0], bag, pointer
 
     expected_locks = {1: 0, 2: 0}
-    a, _ = connect(stack, port, 1, protocol=43)
+    a, _ = connect(stack, port, 1, protocol=44)
     cid, _, bag, _ = frame(a, 1)
     assert bag[0] == 263
     assert frame(a, 1, cid, 1, 0, 263)[3] == 263
@@ -358,19 +358,19 @@ def check_held_restart(stack, command, save):
         _, stored, bag, pointer = frame(a, 1, cid, n+2, 36, 256+n if n else 0, 263-n, True)
         assert stored == 257+n and pointer == 262-n and not any(bag)
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=43)
+    a, seq = connect(stack, port, 1, protocol=44)
     assert seq == 4
     expected = (cid, 259, (260,)+(0,)*35, 0)
     assert frame(a, 1, cid, 4, 36, 259) == expected
     expected_locks[2] = 1 << 35
-    other, _ = connect(stack, port, 2, protocol=43)
+    other, _ = connect(stack, port, 2, protocol=44)
     frame(other, 2, cid, 1, 35, shortcut=-3)
     frame(other, 2, cid, 1, 35, shortcut=-3)
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
-    b, _ = connect(stack, port, 2, protocol=43)
-    a, _ = connect(stack, port, 1, protocol=43)
+    b, _ = connect(stack, port, 2, protocol=44)
+    a, _ = connect(stack, port, 1, protocol=44)
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     assert frame(a, 1) == expected
     print("Held seven, stored three, recovered four through disconnect, retry and B-first restart.")
@@ -392,7 +392,7 @@ def check_held_restart(stack, command, save):
     slots, cursor, cells = stage(a, 7, 64, 260, 0, True)
     assert cursor == 258 and cells == [258] + [0]*8
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=43)
+    a, seq = connect(stack, port, 1, protocol=44)
     assert seq == 7 and frame(a, 1) == expected
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     print("Disconnect with two items on the pointer and two in the grid recovered four once.")
@@ -648,7 +648,7 @@ def main():
         javac = args.jdk / "bin/javac" if args.jdk else "javac"
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
-                        tests / "MiningCheck.java", tests / "ControlsCheck.java", tests / "FrontierCheck.java", tests / "SettlementCheck.java", tests / "StageGCheck.java", tests / "TrailCheck.java", tests / "PlanningCheck.java", tests / "StageFCheck.java", tests / "WaterCheck.java", tests / "VarietyCheck.java", tests / "HabitatCheck.java", tests / "DeepCheck.java", tests / "UnderCheck.java", tests / "BiomeCheck.java", tests / "RegionalCheck.java", tests / "WeatherCheck.java", tests / "WildernessCheck.java", tests / "SkiffCheck.java", tests / "RiverCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
+                        tests / "MiningCheck.java", tests / "ControlsCheck.java", tests / "FrontierCheck.java", tests / "SettlementCheck.java", tests / "StageGCheck.java", tests / "TrailCheck.java", tests / "PlanningCheck.java", tests / "StageFCheck.java", tests / "WaterCheck.java", tests / "VarietyCheck.java", tests / "HabitatCheck.java", tests / "DeepCheck.java", tests / "UnderCheck.java", tests / "BiomeCheck.java", tests / "RegionalCheck.java", tests / "WeatherCheck.java", tests / "WildernessCheck.java", tests / "CorrectionsCheck.java", tests / "SkiffCheck.java", tests / "RiverCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
                         tests / "SharedExplorationCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "MiningCheck"], check=True)
@@ -668,6 +668,7 @@ def main():
         subprocess.run([java, "-cp", runtime, "RegionalCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "WeatherCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "WildernessCheck"], check=True)
+        subprocess.run([java, "-cp", runtime, "CorrectionsCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "UnderCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "SkiffCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "RiverCheck"], check=True)

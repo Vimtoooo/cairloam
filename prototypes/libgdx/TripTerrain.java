@@ -161,10 +161,10 @@ final class TripTerrain {
                                 part=builder.part("lava-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
                                 faces=0;
                             }
-                            atlas().use(part,PixelAtlas.Tile.LAVA);
-                            paint(part,0xffffffff,light.encoded(x,y,z));
-                            part.box(x+.5f,y+.45f,z+.5f,1,.9f,1);
-                            faces+=6;
+                            for(var n:NORMALS) if(!world.lava(x+n[0],y+n[1],z+n[2])) {
+                                face(part,x,y,z,-1,n,light.encoded(x,y,z));
+                                faces++;
+                            }
                         } else if (world.water(x,y,z)) {
                             if (world.version>=TripWorld.EXPANSION) {
                                 water.add(new TripWorld.Cell(x,y,z));
@@ -403,9 +403,15 @@ final class TripTerrain {
         var c = new Vector3(b).add(v);
         var d = new Vector3(a).add(v);
         float light = world.version >= 2 ? daylight(n) : n[1] == 1 ? 1f : n[0] != 0 ? .83f : .72f;
-        if(kind==0 && n[1]>=0) {
+        if(kind<=0 && n[1]>=0) {
             for(var p:new Vector3[]{a,b,c,d}) if(p.y>y)
-                p.y=y+world.waterCorner(y,(int)p.x,(int)p.z);
+                p.y=y+(kind<0?lavaCorner(y,(int)p.x,(int)p.z):world.waterCorner(y,(int)p.x,(int)p.z));
+        }
+        if(kind<0) {
+            atlas().use(part,PixelAtlas.Tile.LAVA);
+            paint(part,0xffffffff,level);
+            part.rect(a,b,c,d,normal);
+            return;
         }
         boolean alt=PixelAtlas.fleck(x+z*7,y+z)<96;
         var tile=kind==0?WaterArt.tile(world,new TripWorld.Cell(x,y,z),n[1]):PixelAtlas.face(kind,n[1]);
@@ -444,6 +450,15 @@ final class TripTerrain {
         }
         part.setColor(tint.r*light, tint.g*light, tint.b*light, level);
         part.rect(a,b,c,d,normal);
+    }
+
+    private float lavaCorner(int y,int x,int z) {
+        int filled=0;
+        for(int i=x-1;i<=x;i++) for(int j=z-1;j<=z;j++) {
+            if(world.lava(i,y+1,j)) return 1;
+            if(world.lava(i,y,j)) filled++;
+        }
+        return .3f+.15f*filled;
     }
 
     static float daylight(int[] normal) {

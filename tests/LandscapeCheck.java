@@ -9,7 +9,7 @@ public class LandscapeCheck {
         boolean reverse=args[1].equals("reverse");
         long[] digest=new long[128*128];
         int[] seeds={0,1,-1,41027,41028,Integer.MIN_VALUE,Integer.MAX_VALUE};
-        for (int version : new int[]{TripWorld.WILD,TripWorld.EXPANSION,TripWorld.CURRENT}) for (int seed : seeds) {
+        for (int version : new int[]{TripWorld.WILD,TripWorld.EXPANSION,TripWorld.WILDS,TripWorld.CURRENT}) for (int seed : seeds) {
             var w=new TripWorld(fixture,seed,version);
             var next=new TripWorld(fixture,seed+1,version);
             int terraces=0, hollows=0;
@@ -45,8 +45,8 @@ public class LandscapeCheck {
                     TripReplay.check(depth<=5,"Missing site floor");
                 }
             }
-            TripReplay.check(changed>digest.length*.75 && caves>150 && minerals>50
-                && changedCaves>100 && changedMinerals>40,"Insufficient natural variation for "+seed);
+            TripReplay.check(changed>digest.length*.75 && (version>=TripWorld.KARST?caves==0:caves>150) && minerals>50
+                && (version>=TripWorld.KARST || changedCaves>100) && changedMinerals>40,"Insufficient natural variation for "+seed);
             for (int x=-20;x<108;x++)
                 TripReplay.check(Math.abs(w.height(x,0)-w.height(x+1,0))<=1,"Blocked route");
             if (version>=TripWorld.REGIONS) {

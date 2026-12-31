@@ -100,7 +100,8 @@ public class HabitatCheck extends VarietyCheck {
 
     static void inlet() throws Exception {
         var w=start(41027,0);
-        var source=new TripWorld.Cell(-208,5,-200);
+        var source=new TripWorld.Cell(-240,6,-160);
+        check(Habitat.sheltered(w,source),"missing natural inlet");
         int[] side=java.util.Arrays.stream(Runoff.sides).filter(d->{
             var n=Runoff.side(source,d);
             return w.tile(Runoff.shift(n,0,-1,0))!=0;
@@ -108,7 +109,7 @@ public class HabitatCheck extends VarietyCheck {
         var gate=Runoff.side(source,side);
         var pocket=Runoff.side(gate,side);
         var bottom=Runoff.shift(pocket,0,-1,0);
-        w.x=pocket.x()+.5; w.y=6; w.z=pocket.z()+.5;
+        w.x=pocket.x()+.5; w.y=source.y()+1; w.z=pocket.z()+.5;
         for(var c:java.util.List.of(gate,pocket)) {
             for(var d:Runoff.sides) {
                 var n=Runoff.side(c,d);

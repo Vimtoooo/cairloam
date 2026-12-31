@@ -33,10 +33,10 @@ public class DeepCheck extends VarietyCheck {
             boolean clear=true;
             var prev=first;
             for(var c:r.path) {
-                check(Math.abs(c.y()-prev.y())<=1 && Math.abs(c.z()-prev.z())<=1,"ramp grade");
+                check(Math.abs(c.y()-prev.y())<=1 && Math.abs(c.z()-prev.z())<=1 && Math.abs(c.x()-prev.x())<=1,"ramp grade");
                 check(r.open(c.x(),c.y(),c.z()) && r.open(c.x(),c.y()+2,c.z()),"clearance");
                 int width=1;
-                for(int s:new int[]{-1,1}) for(int j=1;j<=16 && r.open(c.x(),c.y(),c.z()+j*s);j++) width++;
+                for(int s:new int[]{-1,1}) for(int j=1;j<=16 && r.open(c.x()+(r.transverse?j*s:0),c.y(),c.z()+(r.transverse?0:j*s));j++) width++;
                 narrow=Math.min(narrow,width); wide=Math.max(wide,width);
                 if(w.tile(Runoff.shift(c,0,-1,0))==0 || w.blocked(c.x()+.5,c.y(),c.z()+.5)) clear=false;
                 prev=c;
