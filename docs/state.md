@@ -1,8 +1,8 @@
 # Current state
 
-**2026-12-30 · Builder's Expansion and Dynamic World in review.** The owner requested all 13 features and automated checks in one delivery. See the [hammer controls and B1 through B7](specs/48-builders.md), [D1 through D6](specs/49-dynamic-world.md) and [proposed persistence decision](adr/0026-builders.md). Use disposable generator 30 worlds with protocol 45 for both desktops and host.
+**2026-12-31 · Builder's Expansion and Dynamic World follow-up.** [PR #168](https://github.com/Vimtoooo/cairloam/pull/168) contains all 13 current stories. The follow-up branch `fix/builders-world-followup` covers [hammer controls, door pairing and blueprint supplies](specs/48-builders.md#follow-up-checks) and [sand, snow and audio](specs/49-dynamic-world.md#follow-up-on-2026-12-31). The [persistence decision](adr/0026-builders.md) remains proposed. Use disposable generator 30 worlds with protocol 45 for both desktops and host.
 
-**Next step.** Review the construction menu with F7 and interact with F8. Compare the same design after a second seat rejoins. Check whether movement in snow, the sound of falling water and the speed of falling trees feel natural. Merge requires explicit approval for this follow-up.
+**Next step.** In F7, copy a table and a lamp without a spare torch. Check the shortage, supply the torch, print and inspect the empty copy from the other seat. Use F8 to read a label. Compare snow movement, waterfall volume and tree timing on two physical machines. The owner must approve the stack before merge.
 
 **Field corrections merged.** On 2026-12-30 the owner approved [PR #167](https://github.com/Vimtoooo/cairloam/pull/167). Main at `0c52bed` matched the tree of `fffcb9a`. The [field checks](specs/47-corrections.md) cover lava, local mineral textures, knockback and the generator 30 caves. The [compatibility decision](adr/0025-field-corrections.md) remains proposed.
 
@@ -27,6 +27,8 @@
 - **Read animal behavior.** The [animated roster](specs/40-living-mobs.md) started with 25 skins counting the tame hare coat. The [wilderness additions](specs/46-wilds.md) bring the gallery to 32 skins. The gallery also shows a young hare and a fitted yak. The overhaul changed presentation. The simulation still determines movement, attacks and rewards.
 
 ## Verification and open checks
+
+**2026-12-31.** From `prototypes/libgdx` with JDK 25, `mvn -o -q package`, `python check_home.py`, `python check_playtest.py` and `python -u check_shared.py --rendered` passed. The home run preceded the final audio changes. The final shared run included all 13 stories, the original material sound checks and two rendered clients recovering both miners and four edits after rejoining and restarting. A separate test refused a concurrent writer and preserved the live host's inventory. See the [Windows host restart fix](specs/49-dynamic-world.md#windows-host-restart). The JNI and Unsafe warnings remain. Single-agent review and `python scripts/check_docs.py` from the root passed across 93 documents.
 
 **2026-12-30.** The offline package, rendered replay and rendered shared checks passed with JDK 25. The gallery checked 32 skins. In the [matched channel and ore tests](specs/46-wilds.md#playtest-checks), lava arrived after 60 ticks against 30 for water. Ore fell from 1,154 to 657 of 15,197 sampled floor positions. The extended obstacle test also passed against the packaged classes. See [WildernessCheck](../tests/WildernessCheck.java) for the combined checks.
 
