@@ -4,7 +4,18 @@ import java.util.concurrent.ThreadLocalRandom;
 
 final class Ambience {
     PlayerSettings prefs=new PlayerSettings();
-    private float rainfall,callVolume;
+    private float rainfall,callVolume,falls,targetFalls;
+    private long cascade;
+    // Treat moving vertical water as one source, even for a tall waterfall.
+    static float waterfall(TripWorld w) {
+        double nearest=32;
+        for(var e:w.runoff.active.entrySet()) {
+            var c=e.getKey();
+            if(e.getValue().parent().y()<=c.y()) continue;
+            nearest=Math.min(nearest,Math.hypot(w.y-c.y(),Math.hypot(w.x-c.x()-.5,w.z-c.z()-.5)));
+        }
+        return (float)(1-nearest/32);
+    }
     record Mix(float wind,float leaves,float calls) {}
     static Mix mix(TripWorld w) {
         String region=w.version>=TripWorld.WILDS && w.y>=0?
@@ -44,6 +55,7 @@ final class Ambience {
             rain=sample("rain");
             thunder=sample("thunder");
             shower=rain.loop(0);
+            cascade=rain.loop(0,.62f,0);
             breeze=wind.loop(0);
             rustle=leaves.loop(0);
         } catch (RuntimeException unavailable) { close(); }
@@ -68,6 +80,7 @@ final class Ambience {
         if ((scan-=delta)<=0) {
             scan=.5f;
             target=mix(w);
+            targetFalls=waterfall(w);
             targetFoliage=foliageNear(w)?target.leaves:0;
             targetCover=w.sheltered()?.15f:1;
         }
@@ -75,6 +88,7 @@ final class Ambience {
         cover=fade(cover,w.submerged()?.08f:targetCover,delta);
         foliage=fade(foliage,targetFoliage,delta);
         rainfall=w.rain();
+        falls=fade(falls,targetFalls,delta);
         var s=w.storm;
         if (s.impact!=null && played!=s.struck) {
             double distance=Math.hypot(w.x-s.impact.x(),w.z-s.impact.z());
@@ -98,6 +112,7 @@ final class Ambience {
 
     private void mixLoops() {
         float gain=cover*prefs.ambienceGain();
+        rain.setVolume(cascade,falls*.36f*prefs.ambienceGain());
         rain.setVolume(shower,.24f*rainfall*gain);
         wind.setVolume(breeze,windLevel*gain);
         leaves.setVolume(rustle,gain*foliage);

@@ -319,8 +319,12 @@ final class SharedMining {
         if (failed || (!present[0] && !present[1])) return;
         // One world tick regardless of seat count or client frame rate.
         players[0].advanceClock(present[0]?players[0]:null,present[1]?players[1]:null);
+        for(var change:players[0].pieces.dynamics.changes) {
+            changes.add(new SharedEdit(change.cell(),change.kind()));
+            if(change.kind()!=0) lastPlacementRevision=changes.size();
+        }
         if(players[0].caves!=null) for(var c:players[0].caves.cooled) {
-            changes.add(new SharedEdit(c,TripWorld.STONE));
+            changes.add(new SharedEdit(c,players[0].tile(c)));
             lastPlacementRevision=changes.size();
         }
         if(players[0].caves!=null) players[0].caves.cooled.clear();

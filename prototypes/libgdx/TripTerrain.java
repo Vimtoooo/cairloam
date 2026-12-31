@@ -160,6 +160,20 @@ final class TripTerrain {
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = tile(light,x,y,z);
                     if (kind == 0) {
+                        if(!world.pieces.dynamics.snow.isEmpty()) {
+                            int layers=world.pieces.dynamics.snow.getOrDefault(new TripWorld.Cell(x,y,z),0);
+                            if(layers>0) {
+                                if(faces+6>8192) {
+                                    part=builder.part("snow-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                                    faces=0;
+                                }
+                                float depth=layers/32f;
+                                atlas().use(part,PixelAtlas.Tile.WHITE);
+                                paint(part,0xe5f3ffff,light.encoded(x,y,z));
+                                part.box(x+.5f,y+depth/2,z+.5f,1,depth,1);
+                                faces+=6;
+                            }
+                        }
                         if(world.lava(x,y,z)) {
                             if(faces+6>8192) {
                                 part=builder.part("lava-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);

@@ -7,7 +7,7 @@ final class Joinery {
         STAIRS, SLAB, FENCE, WALL, PILLAR, ARCH,
         CHAIR, TABLE, BOOKCASE, WARDROBE, WEAPON_RACK,
         DOUBLE_DOOR, TRAPDOOR, SHUTTER, GATE, PANE,
-        HANGING_LANTERN, CANDLE, CHANDELIER, COLORED_LAMP, SIGN, BANNER, BLOCK;
+        HANGING_LANTERN, CANDLE, CHANDELIER, COLORED_LAMP, SIGN, BANNER, BLOCK, GRAVEL, LOOSE_ROCK;
         boolean light() { return ordinal()>=HANGING_LANTERN.ordinal() && ordinal()<=COLORED_LAMP.ordinal(); }
         boolean hinged() { return ordinal()>=DOUBLE_DOOR.ordinal() && ordinal()<=GATE.ordinal(); }
         String label() { return name().replace('_',' '); }
@@ -32,6 +32,11 @@ final class Joinery {
         List<Pieces.Box> boxes() {
             var list=new ArrayList<Pieces.Box>();
             switch(form) {
+                case GRAVEL -> {
+                    box(list,0,0,0,16,12,16);
+                    for(int x:new int[]{0,8}) for(int z:new int[]{0,8}) box(list,x,12,z,x+7,14+(x+z)/8,z+7);
+                }
+                case LOOSE_ROCK -> { box(list,1,0,1,15,10,15); box(list,3,10,3,13,15,13); }
                 case BLOCK -> box(list,0,0,0,16,16,16);
                 case STAIRS -> { box(list,0,0,0,16,8,16); box(list,8,8,0,16,16,16); }
                 case SLAB -> box(list,0,0,0,16,8,16);
@@ -105,6 +110,7 @@ final class Joinery {
             changes.add(c);
         }
         parts.put(c,p);
+        if(Dynamics.loose(w,c)) w.pieces.dynamics.falling.add(c);
         w.pieces.dirty.add(c);
         w.runoff.edit(c,p.porous()?0:TripWorld.STAIRS);
     }

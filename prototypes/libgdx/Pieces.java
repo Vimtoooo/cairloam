@@ -4,6 +4,7 @@ import java.util.*;
 /** Directions run east, south, west, north. Bit 4 opens a door or raises a slab.
  * Bit 8 marks the top of a door or a doubled slab. */
 final class Pieces {
+    final Dynamics dynamics=new Dynamics();
     final Joinery builds=new Joinery();
     final Map<TripWorld.Cell,Integer> state=new HashMap<>();
     final Set<TripWorld.Cell> dirty=new HashSet<>();
@@ -123,11 +124,12 @@ final class Pieces {
     void write(DataOutput out) throws IOException {
         out.writeInt(~state.size());
         builds.write(out);
+        dynamics.write(out);
         for (var e:state.entrySet()) { Runoff.put(out,e.getKey()); out.writeByte(e.getValue()); }
     }
     void read(DataInput in,TripWorld w) throws IOException {
         int count=in.readInt();
-        if(count<0) { count=~count; builds.read(in,w); }
+        if(count<0) { count=~count; builds.read(in,w); dynamics.read(in,w); }
         else { builds.parts.clear(); builds.plan.clear(); }
         if (count<0 || count>w.edits.size()) throw new IOException("Structure size");
         var next=new HashMap<TripWorld.Cell,Integer>();

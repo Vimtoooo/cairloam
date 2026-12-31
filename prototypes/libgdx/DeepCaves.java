@@ -78,7 +78,10 @@ final class DeepCaves {
         var r=region(x,z);
         hot(x,-1,z);
         opened|=mask(x,z);
-        if(!r.basins.isEmpty()) changed(r.basins.getFirst());
+        if(!r.basins.isEmpty()) {
+            changed(r.basins.getFirst());
+            if(w.version>=TripWorld.KARST) for(var c:r.flow) if(!arrivals.containsKey(c)) w.pieces.dynamics.heat(w,c);
+        }
         for(var c:r.water) if(w.tile(c)==0) w.runoff.inspect(w,c);
     }
 
@@ -124,6 +127,7 @@ final class DeepCaves {
     void pulse() {
         arrivals.entrySet().removeIf(e->{
             if(e.getValue()>w.meadow.ticks) return false;
+            if(w.version>=TripWorld.KARST) w.pieces.dynamics.heat(w,e.getKey());
             w.runoff.dirty.add(e.getKey());
             return true;
         });
@@ -203,7 +207,15 @@ final class DeepCaves {
             for(var d:Runoff.sides) contact.add(Runoff.shift(c,d[0],0,d[1]));
         }
         for(var c:contact) if(w.lava(c.x(),c.y(),c.z()) && !occupies(a,c) && !occupies(b,c)) cooled.add(c);
-        for(var c:cooled) w.setTile(c,TripWorld.STONE);
+        for(var c:cooled) {
+            boolean source=region(c.x(),c.z()).basins.contains(c);
+            int rock=TripWorld.STONE;
+            if(w.version>=TripWorld.KARST) {
+                if(source) rock=TripWorld.BASALT;
+                else if(w.water(c.x(),c.y(),c.z()) && !w.water(c.x(),c.y()+1,c.z())) rock=TripWorld.RIDGEGLASS;
+            }
+            w.setTile(c,rock);
+        }
     }
     private static boolean occupies(TripWorld p,TripWorld.Cell c) {
         return p!=null && Math.abs(p.x-c.x()-.5)<.8 && Math.abs(p.z-c.z()-.5)<.8 &&
