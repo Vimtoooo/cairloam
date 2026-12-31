@@ -2,9 +2,9 @@
 
 ## Builder's Expansion and Dynamic World
 
-**Follow-up in review, 2026-12-31.** The current 13 stories are implemented in [PR #168](https://github.com/Vimtoooo/cairloam/pull/168). The [construction follow-up](specs/48-builders.md#follow-up-checks) adds supply feedback and covers door pairing and label controls. The [environment follow-up](specs/49-dynamic-world.md#follow-up-on-2026-12-31) covers sand copies, overlapping snowfall, regional footsteps and cave reflections. No new generator, protocol or save layout is required for this follow-up.
+**Merged and verified on 2026-12-31.** The owner approved [PR #168](https://github.com/Vimtoooo/cairloam/pull/168) followed by [PR #169](https://github.com/Vimtoooo/cairloam/pull/169). The [construction follow-up](specs/48-builders.md#follow-up-checks) adds supply feedback and covers door pairing and label controls. The [environment follow-up](specs/49-dynamic-world.md#follow-up-on-2026-12-31) covers sand copies, overlapping snowfall, regional footsteps and cave reflections. See [verification on main](state.md#verification-and-open-checks).
 
-**In review, 2026-12-30.** The owner requested a combined release with automated tests. [B1 through B7](specs/48-builders.md) cover building pieces, furniture, openings, lighting, the hammer, blueprints and custom labels. [D1 through D6](specs/49-dynamic-world.md) cover fire, gravity, snow, cooling, timber and environmental sound. Review the [proposed compatibility decision](adr/0026-builders.md) before writing to older saves.
+**Scope requested on 2026-12-30.** The owner requested a combined release with automated tests. [B1 through B7](specs/48-builders.md) cover building pieces, furniture, openings, lighting, the hammer, blueprints and custom labels. [D1 through D6](specs/49-dynamic-world.md) cover fire, gravity, snow, cooling, timber and environmental sound. Review the [proposed compatibility decision](adr/0026-builders.md) before writing to older saves.
 
 ## Playtest reports
 
@@ -45,7 +45,7 @@ For each increment, record the seed, route and failure case. Compare solo and tw
 
 ## Later expansions
 
-The first phase is in review with Dynamic World. Later phases remain proposals for owner approval.
+The first phase merged with Dynamic World on 2026-12-31. The other five phases remain proposals for owner approval.
 
 1. **Builder's Expansion** adds stairs, slabs, fences, furniture, decorative blocks and advanced construction options.
 2. **Agriculture & Husbandry** expands farming, livestock, breeding, cooking and irrigation.
