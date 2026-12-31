@@ -338,6 +338,7 @@ final class TripWorld {
         for(var hull:meadow.skiffs) hull.settle(this);
         if(!meadow.freight.rails.isEmpty()) Ferry.tick(this);
         if (version>=EXPANSION) {
+            if(version>=KARST) pieces.dynamics.tick(this,first,second);
             storm.tick(this,first,second);
             if (first!=null) first.survey.explore(first);
             if (second!=null) second.survey.explore(second);
@@ -565,12 +566,14 @@ final class TripWorld {
         if (meadow.frontier.pasture!=null) meadow.frontier.pasture.edit(c,kind);
         if (version>=EXPANSION) {
             pieces.state.remove(c);
+            pieces.builds.parts.remove(c);
             storm.fires.remove(c);
         }
         if(version>=WATERWAYS) runoff.edit(c,kind);
         if (kind!=SOIL) meadow.patches.remove(c);
         if (kind == generatedTile(c) && (version<EXPANSION || kind==0)) edits.remove(c);
         else edits.put(c, kind);
+        if(version>=KARST) pieces.dynamics.edited(this,c,kind);
         if(below) caves.changed(c);
         if(version>=WATERWAYS && version<EXPANSION) runoff.legacyEdit(this);
     }
@@ -671,7 +674,10 @@ final class TripWorld {
 
     int support() {
         int by = floor(y-.001);
-        int center = tile(new Cell(floor(x),by,floor(z)));
+        var under=new Cell(floor(x),by,floor(z));
+        var design=pieces.builds.parts.get(under);
+        if(design!=null) return design.material();
+        int center = tile(under);
         if (center != 0) return center;
         for (int bx=floor(x-.3); bx<=floor(x+.3-1e-8); bx++)
             for (int bz=floor(z-.3); bz<=floor(z+.3-1e-8); bz++) {
@@ -687,12 +693,17 @@ final class TripWorld {
             skiff.paddle(this,forward,right,yaw,sneak);
             return;
         }
-        crouched = sneak || blocked(x, y, z, 1.8);
+        var seat=pieces.builds.parts.get(new Cell(floor(x),floor(y),floor(z)));
+        boolean sitting=seat!=null && seat.form()==Joinery.Form.CHAIR && forward==0 && right==0 && !jump &&
+            Math.abs(y-floor(y)-.5)<.001;
+        crouched = sitting || sneak || blocked(x, y, z, 1.8);
         boolean wet=swimming();
         stage.running=sprint && forward>0;
         if (stage.resting && (forward!=0 || right!=0 || jump)) stage.wake();
         double speed = crouched ? 1.8 : sprint && forward > 0 ? 7.5 : 5;
         if (speed>5 && !wet && rain()>0 && !sheltered()) speed-=(Storm.heavy(this)?2.3:1.5)*rain();
+        if(version>=KARST && !pieces.dynamics.snow.isEmpty())
+            speed*=1-.06*pieces.dynamics.snow.getOrDefault(new Cell(floor(x),floor(y),floor(z)),0);
         double step = speed / (60 * Math.max(1, Math.hypot(forward, right)));
         double startX=x, startZ=z;
         boolean grounded = !wet && verticalSpeed==0 && blocked(x,y-.001,z);
@@ -1736,6 +1747,7 @@ final class TripWorld {
     }
 
     void mine(Cell cell) {
+        if(pieces.builds.parts.containsKey(cell)) { pieces.builds.remove(this,cell); return; }
         if(version>=EXPANSION) for(int i=0;i<=4;i++) {
             Cell candidate=i==0?Pieces.above(cell):torchBase(cell,i);
             if(tile(candidate)==CHALK) {
@@ -1810,6 +1822,7 @@ final class TripWorld {
             if (--bag.quantity[hand]==0) { bag.kind[hand]=0; stage.notice="Tool broke"; }
             selectSlot(hand);
         }
+        if(version>=KARST && kind==WOOD) pieces.dynamics.cut(this,cell);
         setTile(cell, 0);
         stage.land.furnaces.remove(cell);
         stage.land.labels.remove(cell);

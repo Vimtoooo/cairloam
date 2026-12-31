@@ -60,7 +60,16 @@ final class MaterialAudio {
         }
         heardThrough=now;
     }
+    record Echo(String key,float gain,long due) {}
+    final ArrayDeque<Echo> echoes=new ArrayDeque<>();
+    void echoes(TripWorld w) {
+        while(!echoes.isEmpty() && echoes.peek().due<=w.meadow.ticks) {
+            var echo=echoes.remove();
+            if(w.y<0 && prefs.effectsGain()>0) sink.play(echo.key,echo.gain*prefs.effectsGain());
+        }
+    }
     void warning(TripWorld world) {
+        echoes(world);
         arrivals(world);
         if(world.fishing.dipping(world) && heardBite!=world.fishing.bite) {
             heardBite=world.fishing.bite;
@@ -105,14 +114,21 @@ final class MaterialAudio {
         gain*=prefs.effectsGain();
         if (gain==0) return;
         String family=switch (kind) {
-            case TripWorld.SOIL,TripWorld.CLAY -> "soil";
-            case TripWorld.STONE,TripWorld.SLATE -> "stone";
+            case TripWorld.SOIL,TripWorld.CLAY,TripWorld.SAND,TripWorld.LEAVES -> "soil";
+            case TripWorld.STONE,TripWorld.SLATE,TripWorld.SHALE,TripWorld.BASALT,TripWorld.TILE,
+                TripWorld.MASONRY,TripWorld.GLASS,TripWorld.STAIRS,TripWorld.SLAB -> "stone";
             case TripWorld.WOOD,TripWorld.PLANKS,TripWorld.FENCE,TripWorld.DOOR -> "wood";
             default -> null;
         };
         if (family==null) return;
         double distance=Math.hypot(Math.hypot(x-listener.x,z-listener.z),y-listener.y);
-        if (distance<16) sink.play(family+"-"+action,gain*(float)(1-distance/16));
+        if(distance<16) {
+            String key=family+"-"+action;
+            float volume=gain*(float)(1-distance/16);
+            sink.play(key,volume);
+            if(listener.y<0 && y<0 && echoes.size()<12)
+                echoes.add(new Echo(key,volume*.32f,listener.meadow.ticks+9));
+        }
     }
 
     void step(int seat,TripWorld.Step step,TripWorld listener,boolean live) {

@@ -14,7 +14,10 @@ final class MeadowView3D {
         builder.begin();
         var part=builder.part("meadow",GL20.GL_TRIANGLES,PixelAtlas.ATTRIBUTES,sheet.material);
         sheet.use(part,kind==TripWorld.BERRIES?1:2);
-        if(kind==-216 || kind==-215) {
+        if(kind==-240) {
+            part.setColor(.36f,.18f,.09f,1); part.box(0,0,0,.93f,.94f,.93f);
+            part.setColor(.76f,.53f,.30f,1); part.box(0,.475f,0,.78f,.025f,.78f);
+        } else if(kind==-216 || kind==-215) {
             part.setColor(1,.46f,.08f,1);
             if(kind==-215) {
                 for(int side:new int[]{-1,1}) part.box(0,.035f,side*1.27f,.48f,.04f,.06f);
@@ -209,6 +212,17 @@ final class MeadowView3D {
     }
 
     void draw(ModelBatch batch,TripWorld w) {
+        for(var tree:w.pieces.dynamics.trees) {
+            var c=tree.base();
+            if(tree.age()==0 || Math.hypot(w.x-c.x(),w.z-c.z())>w.mobRange) continue;
+            var log=shapes.computeIfAbsent(-240,this::build);
+            float angle=(float)Math.toDegrees(tree.angle());
+            for(int i=1;i<=tree.length();i++) {
+                log.transform.setToTranslation(c.x()+.5f,c.y()+.5f,c.z()+.5f)
+                    .rotate(tree.dz(),0,-tree.dx(),angle).translate(0,i,0);
+                batch.render(log);
+            }
+        }
         for(var wreck:w.barges) {
             var c=wreck.chest();
             if(Math.hypot(w.x-c.x(),w.z-c.z())>w.mobRange) continue;

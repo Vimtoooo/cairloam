@@ -56,9 +56,11 @@ final class Storm {
     }
 
     static boolean fuel(TripWorld w,TripWorld.Cell c) {
-        if (!w.inside(c) || w.edits.containsKey(c)) return false;
+        if (!w.inside(c)) return false;
         int k=w.tile(c);
         var patch=w.meadow.patches.get(c);
+        // Preserve the expedition rule protecting rebuilt timber and occupied storage.
+        if(w.edits.containsKey(c)) return w.version>=TripWorld.KARST && k==TripWorld.LEAVES;
         return k==TripWorld.WOOD || k==TripWorld.LEAVES ||
             patch!=null && patch.kind()!=TripWorld.GRAIN && w.meadow.stage(patch)>0;
     }
@@ -97,7 +99,7 @@ final class Storm {
         for (var c:List.copyOf(fires.keySet())) {
             var e=fires.remove(c);
             if (!fuel(w,c)) continue;
-            boolean soaked=e.age>=45 && (rainAt(w,c.x(),c.z())>.4f || snowAt(w,c.x(),c.z())>.4f)
+            boolean soaked=w.version>=TripWorld.KARST ? rainAt(w,c.x(),c.z())>.4f || snowAt(w,c.x(),c.z())>.4f : e.age>=45 && (rainAt(w,c.x(),c.z())>.4f || snowAt(w,c.x(),c.z())>.4f)
                 && (!thunderAt(w,c.x(),c.z()) || Math.floorMod(c.hashCode()+struck,4)!=0);
             for (var d:offsets) soaked|=w.water(c.x()+d[0],c.y()+d[1],c.z()+d[2]);
             if (soaked) continue;

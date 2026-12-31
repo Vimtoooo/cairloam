@@ -47,7 +47,7 @@ final class TripTerrain {
             waterUpdates.addAll(loaded.keySet());
         }
         atlas().animate(world.timeOfDay);
-        for (var c:world.pieces.dirty) refresh(c);
+        if(!world.pieces.dirty.isEmpty()) refreshAll(world.pieces.dirty);
         world.pieces.dirty.clear();
         if (!world.runoff.dirty.isEmpty()) {
             var touched=new HashSet<Column>();
@@ -105,8 +105,12 @@ final class TripTerrain {
     }
 
     void refresh(TripWorld.Cell cell) {
+        refreshAll(Set.of(cell));
+    }
+
+    private void refreshAll(Set<TripWorld.Cell> cells) {
         Set<Column> dirty = new HashSet<>();
-        if (world.version==1) {
+        for(var cell:cells) if (world.version==1) {
             for (var n : NORMALS) dirty.add(column(cell.x()+n[0], cell.z()+n[2]));
         } else {
             int r=BlockLight.RANGE+(world.caves!=null && cell.y()<0?12:0);
@@ -156,6 +160,20 @@ final class TripTerrain {
                 for (int y = world.minY; y <= world.maxY; y++) {
                     int kind = tile(light,x,y,z);
                     if (kind == 0) {
+                        if(!world.pieces.dynamics.snow.isEmpty()) {
+                            int layers=world.pieces.dynamics.snow.getOrDefault(new TripWorld.Cell(x,y,z),0);
+                            if(layers>0) {
+                                if(faces+6>8192) {
+                                    part=builder.part("snow-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
+                                    faces=0;
+                                }
+                                float depth=layers/32f;
+                                atlas().use(part,PixelAtlas.Tile.WHITE);
+                                paint(part,0xe5f3ffff,light.encoded(x,y,z));
+                                part.box(x+.5f,y+depth/2,z+.5f,1,depth,1);
+                                faces+=6;
+                            }
+                        }
                         if(world.lava(x,y,z)) {
                             if(faces+6>8192) {
                                 part=builder.part("lava-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
@@ -218,13 +236,42 @@ final class TripTerrain {
                         if (world.water(x,y,z)) water.add(c);
                         if (kind==TripWorld.GLASS || kind==TripWorld.WINDOW) glass.add(c);
                         if (kind==TripWorld.GLASS) continue;
-                        if (faces+60>8192) {
+                        if (faces+96>8192) {
                             part=builder.part("pieces-"+(++partNumber),GL20.GL_TRIANGLES,attributes,material);
                             faces=0;
                         }
                         atlas().use(part,PixelAtlas.face(kind==TripWorld.WINDOW?TripWorld.PLANKS:kind,0));
                         paint(part,kind==TripWorld.WINDOW?0xc38c58ff:0xffffffff,light.encoded(x,y+1,z));
-                        for (var b:world.pieces.boxes(world,c,kind)) {
+                        var design=world.pieces.builds.parts.get(c);
+                        if(design!=null && design.form()==Joinery.Form.PANE) { glass.add(c); continue; }
+                        int index=0;
+                        var boxes=world.pieces.boxes(world,c,kind);
+                        for (var b:boxes) {
+                            if(design!=null) {
+                                var form=design.form();
+                                int mat=design.material();
+                                boolean cloth=form==Joinery.Form.BANNER || form==Joinery.Form.SIGN;
+                                boolean glow=design.lit() && (form==Joinery.Form.CHANDELIER?index>=2:index==1);
+                                boolean display=design.item()!=0 && index==boxes.size()-1;
+                                boolean book=form==Joinery.Form.BOOKCASE && index>=6 && !display;
+                                boolean knob=form==Joinery.Form.DOUBLE_DOOR && index>=2 ||
+                                    form==Joinery.Form.WARDROBE && index>=5 && !display;
+                                var surface=glow?PixelAtlas.Tile.WICK:
+                                    book || knob || cloth && index>0?PixelAtlas.Tile.WHITE:
+                                    mat==TripWorld.PINE || mat==TripWorld.WILLOW?PixelAtlas.Tile.PLANKS:
+                                    PixelAtlas.face(display?design.item():mat,0);
+                                atlas().use(part,surface);
+                                int tint=glow || cloth && index==1?Joinery.colors[design.dye()]:
+                                    cloth && index>1?0x322436ff:display || knob?0xffcf79ff:
+                                    book?Joinery.colors[(index*5+2)%Joinery.colors.length]:
+                                    form.light()?0x795135ff:
+                                    mat==TripWorld.PINE?0x98653fff:mat==TripWorld.WILLOW?0xb8ad70ff:
+                                    mat==TripWorld.SAND?0xffdd98ff:mat==TripWorld.CLAY || mat==TripWorld.SLATE ||
+                                    mat==TripWorld.ROSE_PANEL || mat==TripWorld.RUSH_PANEL || mat==TripWorld.TILE?
+                                    PlayerPack.MATERIAL[mat]:0xffffffff;
+                                paint(part,tint,light.encoded(x,y+1,z));
+                                index++;
+                            }
                             if (kind==TripWorld.WINDOW) {
                                 for (float y0:new float[]{.05f,.95f})
                                     part.box(x+.5f,y+y0,z+.5f,b.a()-b.x(),.1f,b.d()-b.z());

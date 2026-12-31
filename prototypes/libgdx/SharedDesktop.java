@@ -240,7 +240,8 @@ class SharedDesktop extends ApplicationAdapter {
             if (dust!=null && edit.kind()==0) dust.chips(edit.cell(),world.tile(edit.cell()));
             if (live) audio.edit(edit.cell(),world.tile(edit.cell()),edit.kind(),world);
             world.setTile(edit.cell(),edit.kind());
-            terrain.refresh(edit.cell());
+            if(world.version>=TripWorld.KARST) world.pieces.dirty.add(edit.cell());
+            else terrain.refresh(edit.cell());
             revision++;
         }
         if (world.version>=TripWorld.HOMESTEAD) { world.meadow.read(in,world); world.fishing.read(in,world); world.stage.land.habitat.read(in,world); }
@@ -273,7 +274,13 @@ class SharedDesktop extends ApplicationAdapter {
     private int pressed(int key, int mask) { return Gdx.input.isKeyPressed(key) ? mask : 0; }
 
     final PlayActions actions=new PlayActions();
+    final Hammer hammer=new Hammer();
     private void input() {
+        if(disconnected==null && !pack.open && !map.open && hammer.input(world)) {
+            actions.cancel(); command=hammer.pending;
+            if(command!=null || System.nanoTime()>=nextPoll) { idleFrame(); nextPoll=System.nanoTime()+33_333_333L; }
+            return;
+        }
         pack.hudKeys(world,map.open);
         if (pack.open || map.open || !Gdx.input.isCursorCatched()) actions.cancel();
         if (disconnected != null) return;
@@ -448,6 +455,7 @@ class SharedDesktop extends ApplicationAdapter {
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
             font.draw(hud,PlayActions.prompt(world,yaw,pitch,prefs.keys),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
+        if(!pack.open && !map.open) hammer.draw(world,yaw,pitch,hud,font,pack.pixel);
         hud.end();
         if (!map.open) pack.draw(hud,font,world,yaw);
         if (!pack.open) {

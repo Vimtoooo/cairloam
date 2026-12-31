@@ -228,8 +228,20 @@ public final class TripDesktop extends ApplicationAdapter {
         updateCamera();
     }
 
+    final Hammer hammer=new Hammer();
     void play() {
         world.enableTools();
+        if(!pack.open && !map.open && hammer.input(world)) {
+            dig.cancel(); actions.cancel();
+            if(hammer.pending!=null) {
+                var b=world.pieces.builds;
+                world.survey.notice=b.action(world,null,Hammer.look(world,yaw,pitch),hammer.pending,yaw)?"Done":"Check target, space and materials";
+                b.changes.clear();
+                world.selectSlot(world.hand);
+            }
+            simulate(0,0);
+            return;
+        }
         pack.hudKeys(world,map.open);
         if (pack.open || map.open || !Gdx.input.isCursorCatched()) actions.cancel();
         if (!pack.open && map.input(world,false)) {
@@ -409,6 +421,7 @@ public final class TripDesktop extends ApplicationAdapter {
         if (prefs.enabled(PlayerSettings.Option.REMINDERS))
             font.draw(hud,PlayActions.prompt(world,yaw,pitch,prefs.keys),Gdx.graphics.getWidth()/2f+14,Gdx.graphics.getHeight()/2f+24);
         if (prefs.enabled(PlayerSettings.Option.CROSSHAIR)) font.draw(hud,"+",Gdx.graphics.getWidth()/2f-4,Gdx.graphics.getHeight()/2f+5);
+        if(!pack.open && !map.open) hammer.draw(world,yaw,pitch,hud,font,pack.pixel);
         hud.end();
     }
     String survivalHint() {

@@ -170,6 +170,7 @@ public class PixelCheck extends ApplicationAdapter {
             w.creatureHit("Prowler",w.x+1,w.z);
             w.hitUntil=Long.MAX_VALUE;
             meterVariants(game,w);
+            hammerScene(game);
             game.release();
             System.out.println("Wide HUD passed");
             Gdx.app.exit();
@@ -307,6 +308,37 @@ public class PixelCheck extends ApplicationAdapter {
         for (int i=0;i<20;i++) game.drawScene();
         System.out.println("Frontier 20-frame mean submission ms "+(System.nanoTime()-start)/20e6);
         f.encounters.mobs.clear();
+    }
+
+    void hammerScene(TripDesktop game) {
+        var w=game.world;
+        w.x=-16.5; w.y=40; w.z=.5;
+        w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.PLANKS,20); w.selectSlot(0);
+        game.yaw=0; game.pitch=-.16;
+        game.updateCamera();
+        for(int x=-18;x<=-9;x++) for(int z=-6;z<=6;z++)
+            w.setTile(new TripWorld.Cell(x,39,z),TripWorld.TILE);
+        int i=0;
+        for(var form:new Joinery.Form[]{Joinery.Form.PILLAR,Joinery.Form.BOOKCASE,Joinery.Form.PANE,
+            Joinery.Form.CHAIR,Joinery.Form.TABLE,Joinery.Form.BANNER,Joinery.Form.COLORED_LAMP,
+            Joinery.Form.DOUBLE_DOOR,Joinery.Form.FENCE}) {
+            var c=new TripWorld.Cell(-13,40,i-4);
+            w.pieces.builds.put(w,c,new Joinery.Part(form,TripWorld.PLANKS,0,false,i%6,1,"CAMP",0));
+            i++;
+        }
+        game.terrain.refresh(new TripWorld.Cell(-13,40,0));
+        game.drawScene();
+        game.hammer.open=true;
+        game.hammer.shape=Joinery.Form.BANNER.ordinal();
+        game.hammer.text="CAMP";
+        game.hud.setProjectionMatrix(game.hudProjection);
+        game.hud.begin();
+        game.hammer.draw(w,game.yaw,game.pitch,game.hud,game.font,game.pack.pixel);
+        game.hud.end();
+        var patch=Pixmap.createFromFrameBuffer(12,Gdx.graphics.getHeight()-250,4,20);
+        TripReplay.check(patch.getPixel(1,1)>>>8==Joinery.colors[0]>>>8,"Missing hammer color strip");
+        patch.dispose();
+        capture("hammer");
     }
 
     private void meterVariants(TripDesktop game,TripWorld w) {

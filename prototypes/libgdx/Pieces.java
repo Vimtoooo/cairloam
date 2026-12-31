@@ -4,6 +4,8 @@ import java.util.*;
 /** Directions run east, south, west, north. Bit 4 opens a door or raises a slab.
  * Bit 8 marks the top of a door or a doubled slab. */
 final class Pieces {
+    final Dynamics dynamics=new Dynamics();
+    final Joinery builds=new Joinery();
     final Map<TripWorld.Cell,Integer> state=new HashMap<>();
     final Set<TripWorld.Cell> dirty=new HashSet<>();
     static final int OPEN=4, TOP=8;
@@ -15,6 +17,7 @@ final class Pieces {
         return (at(c)&TOP)==0?above(c):new TripWorld.Cell(c.x(),c.y()-1,c.z());
     }
     boolean porous(int k,TripWorld.Cell c) {
+        if(k==TripWorld.STAIRS && builds.parts.containsKey(c)) return builds.parts.get(c).porous();
         return k==TripWorld.FENCE || k==TripWorld.DOOR && (at(c)&OPEN)!=0;
     }
 
@@ -40,6 +43,7 @@ final class Pieces {
     }
 
     List<Box> boxes(TripWorld w,TripWorld.Cell c,int k) {
+        if(k==TripWorld.STAIRS && builds.parts.containsKey(c)) return builds.parts.get(c).boxes();
         int s=at(c);
         return switch(k) {
             case TripWorld.RUG -> List.of(new Box(0,0,0,1,.06f,1));
@@ -118,11 +122,15 @@ final class Pieces {
     }
 
     void write(DataOutput out) throws IOException {
-        out.writeInt(state.size());
+        out.writeInt(~state.size());
+        builds.write(out);
+        dynamics.write(out);
         for (var e:state.entrySet()) { Runoff.put(out,e.getKey()); out.writeByte(e.getValue()); }
     }
     void read(DataInput in,TripWorld w) throws IOException {
         int count=in.readInt();
+        if(count<0) { count=~count; builds.read(in,w); dynamics.read(in,w); }
+        else { builds.parts.clear(); builds.plan.clear(); }
         if (count<0 || count>w.edits.size()) throw new IOException("Structure size");
         var next=new HashMap<TripWorld.Cell,Integer>();
         for (int i=0;i<count;i++) {
