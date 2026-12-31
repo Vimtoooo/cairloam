@@ -4,6 +4,10 @@ On 2026-12-30 the owner requested all six changes together with the [Builder's E
 
 ## Acceptance
 
+- **D2-AC2.** Print an ordinary sand block over empty space and compare it with a placed sand block. Both fall after four ticks. A shaped sand arch stays in place.
+- **D3-AC2.** During the seed 7 storm put two players eight blocks apart. Each sees accumulation at their feet and the overlap gains just one layer per pulse. Swap seats and repeat.
+- **D6-AC2.** At half effects volume a cave echo should still be 32 percent of its direct step at tick nine. Mute before a second echo arrives and hear nothing.
+
 - **D1-AC1 · Fire.** Enable wildfires. Put leaves beside an underground lava source and watch fire reach adjacent foliage. Place a campfire next to a natural trunk. Rain, snow or neighboring water extinguishes flames. Disabling wildfires prevents ignition. Keep the [existing protection](22-world-expansion.md) for replaced wood, storage and buildings. The spread limit remains two neighboring steps and 24 simultaneous fires.
 - **D2-AC1 · Gravity.** Support sand, hammer gravel and loose rock on a raised platform. Remove support and save during descent. Each moves one block every four ticks. After reload it must stop above solid ground, preserve its material and avoid both players.
 - **D3-AC1 · Snow.** Visit seed 7 around (84, 34, 254) at midwinter during a precipitation front. Exposed ground receives up to four layers and slows travel. A roof keeps the ground below clear. Check the same layers after reload. Warmer weather removes them over successive pulses.
@@ -12,6 +16,14 @@ On 2026-12-30 the owner requested all six changes together with the [Builder's E
 - **D6-AC1 · Sound.** Compare soil, stone and wood footsteps. Underground impacts create a quieter reflection nine ticks later. Vertical water within 32 blocks adds a layer of rushing water to the existing rain sample. Nearby leaves raise the rustle level. Walk away and check attenuation. Mute ambience and effects separately.
 
 [DynamicCheck](../../tests/DynamicCheck.java) covers D1 through D6, including a paired client restart for gravity and trees. [WeatherCheck](../../tests/WeatherCheck.java), [DeepCheck](../../tests/DeepCheck.java) and [MaterialAudioCheck](../../tests/MaterialAudioCheck.java) retain the earlier weather, cooling and sound checks. Run `python check_shared.py --rendered` from `prototypes/libgdx`.
+
+## Follow-up on 2026-12-31
+
+[DynamicCheck](../../tests/DynamicCheck.java) reproduced three failures before the fixes. A copied sand block floated while its original fell. The second player missed snow when the first was eight blocks away. At half effects volume the echo received the volume adjustment twice.
+
+The packaged check passed with ordinary sand copies falling, shaped arches fixed, both snow footprints covered once and a two-layer step at 88 percent speed. It also checked neighboring water extinguishing fire, cooling waiting for the second player to leave a lava source, timber settling against masonry, pine footsteps and a muted pending echo. Regional construction materials use the existing soil, wood and stone recordings. The mixer applies current playback volume once to each reflection.
+
+The first shared rerun caught an unintended amber mining sound in [MaterialAudioCheck](../../tests/MaterialAudioCheck.java). The added material mappings now apply only to footsteps. The original silent amber edit check passed unchanged.
 
 ## Verification on 2026-12-30
 

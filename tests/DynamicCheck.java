@@ -22,11 +22,26 @@ public class DynamicCheck extends BuilderCheck {
         w.timeOfDay=12*TripWorld.HOUR+Math.floorMod(w.seed,3*TripWorld.HOUR);
         ticks(w,1);
         check(!w.storm.fires.containsKey(a) && w.tile(a)==TripWorld.LEAVES,"D1 rain");
+        w.timeOfDay=7*TripWorld.HOUR;
+        w.storm.ignite(w,a,0);
+        w.runoff.placed.add(b);
+        ticks(w,1);
+        check(!w.storm.fires.containsKey(a) && w.tile(a)==TripWorld.LEAVES,"D1 neighboring water");
         w.stage.land.rules=WorldRules.defaults(0,0);
         w.storm.ignite(w,a,0);
         check(!w.storm.fires.containsKey(a),"D1 disabled");
     }
     static void gravity() throws Exception {
+        var copy=bench();
+        copy.setTile(a,TripWorld.SAND);
+        copy.bag.add(TripWorld.SAND,2);
+        var arch=Joinery.Form.ARCH;
+        check(act(copy,a,Joinery.MARK,arch) && act(copy,a,Joinery.COPY,arch) &&
+            act(copy,b,Joinery.PRINT,arch),"D2 print sand");
+        copy.equip(TripWorld.SAND);
+        check(act(copy,cell(3),Joinery.BUILD,arch),"sand arch");
+        ticks(copy,4);
+        check(copy.tile(a)==0 && copy.tile(b)==0 && copy.tile(cell(3))!=0,"D2 printed sand suspended");
         for(var f:new Joinery.Form[]{null,Joinery.Form.GRAVEL,Joinery.Form.LOOSE_ROCK}) {
             var w=bench();
             var landing=Runoff.shift(a,0,-3,0);
@@ -51,6 +66,16 @@ public class DynamicCheck extends BuilderCheck {
         w.timeOfDay=12*TripWorld.HOUR+Math.floorMod(w.seed,3*TripWorld.HOUR);
         w.meadow.ticks=Seasons.LENGTH*7/2;
         var c=new TripWorld.Cell(84,35,254);
+        var peer=bench();
+        peer.x=92.5; peer.z=w.z; peer.y=w.y;
+        var dynamics=w.pieces.dynamics;
+        dynamics.climate(w,peer,w);
+        check(dynamics.snow.getOrDefault(c,0)==1,"D3 second seat missed snow");
+        var first=new java.util.HashMap<>(dynamics.snow);
+        dynamics.snow.clear();
+        dynamics.climate(w,w,peer);
+        check(first.equals(dynamics.snow) && !first.containsValue(2),"D3 seat-dependent snowfall");
+        dynamics.snow.clear();
         var roof=Runoff.shift(c,1,5,0);
         w.setTile(roof,TripWorld.STONE);
         ticks(w,240);
@@ -58,6 +83,9 @@ public class DynamicCheck extends BuilderCheck {
         check(w.pieces.dynamics.snow.keySet().stream().noneMatch(p->p.x()==85 && p.z()==254),"D3 roof");
         w=StageCCheck.reopen(w);
         check(w.pieces.dynamics.snow.get(c)==2,"D3 thawed on reload");
+        double start=w.x;
+        w.playerStep(1,0,0,false,false,false);
+        check(Math.abs(w.x-start-5*.88/60)<.00001,"D3 two-layer movement");
         w.meadow.ticks=Seasons.LENGTH*4;
         ticks(w,240);
         check(w.pieces.dynamics.snow.isEmpty(),"D3 thaw");
@@ -68,6 +96,11 @@ public class DynamicCheck extends BuilderCheck {
             var src=w.caves.region(-500,-500).basins.getLast();
             var c=i==0?src:Runoff.shift(src,1,0,0);
             w.runoff.placed.add(i==2?Pieces.above(c):c);
+            if(i==0) {
+                var peer=bench(); peer.x=c.x()+.5; peer.z=c.z()+.5; peer.y=c.y();
+                w.caves.cool(w,peer);
+                check(w.tile(c)==0,"D4 cooled into second player");
+            }
             w.caves.cool(w,null);
             check(w.tile(c)==new int[]{TripWorld.BASALT,TripWorld.RIDGEGLASS,TripWorld.STONE}[i] &&
                 !w.lava(c.x(),c.y(),c.z()) && !w.water(c.x(),c.y(),c.z()),"D4 reaction "+i);
@@ -83,7 +116,10 @@ public class DynamicCheck extends BuilderCheck {
         check(tree.angle()>0 && tree.dx()==1 && w.tile(Pieces.above(base))==0,"D5 detach");
         w=StageCCheck.reopen(w);
         check(w.pieces.dynamics.trees.getFirst().equals(tree),"D5 motion save");
+        var wall=Runoff.shift(base,1,0,0);
+        w.setTile(wall,TripWorld.MASONRY);
         ticks(w,20);
+        check(w.tile(wall)==TripWorld.MASONRY,"D5 wall overwritten");
         check(w.pieces.dynamics.trees.isEmpty() && w.edits.values().stream().filter(k->k==TripWorld.WOOD).count()==tree.length(),"D5 log conservation");
         w.setTile(a,TripWorld.WOOD); w.setTile(Pieces.above(a),TripWorld.WOOD);
         w.mine(a); ticks(w,2);
@@ -93,11 +129,22 @@ public class DynamicCheck extends BuilderCheck {
         var w=bench(); w.y=-10;
         var mixer=new MaterialAudio();
         var sounds=new java.util.ArrayList<String>();
-        mixer.sink=(key,gain)->sounds.add(key);
+        var gains=new java.util.ArrayList<Float>();
+        var settings=new java.util.Properties();
+        settings.setProperty("effectsVolume","50");
+        mixer.prefs.read(settings);
+        mixer.sink=(key,gain)->{sounds.add(key); gains.add(gain);};
         mixer.step(1,new TripWorld.Step(1,TripWorld.SLATE,w.x,w.y,w.z,false),w,true);
         check(sounds.equals(java.util.List.of("stone-step")),"D6 dry step");
+        w.meadow.ticks+=8; mixer.echoes(w);
+        check(sounds.size()==1,"D6 early echo");
+        w.meadow.ticks++; mixer.echoes(w);
+        check(sounds.size()==2 && Math.abs(gains.get(1)-gains.get(0)*.32f)<.00001,"D6 delayed reflection");
+        mixer.step(1,new TripWorld.Step(2,TripWorld.PINE,w.x,w.y,w.z,false),w,true);
+        check(sounds.getLast().equals("wood-step"),"D6 pine footstep");
+        settings.setProperty("effectsVolume","0"); mixer.prefs.read(settings);
         w.meadow.ticks+=9; mixer.echoes(w);
-        check(sounds.size()==2,"D6 delayed reflection");
+        check(sounds.size()==3 && mixer.echoes.isEmpty(),"D6 mute pending echo");
         var fall=new TripWorld.Cell(2,-10,0);
         w.runoff.active.put(fall,new Runoff.Path(0,Pieces.above(fall),false));
         check(Ambience.waterfall(w)>.8,"D6 nearby");

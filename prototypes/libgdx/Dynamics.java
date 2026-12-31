@@ -17,7 +17,8 @@ final class Dynamics {
     static boolean loose(TripWorld w,TripWorld.Cell c) {
         if(w.tile(c)==TripWorld.SAND) return true;
         var part=w.pieces.builds.parts.get(c);
-        return part!=null && (part.form()==Joinery.Form.GRAVEL || part.form()==Joinery.Form.LOOSE_ROCK);
+        return part!=null && (part.form()==Joinery.Form.GRAVEL || part.form()==Joinery.Form.LOOSE_ROCK ||
+            part.form()==Joinery.Form.BLOCK && part.material()==TripWorld.SAND);
     }
     void edited(TripWorld w,TripWorld.Cell c,int kind) {
         if(snow.remove(c)!=null) w.pieces.dirty.add(c);
@@ -111,10 +112,13 @@ final class Dynamics {
             it.remove();
         }
     }
-    void weather(TripWorld w,TripWorld p) {
-        if(p==null || p.y<0 || Seasons.winter(w)<.5) return;
+    void weather(TripWorld w,TripWorld p,TripWorld covered) {
+        if(p==null || p.y<0) return;
         int bx=TripWorld.floor(p.x),bz=TripWorld.floor(p.z);
         for(int x=bx-6;x<=bx+6;x++) for(int z=bz-6;z<=bz+6;z++) {
+            // Only skip columns already visited this pulse, even across a diagonal overlap.
+            if(covered!=null && covered.y>=0 && Math.abs(x-TripWorld.floor(covered.x))<=6 &&
+               Math.abs(z-TripWorld.floor(covered.z))<=6) continue;
             if(x<w.minX || x>w.maxX || z<w.minZ || z>w.maxZ || Storm.snowAt(w,x,z)<.2f) continue;
             int y=w.height(x,z)+1;
             var c=new TripWorld.Cell(x,y,z);
@@ -133,8 +137,8 @@ final class Dynamics {
                 if(e.getValue()==1) it.remove(); else e.setValue(e.getValue()-1);
             }
         } else {
-            weather(w,a);
-            if(b!=null && (a==null || Math.hypot(a.x-b.x,a.z-b.z)>12)) weather(w,b);
+            weather(w,a,null);
+            weather(w,b,a);
         }
     }
     void heat(TripWorld w,TripWorld.Cell lava) {
