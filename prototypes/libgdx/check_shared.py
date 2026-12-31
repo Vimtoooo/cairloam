@@ -582,11 +582,28 @@ def check_placement(stack, command, save):
     print("Placement contention, body and face rejection, unread reply and B-first restart passed.")
 
 
+def desktop_jdk(jdk):
+    # Oracle's Windows javapath launcher spawns a separate JVM. Killing the
+    # launcher leaves the host holding the world lock during restart checks.
+    if jdk is not None or os.name != "nt":
+        return jdk
+    probe = subprocess.run(["java", "-XshowSettings:properties", "-version"],
+                           capture_output=True, text=True, errors="replace", check=True)
+    for line in probe.stderr.splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "java.home":
+            home = Path(value.strip())
+            if (home / "bin/java.exe").is_file() and (home / "bin/javac.exe").is_file():
+                return home
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jdk", type=Path)
     parser.add_argument("--rendered", action="store_true", help="also open two graphical clients and verify terrain pixels")
     args = parser.parse_args()
+    args.jdk = desktop_jdk(args.jdk)
     java = args.jdk / "bin/java" if args.jdk else "java"
     cp = os.pathsep.join(map(str, (PACKAGE / "first-trip-1.0.jar", PACKAGE / "dependency/*")))
     command = [java, "-cp", cp, "TripDesktop"]

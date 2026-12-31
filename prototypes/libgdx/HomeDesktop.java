@@ -604,14 +604,15 @@ class HomeDesktop extends ApplicationAdapter {
         // Consume the click or Escape that activated gameplay before polling game controls.
         if (activating) { activating = false; return; }
         if (shared != null) {
-            if (page.equals("shared") && !shared.pack.open && !shared.map.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseShared();
+            if (page.equals("shared") && !shared.pack.open && !shared.map.open && !shared.hammer.typing &&
+                Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseShared();
             if (page.equals("shared")) shared.render(); else shared.idleFrame();
             if (shared.disconnected != null) {
                 leaveShared(); menu.note("The host disconnected. Rejoin when the meadow is open.");
             } else if (page.equals("shared")) return;
         }
         if (page.equals("playing")) {
-            if (!solo.pack.open && !solo.map.open && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseSolo();
+            if (!solo.pack.open && !solo.map.open && !solo.hammer.typing && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pauseSolo();
             else { solo.render(); return; }
         }
         meadow.draw(); menu.draw();

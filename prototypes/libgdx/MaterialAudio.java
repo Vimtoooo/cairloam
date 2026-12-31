@@ -111,8 +111,8 @@ final class MaterialAudio {
     }
 
     private void emit(int kind,String action,double x,double y,double z,float gain,TripWorld listener) {
-        gain*=prefs.effectsGain();
-        if (gain==0) return;
+        float effects=prefs.effectsGain();
+        if (gain==0 || effects==0) return;
         String family=switch (kind) {
             case TripWorld.SOIL,TripWorld.CLAY,TripWorld.SAND,TripWorld.LEAVES -> "soil";
             case TripWorld.STONE,TripWorld.SLATE,TripWorld.SHALE,TripWorld.BASALT,TripWorld.TILE,
@@ -125,7 +125,8 @@ final class MaterialAudio {
         if(distance<16) {
             String key=family+"-"+action;
             float volume=gain*(float)(1-distance/16);
-            sink.play(key,volume);
+            // Store the unscaled reflection so playback uses the current gain once.
+            sink.play(key,volume*effects);
             if(listener.y<0 && y<0 && echoes.size()<12)
                 echoes.add(new Echo(key,volume*.32f,listener.meadow.ticks+9));
         }
@@ -134,7 +135,15 @@ final class MaterialAudio {
     void step(int seat,TripWorld.Step step,TripWorld listener,boolean live) {
         if (step.number()<=heard[seat]) return;
         heard[seat]=step.number();
-        if (live) emit(step.material(),"step",step.x(),step.y(),step.z(),step.quiet()?.13f:.34f,listener);
+        if (!live) return;
+        int surface=switch(step.material()) {
+            case TripWorld.WOOL -> TripWorld.SOIL;
+            case TripWorld.PINE,TripWorld.WILLOW,TripWorld.ROSE_PANEL,TripWorld.RUSH_PANEL -> TripWorld.WOOD;
+            case TripWorld.FISSURE,TripWorld.CRYSTAL,TripWorld.AMBER,TripWorld.FLINT,TripWorld.COPPER,
+                TripWorld.COBALT,TripWorld.VEINSTONE,TripWorld.RIDGEGLASS -> TripWorld.STONE;
+            default -> step.material();
+        };
+        emit(surface,"step",step.x(),step.y(),step.z(),step.quiet()?.13f:.34f,listener);
     }
 
     void edit(TripWorld.Cell cell,int before,int after,TripWorld listener) {

@@ -9,13 +9,15 @@ final class Hammer {
     boolean open,typing;
     int shape,dye,pattern;
     String text="";
+    private String savedText="";
     Survey.Command pending;
     boolean key(int k) { return Gdx.input.isKeyJustPressed(k); }
     boolean input(TripWorld w) {
         pending=null;
         if(w.version<TripWorld.KARST) return false;
         if(typing) {
-            if(key(Keys.ENTER) || key(Keys.ESCAPE)) typing=false;
+            if(key(Keys.ESCAPE)) { text=savedText; typing=false; }
+            else if(key(Keys.ENTER)) typing=false;
             else if(key(Keys.BACKSPACE) && !text.isEmpty()) text=text.substring(0,text.length()-1);
             else if(text.length()<24) {
                 for(int k=Keys.A;k<=Keys.Z;k++) if(key(k)) { text+=(char)('A'+k-Keys.A); break; }
@@ -31,15 +33,16 @@ final class Hammer {
                 shape=Math.floorMod(shape+(key(Keys.LEFT)?-1:1),Joinery.Form.values().length);
             if(key(Keys.UP)) dye=(dye+1)%Joinery.colors.length;
             if(key(Keys.DOWN)) pattern=(pattern+1)%4;
-            if(key(Keys.F6)) { typing=true; return true; }
+            if(key(Keys.F6)) { savedText=text; typing=true; return true; }
             if(key(Keys.ENTER)) op=Joinery.BUILD;
             if(key(Keys.PAGE_UP)) op=Joinery.TURN;
             if(key(Keys.PAGE_DOWN)) op=Joinery.RESHAPE;
-            if(key(Keys.FORWARD_DEL) || key(Keys.DEL)) op=Joinery.REMOVE;
+            if(key(Keys.FORWARD_DEL)) op=Joinery.REMOVE;
             if(key(Keys.HOME)) op=Joinery.MARK;
             if(key(Keys.END)) op=Joinery.COPY;
             if(key(Keys.INSERT)) op=Joinery.PRINT;
             if(key(Keys.F9)) op=Joinery.PAINT;
+            if(op==0) return key(Keys.LEFT) || key(Keys.RIGHT) || key(Keys.UP) || key(Keys.DOWN);
         }
         if(op==0) return false;
         pending=new Survey.Command(op,shape,dye,pattern,text);
@@ -68,9 +71,10 @@ final class Hammer {
             font.draw(batch,"Enter   "+TripWorld.BLOCK_NAMES[w.bag.kind[w.hand]]+(form.light()?" + torch":"")+"     F8   Use",26,y-23);
             font.draw(batch,"PgUp   Rotate    PgDn   Reshape    Del   Salvage",26,y-45);
             font.draw(batch,"Up   Dye "+(dye+1)+"    Down   Stripe "+(pattern+1)+"    F9   Paint",26,y-67);
-            font.draw(batch,(typing?"Enter   Save   ":"F6   Label   ")+text+(typing?"_":""),26,y-89);
-            font.draw(batch,"Home / End   Mark corners    Ins   Build "+builds.plan.size(),26,y-111);
-            font.draw(batch,"Left / Right   Shape     F7   Close",26,y-133);
+            String label=(typing?"Enter   Save   ":"F6   Label   ")+text+(typing?"_":"");
+            font.draw(batch,label,26,y-89,0,label.length(),340,com.badlogic.gdx.utils.Align.left,false,"...");
+            font.draw(batch,"Home / End   Mark corners    Ins   Print "+builds.plan.size(),26,y-111);
+            font.draw(batch,typing?"Esc   Cancel label":"F7   Close      "+builds.supplies(w.bag),26,y-133);
             font.draw(batch,w.survey.notice,26,y-152);
         }
         if(target!=null) {
