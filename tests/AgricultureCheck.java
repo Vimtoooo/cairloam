@@ -85,9 +85,32 @@ final class AgricultureCheck extends StageCCheck {
         old.meadow.hares[0].tame=true;
         check(!old.meadow.hares[0].interact(old),"AH2 legacy root");
     }
+    static void cooking() {
+        var stew=TripWorld.Recipe.GRAIN_POT;
+        for(var catalog:List.of(TripWorld.Recipe.catalog,TripWorld.Recipe.shared))
+            check(catalog.contains(TripWorld.Recipe.GARDEN) && java.util.Collections.frequency(catalog,stew)==1,"AH3 catalogs");
+        var w=pen(TripWorld.CURRENT);
+        var fire=plot(6);
+        w.setTile(fire,TripWorld.BENCH);
+        check(!w.applyRecipe(fire,stew) && w.bag.count(TripWorld.GRAIN)==3,"AH3 wrong station");
+        w.setTile(fire,TripWorld.CAMPFIRE);
+        w.bag.add(TripWorld.STONE,FieldBag.SIZE*FieldBag.LIMIT);
+        check(!w.applyRecipe(fire,stew) && w.bag.count(TripWorld.ROOT)==4 && w.bag.count(TripWorld.GRAIN)==3,"AH3 overflow");
+        w.bag.take(TripWorld.STONE,FieldBag.LIMIT,0);
+        check(w.applyRecipe(fire,stew) && w.bag.count(TripWorld.POT)==1 && w.bag.count(TripWorld.ROOT)==3 &&
+            w.bag.count(TripWorld.GRAIN)==2,"AH3 recipe cost");
+        w.equip(TripWorld.POT); w.food=0;
+        check(w.eat() && w.food==4,"AH3 nutrition");
+        w.bag.take(TripWorld.GRAIN,2,0);
+        check(!w.applyRecipe(fire,stew) && w.bag.count(TripWorld.ROOT)==3,"AH3 missing grain");
+        var old=pen(TripWorld.WILDS);
+        old.setTile(fire,TripWorld.CAMPFIRE);
+        check(!old.applyRecipe(fire,stew) && old.bag.count(TripWorld.ROOT)==4,"AH3 legacy cooking");
+    }
     public static void main(String[] args) throws Exception {
         fields();
         herd();
+        cooking();
         System.out.println("Agriculture checks passed");
     }
 }
