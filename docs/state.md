@@ -1,8 +1,12 @@
 # Current state
 
+**2026-12-31 · Agriculture & Husbandry started.** The owner approved [PR #170](https://github.com/Vimtoooo/cairloam/pull/170) and opened the expansion. Main at `024281f` matched the reviewed documentation at `e792620`. All 93 documents passed the link check on main. The first [farm and herd route](specs/50-agriculture.md) on `feature/agriculture-husbandry` covers irrigated grain, hill-root feeding and an alternate stew. The timings are initial playtest values. This slice retains the existing generator, save layout and message formats. Use matching builds for solo and hosted generator 30 expeditions.
+
+**Next step.** On seed 7, plant a field beside water, grow hill roots and decide whether to use the roots for stew or to pair two tame hares. Compare the pairing countdown with grain. Review these first three stories before expanding the livestock roster. The remaining expansion scope is open.
+
 **2026-12-31 · Builder's Expansion and Dynamic World merged.** The owner approved [PR #168](https://github.com/Vimtoooo/cairloam/pull/168) and [PR #169](https://github.com/Vimtoooo/cairloam/pull/169) in order. Main advanced to `de8c9f5` and then `12aa80d`. Each merge matched its reviewed tree, respectively `5252aa8` and `6923747`. All [seven construction stories](specs/48-builders.md) and [six environmental stories](specs/49-dynamic-world.md) are implemented. Use generator 30 and matching protocol 45 desktops and host. The [persistence decision](adr/0026-builders.md) remains proposed. Older programs may reject rewritten saves.
 
-**Next step.** Compare snow movement, waterfall volume and tree timing on two physical machines. Assess storm balance and large builds under real network conditions. [Agriculture & Husbandry](roadmap.md#later-expansions) is the next proposed scope awaiting owner approval.
+**Builder playtest.** Compare snow movement, waterfall volume and tree timing on two physical machines. Assess storm balance and large builds under real network conditions.
 
 **Field corrections merged.** On 2026-12-30 the owner approved [PR #167](https://github.com/Vimtoooo/cairloam/pull/167). Main at `0c52bed` matched the tree of `fffcb9a`. The [field checks](specs/47-corrections.md) cover lava, local mineral textures, knockback and the generator 30 caves. The [compatibility decision](adr/0025-field-corrections.md) remains proposed.
 

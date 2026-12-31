@@ -1,5 +1,15 @@
 # Cairloam development roadmap
 
+## Agriculture & Husbandry
+
+**Started 2026-12-31.** The owner opened this phase after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170). The [first playable route](specs/50-agriculture.md) connects growing food with caring for a herd. These three stories are in review. Later agricultural features have yet to be scoped.
+
+| Story | Player outcome |
+|---|---|
+| AH1 · Grain fields | Connect water to grain, check ripeness and keep earned growth through interruptions. |
+| AH2 · Herd care | Lead tame hares with roots, see the pairing countdown and share feeding across seats. |
+| AH3 · Campfire cooking | Turn grain and a hill root into Garden stew while keeping the bean recipe. |
+
 ## Builder's Expansion and Dynamic World
 
 **Merged and verified on 2026-12-31.** The owner approved [PR #168](https://github.com/Vimtoooo/cairloam/pull/168) followed by [PR #169](https://github.com/Vimtoooo/cairloam/pull/169). The [construction follow-up](specs/48-builders.md#follow-up-checks) adds supply feedback and covers door pairing and label controls. The [environment follow-up](specs/49-dynamic-world.md#follow-up-on-2026-12-31) covers sand copies, overlapping snowfall, regional footsteps and cave reflections. See [verification on main](state.md#verification-and-open-checks).
@@ -45,7 +55,7 @@ For each increment, record the seed, route and failure case. Compare solo and tw
 
 ## Later expansions
 
-The first phase merged with Dynamic World on 2026-12-31. The other five phases remain proposals for owner approval.
+The first phase merged with Dynamic World on 2026-12-31. Agriculture & Husbandry is underway. Phases three through six remain proposals for owner approval.
 
 1. **Builder's Expansion** adds stairs, slabs, fences, furniture, decorative blocks and advanced construction options.
 2. **Agriculture & Husbandry** expands farming, livestock, breeding, cooking and irrigation.

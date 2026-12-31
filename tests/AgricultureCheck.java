@@ -1,3 +1,5 @@
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 
 final class AgricultureCheck extends StageCCheck {
@@ -59,6 +61,13 @@ final class AgricultureCheck extends StageCCheck {
         return w;
     }
     static void herd() throws Exception {
+        var lead=pen(TripWorld.CURRENT);
+        var follower=lead.meadow.hares[0];
+        follower.tame=true;
+        lead.setTile(new TripWorld.Cell(0,40,-1),TripWorld.SOIL);
+        double start=follower.pz();
+        advance(lead,1);
+        check(follower.pz()<start && lead.bag.count(TripWorld.ROOT)==4,"AH2 lead without spending a root");
         var w=pen(TripWorld.CURRENT);
         var a=w.meadow.hares[0]; var b=w.meadow.hares[1];
         var aim=PlayActions.aim(w,Math.PI/2,Math.atan2(-1.23,3));
@@ -107,10 +116,59 @@ final class AgricultureCheck extends StageCCheck {
         old.setTile(fire,TripWorld.CAMPFIRE);
         check(!old.applyRecipe(fire,stew) && old.bag.count(TripWorld.ROOT)==4,"AH3 legacy cooking");
     }
+    static void sharedHerd() throws Exception {
+        var dir=Files.createTempDirectory("herd-rejoin");
+        var path=dir.resolve("farm.shared");
+        var entry=new WorldLibrary.Entry(path,"Farm",41027,true,0);
+        var w=pen(TripWorld.CURRENT);
+        var v=world(); v.startExpedition(1);
+        w.z=v.z=-.75; v.x=2.5; v.y=41;
+        v.bag.copyFrom(new FieldBag()); v.bag.add(TripWorld.GRAIN,2); v.selectSlot(0);
+        for(int i=0;i<2;i++) w.meadow.hares[i].tame=true;
+        var edits=new ArrayList<SharedEdit>();
+        // A stone walkway keeps the other hare from following the first arrival off the aim line.
+        for(int x:new int[]{0,2,3}) for(int z:new int[]{-1,0}) {
+            var c=new TripWorld.Cell(x,40,z);
+            int floor=z==0?TripWorld.SOIL:TripWorld.STONE;
+            w.setTile(c,floor);
+            edits.add(new SharedEdit(c,floor));
+        }
+        try(var save=new SharedSave(path,n->{})) {save.commit(new TripWorld[]{w,v},new int[2],edits);}
+        // Feed a root, restart to pair with grain, then restart to inspect the young hare.
+        for(int pass=0;pass<3;pass++) try(var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                if(pass==0) {first.prepare();second.prepare();} else {second.prepare();first.prepare();}
+                for(var seat:List.of(first,second)) {seat.yaw=Math.PI/2;seat.pitch=Math.atan2(-1.23,1.25);}
+                if(pass==0) {
+                    first.exchange(0,SharedDesktop.Interaction.USE);
+                    first.exchange(0,SharedDesktop.Interaction.USE);
+                    second.exchange(0,SharedDesktop.Interaction.LOOK);
+                    check(second.world.meadow.hares[0].fedUntil-second.world.meadow.ticks>1800,"root time");
+                }
+                if(pass==1) {
+                    second.exchange(0,SharedDesktop.Interaction.USE);
+                    second.exchange(0,SharedDesktop.Interaction.USE);
+                    first.exchange(0,SharedDesktop.Interaction.LOOK);
+                }
+                for(var seat:List.of(first,second)) {
+                    var herd=seat.world.meadow.hares;
+                    check(herd.length==(pass==0?4:5),"AH2 shared herd size after restart "+pass);
+                    if(pass>0) check(herd[4].tame && herd[4].adultAt>seat.world.meadow.ticks,"AH2 shared child");
+                }
+                check(first.world.bag.count(TripWorld.ROOT)==3 && second.world.bag.count(TripWorld.GRAIN)==(pass==0?2:1),"payment "+pass);
+            } finally {first.closeSocket();second.closeSocket();}
+        }
+        Files.delete(path);
+        Files.deleteIfExists(dir.resolve("farm.shared.lock"));
+        Files.delete(dir);
+    }
     public static void main(String[] args) throws Exception {
         fields();
         herd();
         cooking();
+        sharedHerd();
         System.out.println("Agriculture checks passed");
     }
 }
