@@ -666,13 +666,14 @@ def main():
         tests = Path(__file__).resolve().parents[2] / "tests"
         subprocess.run([javac, "--release", "21", "-cp", cp, "-d", folder,
                         tests / "MiningCheck.java", tests / "ControlsCheck.java", tests / "FrontierCheck.java", tests / "SettlementCheck.java", tests / "StageGCheck.java", tests / "TrailCheck.java", tests / "PlanningCheck.java", tests / "StageFCheck.java", tests / "WaterCheck.java", tests / "VarietyCheck.java", tests / "HabitatCheck.java", tests / "DeepCheck.java", tests / "UnderCheck.java", tests / "BiomeCheck.java", tests / "RegionalCheck.java", tests / "WeatherCheck.java", tests / "WildernessCheck.java", tests / "CorrectionsCheck.java", tests / "BuilderCheck.java", tests / "DynamicCheck.java", tests / "SkiffCheck.java", tests / "RiverCheck.java", tests / "StageCCheck.java", tests / "StageECheck.java", tests / "StageBCheck.java", tests / "PickCheck.java", tests / "FoodCheck.java", tests / "MaterialAudioCheck.java", tests / "SupplyPreview.java", tests / "SharedSaveInterrupt.java", tests / "SharedDesktopCheck.java",
-                        tests / "SharedExplorationCheck.java"], check=True)
+                        tests / "SharedExplorationCheck.java", tests / "AgricultureCheck.java"], check=True)
         runtime = os.pathsep.join((folder, cp))
         subprocess.run([java, "-cp", runtime, "MiningCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "ControlsCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "FrontierCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "SettlementCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageGCheck"], check=True)
+        subprocess.run([java, "-cp", runtime, "AgricultureCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "TrailCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "PlanningCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "StageFCheck", folder], check=True)

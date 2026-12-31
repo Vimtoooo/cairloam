@@ -55,8 +55,11 @@ final class Meadow {
                 (float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)),5);
             if (hit!=null && Workshop.machine(w.tile(hit.cell()))) return Workshop.prompt(w,hit.cell());
             var p=hit==null?null:patches.get(hit.cell());
-            if (p==null || !crop(p.kind) || !clear(w,hit.cell())) return "";
-            return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+(p.ready==0?"Ripe":"Growing");
+            if (p==null || !clear(w,hit.cell())) return "";
+            boolean grain=p.kind==TripWorld.GRAIN && w.version>=TripWorld.KARST;
+            if (!grain && !crop(p.kind)) return "";
+            boolean ripe=grain ? ticks>=p.ready : p.ready==0;
+            return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+(ripe?"Ripe":"Growing");
         }
         return hunt+"  "+h.action(w);
     }
@@ -130,7 +133,11 @@ final class Meadow {
         // Garden crops store remaining half-ticks so a dam never rounds away growth.
         for (var e:patches.entrySet()) {
             Patch p=e.getValue();
-            if (crop(p.kind) && p.ready>0) {
+            // Grain saves an absolute deadline, unlike the half-ticks of garden vegetables.
+            if (p.kind==TripWorld.GRAIN && world.version>=TripWorld.KARST && p.ready>ticks &&
+                ticks%2==0 && waterAccess.computeIfAbsent(e.getKey(),c->irrigated(world,c))) {
+                e.setValue(new Patch(p.kind,p.ready-1));
+            } else if (crop(p.kind) && p.ready>0) {
                 int growth=waterAccess.computeIfAbsent(e.getKey(),c->irrigated(world,c))?3:2;
                 if (p.kind==TripWorld.SQUASH && frontier.pasture!=null && frontier.pasture.pollinated(e.getKey())) growth++;
                 e.setValue(new Patch(p.kind,Math.max(0,p.ready-growth-Seasons.growth(world))));
@@ -252,6 +259,7 @@ final class Meadow {
             w.selectSlot(w.hand);
             w.stage.credit(2);
             patches.remove(c);
+            waterAccess.remove(c);
             return true;
         }
         if (w.bag.add(patch.kind,1)!=1) return false;
