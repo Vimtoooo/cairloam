@@ -412,7 +412,7 @@ final class SharedMining {
                 lastIntent[player]=intent;
                 if(command.op()>=Joinery.BUILD) {
                     var builds=w.pieces.builds;
-                    w.survey.notice=builds.action(w,players[1-player],ray,command,yaw)?"Done":"Check target, space and materials";
+                    builds.execute(w,players[1-player],ray,command,yaw);
                     for(var c:builds.changes) changes.add(new SharedEdit(c,w.tile(c)));
                     if(!builds.changes.isEmpty()) lastPlacementRevision=changes.size();
                     builds.changes.clear();

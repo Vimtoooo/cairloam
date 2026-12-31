@@ -19,8 +19,8 @@ public class BuilderCheck extends WeatherCheck {
     static void shapes() {
         var w=bench();
         for(int k=1;k<TripWorld.BLOCK_NAMES.length;k++) if(Joinery.material(k))
-            for(var f:Joinery.Form.values()) {
-                var p=new Joinery.Part(f,k,1,false,0,0,"",0);
+            for(var f:Joinery.Form.values()) for(int turn=0;turn<4;turn++) {
+                var p=new Joinery.Part(f,k,turn,false,0,0,"",0);
                 for(var box:p.boxes()) check(box.x()>=0 && box.y()>=0 && box.z()>=0 && box.a()<=1 && box.b()<=1 && box.d()<=1 &&
                         box.a()>box.x() && box.b()>box.y() && box.d()>box.z(),"B1 invalid "+f);
             }
@@ -50,13 +50,27 @@ public class BuilderCheck extends WeatherCheck {
         }
         var w=bench();
         check(act(w,a,Joinery.BUILD,Joinery.Form.CHAIR) && act(w,a,Joinery.USE,Joinery.Form.CHAIR) && w.y==40.5,"B2 sit");
+        w.playerStep(0,0,0,false,false,false);
+        check(w.crouched && w.y==40.5,"B2 keep seat");
+        for(int i=0;i<14;i++) w.playerStep(-1,0,0,false,false,false);
+        check(!w.overlaps(a),"B2 leave seat");
     }
     static void fixtures() {
+        var mixed=bench();
+        var upper=Pieces.above(a);
+        check(act(mixed,a,Joinery.BUILD,Joinery.Form.DOUBLE_DOOR),"lower door");
+        mixed.bag.add(TripWorld.STONE,1); mixed.equip(TripWorld.STONE);
+        check(act(mixed,upper,Joinery.BUILD,Joinery.Form.DOUBLE_DOOR) &&
+            act(mixed,a,Joinery.USE,Joinery.Form.DOUBLE_DOOR) && !Runoff.open(mixed,upper),"B3 mismatched door moved");
         var doors=bench();
         var section=Joinery.Form.DOUBLE_DOOR;
         check(act(doors,a,Joinery.BUILD,section) && act(doors,Pieces.above(a),Joinery.BUILD,section),"B3 pair");
         check(act(doors,Pieces.above(a),Joinery.USE,section) && Runoff.open(doors,a) &&
             Runoff.open(doors,Pieces.above(a)) && !doors.blocked(1.5,40,3.5),"B3 paired opening");
+        var peer=bench(); peer.x=1.5; peer.y=41; peer.z=3.5;
+        check(!doors.pieces.builds.action(doors,peer,new TripWorld.RayHit(a,null),
+            new Survey.Command(Joinery.USE,0,0,0,""),0) && Runoff.open(doors,a) &&
+            Runoff.open(doors,upper),"B3 second seat crushed");
         for(var f:Joinery.Form.values()) if(f.hinged() || f.light() || f==Joinery.Form.PANE) {
             var w=bench();
             check(act(w,a,Joinery.BUILD,f),"place "+f);
@@ -64,6 +78,8 @@ public class BuilderCheck extends WeatherCheck {
                 check(new BlockLight(w,1,3,1,1).interior(1,3,1).sample(1,41,3)%BlockLight.RADIX>0 && w.bag.count(TripWorld.TORCH)==9,"B4 light");
                 check(act(w,a,Joinery.USE,f) && !w.pieces.builds.lit(a) &&
                     new BlockLight(w,1,3,1,1).interior(1,3,1).sample(1,41,3)%BlockLight.RADIX==0,"B4 snuff");
+                check(!act(w,a,Joinery.RESHAPE,Joinery.Form.TABLE) && act(w,a,Joinery.REMOVE,f) &&
+                    w.bag.count(TripWorld.TORCH)==10 && w.bag.count(TripWorld.PLANKS)==24,"B4/B5 lamp refund");
             } else if(f.hinged()) {
                 var closed=w.pieces.boxes(w,a,w.tile(a));
                 check(!Runoff.open(w,a) && act(w,a,Joinery.USE,f) && Runoff.open(w,a) && !closed.equals(w.pieces.boxes(w,a,w.tile(a))),"B3 "+f);
@@ -73,6 +89,19 @@ public class BuilderCheck extends WeatherCheck {
         }
     }
     static void blueprint() throws Exception {
+        var shop=bench();
+        var table=Joinery.Form.TABLE;
+        check(act(shop,a,Joinery.BUILD,table) && act(shop,a,Joinery.USE,table) &&
+            act(shop,b,Joinery.BUILD,Joinery.Form.CANDLE) && act(shop,a,Joinery.MARK,table) &&
+            act(shop,b,Joinery.COPY,table),"B6 furnished design");
+        shop.bag.take(TripWorld.TORCH,9,0);
+        var builds=shop.pieces.builds;
+        check(builds.supplies(shop.bag).equals("Need 1 "+TripWorld.BLOCK_NAMES[TripWorld.TORCH]) &&
+            !act(shop,cell(4),Joinery.PRINT,table) && shop.bag.count(TripWorld.PLANKS)==21,"B6 missing torch");
+        shop.bag.add(TripWorld.TORCH,1);
+        check(builds.supplies(shop.bag).equals("Supplies ready") && act(shop,cell(4),Joinery.PRINT,table) &&
+            shop.bag.count(TripWorld.TORCH)==0 && shop.bag.count(TripWorld.PLANKS)==19 &&
+            builds.parts.get(a).item()==TripWorld.PLANKS && builds.parts.get(cell(4)).item()==0,"B6 duplicate contents");
         var w=bench();
         var f=Joinery.Form.SIGN;
         check(act(w,a,Joinery.BUILD,f) && act(w,b,Joinery.BUILD,Joinery.Form.BANNER),"B7 signs");
@@ -87,6 +116,8 @@ public class BuilderCheck extends WeatherCheck {
         check(!w.pieces.builds.action(w,null,new TripWorld.RayHit(a,null),
             new Survey.Command(Joinery.PAINT,0,5,0,"x".repeat(25)),0),"B7 oversized text");
         check(p.dye()==2 && p.pattern()==3 && p.text().equals("RIVER 7"),"B7 style");
+        w.pieces.builds.execute(w,null,new TripWorld.RayHit(a,null),new Survey.Command(Joinery.USE,0,0,0,""),0);
+        check(w.survey.notice.equals("GATE"),"B7 label overwritten");
         w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.PLANKS,1);
         check(!act(w,cell(6),Joinery.PRINT,f) && w.tile(cell(6))==0 && w.bag.count(TripWorld.PLANKS)==1,"B6 partial");
     }
@@ -107,6 +138,12 @@ public class BuilderCheck extends WeatherCheck {
             check(w.pieces.builds.action(w,null,new TripWorld.RayHit(Runoff.shift(a,0,-1,0),a),h.pending,0),"hammer build");
             pressed[0]=Keys.FORWARD_DEL;
             check(h.input(w) && h.pending.op()==Joinery.REMOVE,"salvage key");
+            pressed[0]=Keys.BACKSPACE; h.input(w);
+            check(h.pending==null,"B7 backspace salvaged outside editor");
+            for(int key:new int[]{Keys.F6,Keys.SPACE,Keys.B,Keys.ESCAPE,Keys.RIGHT}) {
+                pressed[0]=key; check(h.input(w),"B7 leaked hammer key "+key);
+            }
+            check(h.text.equals("A1") && !h.typing,"B7 cancel");
         } finally { com.badlogic.gdx.Gdx.input=old; }
     }
     static void shared() throws Exception {

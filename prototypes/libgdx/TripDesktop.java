@@ -216,8 +216,9 @@ public final class TripDesktop extends ApplicationAdapter {
                 for (var c:world.storm.burned) terrain.refresh(c);
                 world.storm.burned.clear();
             }
-            world.playerStep(forward,right,yaw,!pack.open && prefs.keys.pressed(Bind.SPRINT),
-                !pack.open && prefs.keys.pressed(Bind.CROUCH),!pack.open && prefs.keys.pressed(Bind.JUMP));
+            boolean moving=!pack.open && !hammer.typing;
+            world.playerStep(forward,right,yaw,moving && prefs.keys.pressed(Bind.SPRINT),
+                moving && prefs.keys.pressed(Bind.CROUCH),moving && prefs.keys.pressed(Bind.JUMP));
             audio.step(1,world.stepSound,world,true);
             accumulator -= 1.0/60;
         }
@@ -235,7 +236,7 @@ public final class TripDesktop extends ApplicationAdapter {
             dig.cancel(); actions.cancel();
             if(hammer.pending!=null) {
                 var b=world.pieces.builds;
-                world.survey.notice=b.action(world,null,Hammer.look(world,yaw,pitch),hammer.pending,yaw)?"Done":"Check target, space and materials";
+                b.execute(world,null,Hammer.look(world,yaw,pitch),hammer.pending,yaw);
                 b.changes.clear();
                 world.selectSlot(world.hand);
             }

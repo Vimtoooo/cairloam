@@ -122,19 +122,35 @@ final class Joinery {
         if(bag.count(k)==0) return false;
         bag.take(k,1,slot); return true;
     }
+    static Map<Integer,Integer> cost(Map<TripWorld.Cell,Part> design) {
+        var totals=new LinkedHashMap<Integer,Integer>();
+        for(var p:design.values()) {
+            totals.merge(p.material,1,Integer::sum);
+            if(p.form.light()) totals.merge(TripWorld.TORCH,1,Integer::sum);
+        }
+        return totals;
+    }
+    String supplies(FieldBag bag) {
+        if(plan.isEmpty()) return "No design";
+        for(var entry:cost(plan).entrySet()) {
+            int missing=entry.getValue()-bag.count(entry.getKey());
+            if(missing>0) return "Need "+missing+" "+TripWorld.BLOCK_NAMES[entry.getKey()];
+        }
+        return "Supplies ready";
+    }
     boolean build(TripWorld w,TripWorld peer,TripWorld.Cell anchor,Map<TripWorld.Cell,Part> design) {
         if(anchor==null || design.isEmpty() || parts.size()+design.size()>4096) return false;
-        var trial=new FieldBag(); trial.copyFrom(w.bag);
+        var required=cost(design);
+        for(var e:required.entrySet()) if(w.bag.count(e.getKey())<e.getValue()) return false;
         var batch=new LinkedHashMap<TripWorld.Cell,Part>();
         for(var entry:design.entrySet()) {
             var d=entry.getKey(); var p=entry.getValue();
             var c=Runoff.shift(anchor,d.x(),d.y(),d.z());
             if(blocked(w,peer,c) || w.tile(c)!=0 || w.water(c.x(),c.y(),c.z()) || w.lava(c.x(),c.y(),c.z()) ||
-                w.piles.containsKey(c) || w.meadow.patches.containsKey(Runoff.shift(c,0,-1,0)) ||
-                !pay(trial,p.material,w.hand) || p.form.light() && !pay(trial,TripWorld.TORCH,w.hand)) return false;
+                w.piles.containsKey(c) || w.meadow.patches.containsKey(Runoff.shift(c,0,-1,0))) return false;
             batch.put(c,p);
         }
-        w.bag.copyFrom(trial);
+        required.forEach((k,n)->w.bag.take(k,n,w.hand));
         batch.forEach((c,p)->put(w,c,p));
         return true;
     }
@@ -147,6 +163,10 @@ final class Joinery {
         w.setTile(c,0);
         w.pieces.dirty.add(c);
         return true;
+    }
+    void execute(TripWorld w,TripWorld peer,TripWorld.RayHit ray,Survey.Command cmd,double yaw) {
+        w.survey.notice="Done";
+        if(!action(w,peer,ray,cmd,yaw)) w.survey.notice="Check target, space and materials";
     }
     boolean action(TripWorld w,TripWorld peer,TripWorld.RayHit ray,Survey.Command cmd,double yaw) {
         if(w.version<TripWorld.KARST || ray==null || cmd.id()<0 || cmd.id()>=Form.values().length ||
@@ -194,7 +214,7 @@ final class Joinery {
                     if(p.form==Form.DOUBLE_DOOR) for(int dy:new int[]{1,-1}) {
                         var n=Runoff.shift(c,0,dy,0);
                         var other=parts.get(n);
-                        if(other==null || other.form!=p.form || other.turn!=p.turn) continue;
+                        if(other==null || other.form!=p.form || other.turn!=p.turn || other.material!=p.material) continue;
                         if(blocked(w,peer,n)) return false;
                         put(w,n,new Part(other.form,other.material,other.turn,!p.open,other.dye,other.pattern,other.text,0));
                         break;
