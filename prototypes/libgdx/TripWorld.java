@@ -1058,15 +1058,14 @@ final class TripWorld {
 
     boolean needsPick(int kind) { return kind>=CRYSTAL && kind<=FISSURE || kind>=COAL && kind<=STARSTEEL || kind == SHALE || kind == RIDGEGLASS || kind == STONE || kind == COPPER || kind == COBALT; }
 
-    enum Tool { HANDS, FLINT_PICK, COPPER_PICK, CHISEL, AXE, SPADE, COBALT_PICK }
-
-    Tool equippedTool() {
-        if (stage.tool==1) return Tool.AXE;
-        if (stage.tool==2) return Tool.SPADE;
-        if (chiselEquipped) return Tool.CHISEL;
-        if (stage.cobalt) return Tool.COBALT_PICK;
-        if (copperPick) return Tool.COPPER_PICK;
-        return pick ? Tool.FLINT_PICK : Tool.HANDS;
+    int equippedTool() {
+        if (beltTools) return selected;
+        if (stage.tool==1) return FieldBag.AXE;
+        if (stage.tool==2) return FieldBag.SPADE;
+        if (chiselEquipped) return FieldBag.CHISEL;
+        if (stage.cobalt) return FieldBag.COBALT;
+        if (copperPick) return FieldBag.COPPER;
+        return pick ? FieldBag.PICK : 0;
     }
 
     // Eligibility is checked separately so a failed attempt can explain the missing tool.

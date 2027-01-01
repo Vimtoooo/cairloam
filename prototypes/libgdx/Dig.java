@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g3d.ModelBatch;
 final class Dig {
     TripWorld.Cell cell;
     int material;
-    private TripWorld.Tool tool;
+    private int tool,slot;
     float progress;
     String hint="";
 
@@ -32,10 +32,12 @@ final class Dig {
 
     float hold(TripWorld world,TripWorld.Cell hit,int kind,long now) {
         if (hit==null || kind==0) { cancel(); return 0; }
-        if (!hit.equals(cell) || kind!=material || tool!=world.equippedTool() || now-last>300_000_000L) {
+        int equipped=world.equippedTool();
+        if (!hit.equals(cell) || kind!=material || tool!=equipped || slot!=world.hand || now-last>300_000_000L) {
             cell=hit;
             material=kind;
-            tool=world.equippedTool();
+            tool=equipped;
+            slot=world.hand;
             start=now;
         }
         last=now;
