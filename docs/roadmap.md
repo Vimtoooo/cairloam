@@ -2,7 +2,7 @@
 
 ## Agriculture & Husbandry
 
-**2027-01-01.** The owner opened this phase after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170). AH1–AH3 merged in [PR #171](https://github.com/Vimtoooo/cairloam/pull/171). [Mixed farming](specs/50-agriculture.md#mixed-farming) covers AH4–AH8 in review.
+**2027-01-01.** The owner opened this phase after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170). AH1–AH3 merged in [PR #171](https://github.com/Vimtoooo/cairloam/pull/171). [Mixed farming](specs/50-agriculture.md#mixed-farming) delivered AH4–AH8 in [PR #172](https://github.com/Vimtoooo/cairloam/pull/172). The [two-player farm route](specs/50-agriculture.md#playtest-route-on-seed-41027) still needs a balance and discovery playtest.
 
 | Story | Player outcome |
 |---|---|
@@ -20,6 +20,20 @@
 The owner reported uniform mining speeds and requested an overhaul after Agriculture & Husbandry. [Existing timing rules](../prototypes/libgdx/TripWorld.java) and [held input](../prototypes/libgdx/Dig.java) need a joint playtest.
 
 **ME1-AC1.** Time continuous primary input to the first drop on matching wood, soil and rock samples, solo and hosted. Bare hands should be slowest where allowed. Axes, spades and picks should accelerate their respective materials, with higher quality tools faster than lower tiers. Check unsuitable tools, wear, switching mid-break, visible cracks, protected deposits and a single drop per completed action.
+
+**Timing baseline on main at `be1b530` (2027-01-01).** In a disposable generator 30 expedition on seed 41027, set a single target to each material, select an empty slot or full-condition tool, check `Dig.blocked` and advance `Dig.hold` by one simulated millisecond per call until progress reaches one. These are completion thresholds before drops, rendering and network latency.
+
+| Material | Empty hand | Matching tool |
+|---|---|---|
+| Wood | 500 ms | Axe 250 ms |
+| Pine and willow | 500 ms | Axe 500 ms on both |
+| Soil | 300 ms | Spade 150 ms |
+| Sand | 500 ms | Spade 250 ms |
+| Stone | Blocked | Flint 800, copper 500, iron 400, cobalt 333, ruby 250 and starsteel 166 ms |
+
+[StageE.specialized](../prototypes/libgdx/StageE.java) only gives the axe bonus to ordinary wood. Include regional logs when checking ME1.
+
+**ME1-AC2 · Tool changes.** Repeat on stone with holds at 0 and 199 ms. Equip a different pick at 200 ms and hold on the same cell. [F1-AC2](specs/20-mining-depth.md) requires fresh progress. Flint to copper restarted, copper to iron jumped from 39.8% to 50%, and cobalt to starsteel jumped from 59.8% to completion. [Dig](../prototypes/libgdx/Dig.java) compares equipped tool categories that group several tiers together. Verify individual pick changes through solo and hosted input before closing this regression.
 
 ## Builder's Expansion and Dynamic World
 
@@ -66,7 +80,7 @@ For each increment, record the seed, route and failure case. Compare solo and tw
 
 ## Later expansions
 
-The first phase merged with Dynamic World on 2026-12-31. Agriculture & Husbandry is underway. Phases three through six remain proposals for owner approval.
+The first phase merged with Dynamic World on 2026-12-31. All eight scoped Agriculture & Husbandry stories have merged. The owner requested mining efficiency next. Phases three through six remain proposals for owner approval.
 
 1. **Builder's Expansion** adds stairs, slabs, fences, furniture, decorative blocks and advanced construction options.
 2. **Agriculture & Husbandry** expands farming, livestock, breeding, cooking and irrigation.
