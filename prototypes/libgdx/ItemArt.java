@@ -99,6 +99,22 @@ final class ItemArt {
     static int icon(int kind,int x,int y) {
         if(kind>=TripWorld.COAL && kind<=TripWorld.STAR_BAR && kind!=TripWorld.LANTERN || kind>=TripWorld.CORE) {
             int color=PlayerPack.MATERIAL[kind];
+            if(kind>=TripWorld.MAIZE) {
+                int u=Math.abs(x-8),v=y-8;
+                return switch(kind) {
+                    case TripWorld.MAIZE -> y>=2 && y<=14 && u<=3-Math.abs(v)/4 ?
+                        y>10-u?0x63973aff:(x+y)%3==0?0xffe594ff:color:0;
+                    case TripWorld.CLOVER -> u*u+(y-5)*(y-5)<17?((x+y)%2==0?color:0xff7894ff):
+                        y>6 && y<15 && (x==8 || u+Math.abs(y-11)<4)?0x5ead47ff:0;
+                    case TripWorld.COMPOST -> y>=6 && y<=13 && u<=y-5 && u<7 ?
+                        (x*3+y)%5==0?0xb1b14aff:shade(color,y>11?.7f:1):0;
+                    case TripWorld.EGG -> u*u*2+v*v<36+v*2?shade(color,x<7?1.25f:x>10?.8f:1):0;
+                    case TripWorld.MILK -> y>=1 && y<=14 && u<=(y<5?2:4)?
+                        y<3?0x965533ff:y==5 || u==4 || y==14?0x74c6d8ff:color:0;
+                    default -> y>=5 && y<=12 && u<=6-Math.max(0,y-10)?
+                        y>10?0xa6532eff:(x+y)%4==0?0xffdc83ff:color:0;
+                };
+            }
             if(kind==TripWorld.BLOSSOM) {
                 int d=(x-8)*(x-8)+(y-7)*(y-7);
                 return d<6?0xffda65ff:d<32 && (Math.abs(x-8)>2 || Math.abs(y-7)>2)?color:

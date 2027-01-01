@@ -22,6 +22,20 @@ The owner opened this expansion on 2026-12-31. This first playable route connect
 
 **AH3-AC2.** Cook once per seat, repeat the first intent, restart the host and join in reverse order. Expect one Garden stew and one remaining portion of each ingredient per seat.
 
+## Mixed farming
+
+The owner requested livestock, crops and farm mechanics after approving AH1–AH3. Species, recipes, limits and timings below are initial playtest choices. See the [farm state proposal](../adr/0027-farms.md) before opening older saves.
+
+**AH4-AC1 · Seed stock.** In generator 30 combine grain and wild seed horizontally by hand for two Sun maize cobs. Combine wild seed and meadow blossom for two Red clover cuttings. Use either on clear soil. Harvest three units from a ripe plot, keeping one to replant. Early harvest and insufficient space preserve the crop. Check water, seasons, harvest filters and three growth stages.
+
+**AH5-AC1 · Soil care.** Craft leaves over soil by hand for compost. Use it on a growing plant for up to 900 ticks of dry growth. Preserve the adjusted deadline on reload. Bare soil and mature crops must not consume compost.
+
+**AH6-AC1 · Livestock.** In the first village hold maize to lead Copper hens or clover to lead Belted cows. Feed an adult and wait 60 active seconds for an egg or milk. Use again to collect one item. Wrong food, early collection and a full pack preserve costs and output. Compare both seats after restarting.
+
+**AH7-AC1 · Breeding.** Feed a second adult of the same species within five blocks and 30 active seconds. One chick or calf appears on nearby clear soil. Both parents keep producing. Young follow feed and mature in 120 active seconds. Pairing cannot cross species, overlap a player or consume the second feed when birth space is blocked. At eight animals per species, adults still produce food.
+
+**AH8-AC1 · Farm supper.** Place maize, egg and milk across one campfire row. Cook one Hearth pie restoring five food. Preserve ingredients without a fire or room for the result. Repeat a shared request and check inventory on restart.
+
 ## Verification on 2026-12-31
 
 Run `mvn -o -q package` and `python -u check_shared.py --rendered` in `prototypes/libgdx` with JDK 25. The package and shared suite passed, including [AgricultureCheck](../../tests/AgricultureCheck.java), the original settlement and garden scenarios, both cooking patterns with duplicate requests, and the rendered reverse-order restart.

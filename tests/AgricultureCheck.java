@@ -164,7 +164,44 @@ final class AgricultureCheck extends StageCCheck {
         Files.deleteIfExists(dir.resolve("farm.shared.lock"));
         Files.delete(dir);
     }
+    static void mixedFields() throws Exception {
+        for(var stock:List.of(TripWorld.Recipe.SUN,TripWorld.Recipe.RED)) {
+            var w=field(TripWorld.CURRENT);
+            w.bag.copyFrom(new FieldBag());
+            for(int k:stock.rows[0]) w.bag.add(k,1);
+            check(w.applyRecipe(null,stock) && w.bag.count(stock.output)==2,"AH4 propagation");
+            check(!stock.supportedMaterials(world(TripWorld.WILDS)) &&
+                Workshop.accepts(TripWorld.HARVEST_FILTER,stock.output),"AH4 filter and legacy");
+            var c=plot(16);
+            w.equip(stock.output);
+            check(w.meadow.gather(w,c) && !w.meadow.gather(w,c),"AH4 planting");
+            long start=Meadow.gardenTime(stock.output);
+            check(w.meadow.stage(w.meadow.patches.get(c))==-1,"AH4 sprout");
+            advance(w,2);
+            check(w.meadow.patches.get(c).ready()==start-6,"AH4 irrigation");
+            w.bag.add(TripWorld.LEAVES,1); w.bag.add(TripWorld.SOIL,1);
+            check(w.applyRecipe(null,TripWorld.Recipe.MULCH),"AH5 compost recipe");
+            w.equip(TripWorld.COMPOST);
+            check(!w.meadow.gather(w,plot(17)) && w.meadow.gather(w,c) && w.bag.count(TripWorld.COMPOST)==0,"AH5 treatment");
+            w=reopen(w);
+            check(w.meadow.patches.get(c).ready()==start-1806,"AH5 saved growth");
+            w.bag.add(TripWorld.COMPOST,10); w.equip(TripWorld.COMPOST);
+            check(w.meadow.gather(w,plot(15)) && w.meadow.patches.get(plot(15)).ready()==Meadow.GROW-901,"AH5 grain");
+            boolean growing=false;
+            while(w.meadow.patches.get(c).ready()>0) {
+                growing|=w.meadow.stage(w.meadow.patches.get(c))==-2;
+                check(w.meadow.gather(w,c),"AH5 compost progress");
+            }
+            int left=w.bag.count(TripWorld.COMPOST);
+            check(growing && !w.meadow.gather(w,c) && w.bag.count(TripWorld.COMPOST)==left,"AH5 ripe refusal");
+            w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.STONE,FieldBag.SIZE*FieldBag.LIMIT);
+            check(!w.meadow.gather(w,c) && w.meadow.stage(w.meadow.patches.get(c))==stock.output,"AH4 full pack");
+            w.bag.copyFrom(new FieldBag());
+            check(w.meadow.gather(w,c) && w.bag.count(stock.output)==3 && !w.meadow.patches.containsKey(c),"AH4 harvest");
+        }
+    }
     public static void main(String[] args) throws Exception {
+        mixedFields();
         fields();
         herd();
         cooking();

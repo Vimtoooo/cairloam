@@ -36,6 +36,7 @@ final class TripWorld {
     static final int CRYSTAL=103, BASALT=104, FISSURE=105, SUPPLIES=106, SEAL_ONE=107, SEAL_TWO=108,
         SEAL_THREE=109, RELIQUARY=110, CORE=111, CINDER_BLADE=112, CHALK=113,
         PINE=114, WILLOW=115, BLOSSOM=116, RUSH=117, ROSE_PANEL=118, RUSH_PANEL=119;
+    static final int MAIZE=120, CLOVER=121, COMPOST=122, EGG=123, MILK=124, PIE=125;
     final List<Barge> barges;
     final Fishing fishing=new Fishing();
     int seat=1;
@@ -58,7 +59,8 @@ final class TripWorld {
         "Iron mace","Ruby blade","Starsteel blade","Gold lantern","Starsteel bar",
         "Frost crystal","Basalt","Emberstone","Miner supplies","First seal","Second seal","Third seal",
         "Sealed reliquary","Heartcoal","Cinder blade","Chalk arrow",
-        "Pine wood","Willow wood","Meadow blossom","Marsh rush","Rose pine panel","Woven willow panel"};
+        "Pine wood","Willow wood","Meadow blossom","Marsh rush","Rose pine panel","Woven willow panel",
+        "Sun maize","Red clover","Compost","Copper hen egg","Belted cow milk","Hearth pie"};
     final Map<Cell,int[]> boxes, piles = new HashMap<>();
     // Runs of equal slots allow even Integer.MAX_VALUE legacy totals to load cheaply.
     static final class Chest {
@@ -217,7 +219,8 @@ final class TripWorld {
     static int nutrition(int kind) {
         return switch(kind) {
             case BERRIES,MUSHROOM,RAW_MEAT -> 1;
-            case FISH,HONEY -> 2;
+            case FISH,HONEY,MILK -> 2;
+            case PIE -> 5;
             case ROAST -> 3;
             case STEW,POT -> 4;
             case SQUASH_MEAL -> 5;
@@ -1125,6 +1128,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if (output>=MAIZE) return w.version>=KARST;
             if (this==GRAIN_POT) return w.version>=KARST;
             if (armor.indexOf(this)>=3) return w.version>=UNDERGROUND;
             if (output>=PINE || cost[PINE]>0 || cost[WILLOW]>0) return w.version>=REGIONAL;
@@ -1169,6 +1173,10 @@ final class TripWorld {
         static final Recipe FIRE = new Recipe("Campfire",CAMPFIRE,false,"Place and open to cook.",new int[][]{{WOOD,WOOD},{STONE,STONE}});
         static final Recipe SOUP = new Recipe("Mushroom stew",STEW,true,"Restores four food.",new int[][]{{GRAIN,MUSHROOM}});
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
+        static final Recipe SUN=new Recipe("Sun maize",MAIZE,false,"Plant on soil or feed Copper hens.",new int[][]{{GRAIN,SEED}},2);
+        static final Recipe RED=new Recipe("Red clover",CLOVER,false,"Plant on soil or feed Belted cows.",new int[][]{{SEED,BLOSSOM}},2);
+        static final Recipe MULCH=new Recipe("Compost",COMPOST,false,"Use on a growing crop.",new int[][]{{LEAVES},{SOIL}});
+        static final Recipe SUPPER=new Recipe("Hearth pie",PIE,true,"Cook at a campfire. Restores five food.",new int[][]{{MAIZE,EGG,MILK}});
         static final Recipe GRAIN_POT=new Recipe("Garden stew with grain",POT,true,"Grain and hill root. Restores four food.",new int[][]{{GRAIN,ROOT}});
         static final Recipe EARLY_BUCKET=new Recipe("Field bucket",BUCKET,true,"Use to carry water.",
             new int[][]{{COPPER,0,COPPER},{0,COPPER,0}});
@@ -1184,7 +1192,7 @@ final class TripWorld {
             new Recipe("Alder fence",FENCE,true,"Connects to neighbors.",new int[][]{{WOOD,PLANKS,WOOD}},3),
             new Recipe("Stone slab",SLAB,true,"Aim under a block for an upper slab.",new int[][]{{STONE,STONE}},4));
         boolean smelting() { return title.startsWith("Smelt "); }
-        boolean cooking() { return this==BOWL || this==GARDEN || this==GRAIN_POT || this==SMELT || this==SOUP || this==GRILL; }
+        boolean cooking() { return this==SUPPER || this==BOWL || this==GARDEN || this==GRAIN_POT || this==SMELT || this==SOUP || this==GRILL; }
         static final List<Recipe> catalog = loadCatalog();
         static final List<Recipe> shared = sharedCatalog();
 
@@ -1289,7 +1297,7 @@ final class TripWorld {
             recipes.add(EARLY_BUCKET);
             recipes.add(new Recipe("Copper bucket",BUCKET,true,"Use to collect water. Use again to pour.",
                 new int[][]{{CU_BAR,0,CU_BAR},{0,CU_BAR,0}}));
-            recipes.add(GRAIN_POT);
+            recipes.addAll(List.of(GRAIN_POT,SUN,RED,MULCH,SUPPER));
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
@@ -1945,8 +1953,10 @@ final class TripWorld {
         for (int i=1; i<items.length; i++) pile[i] += items[i];
     }
 
-    int storageLimit() { return version>=REGIONAL?RUSH_PANEL:version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:version>=PASTURES?BELL:version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
-    int materialLimit() { return version>=CAMP && beltTools || version>=PASTURES ? (version>=REGIONAL?RUSH_PANEL:version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
+    int storageLimit() { return version>=PASTURES?materialLimit():version>=HOMESTEAD?SKIFF:version>=GROVES?STICK:materialLimit(); }
+    int materialLimit() {
+        if(version>=KARST) return PIE;
+        return version>=CAMP && beltTools || version>=PASTURES ? (version>=REGIONAL?RUSH_PANEL:version>=UNDERGROUND?CHALK:version>=DEPTHS?STAR_BAR:BELL) : version>=VAULTS ? PUMP : version>=SETTLEMENT ? MILL : version>=GARDENS ? SQUASH_MEAL : version>=CAMP ? STAR : version>=EXPANSION ? SLAB : version>=HOMESTEAD ? ROAST : version>=ORES ? LAMP : TORCH; }
 
     static int readLimit(DataInput in) throws IOException {
         int limit=in.readUnsignedByte();

@@ -180,6 +180,20 @@ final class MeadowView3D {
         } else if (kind==-4) {
             part.setColor(.8f,.25f,.21f,1); part.box(0,.12f,0,.36f,.19f,.25f);
             part.setColor(1,.75f,.58f,1); part.box(.06f,.205f,0,.17f,.04f,.2f);
+        } else if (Meadow.plantableProduce(kind)) {
+            boolean corn=kind==TripWorld.MAIZE;
+            for(int i=-1;i<=1;i++) {
+                float h=(corn?.88f:.46f)-Math.abs(i)*.12f,x=.23f*i,z=i==0?.12f:-.09f;
+                part.setColor(.32f,.62f,.16f,1);
+                part.box(x,h/2,z,.06f,h,.06f);
+                for(int side:new int[]{-1,1}) part.box(x+.09f*side,h*.55f+side*.04f,z,.18f,.07f,.14f);
+                if(corn) part.setColor(1,.72f,.12f,1); else part.setColor(.94f,.19f,.38f,1);
+                part.box(x,h,z,.16f,corn?.32f:.13f,.15f);
+                if(corn) {
+                    part.setColor(1,.91f,.49f,1);
+                    part.box(x,h+.19f,z,.07f,.11f,.07f);
+                }
+            }
         } else if (Meadow.seed(kind) || Meadow.crop(kind) || kind==TripWorld.GRAIN || kind<0) {
             float h=kind==-1?.15f:kind==-2?.38f:kind==TripWorld.SEED?.48f:.7f;
             for (int i=-1;i<=1;i++) {
