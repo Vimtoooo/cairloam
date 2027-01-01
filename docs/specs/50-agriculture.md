@@ -50,6 +50,8 @@ The [shared cooking check](../../prototypes/libgdx/check_shared.py) now exercise
 
 For migration, compile main at `7517b27` separately. Create disposable generator 30 solo and two-seat worlds with five woven panels, four hill roots in the guest pack and the wool timer set to 7000. Open copies on the branch. Both kept the stored quantities and timer and gained four starter animals. This tests the previous catalog width and absent herd flag. Downgrading a rewritten world is unverified.
 
+With `JAVA_HOME` pointing at JDK 25, `python -u check_replay.py --rendered --jdk $env:JAVA_HOME`, `python -u check_home.py` and `python check_playtest.py` passed. The gallery distinguished 34 skins. Existing LWJGL JNI and Unsafe warnings remain. The root check `python scripts/check_docs.py` verified 95 documents. Physical network conditions remain untested.
+
 ## Verification on 2026-12-31
 
 Run `mvn -o -q package` and `python -u check_shared.py --rendered` in `prototypes/libgdx` with JDK 25. The package and shared suite passed, including [AgricultureCheck](../../tests/AgricultureCheck.java), the original settlement and garden scenarios, both cooking patterns with duplicate requests, and the rendered reverse-order restart.
