@@ -1,10 +1,12 @@
 # Current state
 
-**2027-01-01 · Mixed farming merged.** The owner approved [PR #172](https://github.com/Vimtoooo/cairloam/pull/172). Main at `be1b530` matched the reviewed tree at `812af7a`. [AH4–AH8](specs/50-agriculture.md#mixed-farming) add Sun maize, Red clover, compost, Copper hens, Belted cows, breeding and Hearth pie. The [save and protocol decision](adr/0027-farms.md) remains proposed. Use matching protocol 46 builds and disposable copies of generator 30 worlds. Older builds may reject rewritten saves.
+**2027-01-01 · Mining efficiency in review.** The owner approved [PR #173](https://github.com/Vimtoooo/cairloam/pull/173) and opened [ME1](specs/51-mining-efficiency.md). Main at `3aa3e5a` matched `e10daf4`. All 95 documents, offline packaging, rendered shared and replay suites, home and playtest harness passed on main.
+
+**Next step.** On `feature/mining-efficiency`, compare the new timing thresholds with actual solo and hosted play on generator 30. Check changing tools, tier upgrades and shaped blocks using matching protocol 47 builds. Keep backups before saving upgraded tools. [ADR 0028](adr/0028-edges.md) remains proposed. The four [later expansions](roadmap.md#later-expansions) await owner approval.
+
+**2027-01-01 · Mixed farming merged.** The owner approved [PR #172](https://github.com/Vimtoooo/cairloam/pull/172). Main at `be1b530` matched the reviewed tree at `812af7a`. [AH4–AH8](specs/50-agriculture.md#mixed-farming) add Sun maize, Red clover, compost, Copper hens, Belted cows, breeding and Hearth pie. The [save and protocol decision](adr/0027-farms.md) remains proposed. This release used protocol 46.
 
 **Main verification.** Offline packaging, rendered shared and replay suites, home, playtest harness and the link check across 95 documents passed using the [mixed farming procedure](specs/50-agriculture.md#mixed-farming-verification-on-2027-01-01). Disposable solo and hosted saves from `7517b27` retained the pasture timer and inventories. Existing LWJGL JNI and Unsafe warnings remain.
-
-**Next step.** Reproduce the [mining efficiency](roadmap.md#mining-efficiency-follow-up) findings with live primary input, solo and hosted. Check regional axe bonuses and pick changes before tuning speeds. The four [later expansions](roadmap.md#later-expansions) await owner approval.
 
 **Farm playtest.** Review the first village route with two players. Compare the 30-second pairing window and one-minute production time with field growth. Check whether players can discover how to make planting stock and keep enough for the next harvest.
 

@@ -5,7 +5,17 @@ final class FieldBag {
     static final int QUICK = 9, LEGACY = 18, SIZE = 36, LIMIT = 32;
     final int[] kind = new int[SIZE], quantity = new int[SIZE];
 
-    // A durable token stores one item. Its low byte is remaining uses, never a stack count.
+    // A durable token stores one tool. Axe and spade tokens use three 64-use bands.
+    // The first band is the original copper tool, so old saves need no conversion.
+    static boolean edged(int k) { return k==AXE || k==SPADE; }
+    static int edge(int k,int token) { return edged(k) && token>0 ? (token-1)/64 : 0; }
+    static int remaining(int k,int token) { return token-64*edge(k,token); }
+    static int tokenLimit(int k) { return edged(k)?192:limit(k); }
+    static String toolLabel(int k,int token) {
+        int tier=edge(k,token);
+        if(tier==0) return TripWorld.BLOCK_NAMES[k];
+        return (tier==1?"Iron ":"Cobalt ")+(k==AXE?"axe":"spade");
+    }
     static final int PICK=73, COPPER=74, CHISEL=75, COBALT=76, AXE=77, SPADE=78, SHIELD=79, BRACED=80, SWIFT=81;
     static boolean gear(int k) { return k>=PICK && k<=SWIFT || k>=TripWorld.IRON_PICK && k<=TripWorld.STAR_PICK; }
     static int limit(int k) {
@@ -61,7 +71,7 @@ final class FieldBag {
     void readGrid(DataInput in) throws IOException {
         for (int i=0;i<cells.length;i++) {
             int k=in.readUnsignedByte(), q=in.readUnsignedByte();
-            if (k>=TripWorld.BLOCK_NAMES.length || q>limit(k) || (k==0)!=(q==0))
+            if (k>=TripWorld.BLOCK_NAMES.length || q>tokenLimit(k) || (k==0)!=(q==0))
                 throw new IOException("Invalid crafting stack");
             cells[i]=k*256+q;
         }
@@ -165,7 +175,7 @@ final class FieldBag {
 
     void readPointer(DataInput in) throws IOException {
         held=in.readUnsignedByte(); amount=in.readUnsignedByte(); source=in.readInt();
-        if (held>=TripWorld.BLOCK_NAMES.length || amount>limit(held) || (held==0)!=(amount==0)
+        if (held>=TripWorld.BLOCK_NAMES.length || amount>tokenLimit(held) || (held==0)!=(amount==0)
                 || source < -1 || (amount==0 && source!=-1)) throw new IOException("Invalid held stack");
     }
 
@@ -186,7 +196,7 @@ final class FieldBag {
         if (material <= 0 || material >= TripWorld.BLOCK_NAMES.length || amount < 0)
             throw new IllegalArgumentException("Invalid material stack");
         if (gear(material)) {
-            if (amount<=0 || amount>limit(material)) return 0;
+            if (amount<=0 || amount>tokenLimit(material)) return 0;
             for (int n=0;n<SIZE;n++) {
                 int i=(start+n)%SIZE;
                 if (kind[i]==0) { kind[i]=material; quantity[i]=amount; return amount; }
@@ -247,7 +257,7 @@ final class FieldBag {
         java.util.Arrays.fill(quantity,0);
         for (int i=0;i<slots;i++) {
             int k=in.readUnsignedByte(), q=in.readUnsignedByte();
-            if (k>=TripWorld.BLOCK_NAMES.length || q>limit(k) || (k==0)!=(q==0)) throw new IOException("Invalid pack slot");
+            if (k>=TripWorld.BLOCK_NAMES.length || q>tokenLimit(k) || (k==0)!=(q==0)) throw new IOException("Invalid pack slot");
             kind[i]=k; quantity[i]=q;
         }
     }

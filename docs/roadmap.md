@@ -17,7 +17,7 @@
 
 ## Mining efficiency follow-up
 
-The owner reported uniform mining speeds and requested an overhaul after Agriculture & Husbandry. [Existing timing rules](../prototypes/libgdx/TripWorld.java) and [held input](../prototypes/libgdx/Dig.java) need a joint playtest.
+**In review on 2027-01-01.** The owner approved the [mining overhaul](specs/51-mining-efficiency.md) after Agriculture & Husbandry. ME1 covers block hardness, efficient tools, quality, switching, upgrades, durability and player feedback. The timing table below records the original problem for comparison.
 
 **ME1-AC1.** Time continuous primary input to the first drop on matching wood, soil and rock samples, solo and hosted. Bare hands should be slowest where allowed. Axes, spades and picks should accelerate their respective materials, with higher quality tools faster than lower tiers. Check unsuitable tools, wear, switching mid-break, visible cracks, protected deposits and a single drop per completed action.
 
@@ -31,9 +31,9 @@ The owner reported uniform mining speeds and requested an overhaul after Agricul
 | Sand | 500 ms | Spade 250 ms |
 | Stone | Blocked | Flint 800, copper 500, iron 400, cobalt 333, ruby 250 and starsteel 166 ms |
 
-[StageE.specialized](../prototypes/libgdx/StageE.java) only gives the axe bonus to ordinary wood. Include regional logs when checking ME1.
+On the baseline, [StageE.specialized](../prototypes/libgdx/StageE.java) only gave the axe bonus to ordinary wood. The generator 30 checks include both natural and placed regional logs.
 
-**ME1-AC2 · Tool changes.** Repeat on stone with holds at 0 and 199 ms. Equip a different pick at 200 ms and hold on the same cell. [F1-AC2](specs/20-mining-depth.md) requires fresh progress. Flint to copper restarted, copper to iron jumped from 39.8% to 50%, and cobalt to starsteel jumped from 59.8% to completion. [Dig](../prototypes/libgdx/Dig.java) compares equipped tool categories that group several tiers together. Verify individual pick changes through solo and hosted input before closing this regression.
+**ME1-AC2 · Tool changes.** Repeat on stone with holds at 0 and 199 ms. Equip a different pick at 200 ms and hold on the same cell. [F1-AC2](specs/20-mining-depth.md) requires fresh progress. On the baseline, flint to copper restarted, copper to iron jumped from 39.8% to 50%, and cobalt to starsteel jumped from 59.8% to completion. [Dig](../prototypes/libgdx/Dig.java) previously grouped several tiers together. The new checks exercise exact tool changes through solo and hosted input.
 
 ## Builder's Expansion and Dynamic World
 
