@@ -2,13 +2,24 @@
 
 ## Agriculture & Husbandry
 
-**Started 2026-12-31.** The owner opened this phase after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170). The [first playable route](specs/50-agriculture.md) connects growing food with caring for a herd. These three stories are in review. Later agricultural features have yet to be scoped.
+**2027-01-01.** The owner opened this phase after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170). AH1–AH3 merged in [PR #171](https://github.com/Vimtoooo/cairloam/pull/171). [Mixed farming](specs/50-agriculture.md#mixed-farming) covers AH4–AH8 in review.
 
 | Story | Player outcome |
 |---|---|
 | AH1 · Grain fields | Connect water to grain, check ripeness and keep earned growth through interruptions. |
 | AH2 · Herd care | Lead tame hares with roots, see the pairing countdown and share feeding across seats. |
 | AH3 · Campfire cooking | Turn grain and a hill root into Garden stew while keeping the bean recipe. |
+| AH4 · Seed stock | Grow maize and clover for feed and replant from the harvest. |
+| AH5 · Soil care | Turn leaves into compost and speed up a growing crop. |
+| AH6 · Livestock | Lead and feed hens and cows to collect eggs and milk. |
+| AH7 · Breeding | Pair nearby adults and raise chicks and calves. |
+| AH8 · Farm supper | Cook maize, an egg and milk together for Hearth pie. |
+
+## Mining efficiency follow-up
+
+The owner reported uniform mining speeds and requested an overhaul after Agriculture & Husbandry. [Existing timing rules](../prototypes/libgdx/TripWorld.java) and [held input](../prototypes/libgdx/Dig.java) need a joint playtest.
+
+**ME1-AC1.** Time continuous primary input to the first drop on matching wood, soil and rock samples, solo and hosted. Bare hands should be slowest where allowed. Axes, spades and picks should accelerate their respective materials, with higher quality tools faster than lower tiers. Check unsuitable tools, wear, switching mid-break, visible cracks, protected deposits and a single drop per completed action.
 
 ## Builder's Expansion and Dynamic World
 

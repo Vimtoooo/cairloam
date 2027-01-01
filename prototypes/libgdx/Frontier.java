@@ -172,7 +172,10 @@ final class Frontier {
             }
         }
         if (w.version>=TripWorld.ENCOUNTERS) encounters=new Encounters();
-        if (w.version>=TripWorld.PASTURES) pasture=new Pasture(w,this);
+        if (w.version>=TripWorld.PASTURES) {
+            pasture=new Pasture(w,this);
+            pasture.stock.populate(w,pasture.village);
+        }
     }
 
     record Target(int id,int kind,double x,double y,double z,String label) {}
@@ -236,6 +239,7 @@ final class Frontier {
         Target result=null;
         for (var a:targets(w)) {
             double lift=switch(a.kind) {
+                case Livestock.HEN -> .35;
                 case Pasture.BEE,Pasture.FINCH,Pasture.OTTER -> .25;
                 default -> .85;
             };
@@ -260,6 +264,10 @@ final class Frontier {
     }
 
     boolean use(TripWorld w,Target a) {
+        return use(w,a,null);
+    }
+    boolean use(TripWorld w,Target a,TripWorld peer) {
+        if (Livestock.animal(a.kind)) return pasture!=null && pasture.stock.use(w,peer,a);
         if (a.kind>=Encounters.BURROW) return encounters.strike(w,a.id);
         if (a.kind>=Pasture.RAM) return pasture.use(w,a.kind);
         if (a.kind==ENEMY) {

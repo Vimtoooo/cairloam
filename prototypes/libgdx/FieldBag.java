@@ -107,7 +107,8 @@ final class FieldBag {
             case TripWorld.BOX, TripWorld.BENCH, TripWorld.TRAIL_MARKER, TripWorld.TORCH,
                  TripWorld.LAMP, TripWorld.CAMPFIRE -> 2;
             case TripWorld.BERRIES, TripWorld.MUSHROOM, TripWorld.SEED, TripWorld.GRAIN,
-                 TripWorld.STEW, TripWorld.RAW_MEAT, TripWorld.ROAST, TripWorld.POT, TripWorld.SQUASH, TripWorld.SQUASH_SEED, TripWorld.SQUASH_MEAL -> 3;
+                 TripWorld.STEW, TripWorld.RAW_MEAT, TripWorld.ROAST, TripWorld.POT, TripWorld.SQUASH, TripWorld.SQUASH_SEED, TripWorld.SQUASH_MEAL,
+                 TripWorld.MAIZE, TripWorld.CLOVER, TripWorld.COMPOST, TripWorld.EGG, TripWorld.MILK, TripWorld.PIE -> 3;
             default -> 0;
         };
     }

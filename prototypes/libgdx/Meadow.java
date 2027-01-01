@@ -59,7 +59,8 @@ final class Meadow {
             boolean grain=p.kind==TripWorld.GRAIN && w.version>=TripWorld.KARST;
             if (!grain && !crop(p.kind)) return "";
             boolean ripe=grain ? ticks>=p.ready : p.ready==0;
-            return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+(ripe?"Ripe":"Growing");
+            String status=ripe?"Ripe":w.bag.kind[w.hand]==TripWorld.COMPOST?"Use compost":"Growing";
+            return (irrigated(w,hit.cell())?"Irrigated":"Dry soil")+"   /   "+status;
         }
         return hunt+"  "+h.action(w);
     }
@@ -111,7 +112,7 @@ final class Meadow {
 
     boolean occupied(TripWorld.Cell cell) {
         for (var hare:hares) if (hare!=null && hare.occupies(cell)) return true;
-        return false;
+        return frontier.pasture!=null && frontier.pasture.stock.occupied(cell);
     }
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {
@@ -148,8 +149,18 @@ final class Meadow {
         for (var hare:hares) hare.tick(world,first,second,ticks);
     }
 
-    static boolean crop(int k) { return k==TripWorld.BEAN || k==TripWorld.ROOT || k==TripWorld.SQUASH; }
-    static boolean seed(int k) { return k==TripWorld.SEED || k==TripWorld.BEAN_SEED || k==TripWorld.ROOT_SEED || k==TripWorld.SQUASH_SEED; }
+    static boolean plantableProduce(int k) { return k==TripWorld.MAIZE || k==TripWorld.CLOVER; }
+    static boolean crop(int k) { return plantableProduce(k) || k==TripWorld.BEAN || k==TripWorld.ROOT || k==TripWorld.SQUASH; }
+    static boolean seed(int k) { return plantableProduce(k) || k==TripWorld.SEED || k==TripWorld.BEAN_SEED || k==TripWorld.ROOT_SEED || k==TripWorld.SQUASH_SEED; }
+    static int gardenTime(int k) {
+        return switch(k) {
+            case TripWorld.CLOVER -> 7200;
+            case TripWorld.BEAN -> 10800;
+            case TripWorld.ROOT,TripWorld.MAIZE -> 14400;
+            case TripWorld.SQUASH -> 18000;
+            default -> throw new IllegalArgumentException("Unknown garden crop");
+        };
+    }
     static boolean irrigated(TripWorld w,TripWorld.Cell c) {
         if (c.y()>w.maxY) return false;
         var seen=new HashSet<TripWorld.Cell>();
@@ -234,18 +245,40 @@ final class Meadow {
         var patch=patches.get(c);
         if (patch==null) {
             int k=w.bag.kind[w.hand];
-            if (!seed(k) || k==TripWorld.SQUASH_SEED && w.version<TripWorld.GARDENS || w.tile(c)!=TripWorld.SOIL || patches.size()>=LIMIT) return false;
+            if (!seed(k) || plantableProduce(k) && w.version<TripWorld.KARST ||
+                k==TripWorld.SQUASH_SEED && w.version<TripWorld.GARDENS || w.tile(c)!=TripWorld.SOIL || patches.size()>=LIMIT) return false;
             w.bag.take(k,1,w.hand);
-            patches.put(c,k==TripWorld.SEED?new Patch(TripWorld.GRAIN,ticks+GROW):
-                k==TripWorld.BEAN_SEED?new Patch(TripWorld.BEAN,10800):
-                k==TripWorld.SQUASH_SEED?new Patch(TripWorld.SQUASH,18000):new Patch(TripWorld.ROOT,14400));
+            int plant=switch(k) {
+                case TripWorld.SEED -> TripWorld.GRAIN;
+                case TripWorld.BEAN_SEED -> TripWorld.BEAN;
+                case TripWorld.SQUASH_SEED -> TripWorld.SQUASH;
+                case TripWorld.ROOT_SEED -> TripWorld.ROOT;
+                default -> k;
+            };
+            patches.put(c,new Patch(plant,plant==TripWorld.GRAIN?ticks+GROW:gardenTime(plant)));
+            w.selectSlot(w.hand);
+            return true;
+        }
+        if (w.version>=TripWorld.KARST && w.bag.kind[w.hand]==TripWorld.COMPOST &&
+            (crop(patch.kind) || patch.kind==TripWorld.GRAIN)) {
+            boolean grain=patch.kind==TripWorld.GRAIN;
+            long floor=grain?ticks:0;
+            if (patch.ready<=floor) return false;
+            patches.put(c,new Patch(patch.kind,Math.max(floor,patch.ready-(grain?900:1800))));
+            w.bag.take(TripWorld.COMPOST,1,w.hand);
             w.selectSlot(w.hand);
             return true;
         }
         if (crop(patch.kind)) {
             if (patch.ready>0) return false;
             var trial=new FieldBag(); trial.copyFrom(w.bag);
-            if (trial.add(patch.kind,2)!=2 || trial.add(patch.kind==TripWorld.BEAN?TripWorld.BEAN_SEED:patch.kind==TripWorld.SQUASH?TripWorld.SQUASH_SEED:TripWorld.ROOT_SEED,1)!=1) return false;
+            int stock=switch(patch.kind) {
+                case TripWorld.BEAN -> TripWorld.BEAN_SEED;
+                case TripWorld.SQUASH -> TripWorld.SQUASH_SEED;
+                case TripWorld.ROOT -> TripWorld.ROOT_SEED;
+                default -> patch.kind;
+            };
+            if (trial.add(patch.kind,2)!=2 || trial.add(stock,1)!=1) return false;
             w.bag.copyFrom(trial); w.selectSlot(w.hand);
             w.stage.credit(2);
             patches.remove(c);
@@ -273,7 +306,7 @@ final class Meadow {
 
     int stage(Patch p) {
         if (p.kind==TripWorld.SQUASH) return p.ready==0 ? -22 : p.ready>9000 ? -20 : -21;
-        if (crop(p.kind) && p.ready>0) return p.ready>(p.kind==TripWorld.BEAN?5400:7200)?-1:-2;
+        if (crop(p.kind) && p.ready>0) return p.ready>gardenTime(p.kind)/2?-1:-2;
         if (ticks>=p.ready) return p.kind;
         if (p.kind!=TripWorld.GRAIN) return 0;
         return p.ready-ticks>GROW/2 ? -1 : -2;
@@ -323,6 +356,7 @@ final class Meadow {
             int kind=in.readUnsignedByte();
             long ready=in.readLong();
             if (!w.inside(c) || ready<0 || (kind==TripWorld.SQUASH || kind==TripWorld.SQUASH_SEED) && (format<4 || w.version<TripWorld.GARDENS) || ((kind<TripWorld.BERRIES || kind>TripWorld.GRAIN) && !(w.version>=TripWorld.CAMP && (seed(kind) || crop(kind))))
+                || plantableProduce(kind) && w.version<TripWorld.KARST
                 || patches.put(c,new Patch(kind,ready))!=null) throw new IOException("Invalid forage patch");
         }
         if (format==1) populateHares(w);

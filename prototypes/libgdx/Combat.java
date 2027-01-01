@@ -118,6 +118,7 @@ final class Combat {
         return true;
     }
     boolean hit(TripWorld w,Frontier.Target a,ReedHare h) {
+        if(a!=null && Livestock.animal(a.kind())) return false;
         int id=a==null?h.id:key(a),kind=a==null?-1:a.kind();
         long now=w.meadow.ticks;
         var old=wounds.get(id);

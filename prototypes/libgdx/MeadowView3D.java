@@ -180,6 +180,20 @@ final class MeadowView3D {
         } else if (kind==-4) {
             part.setColor(.8f,.25f,.21f,1); part.box(0,.12f,0,.36f,.19f,.25f);
             part.setColor(1,.75f,.58f,1); part.box(.06f,.205f,0,.17f,.04f,.2f);
+        } else if (Meadow.plantableProduce(kind)) {
+            boolean corn=kind==TripWorld.MAIZE;
+            for(int i=-1;i<=1;i++) {
+                float h=(corn?.88f:.46f)-Math.abs(i)*.12f,x=.23f*i,z=i==0?.12f:-.09f;
+                part.setColor(.32f,.62f,.16f,1);
+                part.box(x,h/2,z,.06f,h,.06f);
+                for(int side:new int[]{-1,1}) part.box(x+.09f*side,h*.55f+side*.04f,z,.18f,.07f,.14f);
+                if(corn) part.setColor(1,.72f,.12f,1); else part.setColor(.94f,.19f,.38f,1);
+                part.box(x,h,z,.16f,corn?.32f:.13f,.15f);
+                if(corn) {
+                    part.setColor(1,.91f,.49f,1);
+                    part.box(x,h+.19f,z,.07f,.11f,.07f);
+                }
+            }
         } else if (Meadow.seed(kind) || Meadow.crop(kind) || kind==TripWorld.GRAIN || kind<0) {
             float h=kind==-1?.15f:kind==-2?.38f:kind==TripWorld.SEED?.48f:.7f;
             for (int i=-1;i<=1;i++) {
@@ -413,6 +427,8 @@ final class MeadowView3D {
             case Frontier.GROWER -> MobSkin.GROWER;
             case Frontier.SMITH -> MobSkin.SMITH;
             case Pasture.RAM -> MobSkin.RAM;
+            case Livestock.HEN -> MobSkin.HEN;
+            case Livestock.COW -> MobSkin.COW;
             case Pasture.YAK -> MobSkin.YAK;
             case Pasture.OTTER -> MobSkin.OTTER;
             case Pasture.BEE -> MobSkin.BEE;
@@ -430,8 +446,15 @@ final class MeadowView3D {
         var rig=rigs.computeIfAbsent(skin,MobRig::new);
         var frontier=w.meadow.frontier;
         double orbit=w.meadow.ticks*.025, stride=0, action=0;
-        float facing=90,lift=0;
+        float facing=90,lift=0,scale=1;
         switch(skin) {
+            case HEN,COW -> {
+                var stock=frontier.pasture.stock.herd.get(a.id()-Livestock.FIRST);
+                facing=(float)-Math.toDegrees(stock.body.angle);
+                stride=stock.walking?1:0;
+                if(!stock.walking) action=Math.max(0,Math.sin(orbit+a.id()));
+                if(stock.adultAt>w.meadow.ticks) scale=.58f;
+            }
             case GROWER,SMITH -> {
                 var r=frontier.villages.get((a.id()-100)/2).people[a.kind()];
                 facing=r.facing(w);
@@ -458,7 +481,7 @@ final class MeadowView3D {
         rig.red=w.meadow.combat.response(w,Combat.key(a),a.x(),a.y(),a.z()).red();
         var transform=rig.model.transform;
         transform.setToTranslation((float)a.x(),(float)a.y()+lift,(float)a.z())
-            .rotate(com.badlogic.gdx.math.Vector3.Y,facing);
+            .rotate(com.badlogic.gdx.math.Vector3.Y,facing).scale(scale,scale,scale);
         if(skin==MobSkin.YAK) transform.scale(1.25f,1.25f,1.25f);
         if(skin==MobSkin.RAM && frontier.pasture.woolAt>w.meadow.ticks) transform.scale(1,.84f,.8f);
         batch.render(rig.model);

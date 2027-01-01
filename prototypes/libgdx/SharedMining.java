@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 /** First shared-world slice: two miners at the amber seam on the meadow boundary. */
 final class SharedMining {
     // Seat 3 was invalid in the single-byte handshake. Reserve 0xff for versioned clients.
-    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=45, WEAR=0x100;
+    static final int EXTENDED=0xff, PACK_VERSION=2, WEAR_VERSION=46, WEAR=0x100;
     static final int AUDIO = 0x80, EXPLORER = 0x40, CHARACTERS = 0x20, CLOCK = 0x10, LIGHT = 0x08, ORES = 0x04;
     private final double[] lookPitch = new double[2];
     private final int[] gestures = new int[2];
@@ -427,7 +427,7 @@ final class SharedMining {
                     var towns=w.meadow.frontier.villages;
                     var unfinished=towns.stream().filter(v->v.dock==0).toList();
                     if (aim.id()>=0 && aim.id()==(attack?-2-animalId:animalId-10000000)
-                            && (attack?aim.attack(w):aim.use(w))) {
+                            && (attack?aim.attack(w):aim.use(w,present[1-player]?players[1-player]:null))) {
                         gestures[player]++;
                         for (var v:unfinished) if (v.dock!=0) {
                             for (var c:v.deck(v.dock)) {

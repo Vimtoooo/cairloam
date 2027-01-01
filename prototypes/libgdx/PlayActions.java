@@ -3,11 +3,14 @@ final class PlayActions {
     record Aim(Frontier.Target actor, ReedHare hare) {
         int id() { return actor!=null ? actor.id() : hare!=null ? hare.id : -1; }
         boolean living() {
-            return actor!=null ? actor.kind()<Vault.VALVE || actor.kind()>=Frontier.ENEMY : hare!=null && hare.alive();
+            return actor!=null ? !Livestock.animal(actor.kind()) && (actor.kind()<Vault.VALVE || actor.kind()>=Frontier.ENEMY) : hare!=null && hare.alive();
         }
         boolean hostile() { return actor!=null && (actor.kind()==Frontier.ENEMY || actor.kind()>=Encounters.BURROW); }
         boolean use(TripWorld w) {
-            if (actor!=null) return !hostile() && w.meadow.frontier.use(w,actor);
+            return use(w,null);
+        }
+        boolean use(TripWorld w,TripWorld peer) {
+            if (actor!=null) return !hostile() && w.meadow.frontier.use(w,actor,peer);
             return hare!=null && (hare.dropped || hare.feeding(w)) && hare.interact(w);
         }
         boolean attack(TripWorld w) {
@@ -30,7 +33,7 @@ final class PlayActions {
         var h=w.meadow.target(w,yaw,pitch);
         if (a!=null && h!=null) {
             double dx=Math.cos(yaw)*Math.cos(pitch),dz=Math.sin(yaw)*Math.cos(pitch);
-            double lift=a.kind()==Pasture.BEE || a.kind()==Pasture.FINCH || a.kind()==Pasture.OTTER ? .25 : .85;
+            double lift=a.kind()==Livestock.HEN?.35:a.kind()==Pasture.BEE || a.kind()==Pasture.FINCH || a.kind()==Pasture.OTTER ? .25 : .85;
             if ((a.x()-h.px())*dx+(a.z()-h.pz())*dz+
                 (a.y()+lift-h.y-(h.dropped?.16:.37+h.hop()))*Math.sin(pitch)>0) a=null;
         }

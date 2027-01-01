@@ -242,29 +242,30 @@ def craft(peer, request, accepted):
     return read_frame(peer)
 
 
-def check_garden_cooking(stack, command, java, runtime, save, grain=False):
-    ingredients = [22, 44] if grain else [54, 43]
-    expected = [(k, 1) for k in ingredients] + [(45 if grain else 55, 1)]
-    subprocess.run([java, "-cp", runtime, "StageGCheck", str(save), "grain" if grain else "squash"], check=True)
+def check_garden_cooking(stack, command, java, runtime, save, meal):
+    ingredients, output = {"grain": ([22, 44], 45), "squash": ([54, 43], 55),
+                           "pie": ([120, 123, 124], 125)}[meal]
+    expected = [(k, 1) for k in ingredients] + [(output, 1)]
+    subprocess.run([java, "-cp", runtime, "StageGCheck", str(save), meal], check=True)
     host, port = start_host(stack, command, save)
     a, _ = connect(stack, port, 1)
     b, _ = connect(stack, port, 2)
     fire = (-1, 7, 0)
-    grid = ingredients + [0]*7
+    grid = ingredients + [0]*(9-len(ingredients))
     request = craft_request(1, 1, grid, fire, since=1)
     made = craft(a, request, True)
-    assert made[1][:3] == expected
+    assert made[1][:len(expected)] == expected
     assert craft(a, request, False) == made
     second = craft(b, craft_request(2, 1, grid, fire, since=1), True)
-    assert second[1][:3] == expected
+    assert second[1][:len(expected)] == expected
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
     b, _ = connect(stack, port, 2)
     a, _ = connect(stack, port, 1)
-    assert edit_frame(a, edit_request(1))[1][:3] == made[1][:3]
-    assert edit_frame(b, edit_request(2))[1][:3] == second[1][:3]
-    print("Grain stew" if grain else "Squash bowl", "cooking, repeated intent and both seats after restart passed.")
+    assert edit_frame(a, edit_request(1))[1] == made[1]
+    assert edit_frame(b, edit_request(2))[1] == second[1]
+    print(meal, "cooking, repeated intent and both seats after restart passed.")
 
 
 def check_craft_limits(stack, command, save):
@@ -352,7 +353,7 @@ def check_held_restart(stack, command, save):
         return box_id, chest[0], bag, pointer
 
     expected_locks = {1: 0, 2: 0}
-    a, _ = connect(stack, port, 1, protocol=45)
+    a, _ = connect(stack, port, 1, protocol=46)
     cid, _, bag, _ = frame(a, 1)
     assert bag[0] == 263
     assert frame(a, 1, cid, 1, 0, 263)[3] == 263
@@ -360,19 +361,19 @@ def check_held_restart(stack, command, save):
         _, stored, bag, pointer = frame(a, 1, cid, n+2, 36, 256+n if n else 0, 263-n, True)
         assert stored == 257+n and pointer == 262-n and not any(bag)
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=45)
+    a, seq = connect(stack, port, 1, protocol=46)
     assert seq == 4
     expected = (cid, 259, (260,)+(0,)*35, 0)
     assert frame(a, 1, cid, 4, 36, 259) == expected
     expected_locks[2] = 1 << 35
-    other, _ = connect(stack, port, 2, protocol=45)
+    other, _ = connect(stack, port, 2, protocol=46)
     frame(other, 2, cid, 1, 35, shortcut=-3)
     frame(other, 2, cid, 1, 35, shortcut=-3)
     host.kill()
     host.wait(timeout=10)
     _, port = start_host(stack, command, save)
-    b, _ = connect(stack, port, 2, protocol=45)
-    a, _ = connect(stack, port, 1, protocol=45)
+    b, _ = connect(stack, port, 2, protocol=46)
+    a, _ = connect(stack, port, 1, protocol=46)
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     assert frame(a, 1) == expected
     print("Held seven, stored three, recovered four through disconnect, retry and B-first restart.")
@@ -394,7 +395,7 @@ def check_held_restart(stack, command, save):
     slots, cursor, cells = stage(a, 7, 64, 260, 0, True)
     assert cursor == 258 and cells == [258] + [0]*8
     a.shutdown(socket.SHUT_WR)
-    a, seq = connect(stack, port, 1, protocol=45)
+    a, seq = connect(stack, port, 1, protocol=46)
     assert seq == 7 and frame(a, 1) == expected
     assert frame(b, 2) == (cid, 259, (544,)*18+(0,)*18, 0)
     print("Disconnect with two items on the pointer and two in the grid recovered four once.")
@@ -700,8 +701,8 @@ def main():
         subprocess.run([java, "-cp", runtime, "FoodCheck", folder], check=True)
         subprocess.run([java, "-cp", runtime, "MaterialAudioCheck"], check=True)
         subprocess.run([java, "-cp", runtime, "SharedExplorationCheck"], check=True)
-        check_garden_cooking(stack, command, java, runtime, Path(folder) / "garden.save")
-        check_garden_cooking(stack, command, java, runtime, Path(folder) / "grain.save", grain=True)
+        for meal in ("squash", "grain", "pie"):
+            check_garden_cooking(stack, command, java, runtime, Path(folder) / f"{meal}.save", meal)
         check_poses(stack, command)
         check_clock(stack, command, Path(folder) / "clock.save")
         check_torch(stack, command, Path(folder) / "torch.save")

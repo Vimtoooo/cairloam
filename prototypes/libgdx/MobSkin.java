@@ -34,7 +34,9 @@ enum MobSkin {
     FOX(0x442531,0xe45e22,0xffefd9,0x301f28),
     FROG(0x244933,0x69ac42,0xe0ee85,0xf2c34c),
     EAGLE(0x271e28,0x694630,0xfff6da,0xf9ad24),
-    ELDER(0x241c37,0x536c39,0xb3dc59,0xffca58);
+    ELDER(0x241c37,0x536c39,0xb3dc59,0xffca58),
+    HEN(0x633135,0xc46231,0xffdb91,0xffae38),
+    COW(0x312434,0x633e3b,0xffefd3,0xd18e79);
 
     final int dark,base,light,accent;
     MobSkin(int d,int b,int l,int a) { dark=d; base=b; light=l; accent=a; }
@@ -71,6 +73,8 @@ enum MobSkin {
             case FROG -> r<6 || dot>205 ? dark : base;
             case ELDER -> (u+y/3)%4==0 ? dark : r<7 ? accent : base;
             case EAGLE -> x%4==0 ? dark : y>12 ? light : base;
+            case HEN -> (x+y/3)%4==0?dark:y<5?light:base;
+            case COW -> u>=5+(y/4)%2?light:dot>153?dark:base;
             case BEETLE -> r<7 ? dark : u==1 || v==1 ? light : base;
         };
     }
