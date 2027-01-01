@@ -179,7 +179,7 @@ final class AgricultureCheck extends StageCCheck {
             check(w.meadow.stage(w.meadow.patches.get(c))==-1,"AH4 sprout");
             advance(w,2);
             check(w.meadow.patches.get(c).ready()==start-6,"AH4 irrigation");
-            w.bag.add(TripWorld.LEAVES,1); w.bag.add(TripWorld.SOIL,1);
+            w.bag.add(TripWorld.LEAVES,2);
             check(w.applyRecipe(null,TripWorld.Recipe.MULCH),"AH5 compost recipe");
             w.equip(TripWorld.COMPOST);
             check(!w.meadow.gather(w,plot(17)) && w.meadow.gather(w,c) && w.bag.count(TripWorld.COMPOST)==0,"AH5 treatment");
@@ -200,7 +200,135 @@ final class AgricultureCheck extends StageCCheck {
             check(w.meadow.gather(w,c) && w.bag.count(stock.output)==3 && !w.meadow.patches.containsKey(c),"AH4 harvest");
         }
     }
+    static Frontier.Target animal(TripWorld w,int index) {
+        return w.meadow.frontier.targets(w).stream().filter(t->t.id()==Livestock.FIRST+index).findFirst().orElseThrow();
+    }
+    static void farm() throws Exception {
+        check(world(TripWorld.WILDS).meadow.frontier.pasture.stock.herd.isEmpty(),"AH6 legacy livestock");
+        for(int index:new int[]{0,2}) {
+            var w=world(); w.startExpedition(0);
+            var f=w.meadow.frontier;
+            var herd=f.pasture.stock.herd;
+            check(herd.size()==4 && herd.get(0).hen() && !herd.get(2).hen(),"AH6 starter herd");
+            var parent=herd.get(index);
+            var a=animal(w,index); var b=animal(w,index+1);
+            w.x=a.x(); w.y=a.y(); w.z=a.z()+2;
+            w.bag.copyFrom(new FieldBag());
+            w.bag.add(TripWorld.STONE,1); w.bag.add(parent.feed(),5); w.selectSlot(0);
+            check(!f.use(w,a) && !w.meadow.combat.hit(w,a,null),"AH6 wrong feed or attack");
+            w.equip(parent.feed());
+            var aim=PlayActions.aim(w,-Math.PI/2,Math.atan2((parent.hen()?.35:.85)-1.6,2));
+            check(aim.id()==a.id() && aim.use(w) && !aim.use(w) && w.bag.count(parent.feed())==4,"AH6 repeated feed");
+            var base=Habitat.cell(herd.get(index+1).body);
+            for(var d:Runoff.sides) w.setTile(Runoff.shift(base,d[0],0,d[1]),TripWorld.STONE);
+            check(!f.use(w,b) && w.bag.count(parent.feed())==4,"AH7 blocked birth");
+            // The grower's planted strip can occupy the south side of the pen.
+            var site=Runoff.shift(base,0,0,-1);
+            w.setTile(site,0); w.setTile(Runoff.shift(site,0,-1,0),TripWorld.SOIL);
+            var peer=world(); peer.x=site.x()+.5; peer.y=site.y(); peer.z=site.z()+.5;
+            check(!f.use(w,b,peer) && w.bag.count(parent.feed())==4,"AH7 occupied birth");
+            check(f.use(w,b) && herd.size()==5 && !f.use(w,animal(w,4)) && w.bag.count(parent.feed())==3,"AH7 birth "+index+" "+w.stage.notice);
+            w=reopen(w);
+            f=w.meadow.frontier;
+            herd=f.pasture.stock.herd;
+            check(herd.size()==5 && herd.get(4).adultAt==7200 && herd.get(4).hen()==parent.hen(),"AH7 saved young");
+            w.meadow.ticks=3599;
+            check(!f.use(w,animal(w,index)),"AH6 early product");
+            w.meadow.ticks++;
+            w.bag.copyFrom(new FieldBag()); w.bag.add(TripWorld.STONE,FieldBag.SIZE*FieldBag.LIMIT);
+            check(!f.use(w,animal(w,index)) && herd.get(index).productAt==3600,"AH6 overflow");
+            w.bag.copyFrom(new FieldBag());
+            check(f.use(w,animal(w,index)) && !f.use(w,animal(w,index)) && w.bag.count(parent.product())==1,"AH6 collect once");
+            w.meadow.ticks=7200;
+            w.bag.add(parent.feed(),1); w.equip(parent.feed());
+            check(f.use(w,animal(w,4)),"AH7 mature");
+        }
+    }
+    static void supper() {
+        var w=world();
+        var recipe=TripWorld.Recipe.SUPPER;
+        w.bag.copyFrom(new FieldBag());
+        for(int k:recipe.rows[0]) w.bag.add(k,2);
+        check(!w.applyRecipe(null,recipe),"AH8 cold pie");
+        var fire=plot(4);
+        w.setTile(fire,TripWorld.CAMPFIRE);
+        w.bag.add(TripWorld.STONE,FieldBag.SIZE*FieldBag.LIMIT);
+        check(!w.applyRecipe(fire,recipe) && w.bag.count(TripWorld.MILK)==2,"AH8 full pack");
+        w.bag.take(TripWorld.STONE,FieldBag.LIMIT,0);
+        check(w.applyRecipe(fire,recipe) && w.bag.count(TripWorld.PIE)==1,"AH8 pie");
+        w.equip(TripWorld.PIE); w.food=0;
+        check(w.eat() && w.food==5,"AH8 nutrition");
+    }
+    static void herdLimits() throws Exception {
+        var w=world();
+        var f=w.meadow.frontier;
+        var herd=f.pasture.stock.herd;
+        var hen=herd.get(0);
+        var cow=herd.get(2);
+        var a=animal(w,0);
+        w.x=a.x(); w.y=a.y(); w.z=a.z()+2;
+        w.bag.add(TripWorld.MAIZE,4); w.equip(TripWorld.MAIZE);
+        advance(w,1);
+        check(hen.body.z>a.z() && !cow.walking && w.bag.count(TripWorld.MAIZE)==4,"AH6 maize lead");
+        check(f.use(w,animal(w,0)),"AH7 first hen");
+        cow.body.x=a.x()+1; cow.body.z=a.z(); cow.body.y=a.y();
+        w.bag.add(TripWorld.CLOVER,2); w.equip(TripWorld.CLOVER);
+        check(f.use(w,animal(w,2)) && herd.size()==4 && hen.pairUntil>0,"AH7 species isolation");
+        w.meadow.ticks=hen.pairUntil;
+        w.equip(TripWorld.MAIZE);
+        check(f.use(w,animal(w,1)) && herd.size()==4,"AH7 expired pairing");
+        for(int i=2;i<Livestock.LIMIT;i++)
+            herd.add(new Livestock.Stock(Livestock.HEN,f.pasture.village.at(i,1,-3)));
+        w.meadow.ticks=hen.productAt;
+        check(f.use(w,animal(w,0)) && f.use(w,animal(w,0)) && hen.productAt>w.meadow.ticks &&
+            hen.pairUntil==0 && herd.size()==Livestock.LIMIT+2,"AH7 productive at cap");
+        check(reopen(w).meadow.frontier.pasture.stock.herd.size()==herd.size(),"AH7 cap reload");
+    }
+    static void sharedFarm() throws Exception {
+        var dir=Files.createTempDirectory("farm-yield");
+        var path=dir.resolve("yield.shared");
+        var entry=new WorldLibrary.Entry(path,"Pasture",41027,true,0);
+        var w=world(); var v=world();
+        w.startExpedition(0); v.startExpedition(1);
+        var stock=w.meadow.frontier.pasture.stock;
+        var hen=stock.herd.get(0);
+        w.x=hen.body.x; v.x=w.x+1;
+        w.z=v.z=hen.body.z-1;
+        w.y=v.y=hen.body.y;
+        w.bag.copyFrom(new FieldBag()); v.bag.copyFrom(new FieldBag());
+        w.bag.add(TripWorld.MAIZE,1); w.selectSlot(0);
+        check(w.meadow.frontier.use(w,animal(w,0)),"AH6 feed for shared recovery");
+        w.meadow.ticks=3600;
+        try(var save=new SharedSave(path,n->{})) {
+            save.commit(new TripWorld[]{w,v},new int[2],List.of());
+        }
+        for(int pass=0;pass<2;pass++) try(var host=new MenuHost(entry,0)) {
+            var first=new SharedDesktop(host.port(),1);
+            var second=new SharedDesktop(host.port(),2);
+            try {
+                if(pass==0) { first.prepare(); second.prepare(); }
+                else { second.prepare(); first.prepare(); }
+                for(var seat:List.of(first,second)) {
+                    double dx=hen.body.x-seat.world.x,dz=hen.body.z-seat.world.z;
+                    seat.yaw=Math.atan2(dz,dx);
+                    seat.pitch=Math.atan2(-1.25,Math.hypot(dx,dz));
+                    check(PlayActions.aim(seat.world,seat.yaw,seat.pitch).id()==Livestock.FIRST,"AH6 shared aim");
+                    seat.exchange(0,SharedDesktop.Interaction.USE);
+                    check(seat.world.meadow.frontier.pasture.stock.herd.get(0).productAt==0,"AH6 stale egg");
+                }
+                check(first.world.bag.count(TripWorld.EGG)==1 && second.world.bag.count(TripWorld.EGG)==0,
+                    "AH6 duplicate shared egg "+pass);
+            } finally { first.closeSocket(); second.closeSocket(); }
+        }
+        Files.delete(path);
+        Files.deleteIfExists(dir.resolve("yield.shared.lock"));
+        Files.delete(dir);
+    }
     public static void main(String[] args) throws Exception {
+        herdLimits();
+        sharedFarm();
+        farm();
+        supper();
         mixedFields();
         fields();
         herd();

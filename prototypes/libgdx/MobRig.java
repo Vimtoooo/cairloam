@@ -40,6 +40,7 @@ final class MobRig {
             case CRAB -> crab();
             case CAVE_MOTH,MOTH,GLOW,BEE,BEETLE -> insect();
             case DUCK,FINCH,WING,EAGLE -> bird();
+            case HEN -> hen();
             case FROG -> {
                 box(COAT,0,.13,0,.43,.22,.36);
                 joint("head",.16,.2,0);
@@ -105,7 +106,7 @@ final class MobRig {
     private void mammal() {
         boolean hare=skin==MobSkin.HARE || skin==MobSkin.TAME;
         boolean low=skin==MobSkin.OTTER || skin==MobSkin.MIRE || skin==MobSkin.BURROW;
-        boolean heavy=skin==MobSkin.BEAR || skin==MobSkin.YAK || skin==MobSkin.STONE || skin==MobSkin.RAM;
+        boolean heavy=skin==MobSkin.BEAR || skin==MobSkin.YAK || skin==MobSkin.STONE || skin==MobSkin.RAM || skin==MobSkin.COW;
         double len=hare?.55:low?.88:1.04, width=hare?.36:heavy?.74:low?.45:.55;
         double legs=hare?.19:low?.15:heavy?.36:.34, height=hare?.34:low?.32:heavy?.64:.49;
         double mid=legs+height*.37, top=mid+height/2, face=hare?.32:heavy?.49:low?.34:.41;
@@ -113,6 +114,10 @@ final class MobRig {
         box(light,.08,legs,0,len*.63,height*.34,width*.83);
         switch(skin) {
             case TAME -> box(accent,.2,.36,0,.08,.19,.38);
+            case COW -> {
+                box(light,-.03,mid,0,.28,height+.012,width+.014);
+                box(accent,-.25,legs-.1,0,.24,.16,.27);
+            }
             case STONE,BURROW -> {
                 for(int i=-1;i<=1;i++) {
                     box(TRIM,i*.31,top-.04,0,.29,.2-abs(i)*.07,width+.08);
@@ -140,6 +145,12 @@ final class MobRig {
             double z=s*face*.38;
             switch(skin) {
                 case BEAR -> box(dark,-.06,.24,z,.16,.16,.14);
+                case COW -> {
+                    box(dark,-.045,.12,s*.29,.16,.11,.22);
+                    box(IVORY,-.055,.26,s*.24,.09,.17,.09);
+                    box(accent,.34,-.116,0,.15,.18,.38);
+                    box(INK,.419,-.105,s*.09,.02,.055,.05);
+                }
                 case DEER -> {
                     box(accent,-.04,.33,z,.065,.35,.065);
                     box(accent,-.04,.39,z+s*.08,.065,.066,.19);
@@ -244,6 +255,26 @@ final class MobRig {
             box(accent,.035,.286,s*.1,.056,.055,.055);
             joint("step"+s,0,-.07,s*.18);
             for(int i=-1;i<=1;i++) box(INK,.21*i,-.09,s*.075,.07,.18,.15);
+        }
+    }
+
+    private void hen() {
+        box(COAT,0,.33,0,.52,.38,.41);
+        box(light,.09,.26,0,.37,.22,.38);
+        joint("head",.21,.55,0);
+        box(FACE,0,0,0,.28,.3,.28);
+        box(accent,.182,-.04,0,.12,.08,.13);
+        box(0xb82d34,.13,-.12,0,.07,.12,.08);
+        for(int i=-1;i<=1;i++) box(0xda3540,i*.066,.17,0,.071,i==0?.15:.1,.075);
+        eyes(.12,.02,.133,.065,false);
+        joint("tail",-.215,.44,0);
+        for(int i=-1;i<=1;i++) box(dark,-.081,.05,i*.07,.13,i==0?.32:.21,.07);
+        for(int s:SIDES) {
+            joint("fin"+s,0,.39,s*.19);
+            box(TRIM,-.06,-.046,0,.33,.22,.08);
+            joint("step"+s,0,.2,s*.105);
+            box(accent,0,-.08,0,.045,.18,.045);
+            box(accent,.04,-.17,0,.15,.052,.086);
         }
     }
 

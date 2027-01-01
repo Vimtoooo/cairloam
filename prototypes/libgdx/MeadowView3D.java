@@ -427,6 +427,8 @@ final class MeadowView3D {
             case Frontier.GROWER -> MobSkin.GROWER;
             case Frontier.SMITH -> MobSkin.SMITH;
             case Pasture.RAM -> MobSkin.RAM;
+            case Livestock.HEN -> MobSkin.HEN;
+            case Livestock.COW -> MobSkin.COW;
             case Pasture.YAK -> MobSkin.YAK;
             case Pasture.OTTER -> MobSkin.OTTER;
             case Pasture.BEE -> MobSkin.BEE;
@@ -444,8 +446,15 @@ final class MeadowView3D {
         var rig=rigs.computeIfAbsent(skin,MobRig::new);
         var frontier=w.meadow.frontier;
         double orbit=w.meadow.ticks*.025, stride=0, action=0;
-        float facing=90,lift=0;
+        float facing=90,lift=0,scale=1;
         switch(skin) {
+            case HEN,COW -> {
+                var stock=frontier.pasture.stock.herd.get(a.id()-Livestock.FIRST);
+                facing=(float)-Math.toDegrees(stock.body.angle);
+                stride=stock.walking?1:0;
+                if(!stock.walking) action=Math.max(0,Math.sin(orbit+a.id()));
+                if(stock.adultAt>w.meadow.ticks) scale=.58f;
+            }
             case GROWER,SMITH -> {
                 var r=frontier.villages.get((a.id()-100)/2).people[a.kind()];
                 facing=r.facing(w);
@@ -472,7 +481,7 @@ final class MeadowView3D {
         rig.red=w.meadow.combat.response(w,Combat.key(a),a.x(),a.y(),a.z()).red();
         var transform=rig.model.transform;
         transform.setToTranslation((float)a.x(),(float)a.y()+lift,(float)a.z())
-            .rotate(com.badlogic.gdx.math.Vector3.Y,facing);
+            .rotate(com.badlogic.gdx.math.Vector3.Y,facing).scale(scale,scale,scale);
         if(skin==MobSkin.YAK) transform.scale(1.25f,1.25f,1.25f);
         if(skin==MobSkin.RAM && frontier.pasture.woolAt>w.meadow.ticks) transform.scale(1,.84f,.8f);
         batch.render(rig.model);

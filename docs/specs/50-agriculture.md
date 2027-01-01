@@ -28,13 +28,19 @@ The owner requested livestock, crops and farm mechanics after approving AH1–AH
 
 **AH4-AC1 · Seed stock.** In generator 30 combine grain and wild seed horizontally by hand for two Sun maize cobs. Combine wild seed and meadow blossom for two Red clover cuttings. Use either on clear soil. Harvest three units from a ripe plot, keeping one to replant. Early harvest and insufficient space preserve the crop. Check water, seasons, harvest filters and three growth stages.
 
-**AH5-AC1 · Soil care.** Craft leaves over soil by hand for compost. Use it on a growing plant for up to 900 ticks of dry growth. Preserve the adjusted deadline on reload. Bare soil and mature crops must not consume compost.
+**AH5-AC1 · Soil care.** Stack two leaves vertically by hand for compost. Use it on a growing plant for up to 900 ticks of dry growth. Preserve the adjusted deadline on reload. Bare soil and mature crops must not consume compost.
 
 **AH6-AC1 · Livestock.** In the first village hold maize to lead Copper hens or clover to lead Belted cows. Feed an adult and wait 60 active seconds for an egg or milk. Use again to collect one item. Wrong food, early collection and a full pack preserve costs and output. Compare both seats after restarting.
 
 **AH7-AC1 · Breeding.** Feed a second adult of the same species within five blocks and 30 active seconds. One chick or calf appears on nearby clear soil. Both parents keep producing. Young follow feed and mature in 120 active seconds. Pairing cannot cross species, overlap a player or consume the second feed when birth space is blocked. At eight animals per species, adults still produce food.
 
 **AH8-AC1 · Farm supper.** Place maize, egg and milk across one campfire row. Cook one Hearth pie restoring five food. Preserve ingredients without a fire or room for the result. Repeat a shared request and check inventory on restart.
+
+### Playtest route on seed 41027
+
+Start a new generator 30 expedition in the first seat. Look for wild seed on soil at `(-16, 7, 15)`, `(-12, 6, 14)` and `(-2, 6, 11)`. Plant one for grain and keep two for planting stock. Harvest meadow blossom from `(26, 9, 110)`. Make both crops, then plant and harvest before feeding so there is enough to replant. At the village centered on `(-60, 22, -69)`, look for hens near `(-68, 23, -75)` and cows near `(-52, 23, -75)`. Hold the appropriate crop to lead each pair onto open soil. Reserve one maize for the campfire.
+
+A disposable world probe checked the starting cells and collected the blossom. Walking the route and assessing food balance with two people remain playtest tasks.
 
 ## Verification on 2026-12-31
 

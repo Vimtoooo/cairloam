@@ -1175,7 +1175,7 @@ final class TripWorld {
         static final Recipe GARDEN=new Recipe("Garden stew",POT,true,"Restores four food.",new int[][]{{BEAN,ROOT}});
         static final Recipe SUN=new Recipe("Sun maize",MAIZE,false,"Plant on soil or feed Copper hens.",new int[][]{{GRAIN,SEED}},2);
         static final Recipe RED=new Recipe("Red clover",CLOVER,false,"Plant on soil or feed Belted cows.",new int[][]{{SEED,BLOSSOM}},2);
-        static final Recipe MULCH=new Recipe("Compost",COMPOST,false,"Use on a growing crop.",new int[][]{{LEAVES},{SOIL}});
+        static final Recipe MULCH=new Recipe("Compost",COMPOST,false,"Use on a growing crop.",new int[][]{{LEAVES},{LEAVES}});
         static final Recipe SUPPER=new Recipe("Hearth pie",PIE,true,"Cook at a campfire. Restores five food.",new int[][]{{MAIZE,EGG,MILK}});
         static final Recipe GRAIN_POT=new Recipe("Garden stew with grain",POT,true,"Grain and hill root. Restores four food.",new int[][]{{GRAIN,ROOT}});
         static final Recipe EARLY_BUCKET=new Recipe("Field bucket",BUCKET,true,"Use to carry water.",

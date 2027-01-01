@@ -5,6 +5,7 @@ import java.util.*;
 final class Pasture {
     static final int RAM=10, BEE=11, OTTER=12, YAK=13, FINCH=14;
     final Frontier.Village village;
+    final Livestock stock=new Livestock();
     final TripWorld.Cell pool,entry;
     TripWorld.Cell yak,flower;
     Wildlife.Actor walker;
@@ -44,6 +45,7 @@ final class Pasture {
         return p!=null && p.bag.kind[p.hand]==TripWorld.GRAIN && StageE.distance(p,yak)<144;
     }
     void tick(TripWorld w,TripWorld a,TripWorld b) {
+        stock.tick(w,a,b);
         var leader=leading(a)?a:leading(b)?b:null;
         var animal=body();
         boolean follow=leader!=null && animal.range(leader)>1.35;
@@ -53,6 +55,7 @@ final class Pasture {
     }
     boolean dusk(TripWorld w) { return w.timeOfDay>=17*TripWorld.HOUR && w.timeOfDay<20*TripWorld.HOUR; }
     void targets(TripWorld w,List<Frontier.Target> out) {
+        stock.targets(w,out);
         double t=w.meadow.ticks*.025;
         double wander=t+.64*Math.sin(t*.63+w.seed)+.39*Math.sin(t*.31);
         double drift=.41*Math.sin(wander)+.16*Math.cos(t*.41);
@@ -111,20 +114,21 @@ final class Pasture {
         Runoff.put(out,yak);
         var animal=body();
         boolean moving=animal.x!=yak.x()+.5 || animal.y!=yak.y() || animal.z!=yak.z()+.5 || animal.vy!=0;
-        out.writeByte((fitted?1:0)|(moving?2:0));
+        out.writeByte((fitted?1:0)|(moving?2:0)|(stock.herd.isEmpty()?0:4));
         if(moving) {
             out.writeDouble(animal.x); out.writeDouble(animal.y); out.writeDouble(animal.z);
             out.writeDouble(animal.vy);
         }
         out.writeShort(cargo);
         out.writeLong(woolAt); out.writeLong(honeyAt); out.writeLong(fishAt);
+        if(!stock.herd.isEmpty()) stock.write(out);
     }
     void read(DataInput in,TripWorld w) throws IOException {
         yak=Runoff.get(in,w);
         walker=new Wildlife.Actor(-1,yak);
         int flags=in.readUnsignedByte();
         fitted=(flags&1)!=0;
-        if(flags>3) throw new IOException("Invalid yak flags");
+        if(flags>7) throw new IOException("Invalid pasture flags");
         if((flags&2)!=0) {
             walker.x=in.readDouble(); walker.y=in.readDouble(); walker.z=in.readDouble();
             walker.vy=in.readDouble();
@@ -133,6 +137,7 @@ final class Pasture {
         }
         cargo=in.readUnsignedShort();
         woolAt=in.readLong(); honeyAt=in.readLong(); fishAt=in.readLong();
+        if((flags&4)!=0) stock.read(in,w); else stock.populate(w,village);
         if (woolAt<0 || honeyAt<0 || fishAt<0 || cargo!=0 && (!fitted || cargo>>>8==0 ||
             cargo>>>8>w.materialLimit() || (cargo&255)==0 || (cargo&255)>FieldBag.LIMIT)) throw new IOException("Invalid pasture");
     }

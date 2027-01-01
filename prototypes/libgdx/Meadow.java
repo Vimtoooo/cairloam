@@ -112,7 +112,7 @@ final class Meadow {
 
     boolean occupied(TripWorld.Cell cell) {
         for (var hare:hares) if (hare!=null && hare.occupies(cell)) return true;
-        return false;
+        return frontier.pasture!=null && frontier.pasture.stock.occupied(cell);
     }
 
     void tick(TripWorld world,TripWorld first,TripWorld second) {

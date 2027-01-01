@@ -427,7 +427,7 @@ final class SharedMining {
                     var towns=w.meadow.frontier.villages;
                     var unfinished=towns.stream().filter(v->v.dock==0).toList();
                     if (aim.id()>=0 && aim.id()==(attack?-2-animalId:animalId-10000000)
-                            && (attack?aim.attack(w):aim.use(w))) {
+                            && (attack?aim.attack(w):aim.use(w,present[1-player]?players[1-player]:null))) {
                         gestures[player]++;
                         for (var v:unfinished) if (v.dock!=0) {
                             for (var c:v.deck(v.dock)) {
