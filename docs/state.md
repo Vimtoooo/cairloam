@@ -1,8 +1,12 @@
 # Current state
 
-**2027-01-01 · Mixed farming in review.** On `feature/mixed-farming`, [AH4–AH8](specs/50-agriculture.md#mixed-farming) add Sun maize, Red clover, compost, Copper hens, Belted cows, breeding and Hearth pie. The [save and protocol decision](adr/0027-farms.md) remains proposed. Use matching protocol 46 builds and disposable copies of generator 30 worlds. Older builds may reject rewritten saves.
+**2027-01-01 · Mixed farming merged.** The owner approved [PR #172](https://github.com/Vimtoooo/cairloam/pull/172). Main at `be1b530` matched the reviewed tree at `812af7a`. [AH4–AH8](specs/50-agriculture.md#mixed-farming) add Sun maize, Red clover, compost, Copper hens, Belted cows, breeding and Hearth pie. The [save and protocol decision](adr/0027-farms.md) remains proposed. Use matching protocol 46 builds and disposable copies of generator 30 worlds. Older builds may reject rewritten saves.
 
-**Next step.** Review the first village route with two players. Compare the 30-second pairing window and one-minute production time with field growth. Check whether players can discover how to make planting stock and keep enough for the next harvest. The owner requested [mining efficiency](roadmap.md#mining-efficiency-follow-up) after farming.
+**Main verification.** Offline packaging, rendered shared and replay suites, home, playtest harness and the link check across 95 documents passed using the [mixed farming procedure](specs/50-agriculture.md#mixed-farming-verification-on-2027-01-01). Disposable solo and hosted saves from `7517b27` retained the pasture timer and inventories. Existing LWJGL JNI and Unsafe warnings remain.
+
+**Next step.** Reproduce the [mining efficiency](roadmap.md#mining-efficiency-follow-up) findings with live primary input, solo and hosted. Check regional axe bonuses and pick changes before tuning speeds. The four [later expansions](roadmap.md#later-expansions) await owner approval.
+
+**Farm playtest.** Review the first village route with two players. Compare the 30-second pairing window and one-minute production time with field growth. Check whether players can discover how to make planting stock and keep enough for the next harvest.
 
 **2026-12-31 · First three stories merged.** The owner opened Agriculture & Husbandry after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170) at `024281f` and approved [PR #171](https://github.com/Vimtoooo/cairloam/pull/171). Main at `7517b27` matched the reviewed tree at `809c485`. All 94 documents, packaging, rendered replay and shared scenarios, home and playtest checks passed on main. This delivered irrigated grain, hill-root feeding and a second Garden stew recipe.
 
