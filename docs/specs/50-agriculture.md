@@ -42,6 +42,14 @@ Start a new generator 30 expedition in the first seat. Look for wild seed on soi
 
 A disposable world probe checked the starting cells and collected the blossom. Walking the route and assessing food balance with two people remain playtest tasks.
 
+## Mixed farming verification on 2027-01-01
+
+In `prototypes/libgdx` with JDK 25, `mvn -o -q package` and `python -u check_shared.py --rendered` passed. [AgricultureCheck](../../tests/AgricultureCheck.java) covered irrigation, saved compost progress, harvest overflow, wrong feed, blocked birth, maturation and two players collecting the same egg across restart. A separate rerun against the package also checked cross-species isolation, expiration and production at the herd limit. The controls regression caught a recipe that used soil. Stacking two leaves keeps soil available for building.
+
+The [shared cooking check](../../prototypes/libgdx/check_shared.py) now exercises squash, grain and pie at a campfire with repeated requests and compares both complete packs after restarting the host. All three passed.
+
+For migration, compile main at `7517b27` separately. Create disposable generator 30 solo and two-seat worlds with five woven panels, four hill roots in the guest pack and the wool timer set to 7000. Open copies on the branch. Both kept the stored quantities and timer and gained four starter animals. This tests the previous catalog width and absent herd flag. Downgrading a rewritten world is unverified.
+
 ## Verification on 2026-12-31
 
 Run `mvn -o -q package` and `python -u check_shared.py --rendered` in `prototypes/libgdx` with JDK 25. The package and shared suite passed, including [AgricultureCheck](../../tests/AgricultureCheck.java), the original settlement and garden scenarios, both cooking patterns with duplicate requests, and the rendered reverse-order restart.

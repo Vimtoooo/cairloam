@@ -183,7 +183,7 @@ final class StageGCheck {
         Files.delete(dir);
     }
 
-    static void fixture(java.nio.file.Path path,boolean grain) throws Exception {
+    static void fixture(java.nio.file.Path path,String meal) throws Exception {
         var a=world(TripWorld.CURRENT); var b=world(TripWorld.CURRENT);
         var fire=new TripWorld.Cell(-1,7,0);
         for (var w:java.util.List.of(a,b)) {
@@ -195,15 +195,19 @@ final class StageGCheck {
                 (float)Math.sin(pitch),(float)(Math.sin(yaw)*Math.cos(pitch)));
             check(hit!=null && hit.cell().equals(fire),"Fixture aim "+hit);
             w.bag.copyFrom(new FieldBag());
-            w.bag.add(grain?TripWorld.GRAIN:TripWorld.SQUASH,2);
-            w.bag.add(grain?TripWorld.ROOT:TripWorld.BEAN,2);
+            var recipe=switch(meal) {
+                case "grain" -> TripWorld.Recipe.GRAIN_POT;
+                case "pie" -> TripWorld.Recipe.SUPPER;
+                default -> TripWorld.Recipe.BOWL;
+            };
+            for(int item:recipe.rows[0]) w.bag.add(item,2);
         }
         try (var save=new SharedSave(path,n->{})) {
             save.commit(new TripWorld[]{a,b},new int[2],java.util.List.of(new SharedEdit(fire,TripWorld.CAMPFIRE)));
         }
     }
     public static void main(String[] args) throws Exception {
-        if (args.length>0) { fixture(java.nio.file.Path.of(args[0]),args.length>1 && args[1].equals("grain")); return; }
+        if (args.length>0) { fixture(java.nio.file.Path.of(args[0]),args.length>1?args[1]:"squash"); return; }
         cacheWidth();
         cookingCapacity();
         for (var recipes:java.util.List.of(TripWorld.Recipe.catalog,TripWorld.Recipe.shared))
