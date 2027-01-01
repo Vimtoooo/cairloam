@@ -88,6 +88,73 @@ public class EfficiencyCheck extends StageCCheck {
         check(w.tile(TARGET)==0,"ME1 break failed "+kind);
     }
 
+    static void edges() throws Exception {
+        var bench=Pieces.above(TARGET);
+        for(int tool:new int[]{FieldBag.AXE,FieldBag.SPADE}) {
+            var w=world(); w.startExpedition(0);
+            loadout(w,tool);
+            w.setTile(bench,TripWorld.BENCH);
+            int k=tool==FieldBag.AXE?TripWorld.PINE:TripWorld.CLAY;
+            int basic=w.miningMillis(k);
+            w.bag.add(TripWorld.IRON_BAR,2); w.bag.add(TripWorld.CO_BAR,1);
+            w.bag.add(TripWorld.SHALE,3);
+            check(!w.applyRecipe(null,TripWorld.Recipe.IRON_EDGE) &&
+                !w.applyRecipe(bench,TripWorld.Recipe.COBALT_EDGE),"ME1 bench and tier gate");
+            check(w.takeResult(bench,TripWorld.Recipe.IRON_EDGE,false) &&
+                !w.applyRecipe(bench,TripWorld.Recipe.IRON_EDGE) &&
+                w.bag.count(TripWorld.IRON_BAR)==1 && w.bag.count(TripWorld.SHALE)==2,"ME1 iron cost");
+            int iron=w.miningMillis(k);
+            check(iron<basic && w.applyRecipe(bench,TripWorld.Recipe.COBALT_EDGE) &&
+                w.miningMillis(k)<iron,"ME1 edge speed");
+            w.setTile(TARGET,k);
+            w.mine(TARGET);
+            check(w.stage.uses[w.stage.tool]==63 && w.edgeTier()==2,"ME1 edge wear");
+            w.bag.add(TripWorld.CU_BAR,1);
+            check(w.applyRecipe(bench,TripWorld.Recipe.MEND) && w.edgeTier()==2 &&
+                w.stage.uses[w.stage.tool]==64,"ME1 edge repair");
+            w.bag.quantity[0]=129; w.selectSlot(0);
+            var box=Runoff.shift(TARGET,2,0,0);
+            w.setTile(box,TripWorld.BOX);
+            w.boxes.put(box,new int[TripWorld.BLOCK_NAMES.length]);
+            w.chest(box).store(w.bag,0);
+            w.selectSlot(0);
+            w=reopen(w);
+            w.chest(box).move(w.bag,0,false);
+            w.bag.move(0,false);
+            w.selectSlot(0);
+            check(w.edgeTier()==2 && w.equipmentDetail().contains("1/64"),"ME1 last use saved");
+            w.setTile(TARGET,k); w.mine(TARGET);
+            check(w.bag.kind[0]==0 && w.bag.quantity[0]==0,"ME1 worn edge must break");
+        }
+    }
+
+    static void construction() {
+        var w=world();
+        loadout(w,FieldBag.AXE,FieldBag.PICK);
+        int stone=w.miningMillis(TripWorld.STAIRS);
+        w.selectSlot(1);
+        check(w.miningMillis(TripWorld.STAIRS)<stone && w.effective(TripWorld.SLAB),"ME1 stone fittings");
+        w.selectSlot(0);
+        w.pieces.builds.put(w,TARGET,new Joinery.Part(Joinery.Form.STAIRS,TripWorld.WILLOW,0,false,0,0,"",0));
+        var d=new Dig();
+        d.hold(w,TARGET,w.tile(TARGET),0);
+        check(d.detail(w).contains("Willow wood") && d.detail(w).contains("333 ms"),"ME1 shaped hint");
+        check(d.hold(w,TARGET,w.tile(TARGET),150_000_000)>.4,"ME1 wooden stairs");
+        w.bag.quantity[0]=128;
+        w.selectSlot(0);
+        check(d.hold(w,TARGET,w.tile(TARGET),200_000_000)<.01,"ME1 changed edge");
+        check(d.detail(w).contains("Iron axe") && d.detail(w).contains("250 ms"),"ME1 edge hint");
+        w.giveGear(FieldBag.SPADE,64);
+        w.equip(FieldBag.SPADE);
+        d.hold(w,TARGET,w.tile(TARGET),220_000_000);
+        check(d.detail(w).contains("Faster with an axe") && d.detail(w).contains("1000 ms"),"ME1 advice");
+        d.cancel();
+        check(d.detail(w).isEmpty(),"ME1 release hint");
+        w.selectSlot(0);
+        w.mine(TARGET);
+        check(w.bag.count(TripWorld.WILLOW)==1 && w.bag.quantity[0]==127,"ME1 shaped wear");
+    }
+
     static void hosted() throws Exception {
         var dir=Files.createTempDirectory("efficiency-");
         var path=dir.resolve("mine.save");
@@ -96,6 +163,8 @@ public class EfficiencyCheck extends StageCCheck {
         w.startExpedition(0); v.startExpedition(1);
         w.x=w.z=.5; w.y=41;
         loadout(w,FieldBag.COBALT,TripWorld.STAR_PICK,FieldBag.AXE,FieldBag.SPADE);
+        w.bag.quantity[2]=128;
+        w.bag.quantity[3]=192;
         int[] layers={TripWorld.STONE,TripWorld.PINE,TripWorld.CLAY,TripWorld.STONE};
         var edits=new ArrayList<SharedEdit>();
         for(int i=0;i<layers.length;i++) {
@@ -111,6 +180,7 @@ public class EfficiencyCheck extends StageCCheck {
                     client.prepare(); client.pitch=-Math.PI/2;
                     if(pass==0) {
                         client.exchange(0,SharedDesktop.Interaction.MINE);
+                        check(client.routeHint().contains("Cobalt pick"),"ME1 hosted details");
                         Thread.sleep(120);
                         client.exchange(0,SharedDesktop.Interaction.MINE);
                         check(client.dig.progress>.1,"ME1 hosted initial contact");
@@ -129,7 +199,7 @@ public class EfficiencyCheck extends StageCCheck {
                         }
                     }
                     var b=client.world.bag;
-                    check(b.quantity[0]==192 && b.quantity[1]==191 && b.quantity[2]==63 && b.quantity[3]==63,
+                    check(b.quantity[0]==192 && b.quantity[1]==191 && b.quantity[2]==127 && b.quantity[3]==191,
                         "ME1 hosted wear "+pass);
                     for(int i=0;i<3;i++) check(b.count(layers[i])==1,"ME1 hosted drops "+pass);
                 } finally { client.closeSocket(); }
@@ -153,6 +223,8 @@ public class EfficiencyCheck extends StageCCheck {
             w.bag.count(TripWorld.WILLOW)==1,"ME1 natural wood yield");
         switches();
         timing();
+        construction();
+        edges();
         hosted();
         System.out.println("Mining efficiency checks passed");
     }

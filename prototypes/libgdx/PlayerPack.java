@@ -424,6 +424,7 @@ final class PlayerPack {
         int part=TripWorld.Recipe.armor.indexOf(r);
         if(part>=0) return part<3?-7-part:-11-(part-3);
         if (r==TripWorld.Recipe.DEEP) return -4;
+        if (r.edgeUpgrade()>0) return r==TripWorld.Recipe.IRON_EDGE?TripWorld.IRON_BAR:TripWorld.CO_BAR;
         if (r==TripWorld.Recipe.AXE || r==TripWorld.Recipe.MEND) return -5;
         if (r==TripWorld.Recipe.SHIELD) return -10;
         if (r==TripWorld.Recipe.SPADE) return -6;
@@ -637,7 +638,9 @@ final class PlayerPack {
         icon(b,kind,x+4,y+5,26);
         if (FieldBag.gear(kind)) {
             box(b,x+3,y+2,30,3,INK);
-            box(b,x+3,y+2,30f*quantity/FieldBag.limit(kind),3,GOLD);
+            box(b,x+3,y+2,30f*FieldBag.remaining(kind,quantity)/FieldBag.limit(kind),3,GOLD);
+            int tier=FieldBag.edge(kind,quantity);
+            if(tier>0) text(b,f,tier==1?"II":"III",x+3,y+33,CREAM);
         } else if (quantity>0) text(b,f,Integer.toString(quantity),x+(quantity>9 ? 16 : 24),y+15,CREAM);
     }
 
@@ -1007,7 +1010,8 @@ final class PlayerPack {
             for (int i=0;i<FieldBag.SIZE;i++) {
                 float row=sy(i)-(storage(w) && i>=9 ? 53 : 0);
                 if (FieldBag.gear(w.bag.kind[i])) targets.add(new Target(x+sx(i),y+row,36,36,
-                    TripWorld.BLOCK_NAMES[w.bag.kind[i]]+"  "+w.bag.quantity[i]+"/"+FieldBag.limit(w.bag.kind[i])));
+                    FieldBag.toolLabel(w.bag.kind[i],w.bag.quantity[i])+"  "+
+                    FieldBag.remaining(w.bag.kind[i],w.bag.quantity[i])+"/"+FieldBag.limit(w.bag.kind[i])));
                 else target(x+sx(i),y+row,w.bag.kind[i]);
                 int token=previewToken(i,w.bag.token(i));
                 slot(b,f,x+sx(i),y+row,token>>>8,token&255,i==w.hand || token!=w.bag.token(i));

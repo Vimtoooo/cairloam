@@ -52,7 +52,9 @@ public class HomeDesktopCheck extends HomeDesktop {
             b.pick=true;
             b.pickWear=63;
             b.bag.add(TripWorld.WOOD,20);
-            b.bag.add(TripWorld.SHALE,2);
+            b.bag.add(TripWorld.SHALE,3);
+            b.bag.add(TripWorld.IRON_BAR,1);
+            b.giveGear(FieldBag.AXE,50);
             b.bag.add(TripWorld.RAW_MEAT,1);
             b.bag.add(TripWorld.SQUASH,1);
             b.bag.add(TripWorld.BEAN,1);
@@ -95,7 +97,15 @@ public class HomeDesktopCheck extends HomeDesktop {
         clickBench(400,184);
         TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.SHARPEN,"Missing sharpening pattern");
         shared.exchange(0,SharedDesktop.Interaction.LOOK);
-        TripReplay.check(w.pickRemaining()==64 && w.bag.count(TripWorld.SHALE)==0,"Host sharpening failed");
+        TripReplay.check(w.pickRemaining()==64 && w.bag.count(TripWorld.SHALE)==1,"Host sharpening failed");
+        shared.pendingBelt=w.bag.first(FieldBag.AXE);
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        shared.pack.preview(w,TripWorld.Recipe.IRON_EDGE);
+        clickBench(400,184);
+        TripReplay.check(shared.pack.pendingRecipe==TripWorld.Recipe.IRON_EDGE,"Guest iron edge pattern");
+        shared.exchange(0,SharedDesktop.Interaction.LOOK);
+        TripReplay.check(w.edgeTier()==1 && w.equipmentDetail().equals("Iron axe 64/64") &&
+            w.bag.count(TripWorld.IRON_BAR)==0 && w.bag.count(TripWorld.SHALE)==0,"Host axe upgrade");
         shared.pack.toggleInventory();
         shared.pack.container=null;
         shared.yaw=0;

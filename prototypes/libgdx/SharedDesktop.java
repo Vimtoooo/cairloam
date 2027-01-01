@@ -384,7 +384,8 @@ class SharedDesktop extends ApplicationAdapter {
     }
 
     String routeHint() {
-        if (!dig.hint.isEmpty()) return dig.hint;
+        String mining=dig.detail(world);
+        if (!mining.isEmpty()) return mining;
         if (world.swimming()) return "Swimming   |   "+prefs.keys.name(Bind.JUMP)+" to surface or climb out   |   "+prefs.keys.name(Bind.CROUCH)+" to dive";
         String progress=ExpeditionGuide.expedition(world);
         if (progress!=null) return progress;

@@ -407,7 +407,8 @@ public final class TripDesktop extends ApplicationAdapter {
         hud.setProjectionMatrix(hudProjection);
         hud.begin();
         if (pack.details) {
-            String objective = !dig.hint.isEmpty() ? dig.hint : world.swimming() ? "Swimming   |   "+prefs.keys.name(Bind.JUMP)+" to surface or climb out   |   "+prefs.keys.name(Bind.CROUCH)+" to dive" : exploration ? survivalHint()
+            String mining=dig.detail(world);
+            String objective = !mining.isEmpty() ? mining : world.swimming() ? "Swimming   |   "+prefs.keys.name(Bind.JUMP)+" to surface or climb out   |   "+prefs.keys.name(Bind.CROUCH)+" to dive" : exploration ? survivalHint()
                 : "Mine the two amber blocks near x = 0, craft once, then place the block.";
             if (!dig.hint.isEmpty() || prefs.enabled(PlayerSettings.Option.HINTS)) font.draw(hud,objective,14,Gdx.graphics.getHeight()-12);
             String position=prefs.enabled(PlayerSettings.Option.COORDINATES)

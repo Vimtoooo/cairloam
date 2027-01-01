@@ -162,7 +162,7 @@ final class TripWorld {
                 if ((j==0 ? at!=0 : at<=last) || at>27L*Integer.MAX_VALUE-27) throw new IOException("Invalid chest slot");
                 sum[token>>>8]+=(at-last)*(token&255);
                 token=in.readUnsignedShort();
-                if ((token>>>8)>=sum.length || (token&255)>FieldBag.limit(token>>>8) || ((token>>>8)==0)!=((token&255)==0))
+                if ((token>>>8)>=sum.length || (token&255)>FieldBag.tokenLimit(token>>>8) || ((token>>>8)==0)!=((token&255)==0))
                     throw new IOException("Invalid chest stack");
                 runs.put(at,token); last=at;
             }
@@ -984,7 +984,7 @@ final class TripWorld {
                 var tools=lostTools.computeIfAbsent(c,key->new ArrayList<>());
                 for (int j=StageE.size(in);j>0;j--) {
                     int token=in.readUnsignedShort();
-                    if (!FieldBag.gear(token>>>8) && (token>>>8)!=TORCH && nutrition(token>>>8)==0 || (token&255)==0 || (token&255)>FieldBag.limit(token>>>8)) throw new IOException("Invalid tool");
+                    if (!FieldBag.gear(token>>>8) && (token>>>8)!=TORCH && nutrition(token>>>8)==0 || (token&255)==0 || (token&255)>FieldBag.tokenLimit(token>>>8)) throw new IOException("Invalid tool");
                     tools.add(token);
                 }
             }
@@ -1074,11 +1074,12 @@ final class TripWorld {
 
     static Affinity affinity(int k) {
         return switch(k) {
-            case WOOD,PINE,WILLOW,PLANKS,ROSE_PANEL,RUSH_PANEL,BOX,BENCH,DOOR,STAIRS,FENCE,SLAB,
+            case WOOD,PINE,WILLOW,PLANKS,ROSE_PANEL,RUSH_PANEL,BOX,BENCH,DOOR,FENCE,
                  CHAIR,LOW_TABLE,SHELF,CABINET,CAMPFIRE,BED,WIND_DRIVE,LEAVES -> Affinity.AXE;
             case SOIL,SAND,CLAY -> Affinity.SPADE;
             case VEINSTONE -> Affinity.CHISEL;
             case STONE,SHALE,RIDGEGLASS,COPPER,COBALT,COAL,IRON,GOLD,RUBY,STARSTEEL,CRYSTAL,
+                 STAIRS,SLAB,FLINT,AMBER,LAMP,LANTERN,ORE_FILTER,HARVEST_FILTER,
                  BASALT,FISSURE,MASONRY,SLATE,TILE,FURNACE,HOPPER,MILL,PUMP,BELL -> Affinity.PICK;
             default -> Affinity.HAND;
         };
@@ -1087,18 +1088,20 @@ final class TripWorld {
     static int hardnessMillis(int k) {
         return switch(k) {
             case TORCH,CHALK,FLOWER -> 150;
-            case LEAVES,RUG,BANNER -> 250;
+            case LEAVES,RUG,BANNER,WOOL -> 250;
             case GLASS,WINDOW,ROPE -> 350;
             case SAND -> 450;
             case SOIL -> 600;
             case CLAY -> 800;
             case RUSH_PANEL,ROSE_PANEL,FENCE -> 650;
-            case PLANKS,STAIRS,SLAB,DOOR,CHAIR,LOW_TABLE,SHELF,BED -> 800;
+            case AMBER,FLINT -> 700;
+            case PLANKS,DOOR,CHAIR,LOW_TABLE,SHELF,BED -> 800;
+            case LAMP,LANTERN,STAR -> 900;
             case BOX,BENCH,CABINET,CAMPFIRE,WIND_DRIVE -> 950;
             case WILLOW -> 1000;
             case WOOD -> 1200;
             case PINE -> 1400;
-            case TILE,BELL -> 1500;
+            case TILE,BELL,STAIRS,SLAB,ORE_FILTER,HARVEST_FILTER -> 1500;
             case MASONRY,SLATE,FURNACE,HOPPER,MILL,PUMP -> 1800;
             case SHALE,COAL -> 1900;
             case STONE -> 2200;
@@ -1128,7 +1131,7 @@ final class TripWorld {
         if(version<KARST) return legacyMiningMillis(kind);
         int base=hardnessMillis(kind);
         if(!effective(kind)) return base;
-        if(stage.tool!=0) return Math.max(100,base/3);
+        if(stage.tool!=0) return Math.max(100,base/(3+edgeTier()));
         if(chiselEquipped) return base/2;
         int percent=switch(selected) {
             case FieldBag.SWIFT -> 18;
@@ -1172,7 +1175,10 @@ final class TripWorld {
                       : "Pick nearly dull. Sharpen with two shale at a bench.";
     }
 
+    int edgeTier() { return beltTools?FieldBag.edge(selected,bag.quantity[hand]):0; }
+
     String toolName() {
+        if(edgeTier()>0) return FieldBag.toolLabel(selected,bag.quantity[hand]);
         if (chiselEquipped) return "Shale chisel " + chiselUses + "/" + CHISEL_USES;
         if (stage.tool!=0) return stage.tool==1 ? "Wood axe" : "Spade";
         if (beltTools && (selected==FieldBag.SWIFT || selected==FieldBag.BRACED || selected>=IRON_PICK && selected<=STAR_PICK)) return BLOCK_NAMES[selected];
@@ -1199,6 +1205,7 @@ final class TripWorld {
             new int[][]{{AMBER},{STICK}});
 
         boolean supportedMaterials(TripWorld w) {
+            if(edgeUpgrade()>0) return w.version>=KARST && w.beltTools;
             if (output>=MAIZE) return w.version>=KARST;
             if (this==GRAIN_POT) return w.version>=KARST;
             if (armor.indexOf(this)>=3) return w.version>=UNDERGROUND;
@@ -1222,7 +1229,10 @@ final class TripWorld {
             new int[][]{{0,CU_BAR,0},{CU_BAR,GLASS,CU_BAR},{0,CU_BAR,0}});
         static final Recipe DEEP=new Recipe("Cobalt pick",0,true,"Quicker stone and ore.",new int[][]{{CO_BAR,CO_BAR},{STICK,0}});
         static final Recipe AXE=new Recipe("Wood axe",0,true,"Equip in hotbar.",new int[][]{{CU_BAR,CU_BAR},{STICK,0}});
-        static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil and sand faster.",new int[][]{{CU_BAR},{STICK}});
+        static final Recipe SPADE=new Recipe("Spade",0,true,"Dig soil, sand and clay faster.",new int[][]{{CU_BAR},{STICK}});
+        static final Recipe IRON_EDGE=new Recipe("Iron edge",0,true,"Upgrade your equipped axe or spade.",new int[][]{{IRON_BAR,SHALE}});
+        static final Recipe COBALT_EDGE=new Recipe("Cobalt edge",0,true,"Upgrade an iron axe or spade.",new int[][]{{CO_BAR,SHALE}});
+        int edgeUpgrade() { return this==IRON_EDGE?1:this==COBALT_EDGE?2:0; }
         static final Recipe MEND=new Recipe("Mend gear",0,true,"Broken armor first, then axe or spade.",new int[][]{{CU_BAR}});
         static final Recipe CAP=new Recipe("Copper cap",0,true,"Guard the head.",new int[][]{{CU_BAR,CU_BAR,CU_BAR}});
         static final Recipe VEST=new Recipe("Copper vest",0,true,"Guard the torso.",new int[][]{{CU_BAR,0,CU_BAR},{CU_BAR,CU_BAR,CU_BAR}});
@@ -1277,6 +1287,7 @@ final class TripWorld {
             patterns.add(FIRE); patterns.add(SOUP); patterns.add(GRILL); patterns.addAll(building);
             patterns.addAll(gear);
             patterns.addAll(armor.subList(3,armor.size()));
+            patterns.add(IRON_EDGE); patterns.add(COBALT_EDGE);
             return List.copyOf(patterns);
         }
 
@@ -1369,6 +1380,7 @@ final class TripWorld {
             recipes.add(new Recipe("Copper bucket",BUCKET,true,"Use to collect water. Use again to pour.",
                 new int[][]{{CU_BAR,0,CU_BAR},{0,CU_BAR,0}}));
             recipes.addAll(List.of(GRAIN_POT,SUN,RED,MULCH,SUPPER));
+            recipes.add(IRON_EDGE); recipes.add(COBALT_EDGE);
             var ids=new HashSet<String>();
             var patterns=new HashSet<String>();
             for (var r:recipes) {
@@ -1438,6 +1450,8 @@ final class TripWorld {
 
         String blockedReason(TripWorld w,boolean staged) {
             if (!supportedMaterials(w)) return "Unavailable in this world";
+            if (edgeUpgrade()>0 && (!FieldBag.edged(w.bag.kind[w.hand]) || w.edgeTier()!=edgeUpgrade()-1))
+                return this==IRON_EDGE?"Equip a basic axe or spade":"Equip an iron axe or spade";
             if (output!=BUCKET && output!=STICK && output!=SKIFF && output>w.materialLimit() && output>=SPEAR) return "Needs a newer world";
             if (output==BANNER && !w.meadow.frontier.vaults.get(0).repaired) return "Repair the village dye works";
             if (Workshop.machine(output) && w.version<SETTLEMENT) return "Needs a settlement world";
@@ -1569,6 +1583,12 @@ final class TripWorld {
 
     private void finishRecipe(Recipe recipe) {
         if (beltTools) {
+            if(recipe.edgeUpgrade()>0) {
+                bag.quantity[hand]=(recipe.edgeUpgrade()+1)*64;
+                selectSlot(hand);
+                stage.notice=toolName()+" ready";
+                return;
+            }
             int k=recipe==Recipe.PICK?FieldBag.PICK:recipe==Recipe.AXE?FieldBag.AXE:
                 recipe==Recipe.SPADE?FieldBag.SPADE:recipe==Recipe.CHISEL?FieldBag.CHISEL:
                 recipe==Recipe.SHIELD?FieldBag.SHIELD:0;
@@ -1577,7 +1597,7 @@ final class TripWorld {
                 recipe==Recipe.REPAIR || recipe==Recipe.MEND && stage.repairPart()<0) {
                 if (recipe==Recipe.DEEP) bag.kind[hand]=FieldBag.COBALT;
                 if (recipe==Recipe.UPGRADE) bag.kind[hand]=FieldBag.COPPER;
-                bag.quantity[hand]=FieldBag.limit(bag.kind[hand]);
+                bag.quantity[hand]=64*edgeTier()+FieldBag.limit(bag.kind[hand]);
                 selectSlot(hand); return;
             }
         }
@@ -1659,8 +1679,8 @@ final class TripWorld {
         chiselEquipped=selected==FieldBag.CHISEL;
         chiselUses=chiselEquipped?bag.quantity[slot]:-1;
         stage.tool=selected==FieldBag.AXE?1:selected==FieldBag.SPADE?2:0;
-        stage.uses[1]=stage.tool==1?bag.quantity[slot]:-1;
-        stage.uses[2]=stage.tool==2?bag.quantity[slot]:-1;
+        stage.uses[1]=stage.tool==1?FieldBag.remaining(selected,bag.quantity[slot]):-1;
+        stage.uses[2]=stage.tool==2?FieldBag.remaining(selected,bag.quantity[slot]):-1;
     }
     void cycleBelt() {
         for (int i=1;i<FieldBag.QUICK;i++) {
@@ -1840,10 +1860,11 @@ final class TripWorld {
         else if(stage.tool!=0) stage.uses[stage.tool]--;
         else if(!dull()) pickWear++;
         if(!beltTools) return;
-        if(--bag.quantity[hand]==0) {
+        if(FieldBag.remaining(selected,bag.quantity[hand])==1) {
             bag.kind[hand]=0;
+            bag.quantity[hand]=0;
             stage.notice="Tool broke";
-        }
+        } else bag.quantity[hand]--;
         selectSlot(hand);
     }
 
