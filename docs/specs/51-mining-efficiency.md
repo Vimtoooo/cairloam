@@ -44,3 +44,15 @@ On seed 41027, alternate three logs for each axe and three ground materials for 
 | Clay | 800 | 266 | 200 | 160 |
 
 Repeating the [original hold survey](../roadmap.md#mining-efficiency-follow-up) gave stone thresholds of 1100, 792, 660, 506, 374 and 264 ms with flint through starsteel. Bare hands were blocked. Flint to copper, copper to iron and cobalt to starsteel all restarted at the first contact value.
+
+In `prototypes/libgdx` with JDK 25 on the path and `JAVA_HOME` set, the final package passed these checks.
+
+```powershell
+mvn -o -q package
+python -u check_shared.py --rendered
+python -u check_replay.py --rendered --jdk $env:JAVA_HOME
+python -u check_home.py
+python check_playtest.py
+```
+
+The [desktop check](../../tests/HomeDesktopCheck.java) upgraded a guest axe at a bench and confirmed the cost and condition. The crack test verified six faces, eight stages and occlusion. The root check `python scripts/check_docs.py` passed across 97 documents. Existing LWJGL JNI and Unsafe warnings remain. Balance, physical-network input latency and opening upgraded saves in earlier builds remain unverified.
