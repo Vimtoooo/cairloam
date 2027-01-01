@@ -8,6 +8,8 @@
 
 **Farm playtest.** Review the first village route with two players. Compare the 30-second pairing window and one-minute production time with field growth. Check whether players can discover how to make planting stock and keep enough for the next harvest.
 
+**Next crafting fix · 2027-01-01.** The owner requested [WT1 · Wooden tool recipes](roadmap.md#wooden-tool-recipes). Audit the axe and spade copper costs first. Add the wooden sword check with one stick and two planks of any species. The fix is queued separately from [PR #174](https://github.com/Vimtoooo/cairloam/pull/174).
+
 **2026-12-31 · First three stories merged.** The owner opened Agriculture & Husbandry after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170) at `024281f` and approved [PR #171](https://github.com/Vimtoooo/cairloam/pull/171). Main at `7517b27` matched the reviewed tree at `809c485`. All 94 documents, packaging, rendered replay and shared scenarios, home and playtest checks passed on main. This delivered irrigated grain, hill-root feeding and a second Garden stew recipe.
 
 **2026-12-31 · Builder's Expansion and Dynamic World merged.** The owner approved [PR #168](https://github.com/Vimtoooo/cairloam/pull/168) and [PR #169](https://github.com/Vimtoooo/cairloam/pull/169) in order. Main advanced to `de8c9f5` and then `12aa80d`. Each merge matched its reviewed tree, respectively `5252aa8` and `6923747`. All [seven construction stories](specs/48-builders.md) and [six environmental stories](specs/49-dynamic-world.md) are implemented. Use generator 30 and matching protocol 45 desktops and host. The [persistence decision](adr/0026-builders.md) remains proposed. Older programs may reject rewritten saves.

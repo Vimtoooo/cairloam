@@ -1,5 +1,16 @@
 # Cairloam development roadmap
 
+## Wooden tool recipes
+
+**WT1 · Next crafting fix requested on 2027-01-01.** The owner wants wooden tools and weapons craftable before finding metal. The [current recipes](../prototypes/libgdx/TripWorld.java) charge two copper bars and a stick for the Wood axe and one copper bar and a stick for the Spade. The existing Cobalt sword is a separate weapon. A wooden sword needs its own recipe and result.
+
+- **WT1-AC1 · Wood only.** With sticks and planks but no metal, craft each wooden tool, including the axe, spade, pickaxe and sword. Every wooden recipe uses a stick handle and planks of any wood species. Allow mixed plank sources. Check that the recipe book, shopping list and crafting grid agree.
+- **WT1-AC2 · Wooden sword.** Start with exactly one stick and two wooden planks. Craft one wooden sword and consume exactly those three items. Repeat with planks from different species. With one plank missing or no stick, reject the craft and preserve the inventory.
+- **WT1-AC3 · Material identity.** Use sticks for tool handles. A copper-bar tool recipe must produce a copper tool of the corresponding type, such as a copper pickaxe or copper sword. Verify the name, equipped tier and performance after saving and rejoining. Copper bars cannot substitute for planks to make a wooden item.
+- **WT1-AC4 · Solo and shared crafting.** Run the sword check through recipe selection and manual crafting in both modes. A repeated shared request must not duplicate the result or charge twice. Verify existing metal tools keep their identity when loading earlier saves.
+
+Only the wooden sword quantities are specified so far. Check the other recipes against existing patterns and the [mining progression](#mining-efficiency-follow-up) before setting their costs.
+
 ## Agriculture & Husbandry
 
 **2027-01-01.** The owner opened this phase after [PR #170](https://github.com/Vimtoooo/cairloam/pull/170). AH1–AH3 merged in [PR #171](https://github.com/Vimtoooo/cairloam/pull/171). [Mixed farming](specs/50-agriculture.md#mixed-farming) delivered AH4–AH8 in [PR #172](https://github.com/Vimtoooo/cairloam/pull/172). The [two-player farm route](specs/50-agriculture.md#playtest-route-on-seed-41027) still needs a balance and discovery playtest.
