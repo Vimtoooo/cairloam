@@ -89,11 +89,12 @@ final class ControlsCheck {
         check(input.mine(true,true,0,false) && !dig.target(w,null,"T"),"press over air");
         check(input.mine(false,true,0,false) && dig.target(w,hit,"T"),"first contact");
         dig.hold(w,cell,TripWorld.SOIL,0);
-        check(dig.hold(w,cell,TripWorld.SOIL,200_000_000)>.5,"partial dig");
+        check(dig.hold(w,cell,TripWorld.SOIL,200_000_000)>.3,"partial dig");
         check(!dig.target(w,null,"T") && dig.progress==0 && dig.face==null,"lose contact");
         check(input.mine(false,true,0,false) && dig.target(w,hit,"T") &&
             dig.hold(w,cell,TripWorld.SOIL,250_000_000)<.01,"no progress across a brief miss");
-        check(dig.hold(w,cell,TripWorld.SOIL,550_000_000)==1,"finish after fresh hold");
+        check(dig.hold(w,cell,TripWorld.SOIL,550_000_000)==.5f,"halfway through soil");
+        check(dig.hold(w,cell,TripWorld.SOIL,850_000_000)==1,"finish after fresh hold");
         dig.cancel();
         check(input.mine(false,true,0,false) && !dig.target(w,null,"T"),"gap after break");
         check(!input.mine(false,false,0,false) && !input.mine(false,true,0,false),"release in air");

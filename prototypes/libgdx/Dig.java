@@ -41,7 +41,7 @@ final class Dig {
             start=now;
         }
         last=now;
-        int millis=world.miningMillis(kind);
+        int millis=world.miningMillis(world.version>=TripWorld.KARST?world.miningMaterial(hit,kind):kind);
         return progress=Math.max(.001f,Math.min(1,(now-start)/(millis*1_000_000f)));
     }
 
